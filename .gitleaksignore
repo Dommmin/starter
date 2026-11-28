@@ -1,0 +1,11 @@
+# Reviewed false positives, one fingerprint per finding (commit:file:rule:line).
+# Never ignore whole files or directories here. Each entry needs human approval.
+#
+# 2026-11-28, approved by the repository owner: the STRIPE_SECRET placeholder in
+# the "Incorrect" example of the generated laravel-best-practices skill, copied
+# for five agents. It shows up only when a scan covers the whole history.
+c8d1c7dc2946f48946211c4fb87efd42d8127a7d:.agents/skills/laravel-best-practices/rules/config.md:generic-api-key:33
+c8d1c7dc2946f48946211c4fb87efd42d8127a7d:.claude/skills/laravel-best-practices/rules/config.md:generic-api-key:33
+c8d1c7dc2946f48946211c4fb87efd42d8127a7d:.cursor/skills/laravel-best-practices/rules/config.md:generic-api-key:33
+c8d1c7dc2946f48946211c4fb87efd42d8127a7d:.github/skills/laravel-best-practices/rules/config.md:generic-api-key:33
+c8d1c7dc2946f48946211c4fb87efd42d8127a7d:.kiro/skills/laravel-best-practices/rules/config.md:generic-api-key:33

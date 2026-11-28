@@ -1,4 +1,5 @@
 import {
+    AccessibilitySwitcher,
     BrandLogo,
     CenteredLayout,
     Heading,
@@ -58,6 +59,7 @@ export default function Maintenance({
                             {t('maintenance.contact', { email: contactEmail })}
                         </Text>
                     )}
+                    <AccessibilitySwitcher />
                 </Stack>
             </CenteredLayout>
         </>

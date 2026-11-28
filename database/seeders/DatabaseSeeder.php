@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
 
         if (DemoContent::samplesEnabled()) {
             $this->call(DemoNavigationSeeder::class);
+            $this->call(FeatureShowcaseSeeder::class);
         }
     }
 }

@@ -83,7 +83,7 @@ test('panel-only sample data is never added to a server without sample data', fu
 test('demo data shows the lead workflow without marking the messages as edited', function () {
     config(['demo.enabled' => true]);
     $this->seed(ContactMessageSeeder::class);
-    $before = ContactMessage::query()->pluck('updated_at', 'email')->map->toDateTimeString();
+    $before = ContactMessage::query()->orderBy('email')->pluck('updated_at', 'email')->map->toDateTimeString();
 
     $this->travel(1)->day();
     $this->seed(FeatureShowcaseSeeder::class);
@@ -91,7 +91,7 @@ test('demo data shows the lead workflow without marking the messages as edited',
     expect(ContactMessage::query()->where('lead_status', '!=', LeadStatus::New->value)->count())->toBeGreaterThan(2)
         ->and(ContactMessage::query()->whereNotNull('internal_notes')->count())->toBeGreaterThan(0)
         ->and(NotFoundLog::query()->count())->toBeGreaterThan(2)
-        ->and(ContactMessage::query()->pluck('updated_at', 'email')->map->toDateTimeString()->all())->toBe($before->all());
+        ->and(ContactMessage::query()->orderBy('email')->pluck('updated_at', 'email')->map->toDateTimeString()->all())->toBe($before->all());
 });
 
 test('removing the demo content also removes the showcase blocks and sample 404 entries', function () {

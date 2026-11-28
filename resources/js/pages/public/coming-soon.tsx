@@ -1,4 +1,5 @@
 import {
+    AccessibilitySwitcher,
     BrandLogo,
     CenteredLayout,
     Heading,
@@ -41,6 +42,7 @@ export default function ComingSoon({
                             {t('comingSoon.contact', { email: contactEmail })}
                         </Text>
                     )}
+                    <AccessibilitySwitcher />
                 </Stack>
             </CenteredLayout>
         </>

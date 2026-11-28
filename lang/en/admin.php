@@ -397,6 +397,23 @@ return [
             'rich_text' => 'Rich Text Editor',
             'sections' => 'Page Sections (Builder)',
         ],
+        'blocks' => [
+            'badge' => 'Shared block',
+            'share' => 'Save as shared block',
+            'detach' => 'Detach from block',
+            'title' => 'Shared blocks',
+            'insert' => 'Add to this page',
+            'remove' => 'Delete block',
+            'uses' => 'Sections using the block: :count',
+            'sharedTitle' => 'This is a shared block',
+            'sharedDescription' => 'Saving changes every section that uses it (:count). To change this page only, detach the section first.',
+            'shared' => 'The section is now a shared block.',
+            'inserted' => 'The block was added.',
+            'detached' => 'The section was detached from the block.',
+            'deleted' => 'The block was deleted.',
+            'inUse' => 'The block is in use. Remove or detach the sections that use it first.',
+        ],
+
         'sections' => [
             'manage' => 'Manage sections',
             'title' => 'Page sections: :title',
@@ -776,6 +793,7 @@ return [
                 'purged' => 'Page removed from the trash for good',
                 'duplicated' => 'Page duplicated',
                 'revision_restored' => 'Restored a page version',
+                'preview_shared' => 'Shared a page preview link',
             ],
             'article' => [
                 'created' => 'Article created',
@@ -787,6 +805,7 @@ return [
                 'purged' => 'Article removed from the trash for good',
                 'duplicated' => 'Article duplicated',
                 'revision_restored' => 'Restored an article version',
+                'preview_shared' => 'Shared an article preview link',
             ],
             'user' => [
                 'role_changed' => 'User role changed',
@@ -837,6 +856,11 @@ return [
                 'duplicated' => 'FAQ question duplicated',
                 'reordered' => 'FAQ questions reordered',
             ],
+            'content_block' => [
+                'created' => 'Created a shared block',
+                'updated' => 'Updated a shared block',
+                'deleted' => 'Deleted a shared block',
+            ],
             'home_section' => [
                 'updated' => 'Home page section updated',
                 'toggled' => 'Home page section shown or hidden',
@@ -851,6 +875,7 @@ return [
             'mediaasset' => 'File',
             'sitesetting' => 'Site settings',
             'menuitem' => 'Menu item',
+            'contentblock' => 'Shared block',
             'homesection' => 'Home page section',
             'tag' => 'Tag',
             'redirect' => 'Redirect',
@@ -947,6 +972,52 @@ return [
         'cancel' => 'Cancel',
         'restored' => 'Restored from the trash.',
         'purged' => 'Deleted for good.',
+    ],
+
+    'contentExport' => [
+        'title' => 'Content export',
+        'description' => 'Pages, articles, tags, FAQ, blocks, menus, redirects and media descriptions as a JSON file. This is not a backup: it has no files, settings or accounts, and the panel cannot import it.',
+        'download' => 'Download JSON file',
+    ],
+
+    'quality' => [
+        'title' => 'Content quality',
+        'navLabel' => 'Content quality',
+        'description' => 'Problems in published content and images. Open a name to fix it in the editor.',
+        'truncated' => 'Showing :shown of :total issues.',
+        'emptyTitle' => 'No issues',
+        'emptyDescription' => 'Published content and images passed the checks.',
+        'columnRecord' => 'Record',
+        'columnIssue' => 'Issue',
+        'columnDetail' => 'Details',
+        'types' => [
+            'broken_link' => 'Broken link',
+            'empty_content' => 'No content',
+            'missing_description' => 'No search description',
+            'duplicate_title' => 'Repeated title',
+            'missing_alt_text' => 'Image without alt text',
+        ],
+    ],
+
+    'previewLinks' => [
+        'title' => 'Preview link for a client',
+        'description' => 'Shows the last saved version without signing in. Anyone with the link sees the content until it expires or is revoked.',
+        'language' => 'Language',
+        'lifetime' => 'Lifetime',
+        'days' => 'Days: :count',
+        'create' => 'Create link',
+        'url' => 'Link to copy',
+        'copy' => 'Copy',
+        'copied' => 'Copied.',
+        'once' => 'Copy it now — the address cannot be shown again.',
+        'active' => 'Active links',
+        'entry' => 'Expires :date · created by :author',
+        'revoke' => 'Revoke',
+        'empty' => 'No active links.',
+        'created' => 'The preview link was created.',
+        'revoked' => 'The preview link was revoked.',
+        'tooMany' => 'At most :limit links can be active. Revoke one of them.',
+        'needSaved' => 'Save a translation first.',
     ],
 
     'revisions' => [
@@ -1339,6 +1410,8 @@ return [
             'autoReplyHelp' => 'Sends the text from the “Texts” section in the sender’s language. The reply never repeats the submitted message.',
             'autoReplyText' => 'Automatic reply text',
             'autoReplyTextHelp' => 'Sent to the sender when the automatic reply is on. Up to 1000 characters; the fallback language is used when empty.',
+            'announcementDisplay' => 'Display',
+            'announcementDisplayHelp' => 'The popup appears once for each text, after the cookie banner is answered.',
             'announcementEnabled' => 'Show the announcement bar',
             'announcementEnabledHelp' => 'Shown only while switched on and between the dates below; it needs a text in the fallback language.',
             'announcementTone' => 'Tone',
@@ -1400,6 +1473,10 @@ return [
                 'name' => 'Nature',
                 'description' => 'Green accent and modern headings. For clinics, restaurants and local businesses.',
             ],
+        ],
+        'announcementDisplays' => [
+            'bar' => 'Bar above the header',
+            'popup' => 'Popup',
         ],
         'announcementTones' => [
             'info' => 'Information',

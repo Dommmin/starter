@@ -397,6 +397,23 @@ return [
             'rich_text' => 'Edytor tekstu (Rich Text)',
             'sections' => 'Sekcje strony (Page Builder)',
         ],
+        'blocks' => [
+            'badge' => 'Blok wspólny',
+            'share' => 'Zapisz jako blok wspólny',
+            'detach' => 'Odłącz od bloku',
+            'title' => 'Bloki wspólne',
+            'insert' => 'Wstaw na tę stronę',
+            'remove' => 'Usuń blok',
+            'uses' => 'Sekcje korzystające z bloku: :count',
+            'sharedTitle' => 'To jest blok wspólny',
+            'sharedDescription' => 'Zapis zmieni wszystkie sekcje, które z niego korzystają (:count). Aby zmienić tylko tę stronę, najpierw odłącz sekcję.',
+            'shared' => 'Sekcja jest teraz blokiem wspólnym.',
+            'inserted' => 'Wstawiono blok.',
+            'detached' => 'Sekcja została odłączona od bloku.',
+            'deleted' => 'Usunięto blok.',
+            'inUse' => 'Blok jest używany. Najpierw usuń lub odłącz sekcje, które z niego korzystają.',
+        ],
+
         'sections' => [
             'manage' => 'Zarządzaj sekcjami',
             'title' => 'Sekcje strony: :title',
@@ -776,6 +793,7 @@ return [
                 'purged' => 'Usunięto stronę z kosza na stałe',
                 'duplicated' => 'Utworzono kopię strony',
                 'revision_restored' => 'Przywrócono wersję strony',
+                'preview_shared' => 'Utworzono link do podglądu strony',
             ],
             'article' => [
                 'created' => 'Utworzono artykuł',
@@ -787,6 +805,7 @@ return [
                 'purged' => 'Usunięto artykuł z kosza na stałe',
                 'duplicated' => 'Utworzono kopię artykułu',
                 'revision_restored' => 'Przywrócono wersję artykułu',
+                'preview_shared' => 'Utworzono link do podglądu artykułu',
             ],
             'user' => [
                 'role_changed' => 'Zmieniono rolę użytkownika',
@@ -837,6 +856,11 @@ return [
                 'duplicated' => 'Utworzono kopię pytania FAQ',
                 'reordered' => 'Zmieniono kolejność pytań FAQ',
             ],
+            'content_block' => [
+                'created' => 'Utworzono blok wspólny',
+                'updated' => 'Zmieniono blok wspólny',
+                'deleted' => 'Usunięto blok wspólny',
+            ],
             'home_section' => [
                 'updated' => 'Zmieniono sekcję strony głównej',
                 'toggled' => 'Pokazano lub ukryto sekcję strony głównej',
@@ -851,6 +875,7 @@ return [
             'mediaasset' => 'Plik',
             'sitesetting' => 'Ustawienia strony',
             'menuitem' => 'Pozycja menu',
+            'contentblock' => 'Blok wspólny',
             'homesection' => 'Sekcja strony głównej',
             'tag' => 'Tag',
             'redirect' => 'Przekierowanie',
@@ -947,6 +972,52 @@ return [
         'cancel' => 'Anuluj',
         'restored' => 'Przywrócono z kosza.',
         'purged' => 'Usunięto na stałe.',
+    ],
+
+    'contentExport' => [
+        'title' => 'Eksport treści',
+        'description' => 'Strony, artykuły, tagi, FAQ, bloki, menu, przekierowania i opisy mediów w pliku JSON. To nie jest kopia zapasowa: nie zawiera plików, ustawień ani kont, a panel go nie importuje.',
+        'download' => 'Pobierz plik JSON',
+    ],
+
+    'quality' => [
+        'title' => 'Jakość treści',
+        'navLabel' => 'Jakość treści',
+        'description' => 'Problemy w opublikowanych treściach i obrazach. Kliknij nazwę, aby poprawić je w edytorze.',
+        'truncated' => 'Pokazano :shown z :total problemów.',
+        'emptyTitle' => 'Brak problemów',
+        'emptyDescription' => 'Opublikowane treści i obrazy przeszły kontrolę.',
+        'columnRecord' => 'Rekord',
+        'columnIssue' => 'Problem',
+        'columnDetail' => 'Szczegóły',
+        'types' => [
+            'broken_link' => 'Niedziałający link',
+            'empty_content' => 'Brak treści',
+            'missing_description' => 'Brak opisu dla wyszukiwarek',
+            'duplicate_title' => 'Powtórzony tytuł',
+            'missing_alt_text' => 'Obraz bez tekstu alternatywnego',
+        ],
+    ],
+
+    'previewLinks' => [
+        'title' => 'Link do podglądu dla klienta',
+        'description' => 'Pokazuje ostatnio zapisaną wersję bez logowania. Każdy, kto ma link, zobaczy treść do czasu wygaśnięcia lub odwołania.',
+        'language' => 'Język',
+        'lifetime' => 'Ważność',
+        'days' => 'Dni: :count',
+        'create' => 'Utwórz link',
+        'url' => 'Link do skopiowania',
+        'copy' => 'Kopiuj',
+        'copied' => 'Skopiowano.',
+        'once' => 'Skopiuj teraz — adresu nie da się wyświetlić ponownie.',
+        'active' => 'Aktywne linki',
+        'entry' => 'Wygasa :date · utworzył(a): :author',
+        'revoke' => 'Odwołaj',
+        'empty' => 'Brak aktywnych linków.',
+        'created' => 'Utworzono link do podglądu.',
+        'revoked' => 'Odwołano link do podglądu.',
+        'tooMany' => 'Można mieć najwyżej :limit aktywnych linków. Odwołaj któryś z nich.',
+        'needSaved' => 'Najpierw zapisz tłumaczenie.',
     ],
 
     'revisions' => [
@@ -1341,6 +1412,8 @@ return [
             'autoReplyHelp' => 'Wysyła tekst z sekcji „Teksty” w języku nadawcy. Odpowiedź nigdy nie powtarza treści wysłanej wiadomości.',
             'autoReplyText' => 'Treść automatycznej odpowiedzi',
             'autoReplyTextHelp' => 'Wysyłana nadawcy, gdy automatyczna odpowiedź jest włączona. Do 1000 znaków; pusta = język zapasowy.',
+            'announcementDisplay' => 'Sposób wyświetlania',
+            'announcementDisplayHelp' => 'Popup pojawia się raz dla każdej treści, po odpowiedzi na baner cookie.',
             'announcementEnabled' => 'Pokazuj pasek ogłoszeń',
             'announcementEnabledHelp' => 'Widoczny tylko, gdy jest włączony, i w terminie poniżej; wymaga treści w języku zapasowym.',
             'announcementTone' => 'Ton',
@@ -1402,6 +1475,10 @@ return [
                 'name' => 'Natura',
                 'description' => 'Zielony akcent i nowoczesne nagłówki. Dla gabinetów, gastronomii i lokalnych firm.',
             ],
+        ],
+        'announcementDisplays' => [
+            'bar' => 'Pasek nad nagłówkiem',
+            'popup' => 'Popup',
         ],
         'announcementTones' => [
             'info' => 'Informacja',

@@ -568,6 +568,12 @@ declare namespace App {
                 };
             }
             namespace Pages {
+                export type ContentBlockData = {
+                    id: number;
+                    name: string;
+                    type: string;
+                    uses: number;
+                };
                 export type PageAbilitiesData = {
                     create: boolean;
                     update: boolean;
@@ -621,6 +627,7 @@ declare namespace App {
                     pageId: number;
                     pageTitle: string | null;
                     editor: App.Data.Admin.HomeSections.HomeSectionEditorData;
+                    sharedUses: number | null;
                 };
                 export type PageSectionsIndexData = {
                     pageId: number;
@@ -630,6 +637,8 @@ declare namespace App {
                     items: App.Data.Admin.HomeSections.HomeSectionListItemData[];
                     availableTypes: string[];
                     canUpdate: boolean;
+                    blocks: App.Data.Admin.Pages.ContentBlockData[];
+                    sharedSectionIds: number[];
                 };
                 export type PageTranslationFormData = {
                     title: string;
@@ -638,6 +647,28 @@ declare namespace App {
                     body: { [key: string]: unknown } | null;
                     status: App.Enums.PublicationStatus;
                     publishedAt: string | null;
+                };
+            }
+            namespace PreviewLinks {
+                export type PreviewLinkListItemData = {
+                    id: number;
+                    locale: string;
+                    expiresAt: string;
+                    authorName: string | null;
+                };
+            }
+            namespace Quality {
+                export type ContentIssueData = {
+                    id: string;
+                    type: App.Enums.ContentIssueType;
+                    label: string;
+                    locale: string | null;
+                    editUrl: string;
+                    detail: string | null;
+                };
+                export type ContentQualityData = {
+                    issues: App.Data.Admin.Quality.ContentIssueData[];
+                    total: number;
                 };
             }
             namespace Redirects {
@@ -783,6 +814,7 @@ declare namespace App {
                     contactAutoReply: boolean;
                     announcementEnabled: boolean;
                     announcementTone: App.Enums.AnnouncementTone;
+                    announcementDisplay: App.Enums.AnnouncementDisplay;
                     announcementLinkUrl: string | null;
                     announcementStartsOn: string | null;
                     announcementEndsOn: string | null;
@@ -876,6 +908,12 @@ declare namespace App {
                 };
             }
         }
+        namespace Booking {
+            export type BookingPageData = {
+                bookingUrl: string;
+                providerHost: string;
+            };
+        }
         namespace Consent {
             export type ConsentData = {
                 version: number;
@@ -947,7 +985,7 @@ declare namespace App {
             export type ContentPreviewData = {
                 state: App.Enums.ContentPreviewState;
                 publishAt: string | null;
-                editUrl: string;
+                editUrl: string | null;
             };
             export type MaintenancePageData = {
                 contactEmail: string | null;
@@ -1297,6 +1335,7 @@ declare namespace App {
                 tone: App.Enums.AnnouncementTone;
                 linkUrl: string | null;
                 linkLabel: string | null;
+                display: App.Enums.AnnouncementDisplay;
             };
             export type SiteContactData = {
                 email: string | null;
@@ -1331,6 +1370,7 @@ declare namespace App {
             | 'rose'
             | 'green';
         export type AiProvider = 'anthropic' | 'openai' | 'gemini';
+        export type AnnouncementDisplay = 'bar' | 'popup';
         export type AnnouncementTone = 'info' | 'warning';
         export type AssistantFeature =
             | 'seo_meta'
@@ -1350,6 +1390,7 @@ declare namespace App {
             | 'page.purged'
             | 'page.duplicated'
             | 'page.revision_restored'
+            | 'page.preview_shared'
             | 'article.created'
             | 'article.updated'
             | 'article.published'
@@ -1359,6 +1400,7 @@ declare namespace App {
             | 'article.purged'
             | 'article.duplicated'
             | 'article.revision_restored'
+            | 'article.preview_shared'
             | 'user.created'
             | 'user.updated'
             | 'user.role_changed'
@@ -1391,7 +1433,10 @@ declare namespace App {
             | 'faq.duplicated'
             | 'faq.reordered'
             | 'assistant.suggested'
-            | 'ai_settings.updated';
+            | 'ai_settings.updated'
+            | 'content_block.created'
+            | 'content_block.updated'
+            | 'content_block.deleted';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =
             | 'text'
@@ -1405,6 +1450,12 @@ declare namespace App {
             | 'other';
         export type ContactMessageStatus = 'pending' | 'sent' | 'failed';
         export type ContactWebhookStatus = 'pending' | 'delivered' | 'failed';
+        export type ContentIssueType =
+            | 'broken_link'
+            | 'empty_content'
+            | 'missing_description'
+            | 'duplicate_title'
+            | 'missing_alt_text';
         export type ContentPreviewState = 'draft' | 'scheduled' | 'published';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';
@@ -1470,6 +1521,7 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
+        export type Module = 'faq';
         export type PublicationStatus = 'draft' | 'published';
         export type RedirectStatus = 301 | 302;
         export type SocialNetwork =

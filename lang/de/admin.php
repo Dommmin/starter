@@ -397,6 +397,23 @@ return [
             'rich_text' => 'Rich-Text-Editor',
             'sections' => 'Seitenabschnitte (Builder)',
         ],
+        'blocks' => [
+            'badge' => 'Gemeinsamer Block',
+            'share' => 'Als gemeinsamen Block speichern',
+            'detach' => 'Vom Block lösen',
+            'title' => 'Gemeinsame Blöcke',
+            'insert' => 'Zu dieser Seite hinzufügen',
+            'remove' => 'Block löschen',
+            'uses' => 'Abschnitte mit diesem Block: :count',
+            'sharedTitle' => 'Dies ist ein gemeinsamer Block',
+            'sharedDescription' => 'Beim Speichern ändern sich alle Abschnitte, die ihn verwenden (:count). Um nur diese Seite zu ändern, lösen Sie den Abschnitt zuerst.',
+            'shared' => 'Der Abschnitt ist jetzt ein gemeinsamer Block.',
+            'inserted' => 'Der Block wurde hinzugefügt.',
+            'detached' => 'Der Abschnitt wurde vom Block gelöst.',
+            'deleted' => 'Der Block wurde gelöscht.',
+            'inUse' => 'Der Block wird verwendet. Entfernen oder lösen Sie zuerst die Abschnitte.',
+        ],
+
         'sections' => [
             'manage' => 'Abschnitte verwalten',
             'title' => 'Seitenabschnitte: :title',
@@ -776,6 +793,7 @@ return [
                 'purged' => 'Seite endgültig aus dem Papierkorb entfernt',
                 'duplicated' => 'Seite dupliziert',
                 'revision_restored' => 'Seitenversion wiederhergestellt',
+                'preview_shared' => 'Seitenvorschau geteilt',
             ],
             'article' => [
                 'created' => 'Artikel erstellt',
@@ -787,6 +805,7 @@ return [
                 'purged' => 'Artikel endgültig aus dem Papierkorb entfernt',
                 'duplicated' => 'Artikel dupliziert',
                 'revision_restored' => 'Artikelversion wiederhergestellt',
+                'preview_shared' => 'Artikelvorschau geteilt',
             ],
             'user' => [
                 'role_changed' => 'Benutzerrolle geändert',
@@ -837,6 +856,11 @@ return [
                 'duplicated' => 'FAQ-Frage dupliziert',
                 'reordered' => 'Reihenfolge der FAQ-Fragen geändert',
             ],
+            'content_block' => [
+                'created' => 'Gemeinsamen Block erstellt',
+                'updated' => 'Gemeinsamen Block geändert',
+                'deleted' => 'Gemeinsamen Block gelöscht',
+            ],
             'home_section' => [
                 'updated' => 'Startseitenabschnitt geändert',
                 'toggled' => 'Startseitenabschnitt ein- oder ausgeblendet',
@@ -851,6 +875,7 @@ return [
             'mediaasset' => 'Datei',
             'sitesetting' => 'Website-Einstellungen',
             'menuitem' => 'Menüeintrag',
+            'contentblock' => 'Gemeinsamer Block',
             'homesection' => 'Startseitenabschnitt',
             'tag' => 'Tag',
             'redirect' => 'Weiterleitung',
@@ -947,6 +972,52 @@ return [
         'cancel' => 'Abbrechen',
         'restored' => 'Aus dem Papierkorb wiederhergestellt.',
         'purged' => 'Endgültig gelöscht.',
+    ],
+
+    'contentExport' => [
+        'title' => 'Inhaltsexport',
+        'description' => 'Seiten, Artikel, Tags, FAQ, Blöcke, Menüs, Weiterleitungen und Medienbeschreibungen als JSON-Datei. Das ist keine Sicherung: ohne Dateien, Einstellungen und Konten, und das Panel kann sie nicht importieren.',
+        'download' => 'JSON-Datei herunterladen',
+    ],
+
+    'quality' => [
+        'title' => 'Inhaltsqualität',
+        'navLabel' => 'Inhaltsqualität',
+        'description' => 'Probleme in veröffentlichten Inhalten und Bildern. Öffnen Sie einen Namen, um ihn im Editor zu beheben.',
+        'truncated' => ':shown von :total Problemen werden angezeigt.',
+        'emptyTitle' => 'Keine Probleme',
+        'emptyDescription' => 'Veröffentlichte Inhalte und Bilder haben die Prüfung bestanden.',
+        'columnRecord' => 'Datensatz',
+        'columnIssue' => 'Problem',
+        'columnDetail' => 'Details',
+        'types' => [
+            'broken_link' => 'Defekter Link',
+            'empty_content' => 'Kein Inhalt',
+            'missing_description' => 'Keine Beschreibung für Suchmaschinen',
+            'duplicate_title' => 'Doppelter Titel',
+            'missing_alt_text' => 'Bild ohne Alternativtext',
+        ],
+    ],
+
+    'previewLinks' => [
+        'title' => 'Vorschaulink für Kunden',
+        'description' => 'Zeigt die zuletzt gespeicherte Version ohne Anmeldung. Jeder mit dem Link sieht den Inhalt, bis er abläuft oder widerrufen wird.',
+        'language' => 'Sprache',
+        'lifetime' => 'Gültigkeit',
+        'days' => 'Tage: :count',
+        'create' => 'Link erstellen',
+        'url' => 'Link zum Kopieren',
+        'copy' => 'Kopieren',
+        'copied' => 'Kopiert.',
+        'once' => 'Jetzt kopieren — die Adresse wird nicht erneut angezeigt.',
+        'active' => 'Aktive Links',
+        'entry' => 'Läuft ab: :date · erstellt von :author',
+        'revoke' => 'Widerrufen',
+        'empty' => 'Keine aktiven Links.',
+        'created' => 'Der Vorschaulink wurde erstellt.',
+        'revoked' => 'Der Vorschaulink wurde widerrufen.',
+        'tooMany' => 'Höchstens :limit Links können aktiv sein. Widerrufen Sie einen davon.',
+        'needSaved' => 'Speichern Sie zuerst eine Übersetzung.',
     ],
 
     'revisions' => [
@@ -1339,6 +1410,8 @@ return [
             'autoReplyHelp' => 'Sendet den Text aus dem Abschnitt „Texte“ in der Sprache des Absenders. Die Antwort wiederholt nie die gesendete Nachricht.',
             'autoReplyText' => 'Text der automatischen Antwort',
             'autoReplyTextHelp' => 'Wird gesendet, wenn die automatische Antwort aktiv ist. Bis zu 1000 Zeichen; leer = Ersatzsprache.',
+            'announcementDisplay' => 'Darstellung',
+            'announcementDisplayHelp' => 'Das Popup erscheint einmal je Text, nach der Antwort auf den Cookie-Banner.',
             'announcementEnabled' => 'Ankündigungsleiste anzeigen',
             'announcementEnabledHelp' => 'Nur sichtbar, solange sie aktiv ist und im unten gewählten Zeitraum; sie braucht einen Text in der Ersatzsprache.',
             'announcementTone' => 'Ton',
@@ -1400,6 +1473,10 @@ return [
                 'name' => 'Natur',
                 'description' => 'Grüner Akzent und moderne Überschriften. Für Praxen, Gastronomie und lokale Betriebe.',
             ],
+        ],
+        'announcementDisplays' => [
+            'bar' => 'Leiste über der Kopfzeile',
+            'popup' => 'Popup',
         ],
         'announcementTones' => [
             'info' => 'Information',

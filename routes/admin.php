@@ -11,15 +11,19 @@ use App\Http\Controllers\Admin\Audit\AuditLogController;
 use App\Http\Controllers\Admin\Contact\ContactMessageController;
 use App\Http\Controllers\Admin\ContactForms\ContactFormController;
 use App\Http\Controllers\Admin\Content\ContentPreviewController;
+use App\Http\Controllers\Admin\Content\ContentPreviewLinkController;
 use App\Http\Controllers\Admin\Content\ContentRevisionController;
+use App\Http\Controllers\Admin\ContentExportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\Faqs\FaqController;
 use App\Http\Controllers\Admin\HomeSections\HomeSectionController;
 use App\Http\Controllers\Admin\Import\ImportController;
 use App\Http\Controllers\Admin\Media\MediaAssetController;
 use App\Http\Controllers\Admin\Navigation\MenuItemController;
+use App\Http\Controllers\Admin\Pages\ContentBlockController;
 use App\Http\Controllers\Admin\Pages\PageController;
 use App\Http\Controllers\Admin\Pages\PageSectionController;
+use App\Http\Controllers\Admin\Quality\ContentQualityController;
 use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
@@ -70,13 +74,17 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->middleware('throttle:assistant');
         Route::post('/assistant/faqs', FaqSuggestionController::class)
             ->name('assistant.faqs')
-            ->middleware('throttle:assistant');
+            ->middleware(['module:faq', 'throttle:assistant']);
         Route::post('/assistant/contact-reply', ContactReplySuggestionController::class)
             ->name('assistant.contact-reply')
             ->middleware('throttle:assistant');
         Route::get('/system', [SystemStatusController::class, 'index'])
             ->name('system.index')
             ->can('view', SiteSetting::class);
+        Route::get('/system/export', ContentExportController::class)
+            ->name('system.export')
+            ->can('update', SiteSetting::class)
+            ->middleware(['password.confirm', 'throttle:5,1']);
         Route::put('/system/publication', [SitePublicationController::class, 'update'])
             ->name('system.publication.update')
             ->can('update', SiteSetting::class);
@@ -119,6 +127,11 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::get('/audit', [AuditLogController::class, 'index'])
             ->name('audit.index')
             ->can('viewAny', AuditLog::class);
+
+        Route::get('/quality', ContentQualityController::class)
+            ->name('quality.index')
+            ->can('viewAny', Page::class)
+            ->middleware('throttle:30,1');
 
         Route::get('/pages', [PageController::class, 'index'])
             ->name('pages.index')
@@ -172,6 +185,29 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->whereNumber('revision')
             ->name('pages.revisions.restore')
             ->can('update', 'page');
+        Route::post('/pages/{page}/preview-links', [ContentPreviewLinkController::class, 'storeForPage'])
+            ->name('pages.preview-links.store')
+            ->can('update', 'page')
+            ->middleware('throttle:20,1');
+        Route::delete('/pages/{page}/preview-links/{previewLink}', [ContentPreviewLinkController::class, 'destroyForPage'])
+            ->whereNumber('previewLink')
+            ->name('pages.preview-links.destroy')
+            ->can('update', 'page');
+        Route::post('/pages/{page}/sections/{pageSection}/share', [ContentBlockController::class, 'share'])
+            ->whereNumber('pageSection')
+            ->name('pages.sections.share')
+            ->can('update', 'page');
+        Route::post('/pages/{page}/sections/{pageSection}/detach', [ContentBlockController::class, 'detach'])
+            ->whereNumber('pageSection')
+            ->name('pages.sections.detach')
+            ->can('update', 'page');
+        Route::post('/pages/{page}/blocks', [ContentBlockController::class, 'insert'])
+            ->name('pages.blocks.insert')
+            ->can('update', 'page');
+        Route::delete('/pages/{page}/blocks/{contentBlock}', [ContentBlockController::class, 'destroy'])
+            ->whereNumber('contentBlock')
+            ->name('pages.blocks.destroy')
+            ->can('update', 'page');
         Route::post('/pages/{page}/duplicate', [PageController::class, 'duplicate'])
             ->name('pages.duplicate')
             ->can('duplicate', 'page');
@@ -201,6 +237,14 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/articles/{article}/revisions/{revision}/restore', [ContentRevisionController::class, 'article'])
             ->whereNumber('revision')
             ->name('articles.revisions.restore')
+            ->can('update', 'article');
+        Route::post('/articles/{article}/preview-links', [ContentPreviewLinkController::class, 'storeForArticle'])
+            ->name('articles.preview-links.store')
+            ->can('update', 'article')
+            ->middleware('throttle:20,1');
+        Route::delete('/articles/{article}/preview-links/{previewLink}', [ContentPreviewLinkController::class, 'destroyForArticle'])
+            ->whereNumber('previewLink')
+            ->name('articles.preview-links.destroy')
             ->can('update', 'article');
         Route::post('/articles/{article}/duplicate', [ArticleController::class, 'duplicate'])
             ->name('articles.duplicate')
@@ -256,36 +300,38 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('tags.destroy')
             ->can('delete', 'tag');
 
-        Route::get('/faqs', [FaqController::class, 'index'])
-            ->name('faqs.index')
-            ->can('viewAny', Faq::class);
-        Route::get('/faqs/create', [FaqController::class, 'create'])
-            ->name('faqs.create')
-            ->can('create', Faq::class);
-        Route::post('/faqs', [FaqController::class, 'store'])
-            ->name('faqs.store')
-            ->can('create', Faq::class);
-        Route::post('/faqs/many', [FaqController::class, 'storeMany'])
-            ->name('faqs.store-many')
-            ->can('create', Faq::class);
-        Route::get('/faqs/order', [FaqController::class, 'order'])
-            ->name('faqs.order')
-            ->can('viewAny', Faq::class);
-        Route::put('/faqs/order', [FaqController::class, 'reorder'])
-            ->name('faqs.reorder')
-            ->can('reorder', Faq::class);
-        Route::get('/faqs/{faq}/edit', [FaqController::class, 'edit'])
-            ->name('faqs.edit')
-            ->can('view', 'faq');
-        Route::put('/faqs/{faq}', [FaqController::class, 'update'])
-            ->name('faqs.update')
-            ->can('update', 'faq');
-        Route::delete('/faqs/{faq}', [FaqController::class, 'destroy'])
-            ->name('faqs.destroy')
-            ->can('delete', 'faq');
-        Route::post('/faqs/{faq}/duplicate', [FaqController::class, 'duplicate'])
-            ->name('faqs.duplicate')
-            ->can('duplicate', 'faq');
+        Route::middleware('module:faq')->group(function () {
+            Route::get('/faqs', [FaqController::class, 'index'])
+                ->name('faqs.index')
+                ->can('viewAny', Faq::class);
+            Route::get('/faqs/create', [FaqController::class, 'create'])
+                ->name('faqs.create')
+                ->can('create', Faq::class);
+            Route::post('/faqs', [FaqController::class, 'store'])
+                ->name('faqs.store')
+                ->can('create', Faq::class);
+            Route::post('/faqs/many', [FaqController::class, 'storeMany'])
+                ->name('faqs.store-many')
+                ->can('create', Faq::class);
+            Route::get('/faqs/order', [FaqController::class, 'order'])
+                ->name('faqs.order')
+                ->can('viewAny', Faq::class);
+            Route::put('/faqs/order', [FaqController::class, 'reorder'])
+                ->name('faqs.reorder')
+                ->can('reorder', Faq::class);
+            Route::get('/faqs/{faq}/edit', [FaqController::class, 'edit'])
+                ->name('faqs.edit')
+                ->can('view', 'faq');
+            Route::put('/faqs/{faq}', [FaqController::class, 'update'])
+                ->name('faqs.update')
+                ->can('update', 'faq');
+            Route::delete('/faqs/{faq}', [FaqController::class, 'destroy'])
+                ->name('faqs.destroy')
+                ->can('delete', 'faq');
+            Route::post('/faqs/{faq}/duplicate', [FaqController::class, 'duplicate'])
+                ->name('faqs.duplicate')
+                ->can('duplicate', 'faq');
+        });
 
         Route::get('/media', [MediaAssetController::class, 'index'])
             ->name('media.index')

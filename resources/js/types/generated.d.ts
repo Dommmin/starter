@@ -830,11 +830,23 @@ declare namespace App {
                 };
             }
             namespace System {
+                export type AiProviderOptionData = {
+                    value: App.Enums.AiProvider;
+                    requiresKey: boolean;
+                    requiresModel: boolean;
+                    usesUrl: boolean;
+                    usesRegion: boolean;
+                };
                 export type AiSettingsData = {
                     provider: App.Enums.AiProvider | null;
+                    model: string | null;
+                    url: string | null;
+                    region: string | null;
                     hasPanelKey: boolean;
+                    hasPanelSettings: boolean;
                     environmentConfigured: boolean;
                     assistantEnabled: boolean;
+                    providers: App.Data.Admin.System.AiProviderOptionData[];
                 };
                 export type LaunchCheckData = {
                     key: App.Enums.LaunchCheck;
@@ -1369,7 +1381,20 @@ declare namespace App {
             | 'violet'
             | 'rose'
             | 'green';
-        export type AiProvider = 'anthropic' | 'openai' | 'gemini';
+        export type AiProvider =
+            | 'anthropic'
+            | 'openai'
+            | 'gemini'
+            | 'openrouter'
+            | 'mistral'
+            | 'deepseek'
+            | 'groq'
+            | 'xai'
+            | 'cohere'
+            | 'bedrock'
+            | 'azure'
+            | 'ollama'
+            | 'openai-compatible';
         export type AnnouncementDisplay = 'bar' | 'popup';
         export type AnnouncementTone = 'info' | 'warning';
         export type AssistantFeature =

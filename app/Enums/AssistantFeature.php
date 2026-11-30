@@ -30,10 +30,9 @@ enum AssistantFeature: string
             return false;
         }
 
-        app(AiCredentials::class)->apply();
+        $credentials = app(AiCredentials::class);
+        $credentials->apply();
 
-        $provider = config('ai.default');
-
-        return is_string($provider) && filled(config("ai.providers.{$provider}.key"));
+        return $credentials->isUsable();
     }
 }

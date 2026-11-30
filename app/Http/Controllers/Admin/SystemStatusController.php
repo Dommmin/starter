@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Settings\BuildSiteLaunchChecklist;
+use App\Data\Admin\System\AiProviderOptionData;
 use App\Data\Admin\System\AiSettingsData;
+use App\Enums\AiProvider;
 use App\Http\Controllers\Controller;
 use App\Models\AiSetting;
 use App\Models\User;
@@ -53,9 +55,14 @@ class SystemStatusController extends Controller
             'launch' => $launchChecklist->handle($user),
             'ai' => new AiSettingsData(
                 provider: $aiSetting?->provider,
-                hasPanelKey: $aiSetting?->isConfigured() ?? false,
+                model: $aiSetting?->model,
+                url: $aiSetting?->url,
+                region: $aiSetting?->region,
+                hasPanelKey: filled($aiSetting?->api_key),
+                hasPanelSettings: $aiSetting?->isConfigured() ?? false,
                 environmentConfigured: $aiCredentials->environmentConfigured(),
                 assistantEnabled: config('assistant.enabled') === true,
+                providers: array_map(AiProviderOptionData::fromProvider(...), AiProvider::cases()),
             ),
         ]);
     }

@@ -36,7 +36,34 @@ const initialPage = {
 
 const roots: Root[] = [];
 
-async function render(ai: App.Data.Admin.System.AiSettingsData) {
+const providers: App.Data.Admin.System.AiProviderOptionData[] = (
+    ['anthropic', 'openai', 'ollama', 'openai-compatible', 'bedrock'] as const
+).map((value) => ({
+    value,
+    requiresKey: value !== 'ollama',
+    requiresModel: value === 'openai-compatible',
+    usesUrl: value === 'ollama' || value === 'openai-compatible',
+    usesRegion: value === 'bedrock',
+}));
+
+type StoredSettings = Partial<App.Data.Admin.System.AiSettingsData> &
+    Pick<
+        App.Data.Admin.System.AiSettingsData,
+        | 'provider'
+        | 'hasPanelKey'
+        | 'environmentConfigured'
+        | 'assistantEnabled'
+    >;
+
+async function render(stored: StoredSettings) {
+    const ai: App.Data.Admin.System.AiSettingsData = {
+        model: null,
+        url: null,
+        region: null,
+        hasPanelSettings: stored.hasPanelKey,
+        providers,
+        ...stored,
+    };
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -112,5 +139,27 @@ describe('AiSettingsPanel', () => {
         });
 
         expect(container.textContent).toContain('admin.ai.statusEnvironment');
+    });
+
+    it('asks for the address and model, but no key, as the stored provider requires', async () => {
+        const container = await render({
+            provider: 'ollama',
+            url: 'https://api.example.com',
+            model: 'synthetic-model',
+            hasPanelKey: false,
+            hasPanelSettings: true,
+            environmentConfigured: false,
+            assistantEnabled: true,
+        });
+        const input = (name: string) =>
+            container.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+
+        expect(input('url')?.value).toBe('https://api.example.com');
+        expect(input('url')?.required).toBe(true);
+        expect(input('model')?.value).toBe('synthetic-model');
+        expect(input('api_key')?.required).toBe(false);
+        expect(input('region')).toBeNull();
+        expect(container.textContent).toContain('admin.ai.statusPanel');
+        expect(buttonLabels(container)).toContain('admin.ai.remove');
     });
 });

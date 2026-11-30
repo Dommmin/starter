@@ -5,13 +5,15 @@ namespace App\Http\Requests\Admin\Settings;
 use App\Enums\AiProvider;
 use App\Models\AiSetting;
 use App\Models\SiteSetting;
+use App\Support\Assistant\AiEndpointUrl;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * AI provider and API key from the System page. The key is required when
- * none is stored or the provider changes; otherwise an empty key keeps the
- * stored one.
+ * AI provider settings from the System page. A required key must be given
+ * when none is stored, or when the provider or its address changes; the
+ * stored key is never carried over to them.
  */
 class UpdateAiSettingsRequest extends FormRequest
 {
@@ -25,16 +27,36 @@ class UpdateAiSettingsRequest extends FormRequest
      */
     public function rules(): array
     {
+        $provider = AiProvider::tryFrom($this->string('provider')->toString());
+
         return [
             'provider' => ['required', Rule::enum(AiProvider::class)],
             'api_key' => [
                 'nullable',
-                Rule::requiredIf(fn (): bool => $this->keyIsRequired()),
+                Rule::requiredIf(fn (): bool => $this->keyIsRequired($provider)),
                 'string',
                 'min:8',
                 'max:512',
                 'regex:/^\S+$/',
             ],
+            // The name ends up in request paths, so no spaces, `?`, `#` or `..`.
+            'model' => [
+                'nullable',
+                Rule::requiredIf(fn (): bool => $provider?->requiresModel() === true),
+                'string',
+                'max:191',
+                'regex:/^(?!.*\.\.)[A-Za-z0-9~][A-Za-z0-9._:@\/+~-]*$/',
+            ],
+            'url' => $provider?->usesUrl() === true
+                ? ['required', 'string', 'max:2048', function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! is_string($value) || ! app(AiEndpointUrl::class)->isAllowed($value)) {
+                        $fail('admin.ai.urlNotAllowed')->translate();
+                    }
+                }]
+                : ['nullable'],
+            'region' => $provider?->usesRegion() === true
+                ? ['required', 'string', 'max:32', 'regex:/^[a-z]{2}(-[a-z]+)+-\d$/']
+                : ['nullable'],
         ];
     }
 
@@ -45,20 +67,42 @@ class UpdateAiSettingsRequest extends FormRequest
 
     public function apiKey(): ?string
     {
-        $key = $this->string('api_key')->trim()->toString();
-
-        return $key === '' ? null : $key;
+        return $this->optional('api_key');
     }
 
-    /**
-     * A key must be given when none is stored or the provider changes.
-     */
-    private function keyIsRequired(): bool
+    public function model(): ?string
     {
+        return $this->optional('model');
+    }
+
+    public function url(): ?string
+    {
+        return $this->provider()->usesUrl() ? $this->optional('url') : null;
+    }
+
+    public function region(): ?string
+    {
+        return $this->provider()->usesRegion() ? $this->optional('region') : null;
+    }
+
+    private function optional(string $field): ?string
+    {
+        $value = $this->string($field)->trim()->toString();
+
+        return $value === '' ? null : $value;
+    }
+
+    private function keyIsRequired(?AiProvider $provider): bool
+    {
+        if ($provider === null || ! $provider->requiresKey()) {
+            return false;
+        }
+
         $setting = AiSetting::query()->find(AiSetting::SINGLETON_ID);
 
         return $setting === null
-            || ! $setting->isConfigured()
-            || $setting->provider?->value !== $this->input('provider');
+            || blank($setting->api_key)
+            || $setting->provider !== $provider
+            || ($provider->usesUrl() && $setting->url !== $this->optional('url'));
     }
 }

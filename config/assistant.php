@@ -61,6 +61,13 @@ return [
     'message_classification_daily_limit' => (int) env('AI_MESSAGE_CLASSIFICATION_DAILY_LIMIT', 200),
 
     /*
+    | Lets the System page point an AI provider at a local or private address
+    | (also over http), e.g. a local Ollama. Server setting only; keep off on
+    | shared or public servers.
+    */
+    'allow_private_urls' => (bool) env('AI_ALLOW_PRIVATE_URLS', false),
+
+    /*
     | Request timeout in seconds; stays below the PHP-FPM request timeout.
     */
     'timeout' => (int) env('AI_TIMEOUT', 30),

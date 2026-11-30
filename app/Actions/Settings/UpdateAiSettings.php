@@ -20,22 +20,41 @@ class UpdateAiSettings
     public function __construct(private readonly RecordAuditEvent $audit) {}
 
     /**
-     * Save the provider; a null key keeps the stored one (the request
-     * requires a key when none is stored or the provider changes).
+     * Save the provider settings. A null key keeps the stored one only while
+     * the provider and its address stay the same; otherwise it is dropped
+     * (the request requires a new one where the provider needs a key).
      */
-    public function update(AiProvider $provider, #[SensitiveParameter] ?string $apiKey, User $actor): AiSetting
-    {
-        return DB::transaction(function () use ($provider, $apiKey, $actor): AiSetting {
+    public function update(
+        AiProvider $provider,
+        #[SensitiveParameter] ?string $apiKey,
+        User $actor,
+        ?string $model = null,
+        ?string $url = null,
+        ?string $region = null,
+    ): AiSetting {
+        return DB::transaction(function () use ($provider, $apiKey, $actor, $model, $url, $region): AiSetting {
             $setting = $this->current();
             $changes = [];
+            $moved = $setting->provider !== $provider || $setting->url !== $url;
 
             if ($setting->provider !== $provider) {
                 $changes['provider'] = RecordAuditEvent::change($setting->provider?->value, $provider->value);
             }
 
+            foreach (['model' => $model, 'url' => $url, 'region' => $region] as $field => $value) {
+                if ($setting->getAttributeValue($field) !== $value && ($setting->exists || $value !== null)) {
+                    $changes[$field] = RecordAuditEvent::change($setting->getAttributeValue($field), $value);
+                }
+
+                $setting->setAttribute($field, $value);
+            }
+
             if (filled($apiKey)) {
                 $changes['api_key'] = RecordAuditEvent::redacted();
                 $setting->api_key = $apiKey;
+            } elseif ($moved && filled($setting->api_key)) {
+                $changes['api_key'] = RecordAuditEvent::redacted();
+                $setting->api_key = null;
             }
 
             $setting->provider = $provider;
@@ -66,6 +85,9 @@ class UpdateAiSettings
             ];
 
             $setting->provider = null;
+            $setting->model = null;
+            $setting->url = null;
+            $setting->region = null;
             $setting->api_key = null;
             $setting->updated_by = $actor->id;
             $setting->save();

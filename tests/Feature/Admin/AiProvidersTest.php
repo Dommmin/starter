@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\Assistant\AiCredentials;
 use App\Support\Assistant\HostResolver;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\AiManager;
 
@@ -21,18 +23,22 @@ beforeEach(function () {
     ]);
 
     // DNS is a system boundary: no test resolves a real name.
-    app()->instance(HostResolver::class, new class extends HostResolver
+    $this->dns = new class extends HostResolver
     {
+        /** @var array<string, list<string>> */
+        public array $hosts = [
+            'api.example.com' => ['93.184.216.34'],
+            'other.example.com' => ['93.184.216.34'],
+            'intranet.example.com' => ['10.0.0.5'],
+            'mixed.example.com' => ['93.184.216.34', '192.168.1.10'],
+        ];
+
         public function addresses(string $host): array
         {
-            return match ($host) {
-                'api.example.com', 'other.example.com' => ['93.184.216.34'],
-                'intranet.example.com' => ['10.0.0.5'],
-                'mixed.example.com' => ['93.184.216.34', '192.168.1.10'],
-                default => [],
-            };
+            return $this->hosts[$host] ?? [];
         }
-    });
+    };
+    app()->instance(HostResolver::class, $this->dns);
 
     $admin = User::factory()->admin()->create();
     test()->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
@@ -229,3 +235,82 @@ test('a redirect from a panel address is not followed, however the address is wr
     'trailing slash' => 'https://api.example.com/v1/',
     'upper case host and default port' => 'HTTPS://API.Example.com:443/v1',
 ]);
+
+test('the real HTTP stack refuses the redirect before Guzzle can follow it', function (int $status) {
+    AiSetting::factory()->create(['provider' => AiProvider::OpenAiCompatible, 'model' => 'synthetic-model', 'url' => 'https://api.example.com/v1']);
+    app(AiCredentials::class)->apply();
+    // Replaces only the network: Guzzle's own redirect middleware stays.
+    $network = new MockHandler([new Response($status, ['Location' => 'http://169.254.169.254/latest']), new Response(200, [], 'internal')]);
+
+    expect(fn () => Http::baseUrl('https://api.example.com/v1')->setHandler($network)->post('chat/completions'))
+        ->toThrow(RuntimeException::class, 'redirect');
+
+    expect($network->count())->toBe(1)
+        ->and($network->getLastRequest()?->getUri()->getHost())->toBe('api.example.com');
+})->with([301, 302, 303, 307, 308]);
+
+/**
+ * Applies a panel provider at the address, as a feature does before a call.
+ */
+function usePanelAddress(string $url): void
+{
+    AiSetting::factory()->create(['provider' => AiProvider::OpenAiCompatible, 'model' => 'synthetic-model', 'url' => $url]);
+    app(AiCredentials::class)->apply();
+}
+
+test('a name that starts pointing inside after saving gets no request', function (array $addresses) {
+    usePanelAddress('https://api.example.com/v1');
+    $this->dns->hosts['api.example.com'] = $addresses;
+    $network = new MockHandler([new Response(200)]);
+
+    expect(fn () => Http::baseUrl('https://api.example.com/v1')->setHandler($network)->post('chat/completions'))
+        ->toThrow(RuntimeException::class, 'address');
+
+    expect($network->getLastRequest())->toBeNull();
+})->with([
+    'private network' => [['10.0.0.5']],
+    'cloud metadata' => [['169.254.169.254']],
+    'loopback v6' => [['::1']],
+    'one of several inside' => [['93.184.216.34', '127.0.0.1']],
+    'no longer resolves' => [[]],
+]);
+
+test('the connection is pinned to the addresses that were just checked', function () {
+    usePanelAddress('https://api.example.com:8443/v1');
+    $this->dns->hosts['api.example.com'] = ['93.184.216.34', '2606:2800:220:1::1'];
+    $network = new MockHandler([new Response(200)]);
+
+    Http::baseUrl('https://api.example.com:8443/v1')->setHandler($network)->post('chat/completions');
+
+    expect($network->getLastOptions()['curl'][CURLOPT_RESOLVE] ?? null)
+        ->toBe(['api.example.com:8443:93.184.216.34,[2606:2800:220:1::1]']);
+});
+
+test('the server setting for local addresses still pins what it resolved', function () {
+    config(['assistant.allow_private_urls' => true]);
+    usePanelAddress('http://intranet.example.com/v1');
+    $network = new MockHandler([new Response(200)]);
+
+    Http::baseUrl('http://intranet.example.com/v1')->setHandler($network)->post('chat/completions');
+
+    expect($network->getLastOptions()['curl'][CURLOPT_RESOLVE] ?? null)->toBe(['intranet.example.com:80:10.0.0.5']);
+});
+
+test('a streamed request to a panel address is refused because it could not be pinned', function () {
+    usePanelAddress('https://api.example.com/v1');
+    $network = new MockHandler([new Response(200)]);
+
+    expect(fn () => Http::baseUrl('https://api.example.com/v1')->setHandler($network)->withOptions(['stream' => true])->post('chat/completions'))
+        ->toThrow(RuntimeException::class, 'stream');
+
+    expect($network->getLastRequest())->toBeNull();
+});
+
+test('requests to other addresses are left alone', function () {
+    usePanelAddress('https://api.example.com/v1');
+    $network = new MockHandler([new Response(200)]);
+
+    Http::setHandler($network)->get('https://intranet.example.com/status');
+
+    expect($network->getLastOptions())->not->toHaveKey('curl');
+});

@@ -15,14 +15,16 @@ import {
     Stack,
     Surface,
     Text,
+    TextField,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { destroy, update } from '@/routes/admin/system/ai';
 
-const PROVIDERS: App.Enums.AiProvider[] = ['anthropic', 'openai', 'gemini'];
-
 type AiSettingsValues = {
     provider: App.Enums.AiProvider;
+    model: string;
+    url: string;
+    region: string;
     api_key: string;
 };
 
@@ -31,10 +33,11 @@ export type AiSettingsPanelProps = {
 };
 
 /**
- * AI provider and API key of the System page. The key is write-only: the
- * server never sends it back, the panel shows only where the key comes from
- * (panel, server configuration or none). Saving and removing ask for the
- * password (423 handled globally by PasswordConfirmationModal).
+ * AI provider, model and API key of the System page; the server says which
+ * fields each provider asks for. The key is write-only: it is never sent
+ * back, the panel shows only where the settings come from (panel, server
+ * configuration or none). Saving and removing ask for the password (423
+ * handled globally by PasswordConfirmationModal).
  */
 export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
     const { t } = useTranslation();
@@ -42,11 +45,22 @@ export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
     const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<AiSettingsValues>({
         provider: ai.provider ?? 'anthropic',
+        model: ai.model ?? '',
+        url: ai.url ?? '',
+        region: ai.region ?? '',
         api_key: '',
     });
-    const keyRequired = !ai.hasPanelKey || form.data.provider !== ai.provider;
-    const configured = ai.hasPanelKey || ai.environmentConfigured;
-    const status = ai.hasPanelKey
+    const option = ai.providers.find(
+        (item) => item.value === form.data.provider,
+    );
+    // The stored key stays only with the same provider at the same address.
+    const keepsKey =
+        ai.hasPanelKey &&
+        form.data.provider === ai.provider &&
+        (!option?.usesUrl || form.data.url === (ai.url ?? ''));
+    const keyRequired = Boolean(option?.requiresKey) && !keepsKey;
+    const configured = ai.hasPanelSettings || ai.environmentConfigured;
+    const status = ai.hasPanelSettings
         ? t('admin.ai.statusPanel')
         : ai.environmentConfigured
           ? t('admin.ai.statusEnvironment')
@@ -109,21 +123,75 @@ export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
                             label={t('admin.ai.provider')}
                             value={form.data.provider}
                             onChange={(value) => {
-                                const provider = PROVIDERS.find(
-                                    (item) => item === value,
-                                );
+                                const provider = ai.providers.find(
+                                    (item) => item.value === value,
+                                )?.value;
 
-                                if (provider) {
-                                    form.setData('provider', provider);
+                                if (!provider) {
+                                    return;
                                 }
+
+                                // A model, address or key of one provider
+                                // never carries over to another.
+                                const stored = provider === ai.provider;
+                                form.setData({
+                                    provider,
+                                    model: stored ? (ai.model ?? '') : '',
+                                    url: stored ? (ai.url ?? '') : '',
+                                    region: stored ? (ai.region ?? '') : '',
+                                    api_key: '',
+                                });
                             }}
-                            options={PROVIDERS.map((provider) => ({
-                                value: provider,
-                                label: t(`admin.ai.providers.${provider}`),
+                            options={ai.providers.map(({ value }) => ({
+                                value,
+                                label: t(`admin.ai.providers.${value}`),
                             }))}
                             error={form.errors.provider}
                             required
                         />
+                        <TextField
+                            name="model"
+                            label={t('admin.ai.model')}
+                            value={form.data.model}
+                            onChange={(value) => form.setData('model', value)}
+                            description={
+                                form.data.provider === 'azure'
+                                    ? t('admin.ai.azureModelHint')
+                                    : option?.requiresModel
+                                      ? t('admin.ai.modelRequiredHint')
+                                      : t('admin.ai.modelHint')
+                            }
+                            error={form.errors.model}
+                            required={option?.requiresModel}
+                            autoComplete="off"
+                        />
+                        {option?.usesUrl && (
+                            <TextField
+                                name="url"
+                                type="url"
+                                label={t('admin.ai.url')}
+                                value={form.data.url}
+                                onChange={(value) => form.setData('url', value)}
+                                description={t('admin.ai.urlHint')}
+                                error={form.errors.url}
+                                required
+                                autoComplete="off"
+                            />
+                        )}
+                        {option?.usesRegion && (
+                            <TextField
+                                name="region"
+                                label={t('admin.ai.region')}
+                                value={form.data.region}
+                                onChange={(value) =>
+                                    form.setData('region', value)
+                                }
+                                description={t('admin.ai.regionHint')}
+                                error={form.errors.region}
+                                required
+                                autoComplete="off"
+                            />
+                        )}
                         <PasswordField
                             name="api_key"
                             label={t('admin.ai.apiKey')}
@@ -132,7 +200,9 @@ export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
                             description={
                                 keyRequired
                                     ? t('admin.ai.apiKeyRequiredHint')
-                                    : t('admin.ai.apiKeyHint')
+                                    : option?.requiresKey
+                                      ? t('admin.ai.apiKeyHint')
+                                      : t('admin.ai.apiKeyOptionalHint')
                             }
                             error={form.errors.api_key}
                             required={keyRequired}
@@ -140,8 +210,8 @@ export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
                             showPasswordLabel={t('auth.passwordField.show')}
                             hidePasswordLabel={t('auth.passwordField.hide')}
                         />
-                        <FormActions align={ai.hasPanelKey ? 'between' : 'end'}>
-                            {ai.hasPanelKey && (
+                        <FormActions align={ai.provider ? 'between' : 'end'}>
+                            {ai.provider && (
                                 <Button
                                     variant="outline"
                                     onClick={() => setConfirmOpen(true)}

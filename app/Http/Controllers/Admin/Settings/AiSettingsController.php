@@ -24,7 +24,14 @@ class AiSettingsController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $updateAiSettings->update($request->provider(), $request->apiKey(), $user);
+        $updateAiSettings->update(
+            $request->provider(),
+            $request->apiKey(),
+            $user,
+            model: $request->model(),
+            url: $request->url(),
+            region: $request->region(),
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.ai.saved')]);
 

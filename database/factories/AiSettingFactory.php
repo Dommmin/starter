@@ -22,6 +22,9 @@ class AiSettingFactory extends Factory
         return [
             'id' => AiSetting::SINGLETON_ID,
             'provider' => AiProvider::OpenAi,
+            'model' => null,
+            'url' => null,
+            'region' => null,
             'api_key' => 'synthetic-panel-key',
             'updated_by' => null,
         ];

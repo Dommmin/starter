@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property AiProvider|null $provider
+ * @property string|null $model Null = the package default.
+ * @property string|null $url Only for providers at a chosen address.
+ * @property string|null $region Only for AWS Bedrock.
  * @property string|null $api_key
  * @property int|null $updated_by
  * @property CarbonImmutable|null $created_at
@@ -55,10 +58,14 @@ class AiSetting extends Model
     }
 
     /**
-     * Whether the panel sets both the provider and its key.
+     * Whether the panel sets a provider with everything required to call it.
      */
     public function isConfigured(): bool
     {
-        return $this->provider !== null && filled($this->api_key);
+        return $this->provider !== null
+            && (! $this->provider->requiresKey() || filled($this->api_key))
+            && (! $this->provider->requiresModel() || filled($this->model))
+            && (! $this->provider->usesUrl() || filled($this->url))
+            && (! $this->provider->usesRegion() || filled($this->region));
     }
 }

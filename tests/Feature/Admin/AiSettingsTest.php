@@ -85,7 +85,7 @@ test('a key is required when none is stored or the provider changes', function (
 test('an unknown provider is rejected and the key is not flashed to the session', function () {
     aiSettingsAdmin();
 
-    $this->put(route('admin.system.ai.update'), ['provider' => 'cohere', 'api_key' => SYNTHETIC_AI_KEY])
+    $this->put(route('admin.system.ai.update'), ['provider' => 'elevenlabs', 'api_key' => SYNTHETIC_AI_KEY])
         ->assertSessionHasErrors('provider')
         ->assertSessionMissing('_old_input.api_key');
 
@@ -130,12 +130,17 @@ test('the System page tells where the key comes from and never sends it', functi
 
     $response = $this->get(route('admin.system.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('ai', [
-                'provider' => 'openai',
-                'hasPanelKey' => true,
-                'environmentConfigured' => false,
-                'assistantEnabled' => true,
-            ]));
+            ->where('ai.provider', 'openai')
+            ->where('ai.model', null)
+            ->where('ai.url', null)
+            ->where('ai.region', null)
+            ->where('ai.hasPanelKey', true)
+            ->where('ai.hasPanelSettings', true)
+            ->where('ai.environmentConfigured', false)
+            ->where('ai.assistantEnabled', true)
+            ->has('ai.providers', count(AiProvider::cases()))
+            ->missing('ai.apiKey')
+            ->missing('ai.api_key'));
 
     expect($response->getContent())->not->toContain(SYNTHETIC_AI_KEY);
 });

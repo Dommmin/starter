@@ -314,3 +314,19 @@ test('requests to other addresses are left alone', function () {
 
     expect($network->getLastOptions())->not->toHaveKey('curl');
 });
+
+test('every request to the origin of a panel address is guarded, whatever its path', function (string $stored, string $requested) {
+    usePanelAddress($stored);
+    $this->dns->hosts['api.example.com'] = ['10.0.0.5'];
+    $network = new MockHandler([new Response(200)]);
+
+    expect(fn () => Http::setHandler($network)->post($requested))->toThrow(RuntimeException::class, 'address');
+
+    expect($network->getLastRequest())->toBeNull();
+})->with([
+    'under the stored path' => ['https://api.example.com/v1', 'https://api.example.com/v1/chat/completions'],
+    'outside the stored path' => ['https://api.example.com/v1', 'https://api.example.com/other'],
+    'sibling prefix' => ['https://api.example.com/v1', 'https://api.example.com/v1beta/chat'],
+    'dot segments in the stored path' => ['https://api.example.com/a/../v1', 'https://api.example.com/v1/chat'],
+    'differently encoded path' => ['https://api.example.com/%7Eteam/v1', 'https://api.example.com/~team/v1/chat'],
+]);

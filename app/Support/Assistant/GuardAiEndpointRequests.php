@@ -38,15 +38,23 @@ class GuardAiEndpointRequests
     }
 
     /**
-     * The client normalizes the request URI (lower case host, no default
-     * port), so the stored address is normalized the same way.
+     * Compares scheme, host and port only, so no way of writing a path can
+     * leave a request to that server unguarded. Both sides are PSR-7 URIs:
+     * lower case scheme and host, no default port.
      */
     private function targetsPanelEndpoint(RequestInterface $request): bool
     {
         $endpoint = app(AiCredentials::class)->panelEndpoint();
 
-        return $endpoint !== null
-            && str_starts_with((string) $request->getUri(), rtrim((string) new Uri($endpoint), '/').'/');
+        if ($endpoint === null) {
+            return false;
+        }
+
+        $panel = new Uri($endpoint);
+        $uri = $request->getUri();
+
+        return [$uri->getScheme(), $uri->getHost(), $uri->getPort()]
+            === [$panel->getScheme(), $panel->getHost(), $panel->getPort()];
     }
 
     /**

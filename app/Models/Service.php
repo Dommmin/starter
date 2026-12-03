@@ -5,9 +5,11 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Service managed in the administration panel.
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $slug
  * @property bool $published
  * @property-read MediaAsset|null $cover
+ * @property-read Collection<int, ServiceTranslation> $translations
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -46,5 +49,24 @@ class Service extends Model
     public function cover(): BelongsTo
     {
         return $this->belongsTo(MediaAsset::class, 'cover_media_id');
+    }
+
+    /**
+     * Extra-language versions; the record itself holds the default language.
+     *
+     * @return HasMany<ServiceTranslation, $this>
+     */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(ServiceTranslation::class);
+    }
+
+    /**
+     * The version in one extra language from the loaded `translations`
+     * (strict mode forbids lazy loading here), or null.
+     */
+    public function translation(string $locale): ?ServiceTranslation
+    {
+        return $this->translations->firstWhere('locale', $locale);
     }
 }

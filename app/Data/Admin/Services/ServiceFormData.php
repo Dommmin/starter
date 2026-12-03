@@ -13,6 +13,9 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 class ServiceFormData extends Data
 {
+    /**
+     * @param  list<ServiceTranslationFormData>  $translations  Extra-language versions, one per language.
+     */
     public function __construct(
         public ?int $id,
         public ?string $updatedAt,
@@ -21,6 +24,7 @@ class ServiceFormData extends Data
         public ?int $coverMediaId,
         public ?string $slug,
         public bool $published,
+        public array $translations,
     ) {}
 
     public static function blank(): self
@@ -33,6 +37,7 @@ class ServiceFormData extends Data
             coverMediaId: null,
             slug: null,
             published: false,
+            translations: [],
         );
     }
 
@@ -46,6 +51,7 @@ class ServiceFormData extends Data
             coverMediaId: $service->cover_media_id,
             slug: $service->slug,
             published: $service->published,
+            translations: array_values($service->translations->sortBy('locale')->map(ServiceTranslationFormData::fromModel(...))->all()),
         );
     }
 }

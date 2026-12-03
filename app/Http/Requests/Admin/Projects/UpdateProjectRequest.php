@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Projects;
 
 use App\Models\Project;
+use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateProjectRequest extends FormRequest
@@ -26,6 +27,10 @@ class UpdateProjectRequest extends FormRequest
     {
         $this->merge(StoreProjectRequest::blankOptionalInputsAsNull($this->all()));
         $this->merge(StoreProjectRequest::defaultSlug($this->all()));
+
+        if ($this->has('translations')) {
+            $this->merge(['translations' => CatalogTranslationInput::normalize($this->input('translations'), StoreProjectRequest::TRANSLATED_FIELDS)]);
+        }
     }
 
     /**
@@ -40,6 +45,7 @@ class UpdateProjectRequest extends FormRequest
         return [
             'updated_at' => ['required', 'string', 'date'],
             ...StoreProjectRequest::fieldRules($record instanceof Project ? $record : null),
+            ...StoreProjectRequest::translationRules($record instanceof Project ? $record : null),
         ];
     }
 
@@ -50,7 +56,18 @@ class UpdateProjectRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['updated_at', 'service_ids']);
+        return $this->safe()->except(['updated_at', 'service_ids', 'translations']);
+    }
+
+    /**
+     * Validated translations by language code, or null when the request did
+     * not send any (the stored ones stay).
+     *
+     * @return array<string, array<string, mixed>>|null
+     */
+    public function translationValues(): ?array
+    {
+        return $this->has('translations') ? $this->validated('translations', []) : null;
     }
 
     /**

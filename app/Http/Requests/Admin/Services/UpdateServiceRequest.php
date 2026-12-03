@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Services;
 
 use App\Models\Service;
+use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateServiceRequest extends FormRequest
@@ -26,6 +27,10 @@ class UpdateServiceRequest extends FormRequest
     {
         $this->merge(StoreServiceRequest::blankOptionalInputsAsNull($this->all()));
         $this->merge(StoreServiceRequest::defaultSlug($this->all()));
+
+        if ($this->has('translations')) {
+            $this->merge(['translations' => CatalogTranslationInput::normalize($this->input('translations'), ['name', 'description'])]);
+        }
     }
 
     /**
@@ -40,6 +45,7 @@ class UpdateServiceRequest extends FormRequest
         return [
             'updated_at' => ['required', 'string', 'date'],
             ...StoreServiceRequest::fieldRules($record instanceof Service ? $record : null),
+            ...StoreServiceRequest::translationRules($record instanceof Service ? $record : null),
         ];
     }
 
@@ -50,7 +56,18 @@ class UpdateServiceRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['updated_at']);
+        return $this->safe()->except(['updated_at', 'translations']);
+    }
+
+    /**
+     * Validated translations by language code, or null when the request did
+     * not send any (the stored ones stay).
+     *
+     * @return array<string, array<string, mixed>>|null
+     */
+    public function translationValues(): ?array
+    {
+        return $this->has('translations') ? $this->validated('translations', []) : null;
     }
 
     public function expectedUpdatedAt(): string

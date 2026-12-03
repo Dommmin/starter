@@ -15,6 +15,7 @@ class ProjectFormData extends Data
 {
     /**
      * @param  list<int>  $serviceIds  Ids of the linked services.
+     * @param  list<ProjectTranslationFormData>  $translations  Extra-language versions, one per language.
      */
     public function __construct(
         public ?int $id,
@@ -27,6 +28,7 @@ class ProjectFormData extends Data
         public ?string $slug,
         public bool $published,
         public array $serviceIds,
+        public array $translations,
     ) {}
 
     public static function blank(): self
@@ -42,6 +44,7 @@ class ProjectFormData extends Data
             slug: null,
             published: false,
             serviceIds: [],
+            translations: [],
         );
     }
 
@@ -58,6 +61,7 @@ class ProjectFormData extends Data
             slug: $project->slug,
             published: $project->published,
             serviceIds: array_values(array_map(intval(...), $project->services()->orderBy('services.id')->pluck('services.id')->all())),
+            translations: array_values($project->translations->sortBy('locale')->map(ProjectTranslationFormData::fromModel(...))->all()),
         );
     }
 }

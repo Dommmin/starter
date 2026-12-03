@@ -5,7 +5,9 @@ use App\Models\Faq;
 use App\Models\MediaAsset;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\SiteSetting;
+use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -238,4 +240,65 @@ it('rejects a cover outside the package', function () {
     expect(importPackage($this->package, $manifest))->toBe(2)
         ->and(importedErrors())->toBe(['services.kitchens.cover'])
         ->and(Service::count())->toBe(0)->and(DB::table('client_import_items')->count())->toBe(0);
+});
+
+/** @return array<string, mixed> */
+function withTranslations(array $manifest): array
+{
+    $manifest = withCatalog($manifest);
+    $manifest['services'][0]['translations'] = ['en' => ['name' => 'Kitchens', 'description' => 'Built to measure.']];
+    $manifest['projects'][0]['translations'] = ['en' => ['name' => 'Loft', 'problem' => 'Little room.', 'solution' => 'Built-ins.', 'outcome' => 'Order.', 'slug' => 'loft-en']];
+
+    return $manifest;
+}
+
+it('imports translations with a slug that defaults to the key and skips the repeat', function () {
+    config(['localization.public_default' => 'pl', 'localization.public_fallback' => 'pl']);
+    app()->forgetInstance(LocalizationConfig::class);
+    $manifest = withTranslations($this->manifest);
+
+    expect(importPackage($this->package, $manifest))->toBe(0);
+    $service = Service::query()->where('slug', 'kitchens')->firstOrFail();
+    $project = Project::query()->where('slug', 'loft')->firstOrFail();
+    expect($service->translations->pluck('slug', 'locale')->all())->toBe(['en' => 'kitchens'])
+        ->and($project->translations->pluck('slug', 'locale')->all())->toBe(['en' => 'loft-en']);
+
+    expect(importPackage($this->package, $manifest))->toBe(0)
+        ->and(importedActions())->toBe(['skip', 'skip', 'skip', 'skip', 'skip']);
+
+    $manifest['services'][0]['translations']['en']['name'] = 'Kitchens II';
+    expect(importPackage($this->package, $manifest))->toBe(0)
+        ->and($service->translations()->value('name'))->toBe('Kitchens II');
+
+    unset($manifest['services'][0]['translations']);
+    expect(importPackage($this->package, $manifest))->toBe(0)
+        ->and($service->translations()->count())->toBe(0);
+});
+
+it('refuses a hand-edited translation, a default-language entry and a taken translation slug', function () {
+    config(['localization.public_default' => 'pl', 'localization.public_fallback' => 'pl']);
+    app()->forgetInstance(LocalizationConfig::class);
+    $manifest = withTranslations($this->manifest);
+    expect(importPackage($this->package, $manifest))->toBe(0);
+
+    ServiceTranslation::query()->firstOrFail()->update(['description' => 'Edited by hand']);
+    $manifest['services'][0]['translations']['en']['name'] = 'Kitchens II';
+    expect(importPackage($this->package, $manifest))->toBe(2)
+        ->and(importedErrors())->toBe(['service.kitchens'])
+        ->and(ServiceTranslation::query()->firstOrFail()->name)->toBe('Kitchens');
+
+    $bad = withTranslations($this->manifest);
+    $bad['services'][0]['translations'] = ['pl' => ['name' => 'Kuchnie', 'description' => 'Opis.']];
+    expect(importPackage($this->package, $bad))->toBe(2)
+        ->and(importedErrors())->toContain('manifest.services.0.translations');
+});
+
+it('does not take over a translation slug of a record the package does not manage', function () {
+    config(['localization.public_default' => 'pl', 'localization.public_fallback' => 'pl']);
+    app()->forgetInstance(LocalizationConfig::class);
+    ServiceTranslation::factory()->create(['locale' => 'en', 'slug' => 'kitchens']);
+
+    expect(importPackage($this->package, withTranslations($this->manifest)))->toBe(2)
+        ->and(importedErrors())->toBe(['service.kitchens'])
+        ->and(Service::query()->where('slug', 'kitchens')->count())->toBe(0);
 });

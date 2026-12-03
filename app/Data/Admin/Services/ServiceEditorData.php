@@ -2,6 +2,7 @@
 
 namespace App\Data\Admin\Services;
 
+use App\Data\Content\ContentLocalesData;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -13,6 +14,7 @@ class ServiceEditorData extends Data
 {
     public function __construct(
         public ServiceFormData $service,
+        public ContentLocalesData $locales,
         public ServiceAbilitiesData $can,
     ) {}
 }

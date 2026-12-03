@@ -2,6 +2,7 @@
 
 namespace App\Actions\Import;
 
+use App\Actions\Content\SyncTranslations;
 use App\Actions\Faqs\CreateFaq;
 use App\Actions\Faqs\UpdateFaq;
 use App\Actions\Projects\UpdateProject;
@@ -10,7 +11,9 @@ use App\Actions\Settings\UpdateSiteSettings;
 use App\Models\Faq;
 use App\Models\MediaAsset;
 use App\Models\Project;
+use App\Models\ProjectTranslation;
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\SiteSetting;
 use App\Support\Import\ClientManifest;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +33,7 @@ final class ImportClientManifest
         private readonly UpdateFaq $updateFaq,
         private readonly UpdateService $updateService,
         private readonly UpdateProject $updateProject,
+        private readonly SyncTranslations $syncTranslations,
     ) {}
 
     /** @return list<Result> */
@@ -86,7 +90,7 @@ final class ImportClientManifest
             throw ValidationException::withMessages([$kind => 'This site belongs to a different project.']);
         }
         if (in_array($kind, ['service', 'project'], true)) {
-            $this->assertSlugFree($kind, $item['key'], $values['slug'], $target);
+            $this->assertSlugFree($kind, $item['key'], $values, $target);
         }
         if ($kind === 'faq' && $values['position'] === null && $target instanceof Faq) {
             $values['position'] = $target->position;
@@ -149,9 +153,33 @@ final class ImportClientManifest
      */
     private function currentValues(Model $target, array $values): array
     {
-        $current = $target->only(array_keys($values));
-        if ($target instanceof Project) {
-            $current['services'] = $target->services()->pluck('services.id')->map(intval(...))->sort()->values()->all();
+        $current = [];
+
+        foreach (array_keys($values) as $field) {
+            $current[$field] = match (true) {
+                $field === 'translations' && ($target instanceof Service || $target instanceof Project) => $this->currentTranslations($target),
+                $field === 'services' && $target instanceof Project => $target->services()->pluck('services.id')->map(intval(...))->sort()->values()->all(),
+                default => $target->getAttribute($field),
+            };
+        }
+
+        return $current;
+    }
+
+    /**
+     * Stored translations in the shape of an item's `translations`: every
+     * text field plus the slug, so a hand-added language or a hand-edited
+     * field never matches.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function currentTranslations(Service|Project $target): array
+    {
+        $fields = $target instanceof Service ? ['name', 'description', 'slug'] : ['name', 'problem', 'solution', 'outcome', 'slug'];
+        $current = [];
+
+        foreach ($target->translations()->orderBy('locale')->get() as $translation) {
+            $current[$translation->locale] = $translation->only($fields);
         }
 
         return $current;
@@ -169,15 +197,27 @@ final class ImportClientManifest
     }
 
     /**
-     * A slug owned by another record (made by hand or by another package)
-     * is not taken over: the run stops before anything is written.
+     * A slug (of the default language or of a translation) owned by another
+     * record, made by hand or by another package, is not taken over: the run
+     * stops before anything is written.
+     *
+     * @param  array<string, mixed>  $values
      */
-    private function assertSlugFree(string $kind, string $itemKey, string $slug, ?Model $target): void
+    private function assertSlugFree(string $kind, string $itemKey, array $values, ?Model $target): void
     {
         $taken = ($kind === 'service' ? Service::query() : Project::query())
-            ->where('slug', $slug)
+            ->where('slug', $values['slug'])
             ->when($target !== null, fn ($query) => $query->whereKeyNot($target?->getKey()))
             ->exists();
+        $translations = $kind === 'service' ? ServiceTranslation::query() : ProjectTranslation::query();
+        $foreignKey = $kind.'_id';
+
+        foreach ($values['translations'] as $locale => $translation) {
+            $taken = $taken || (clone $translations)->where('locale', $locale)->where('slug', $translation['slug'])
+                ->when($target !== null, fn ($query) => $query->where($foreignKey, '!=', $target?->getKey()))
+                ->exists();
+        }
+
         if ($taken) {
             throw ValidationException::withMessages([$kind.'.'.$itemKey => 'The slug belongs to a record this package does not manage.']);
         }
@@ -186,21 +226,31 @@ final class ImportClientManifest
     /** @param array<string, mixed> $values */
     private function saveService(?Service $target, array $values): Service
     {
-        return $target === null
-            ? Service::query()->create($values)
-            : $this->updateService->handle($target, $values, (string) $target->updated_at);
+        $translations = $values['translations'];
+        unset($values['translations']);
+
+        if ($target !== null) {
+            return $this->updateService->handle($target, $values, (string) $target->updated_at, $translations);
+        }
+
+        $created = Service::query()->create($values);
+        $this->syncTranslations->handle($created->translations(), $translations);
+
+        return $created;
     }
 
     /** @param array<string, mixed> $values */
     private function saveProject(?Project $target, array $values): Project
     {
         $ids = $values['services'] ?? throw ValidationException::withMessages(['project' => 'A service of the package is missing.']);
-        unset($values['services']);
+        $translations = $values['translations'];
+        unset($values['services'], $values['translations']);
         if ($target !== null) {
-            return $this->updateProject->handle($target, $values, (string) $target->updated_at, ['services' => $ids]);
+            return $this->updateProject->handle($target, $values, (string) $target->updated_at, ['services' => $ids], $translations);
         }
         $created = Project::query()->create($values);
         $created->services()->sync($ids);
+        $this->syncTranslations->handle($created->translations(), $translations);
 
         return $created;
     }

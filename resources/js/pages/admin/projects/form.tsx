@@ -29,8 +29,17 @@ type FormValues = {
     service_ids: string[];
 };
 
-/** Form state; identical to the rendered values (no rich text). */
-type FormState = FormValues;
+/** One extra language is flat in the form: `translations.<code>.<field>`. */
+type TranslationKey = `translations.${string}`;
+type FormState = FormValues & Record<TranslationKey, string>;
+
+const TRANSLATED_FIELDS = [
+    'name',
+    'problem',
+    'solution',
+    'outcome',
+    'slug',
+] as const;
 
 const FIELD_NAMES: string[] = [
     'name',
@@ -43,8 +52,20 @@ const FIELD_NAMES: string[] = [
     'service_ids',
 ];
 
-function toState(record: RecordData): FormState {
+function toState(record: RecordData, extraLocales: string[]): FormState {
+    const translations: Record<TranslationKey, string> = {};
+
+    for (const code of extraLocales) {
+        const stored = record.translations.find((item) => item.locale === code);
+
+        for (const field of TRANSLATED_FIELDS) {
+            translations[`translations.${code}.${field}`] =
+                stored?.[field] ?? '';
+        }
+    }
+
     return {
+        ...translations,
         name: record.name ?? '',
         problem: record.problem ?? '',
         solution: record.solution ?? '',
@@ -54,6 +75,32 @@ function toState(record: RecordData): FormState {
         slug: record.slug ?? '',
         published: record.published,
         service_ids: record.serviceIds.map(String),
+    };
+}
+
+/** Request payload: the flat translation keys become `translations[code][field]`. */
+function nestTranslations<T extends Record<string, unknown>>(
+    data: T,
+    extraLocales: string[],
+) {
+    const rest: Record<string, unknown> = {};
+    const translations: Record<string, Record<string, string>> = {};
+
+    for (const [key, value] of Object.entries(data)) {
+        const match = /^translations\.([^.]+)\.(.+)$/.exec(key);
+
+        if (match === null) {
+            rest[key] = value;
+        } else {
+            (translations[match[1]] ??= {})[match[2]] = String(value);
+        }
+    }
+
+    return {
+        ...rest,
+        translations: Object.fromEntries(
+            extraLocales.map((code) => [code, translations[code] ?? {}]),
+        ),
     };
 }
 
@@ -71,7 +118,10 @@ export function ProjectForm({ editor }: ProjectFormProps) {
     const recordId = record.id;
     const { can } = editor;
     const { t } = useTranslation();
-    const form = useForm<FormState>(toState(record));
+    const extraLocales = editor.locales.available
+        .map((locale) => locale.code)
+        .filter((code) => code !== editor.locales.default);
+    const form = useForm<FormState>(toState(record, extraLocales));
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -89,7 +139,12 @@ export function ProjectForm({ editor }: ProjectFormProps) {
     const errors = form.errors as Partial<Record<string, string>>;
     /** Errors that no field renders inline (e.g. `updated_at`). */
     const generalErrors = Object.keys(errors)
-        .filter((key) => key !== 'conflict' && !FIELD_NAMES.includes(key))
+        .filter(
+            (key) =>
+                key !== 'conflict' &&
+                !FIELD_NAMES.includes(key) &&
+                !key.startsWith('translations.'),
+        )
         .map((key) => errors[key] ?? '')
         .filter((message) => message !== '');
 
@@ -116,7 +171,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
 
     function submit() {
         form.transform((data) => ({
-            ...data,
+            ...nestTranslations(data, extraLocales),
             ...(recordId !== null
                 ? { updated_at: record.updatedAt ?? '' }
                 : {}),
@@ -188,7 +243,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                 />
             )}
 
-            <ResourceForm<FormValues>
+            <ResourceForm<FormState>
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>
@@ -287,6 +342,50 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                             },
                         ],
                     },
+                    ...extraLocales.map((code) => {
+                        const language =
+                            editor.locales.available.find(
+                                (locale) => locale.code === code,
+                            )?.native ?? code;
+
+                        return {
+                            id: `translation-${code}`,
+                            title: t('admin.projects.translationTitle', {
+                                language,
+                            }),
+                            description: t('admin.projects.translationHint'),
+                            fields: [
+                                {
+                                    type: 'text' as const,
+                                    name: `translations.${code}.name` as const,
+                                    label: t('admin.projects.fields.name'),
+                                },
+                                {
+                                    type: 'textarea' as const,
+                                    name: `translations.${code}.problem` as const,
+                                    label: t('admin.projects.fields.problem'),
+                                    rows: 4,
+                                },
+                                {
+                                    type: 'textarea' as const,
+                                    name: `translations.${code}.solution` as const,
+                                    label: t('admin.projects.fields.solution'),
+                                    rows: 4,
+                                },
+                                {
+                                    type: 'textarea' as const,
+                                    name: `translations.${code}.outcome` as const,
+                                    label: t('admin.projects.fields.outcome'),
+                                    rows: 4,
+                                },
+                                {
+                                    type: 'text' as const,
+                                    name: `translations.${code}.slug` as const,
+                                    label: t('admin.projects.fields.slug'),
+                                },
+                            ],
+                        };
+                    }),
                 ]}
             />
 

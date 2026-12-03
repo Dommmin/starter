@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Project managed in the administration panel.
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $slug
  * @property bool $published
  * @property-read MediaAsset|null $cover
+ * @property-read Collection<int, ProjectTranslation> $translations
  * @property-read Collection<int, Service> $services
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -59,5 +61,24 @@ class Project extends Model
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class, 'project_service');
+    }
+
+    /**
+     * Extra-language versions; the record itself holds the default language.
+     *
+     * @return HasMany<ProjectTranslation, $this>
+     */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(ProjectTranslation::class);
+    }
+
+    /**
+     * The version in one extra language from the loaded `translations`
+     * (strict mode forbids lazy loading here), or null.
+     */
+    public function translation(string $locale): ?ProjectTranslation
+    {
+        return $this->translations->firstWhere('locale', $locale);
     }
 }

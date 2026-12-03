@@ -39,7 +39,7 @@ class HandleInertiaRequests extends Middleware
      *
      * @var list<string>
      */
-    private const TRANSLATED_PARAMETER_ROUTES = ['pages.show', 'articles.show'];
+    private const TRANSLATED_PARAMETER_ROUTES = ['pages.show', 'articles.show', 'services.show', 'projects.show'];
 
     public function __construct(
         protected LocalizationManager $localization,

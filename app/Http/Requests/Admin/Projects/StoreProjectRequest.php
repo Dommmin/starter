@@ -4,14 +4,19 @@ namespace App\Http\Requests\Admin\Projects;
 
 use App\Data\Listing\RecordOptionData;
 use App\Models\Project;
+use App\Models\ProjectTranslation;
 use App\Models\Service;
 use App\Rules\DamImage;
+use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreProjectRequest extends FormRequest
 {
+    /** Text fields of a translation besides the slug. */
+    public const array TRANSLATED_FIELDS = ['name', 'problem', 'solution', 'outcome'];
+
     /**
      * The route checks `create`; the request repeats it so it stays safe
      * when reused elsewhere.
@@ -29,6 +34,10 @@ class StoreProjectRequest extends FormRequest
     {
         $this->merge(self::blankOptionalInputsAsNull($this->all()));
         $this->merge(self::defaultSlug($this->all()));
+
+        if ($this->has('translations')) {
+            $this->merge(['translations' => CatalogTranslationInput::normalize($this->input('translations'), self::TRANSLATED_FIELDS)]);
+        }
     }
 
     /**
@@ -36,7 +45,7 @@ class StoreProjectRequest extends FormRequest
      */
     public function rules(): array
     {
-        return self::fieldRules();
+        return [...self::fieldRules(), ...self::translationRules(null)];
     }
 
     /**
@@ -46,7 +55,34 @@ class StoreProjectRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['service_ids']);
+        return $this->safe()->except(['service_ids', 'translations']);
+    }
+
+    /**
+     * Validated translations by language code, or null when the request did
+     * not send any (the stored ones stay).
+     *
+     * @return array<string, array<string, mixed>>|null
+     */
+    public function translationValues(): ?array
+    {
+        return $this->has('translations') ? $this->validated('translations', []) : null;
+    }
+
+    /**
+     * Rules of the other-language versions (one block per public language
+     * besides the default one).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function translationRules(?Project $project): array
+    {
+        return CatalogTranslationInput::rules(ProjectTranslation::class, 'project_id', [
+            'name' => ['required', 'string', 'max:255'],
+            'problem' => ['required', 'string', 'max:20000'],
+            'solution' => ['required', 'string', 'max:20000'],
+            'outcome' => ['required', 'string', 'max:20000'],
+        ], $project?->id);
     }
 
     /**

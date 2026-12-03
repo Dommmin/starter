@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Projects;
 
+use App\Actions\Content\SyncTranslations;
 use App\Actions\Projects\UpdateProject;
 use App\Data\Admin\Projects\ProjectAbilitiesData;
 use App\Data\Admin\Projects\ProjectEditorData;
@@ -9,6 +10,7 @@ use App\Data\Admin\Projects\ProjectFormData;
 use App\Data\Admin\Projects\ProjectIndexData;
 use App\Data\Admin\Projects\ProjectListFiltersData;
 use App\Data\Admin\Projects\ProjectListItemData;
+use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Listing\RecordOptionData;
 use App\Http\Controllers\Controller;
@@ -18,6 +20,7 @@ use App\Http\Requests\Admin\Projects\StoreProjectRequest;
 use App\Http\Requests\Admin\Projects\UpdateProjectRequest;
 use App\Models\Project;
 use App\Models\Service;
+use App\Services\Localization\LocalizationConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +34,8 @@ use Inertia\Response;
  */
 class ProjectController extends Controller
 {
+    public function __construct(private readonly LocalizationConfig $config) {}
+
     /**
      * Display the searchable, filterable, paginated list.
      */
@@ -65,12 +70,13 @@ class ProjectController extends Controller
     /**
      * Store a new project.
      */
-    public function store(StoreProjectRequest $request): RedirectResponse
+    public function store(StoreProjectRequest $request, SyncTranslations $syncTranslations): RedirectResponse
     {
-        $project = DB::transaction(function () use ($request): Project {
+        $project = DB::transaction(function () use ($request, $syncTranslations): Project {
             $project = Project::query()->create($request->fieldValues());
             $relationIds = $request->relationIds();
             $project->services()->sync($relationIds['services']);
+            $syncTranslations->handle($project->translations(), $request->translationValues() ?? []);
 
             return $project;
         });
@@ -85,7 +91,7 @@ class ProjectController extends Controller
      */
     public function edit(Request $request, Project $project): Response
     {
-        return Inertia::render('admin/projects/edit', $this->editor($request, ProjectFormData::fromModel($project), $project));
+        return Inertia::render('admin/projects/edit', $this->editor($request, ProjectFormData::fromModel($project->load('translations')), $project));
     }
 
     /**
@@ -93,7 +99,7 @@ class ProjectController extends Controller
      */
     public function update(UpdateProjectRequest $request, Project $project, UpdateProject $updateProject): RedirectResponse
     {
-        $updateProject->handle($project, $request->fieldValues(), $request->expectedUpdatedAt(), $request->relationIds());
+        $updateProject->handle($project, $request->fieldValues(), $request->expectedUpdatedAt(), $request->relationIds(), $request->translationValues());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.projects.updated')]);
 
@@ -140,6 +146,7 @@ class ProjectController extends Controller
 
         return new ProjectEditorData(
             project: $form,
+            locales: ContentLocalesData::fromConfig($this->config),
             can: $this->abilities($request, $project),
             servicesOptions: $servicesOptions,
             servicesOptionsTruncated: $servicesOptionsTruncated,

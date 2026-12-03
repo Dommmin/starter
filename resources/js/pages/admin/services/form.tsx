@@ -25,8 +25,11 @@ type FormValues = {
     published: boolean;
 };
 
-/** Form state; identical to the rendered values (no rich text). */
-type FormState = FormValues;
+/** One extra language is flat in the form: `translations.<code>.<field>`. */
+type TranslationKey = `translations.${string}`;
+type FormState = FormValues & Record<TranslationKey, string>;
+
+const TRANSLATED_FIELDS = ['name', 'description', 'slug'] as const;
 
 const FIELD_NAMES: string[] = [
     'name',
@@ -36,14 +39,52 @@ const FIELD_NAMES: string[] = [
     'published',
 ];
 
-function toState(record: RecordData): FormState {
+function toState(record: RecordData, extraLocales: string[]): FormState {
+    const translations: Record<TranslationKey, string> = {};
+
+    for (const code of extraLocales) {
+        const stored = record.translations.find((item) => item.locale === code);
+
+        for (const field of TRANSLATED_FIELDS) {
+            translations[`translations.${code}.${field}`] =
+                stored?.[field] ?? '';
+        }
+    }
+
     return {
+        ...translations,
         name: record.name ?? '',
         description: record.description ?? '',
         cover_media_id:
             record.coverMediaId === null ? '' : String(record.coverMediaId),
         slug: record.slug ?? '',
         published: record.published,
+    };
+}
+
+/** Request payload: the flat translation keys become `translations[code][field]`. */
+function nestTranslations<T extends Record<string, unknown>>(
+    data: T,
+    extraLocales: string[],
+) {
+    const rest: Record<string, unknown> = {};
+    const translations: Record<string, Record<string, string>> = {};
+
+    for (const [key, value] of Object.entries(data)) {
+        const match = /^translations\.([^.]+)\.(.+)$/.exec(key);
+
+        if (match === null) {
+            rest[key] = value;
+        } else {
+            (translations[match[1]] ??= {})[match[2]] = String(value);
+        }
+    }
+
+    return {
+        ...rest,
+        translations: Object.fromEntries(
+            extraLocales.map((code) => [code, translations[code] ?? {}]),
+        ),
     };
 }
 
@@ -61,7 +102,10 @@ export function ServiceForm({ editor }: ServiceFormProps) {
     const recordId = record.id;
     const { can } = editor;
     const { t } = useTranslation();
-    const form = useForm<FormState>(toState(record));
+    const extraLocales = editor.locales.available
+        .map((locale) => locale.code)
+        .filter((code) => code !== editor.locales.default);
+    const form = useForm<FormState>(toState(record, extraLocales));
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -79,7 +123,12 @@ export function ServiceForm({ editor }: ServiceFormProps) {
     const errors = form.errors as Partial<Record<string, string>>;
     /** Errors that no field renders inline (e.g. `updated_at`). */
     const generalErrors = Object.keys(errors)
-        .filter((key) => key !== 'conflict' && !FIELD_NAMES.includes(key))
+        .filter(
+            (key) =>
+                key !== 'conflict' &&
+                !FIELD_NAMES.includes(key) &&
+                !key.startsWith('translations.'),
+        )
         .map((key) => errors[key] ?? '')
         .filter((message) => message !== '');
 
@@ -106,7 +155,7 @@ export function ServiceForm({ editor }: ServiceFormProps) {
 
     function submit() {
         form.transform((data) => ({
-            ...data,
+            ...nestTranslations(data, extraLocales),
             ...(recordId !== null
                 ? { updated_at: record.updatedAt ?? '' }
                 : {}),
@@ -178,7 +227,7 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                 />
             )}
 
-            <ResourceForm<FormValues>
+            <ResourceForm<FormState>
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>
@@ -241,6 +290,40 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                             },
                         ],
                     },
+                    ...extraLocales.map((code) => {
+                        const language =
+                            editor.locales.available.find(
+                                (locale) => locale.code === code,
+                            )?.native ?? code;
+
+                        return {
+                            id: `translation-${code}`,
+                            title: t('admin.services.translationTitle', {
+                                language,
+                            }),
+                            description: t('admin.services.translationHint'),
+                            fields: [
+                                {
+                                    type: 'text' as const,
+                                    name: `translations.${code}.name` as const,
+                                    label: t('admin.services.fields.name'),
+                                },
+                                {
+                                    type: 'textarea' as const,
+                                    name: `translations.${code}.description` as const,
+                                    label: t(
+                                        'admin.services.fields.description',
+                                    ),
+                                    rows: 4,
+                                },
+                                {
+                                    type: 'text' as const,
+                                    name: `translations.${code}.slug` as const,
+                                    label: t('admin.services.fields.slug'),
+                                },
+                            ],
+                        };
+                    }),
                 ]}
             />
 

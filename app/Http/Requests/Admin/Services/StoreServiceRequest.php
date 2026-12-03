@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Admin\Services;
 
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Rules\DamImage;
+use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -27,6 +29,18 @@ class StoreServiceRequest extends FormRequest
     {
         $this->merge(self::blankOptionalInputsAsNull($this->all()));
         $this->merge(self::defaultSlug($this->all()));
+        $this->mergeTranslations();
+    }
+
+    /**
+     * A request without `translations` leaves the stored ones alone; one
+     * with it makes them equal to the filled-in entries.
+     */
+    protected function mergeTranslations(): void
+    {
+        if ($this->has('translations')) {
+            $this->merge(['translations' => CatalogTranslationInput::normalize($this->input('translations'), ['name', 'description'])]);
+        }
     }
 
     /**
@@ -34,7 +48,7 @@ class StoreServiceRequest extends FormRequest
      */
     public function rules(): array
     {
-        return self::fieldRules();
+        return [...self::fieldRules(), ...self::translationRules(null)];
     }
 
     /**
@@ -44,7 +58,32 @@ class StoreServiceRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->validated();
+        return $this->safe()->except(['translations']);
+    }
+
+    /**
+     * Validated translations by language code, or null when the request did
+     * not send any (the stored ones stay).
+     *
+     * @return array<string, array<string, mixed>>|null
+     */
+    public function translationValues(): ?array
+    {
+        return $this->has('translations') ? $this->validated('translations', []) : null;
+    }
+
+    /**
+     * Rules of the other-language versions (one block per public language
+     * besides the default one).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function translationRules(?Service $service): array
+    {
+        return CatalogTranslationInput::rules(ServiceTranslation::class, 'service_id', [
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:20000'],
+        ], $service?->id);
     }
 
     /**

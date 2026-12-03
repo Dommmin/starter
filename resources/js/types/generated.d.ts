@@ -664,6 +664,7 @@ declare namespace App {
                 };
                 export type ProjectEditorData = {
                     project: App.Data.Admin.Projects.ProjectFormData;
+                    locales: App.Data.Content.ContentLocalesData;
                     can: App.Data.Admin.Projects.ProjectAbilitiesData;
                     servicesOptions: App.Data.Listing.RecordOptionData[];
                     servicesOptionsTruncated: boolean;
@@ -679,6 +680,7 @@ declare namespace App {
                     slug: string | null;
                     published: boolean;
                     serviceIds: number[];
+                    translations: App.Data.Admin.Projects.ProjectTranslationFormData[];
                 };
                 export type ProjectIndexData = {
                     items: App.Data.Admin.Projects.ProjectListItemData[];
@@ -698,6 +700,14 @@ declare namespace App {
                     published: boolean;
                     createdAt: string | null;
                     updatedAt: string | null;
+                };
+                export type ProjectTranslationFormData = {
+                    locale: string;
+                    name: string;
+                    problem: string;
+                    solution: string;
+                    outcome: string;
+                    slug: string;
                 };
             }
             namespace Quality {
@@ -812,6 +822,7 @@ declare namespace App {
                 };
                 export type ServiceEditorData = {
                     service: App.Data.Admin.Services.ServiceFormData;
+                    locales: App.Data.Content.ContentLocalesData;
                     can: App.Data.Admin.Services.ServiceAbilitiesData;
                 };
                 export type ServiceFormData = {
@@ -822,6 +833,7 @@ declare namespace App {
                     coverMediaId: number | null;
                     slug: string | null;
                     published: boolean;
+                    translations: App.Data.Admin.Services.ServiceTranslationFormData[];
                 };
                 export type ServiceIndexData = {
                     items: App.Data.Admin.Services.ServiceListItemData[];
@@ -841,6 +853,12 @@ declare namespace App {
                     published: boolean;
                     createdAt: string | null;
                     updatedAt: string | null;
+                };
+                export type ServiceTranslationFormData = {
+                    locale: string;
+                    name: string;
+                    description: string;
+                    slug: string;
                 };
             }
             namespace Settings {

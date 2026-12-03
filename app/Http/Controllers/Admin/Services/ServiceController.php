@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Services;
 
+use App\Actions\Content\SyncTranslations;
 use App\Actions\Services\UpdateService;
 use App\Data\Admin\Services\ServiceAbilitiesData;
 use App\Data\Admin\Services\ServiceEditorData;
@@ -9,6 +10,7 @@ use App\Data\Admin\Services\ServiceFormData;
 use App\Data\Admin\Services\ServiceIndexData;
 use App\Data\Admin\Services\ServiceListFiltersData;
 use App\Data\Admin\Services\ServiceListItemData;
+use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Services\DestroyServicesRequest;
@@ -16,6 +18,7 @@ use App\Http\Requests\Admin\Services\ListServicesRequest;
 use App\Http\Requests\Admin\Services\StoreServiceRequest;
 use App\Http\Requests\Admin\Services\UpdateServiceRequest;
 use App\Models\Service;
+use App\Services\Localization\LocalizationConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +32,8 @@ use Inertia\Response;
  */
 class ServiceController extends Controller
 {
+    public function __construct(private readonly LocalizationConfig $config) {}
+
     /**
      * Display the searchable, filterable, paginated list.
      */
@@ -63,9 +68,14 @@ class ServiceController extends Controller
     /**
      * Store a new service.
      */
-    public function store(StoreServiceRequest $request): RedirectResponse
+    public function store(StoreServiceRequest $request, SyncTranslations $syncTranslations): RedirectResponse
     {
-        $service = Service::query()->create($request->fieldValues());
+        $service = DB::transaction(function () use ($request, $syncTranslations): Service {
+            $service = Service::query()->create($request->fieldValues());
+            $syncTranslations->handle($service->translations(), $request->translationValues() ?? []);
+
+            return $service;
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.created')]);
 
@@ -77,7 +87,7 @@ class ServiceController extends Controller
      */
     public function edit(Request $request, Service $service): Response
     {
-        return Inertia::render('admin/services/edit', $this->editor($request, ServiceFormData::fromModel($service), $service));
+        return Inertia::render('admin/services/edit', $this->editor($request, ServiceFormData::fromModel($service->load('translations')), $service));
     }
 
     /**
@@ -85,7 +95,7 @@ class ServiceController extends Controller
      */
     public function update(UpdateServiceRequest $request, Service $service, UpdateService $updateService): RedirectResponse
     {
-        $updateService->handle($service, $request->fieldValues(), $request->expectedUpdatedAt());
+        $updateService->handle($service, $request->fieldValues(), $request->expectedUpdatedAt(), $request->translationValues());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.updated')]);
 
@@ -130,6 +140,7 @@ class ServiceController extends Controller
     {
         return new ServiceEditorData(
             service: $form,
+            locales: ContentLocalesData::fromConfig($this->config),
             can: $this->abilities($request, $service),
         );
     }

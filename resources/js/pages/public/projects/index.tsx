@@ -86,6 +86,53 @@ export default function PublicProjectsIndex({
                                     ) : undefined,
                                 }))}
                             />
+                        ) : direction === 'industrial' ? (
+                            <Grid layout="cards">
+                                {items.map((item, index) => (
+                                    <Card key={item.url}>
+                                        {item.cover && (
+                                            <Image
+                                                src={item.cover.src}
+                                                srcset={item.cover.srcset}
+                                                sources={item.cover.sources}
+                                                width={item.cover.width}
+                                                height={item.cover.height}
+                                                alt={item.coverAlt}
+                                                sizes="(min-width: 64rem) 33vw, 100vw"
+                                                frame="wide"
+                                                fit="cover"
+                                            />
+                                        )}
+                                        <CardContent>
+                                            <Stack gap="tight">
+                                                <Text
+                                                    variant="label"
+                                                    tone="primary"
+                                                    as="p"
+                                                >
+                                                    {String(index + 1).padStart(
+                                                        2,
+                                                        '0',
+                                                    )}
+                                                </Text>
+                                                <Heading
+                                                    level={2}
+                                                    variant="section"
+                                                >
+                                                    <Link href={item.url}>
+                                                        {item.title}
+                                                    </Link>
+                                                </Heading>
+                                                {item.summary && (
+                                                    <Text tone="muted">
+                                                        {item.summary}
+                                                    </Text>
+                                                )}
+                                            </Stack>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </Grid>
                         ) : (
                             <Grid layout="cards">
                                 {items.map((item) => (

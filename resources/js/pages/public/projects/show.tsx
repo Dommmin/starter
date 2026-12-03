@@ -1,4 +1,8 @@
+import { QuoteCta } from '@/components/content/quote-cta';
 import {
+    Card,
+    CardContent,
+    Grid,
     Heading,
     Image,
     Link,
@@ -137,6 +141,62 @@ export default function PublicProjectShow({
                             />
                         </article>
                     </Section>
+                ) : direction === 'industrial' ? (
+                    <Section spacing="default" container="wide">
+                        <article>
+                            <Stack gap="relaxed">
+                                <Stack gap="default">
+                                    <Link href={listUrl}>
+                                        {t('projects.backToList')}
+                                    </Link>
+                                    <Heading level={1} variant="page">
+                                        {title}
+                                    </Heading>
+                                </Stack>
+                                <Grid layout="cards">
+                                    {[
+                                        ['problem', summary],
+                                        ['solution', solution],
+                                        ['outcome', outcome],
+                                    ].map(
+                                        ([key, text], index) =>
+                                            text && (
+                                                <Card key={key}>
+                                                    <CardContent>
+                                                        <Stack gap="tight">
+                                                            <Text
+                                                                variant="label"
+                                                                tone="primary"
+                                                                as="p"
+                                                            >
+                                                                {String(
+                                                                    index + 1,
+                                                                ).padStart(
+                                                                    2,
+                                                                    '0',
+                                                                )}
+                                                            </Text>
+                                                            <Heading
+                                                                level={2}
+                                                                variant="section"
+                                                            >
+                                                                {t(
+                                                                    `projects.${key}Heading`,
+                                                                )}
+                                                            </Heading>
+                                                            <Text>{text}</Text>
+                                                        </Stack>
+                                                    </CardContent>
+                                                </Card>
+                                            ),
+                                    )}
+                                </Grid>
+                                {bodyHtml && (
+                                    <RichTextContent html={bodyHtml} />
+                                )}
+                            </Stack>
+                        </article>
+                    </Section>
                 ) : (
                     <Section spacing="default" container="reading">
                         <article>
@@ -185,6 +245,7 @@ export default function PublicProjectShow({
                         </article>
                     </Section>
                 )}
+                <QuoteCta />
             </PublicChrome>
         </>
     );

@@ -189,4 +189,10 @@ return [
         'nextPage' => 'Następna strona',
         'paginationSummary' => 'Strona :page z :total',
     ],
+
+    'quote' => [
+        'title' => 'Zamów wycenę',
+        'description' => 'Opisz zlecenie, a odpowiemy zakresem i ceną.',
+        'email' => 'Poproś o wycenę',
+    ],
 ];

@@ -185,4 +185,10 @@ return [
         'nextPage' => 'Nächste Seite',
         'paginationSummary' => 'Seite :page von :total',
     ],
+
+    'quote' => [
+        'title' => 'Angebot anfragen',
+        'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
+        'email' => 'Angebot anfragen',
+    ],
 ];

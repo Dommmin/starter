@@ -185,4 +185,10 @@ return [
         'nextPage' => 'Next page',
         'paginationSummary' => 'Page :page of :total',
     ],
+
+    'quote' => [
+        'title' => 'Get a quote',
+        'description' => 'Describe the job and we reply with a scope and a price.',
+        'email' => 'Ask for a quote',
+    ],
 ];

@@ -23,11 +23,13 @@ use App\Http\Controllers\Admin\Navigation\MenuItemController;
 use App\Http\Controllers\Admin\Pages\ContentBlockController;
 use App\Http\Controllers\Admin\Pages\PageController;
 use App\Http\Controllers\Admin\Pages\PageSectionController;
+use App\Http\Controllers\Admin\Projects\ProjectController;
 use App\Http\Controllers\Admin\Quality\ContentQualityController;
 use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
 use App\Http\Controllers\Admin\Search\AdminSearchController;
+use App\Http\Controllers\Admin\Services\ServiceController;
 use App\Http\Controllers\Admin\Settings\AiSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
@@ -46,7 +48,9 @@ use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
 use App\Models\Page;
+use App\Models\Project;
 use App\Models\Redirect;
+use App\Models\Service;
 use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Models\User;
@@ -473,4 +477,48 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/redirects/{redirect}', [RedirectController::class, 'destroy'])
             ->name('redirects.destroy')
             ->can('delete', 'redirect');
+
+        Route::get('/services', [ServiceController::class, 'index'])
+            ->name('services.index')
+            ->can('viewAny', Service::class);
+        Route::delete('/services', [ServiceController::class, 'destroyMany'])
+            ->name('services.destroy-many')
+            ->can('viewAny', Service::class);
+        Route::get('/services/create', [ServiceController::class, 'create'])
+            ->name('services.create')
+            ->can('create', Service::class);
+        Route::post('/services', [ServiceController::class, 'store'])
+            ->name('services.store')
+            ->can('create', Service::class);
+        Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])
+            ->name('services.edit')
+            ->can('update', 'service');
+        Route::put('/services/{service}', [ServiceController::class, 'update'])
+            ->name('services.update')
+            ->can('update', 'service');
+        Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
+            ->name('services.destroy')
+            ->can('delete', 'service');
+
+        Route::get('/projects', [ProjectController::class, 'index'])
+            ->name('projects.index')
+            ->can('viewAny', Project::class);
+        Route::delete('/projects', [ProjectController::class, 'destroyMany'])
+            ->name('projects.destroy-many')
+            ->can('viewAny', Project::class);
+        Route::get('/projects/create', [ProjectController::class, 'create'])
+            ->name('projects.create')
+            ->can('create', Project::class);
+        Route::post('/projects', [ProjectController::class, 'store'])
+            ->name('projects.store')
+            ->can('create', Project::class);
+        Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])
+            ->name('projects.edit')
+            ->can('update', 'project');
+        Route::put('/projects/{project}', [ProjectController::class, 'update'])
+            ->name('projects.update')
+            ->can('update', 'project');
+        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])
+            ->name('projects.destroy')
+            ->can('delete', 'project');
     });

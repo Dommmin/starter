@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Data\Admin\Services;
+
+use App\Models\Service;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/**
+ * Form state for creating or editing a service. `updatedAt` must be
+ * sent back on update for optimistic locking.
+ */
+#[TypeScript]
+class ServiceFormData extends Data
+{
+    public function __construct(
+        public ?int $id,
+        public ?string $updatedAt,
+        public ?string $name,
+        public ?string $description,
+        public ?int $coverMediaId,
+        public ?string $slug,
+        public bool $published,
+    ) {}
+
+    public static function blank(): self
+    {
+        return new self(
+            id: null,
+            updatedAt: null,
+            name: null,
+            description: null,
+            coverMediaId: null,
+            slug: null,
+            published: false,
+        );
+    }
+
+    public static function fromModel(Service $service): self
+    {
+        return new self(
+            id: $service->id,
+            updatedAt: $service->updated_at?->toIso8601String(),
+            name: $service->name,
+            description: $service->description,
+            coverMediaId: $service->cover_media_id,
+            slug: $service->slug,
+            published: $service->published,
+        );
+    }
+}

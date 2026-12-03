@@ -4,6 +4,8 @@ use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Contact\ContactMessageController;
 use App\Http\Controllers\Content\HomeController;
 use App\Http\Controllers\Content\PublicArticleController;
+use App\Http\Controllers\Content\PublicProjectController;
+use App\Http\Controllers\Content\PublicServiceController;
 use App\Http\Controllers\Newsletter\NewsletterSubscriptionController;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +16,16 @@ Route::get('/articles', [PublicArticleController::class, 'index'])->name('articl
 Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])
     ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
     ->name('articles.show');
+
+Route::get('/services', [PublicServiceController::class, 'index'])->name('services.index');
+Route::get('/services/{slug}', [PublicServiceController::class, 'show'])
+    ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
+    ->name('services.show');
+
+Route::get('/projects', [PublicProjectController::class, 'index'])->name('projects.index');
+Route::get('/projects/{slug}', [PublicProjectController::class, 'show'])
+    ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
+    ->name('projects.show');
 
 // app:make-resource: public routes
 

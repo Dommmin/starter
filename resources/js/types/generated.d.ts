@@ -657,6 +657,49 @@ declare namespace App {
                     authorName: string | null;
                 };
             }
+            namespace Projects {
+                export type ProjectAbilitiesData = {
+                    create: boolean;
+                    delete: boolean;
+                };
+                export type ProjectEditorData = {
+                    project: App.Data.Admin.Projects.ProjectFormData;
+                    can: App.Data.Admin.Projects.ProjectAbilitiesData;
+                    servicesOptions: App.Data.Listing.RecordOptionData[];
+                    servicesOptionsTruncated: boolean;
+                };
+                export type ProjectFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    name: string | null;
+                    problem: string | null;
+                    solution: string | null;
+                    outcome: string | null;
+                    coverMediaId: number | null;
+                    slug: string | null;
+                    published: boolean;
+                    serviceIds: number[];
+                };
+                export type ProjectIndexData = {
+                    items: App.Data.Admin.Projects.ProjectListItemData[];
+                    pagination: App.Data.Listing.ListPaginationData;
+                    filters: App.Data.Admin.Projects.ProjectListFiltersData;
+                    can: App.Data.Admin.Projects.ProjectAbilitiesData;
+                };
+                export type ProjectListFiltersData = {
+                    search: string;
+                    sort: 'created_at';
+                    direction: 'asc' | 'desc';
+                };
+                export type ProjectListItemData = {
+                    id: number;
+                    name: string;
+                    slug: string;
+                    published: boolean;
+                    createdAt: string | null;
+                    updatedAt: string | null;
+                };
+            }
             namespace Quality {
                 export type ContentIssueData = {
                     id: string;
@@ -760,6 +803,44 @@ declare namespace App {
                     label: string;
                     description: string | null;
                     url: string;
+                };
+            }
+            namespace Services {
+                export type ServiceAbilitiesData = {
+                    create: boolean;
+                    delete: boolean;
+                };
+                export type ServiceEditorData = {
+                    service: App.Data.Admin.Services.ServiceFormData;
+                    can: App.Data.Admin.Services.ServiceAbilitiesData;
+                };
+                export type ServiceFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    name: string | null;
+                    description: string | null;
+                    coverMediaId: number | null;
+                    slug: string | null;
+                    published: boolean;
+                };
+                export type ServiceIndexData = {
+                    items: App.Data.Admin.Services.ServiceListItemData[];
+                    pagination: App.Data.Listing.ListPaginationData;
+                    filters: App.Data.Admin.Services.ServiceListFiltersData;
+                    can: App.Data.Admin.Services.ServiceAbilitiesData;
+                };
+                export type ServiceListFiltersData = {
+                    search: string;
+                    sort: 'created_at';
+                    direction: 'asc' | 'desc';
+                };
+                export type ServiceListItemData = {
+                    id: number;
+                    name: string;
+                    slug: string;
+                    published: boolean;
+                    createdAt: string | null;
+                    updatedAt: string | null;
                 };
             }
             namespace Settings {
@@ -1037,6 +1118,46 @@ declare namespace App {
                 layoutMode: string;
                 sections: App.Data.Home.HomeSectionData[] | null;
                 contactForm: App.Data.Contact.ContactFormData | null;
+            };
+            export type PublicProjectData = {
+                title: string;
+                summary: string | null;
+                bodyHtml: string | null;
+                canonical: string;
+                listUrl: string;
+                locale: string;
+                updatedAt: string | null;
+            };
+            export type PublicProjectListData = {
+                items: App.Data.Content.PublicProjectSummaryData[];
+                pagination: App.Data.Listing.ListPaginationData;
+                locale: string;
+            };
+            export type PublicProjectSummaryData = {
+                title: string;
+                summary: string | null;
+                url: string;
+                updatedAt: string | null;
+            };
+            export type PublicServiceData = {
+                title: string;
+                summary: string | null;
+                bodyHtml: string | null;
+                canonical: string;
+                listUrl: string;
+                locale: string;
+                updatedAt: string | null;
+            };
+            export type PublicServiceListData = {
+                items: App.Data.Content.PublicServiceSummaryData[];
+                pagination: App.Data.Listing.ListPaginationData;
+                locale: string;
+            };
+            export type PublicServiceSummaryData = {
+                title: string;
+                summary: string | null;
+                url: string;
+                updatedAt: string | null;
             };
             export type PublicTagData = {
                 slug: string;

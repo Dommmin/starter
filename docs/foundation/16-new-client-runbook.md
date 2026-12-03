@@ -39,11 +39,14 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 3. Panel → Stan techniczny: tryb „wkrótce” włączony na czas odbioru, `noindex` włączony.
 4. Klient testuje: formularze (mail testowy z panelu Stan techniczny, odbiorcy, webhook), treści, język, telefon. Uwagi → poprawki.
 5. `make backup` na stagingu i `make restore-drill` — zapisz czas i wynik.
+6. `php artisan app:seo-audit https://<staging>` na stagingu (build + SSR): statusy, 301, linki, title/description, canonical, hreflang, JSON-LD, H1, sitemap. Przy włączonym `noindex` oczekiwane są blokady `noindex_in_sitemap`; pozostałe blokady usuń przed startem.
 
 ## Dzień 5 — start
 
 - [ ] Checklista startu w panelu Stan techniczny: 2FA wszystkich adminów, testowy e-mail, token Search Console, opublikowane strony prawne.
 - [ ] Wyłącz tryb „wkrótce” i `noindex`; sitemap `/sitemap.xml` zgłoszona w Search Console.
+- [ ] Po deployu `php artisan app:seo-audit` (domyślnie `APP_URL`) kończy się bez blokad; raport `--json=` dołącz do dowodów startu.
+- [ ] Plausible: cele `contact_form_submitted`, `phone_clicked`, `email_clicked`; testowe zgłoszenie przy zgodzie analitycznej daje jedno zdarzenie, bez zgody żadnego.
 - [ ] Monitor dostępności `/health/ready`, kanał alertów, backup poza hostem (dokument 10, „Wymaga operatora”).
 - [ ] Konta klienta z właściwymi rolami; przekazanie: jak edytować treści, gdzie są leady, kontakt serwisowy.
 - [ ] Wpis w rejestrze wersji klientów (sekcja niżej): domena, wersja startera, data startu.

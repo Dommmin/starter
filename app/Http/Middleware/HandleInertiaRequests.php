@@ -7,6 +7,7 @@ use App\Data\Navigation\NavigationData;
 use App\Data\Seo\SeoDefaultsData;
 use App\Data\Seo\SeoOrganizationData;
 use App\Enums\Module;
+use App\Enums\VisualDirection;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\Page;
@@ -94,6 +95,7 @@ class HandleInertiaRequests extends Middleware
             'seo' => $this->seoDefaults($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'site' => fn () => $this->siteSettings->current(),
+            'direction' => (VisualDirection::tryFrom((string) config('app.direction')) ?? VisualDirection::Default)->value,
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),

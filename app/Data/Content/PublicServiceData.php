@@ -2,6 +2,7 @@
 
 namespace App\Data\Content;
 
+use App\Data\Media\MediaImageData;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -20,5 +21,7 @@ class PublicServiceData extends Data
         public string $listUrl,
         public string $locale,
         public ?string $updatedAt,
+        public ?MediaImageData $cover,
+        public string $coverAlt,
     ) {}
 }

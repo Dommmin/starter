@@ -1,11 +1,13 @@
 import type { PointerEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Container } from './container';
 import { Heading } from './heading';
 import { Section } from './section';
 import { Stack } from './stack';
 import { Text } from './text';
 
 type HeroAlign = 'start' | 'center';
+type HeroLayout = 'split' | 'overlay';
 
 export type HeroProps = {
     eyebrow?: string;
@@ -23,6 +25,12 @@ export type HeroProps = {
      */
     mediaDepth?: boolean;
     align?: HeroAlign;
+    /**
+     * `split`: copy beside the media. `overlay`: the media fills the opening
+     * (a photo with a scrim) and the copy sits over its lower left; without
+     * media it falls back to `split`.
+     */
+    layout?: HeroLayout;
 };
 
 const TILT_DEG = 6;
@@ -58,7 +66,60 @@ export function Hero({
     media,
     mediaDepth = false,
     align = 'start',
+    layout = 'split',
 }: HeroProps) {
+    if (layout === 'overlay' && media) {
+        return (
+            <section
+                data-tone="inverted"
+                className="bg-surface-emphasis text-surface-emphasis-foreground relative isolate flex min-h-[85svh] w-full items-end overflow-hidden"
+            >
+                <div className="absolute inset-0 -z-20 [&_img]:size-full [&_img]:object-cover [&_picture]:block [&_picture]:size-full">
+                    {media}
+                </div>
+                <span
+                    aria-hidden="true"
+                    className="from-surface-emphasis/85 via-surface-emphasis/30 absolute inset-0 -z-10 bg-gradient-to-t to-transparent"
+                />
+                <span
+                    aria-hidden="true"
+                    className="from-surface-emphasis/60 absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b to-transparent"
+                />
+                <Container width="wide">
+                    <div className="motion-safe:animate-in motion-safe:slide-in-from-bottom-6 max-w-4xl py-[calc(4rem*var(--section-scale,1))] motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]">
+                        <Stack gap="default">
+                            {eyebrow && (
+                                <Text variant="label" tone="inverted">
+                                    {eyebrow}
+                                </Text>
+                            )}
+                            <Heading
+                                level={1}
+                                variant="display"
+                                tone="inverted"
+                            >
+                                {title}
+                            </Heading>
+                            {description && (
+                                <Text variant="lead" tone="inverted">
+                                    {description}
+                                </Text>
+                            )}
+                            {actions && (
+                                <div className="flex flex-col gap-3 sm:flex-row">
+                                    {actions}
+                                </div>
+                            )}
+                            {proof && (
+                                <div className="w-full pt-6">{proof}</div>
+                            )}
+                        </Stack>
+                    </div>
+                </Container>
+            </section>
+        );
+    }
+
     const copy = (
         <Stack gap="default" align={align === 'center' ? 'center' : 'start'}>
             {eyebrow && (

@@ -23,6 +23,12 @@ export type HeaderUtilityProps = {
      * a typical site name fits next to the remaining controls at 360 px.
      */
     switchersInMobileMenu?: boolean;
+    /**
+     * Transparent bar laid over the top of the page's opening photo (a hero
+     * with `layout="overlay"`): light text, no border, and the content is
+     * pulled up under it.
+     */
+    overlay?: boolean;
     className?: never;
     style?: never;
 };
@@ -33,12 +39,21 @@ export function HeaderUtility({
     logo,
     brandName,
     switchersInMobileMenu = false,
+    overlay = false,
 }: HeaderUtilityProps) {
     const { t } = useTranslation();
     const siteBrand = useSiteBrand();
 
     return (
-        <header className="border-border-subtle bg-background/90 relative z-10 border-b backdrop-blur-md">
+        <header
+            className={cn(
+                'relative border-b',
+                overlay
+                    ? // Tokens re-declared for the bar only: light text over the photo.
+                      'z-20 -mb-[65px] border-transparent bg-transparent [--foreground:var(--surface-emphasis-foreground)] [--muted-foreground:var(--surface-emphasis-foreground)] [--surface-subtle:oklch(1_0_0/0.14)] [--text-subtle:var(--surface-emphasis-foreground)] sm:-mb-[81px]'
+                    : 'border-border-subtle bg-background/90 z-10 backdrop-blur-md [[data-direction=editorial]_&]:border-transparent',
+            )}
+        >
             <a
                 href="#main-content"
                 className="focus:bg-primary focus:text-primary-foreground focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 focus:shadow-md focus:ring-2 focus:outline-none"

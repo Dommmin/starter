@@ -6,6 +6,7 @@ use App\Data\Content\PublicProjectData;
 use App\Data\Content\PublicProjectListData;
 use App\Data\Content\PublicProjectSummaryData;
 use App\Data\Listing\ListPaginationData;
+use App\Data\Media\MediaImageData;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
@@ -41,10 +42,11 @@ class PublicProjectController extends Controller
         $locale = $this->localization->getCurrentLocale($request);
         $isDefault = $locale === $this->config->getPublicDefault();
         $paginator = $isDefault
-            ? Project::query()->where('published', true)->latest('id')->paginate(self::PER_PAGE)
+            ? Project::query()->where('published', true)->with('cover')->latest('id')->paginate(self::PER_PAGE)
             : ProjectTranslation::query()
                 ->where('locale', $locale)
                 ->whereHas('project', fn ($query) => $query->where('published', true))
+                ->with('project.cover')
                 ->latest('project_id')
                 ->paginate(self::PER_PAGE);
 
@@ -80,20 +82,24 @@ class PublicProjectController extends Controller
         $default = $this->config->getPublicDefault();
 
         if ($locale === $default) {
-            $project = Project::query()->where('published', true)->where('slug', $slug)->with('translations')->firstOrFail();
+            $project = Project::query()->where('published', true)->where('slug', $slug)->with('translations', 'cover')->firstOrFail();
             $title = $project->name;
             $summary = $project->problem;
+            $solution = $project->solution;
+            $outcome = $project->outcome;
             $updatedAt = $project->updated_at;
         } else {
             $translation = ProjectTranslation::query()
                 ->where('locale', $locale)
                 ->where('slug', $slug)
                 ->whereHas('project', fn ($query) => $query->where('published', true))
-                ->with('project.translations')
+                ->with('project.translations', 'project.cover')
                 ->firstOrFail();
             $project = $translation->project;
             $title = $translation->name;
             $summary = $translation->problem;
+            $solution = $translation->solution;
+            $outcome = $translation->outcome;
             $updatedAt = $translation->updated_at;
         }
 
@@ -118,6 +124,10 @@ class PublicProjectController extends Controller
             listUrl: $this->urls->url('projects.index', [], $locale),
             locale: $locale,
             updatedAt: $updatedAt?->toIso8601String(),
+            cover: $project->cover === null ? null : MediaImageData::fromAsset($project->cover),
+            coverAlt: $project->cover->alt ?? '',
+            solution: $solution,
+            outcome: $outcome,
         ));
     }
 }

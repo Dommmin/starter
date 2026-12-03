@@ -36,6 +36,11 @@ export type PublicChromeProps = {
      * logo of the shared `site` settings.
      */
     logo?: BrandLogoImage;
+    /**
+     * The page opens with a full-bleed photo (a `Hero` with `layout="overlay"`):
+     * the header becomes transparent over it.
+     */
+    headerOverlay?: boolean;
     /** Page content, rendered inside `<main id="main-content">`. */
     children: ReactNode;
     className?: never;
@@ -66,6 +71,7 @@ export function PublicChrome({
     navItems,
     footer,
     logo,
+    headerOverlay = false,
     children,
 }: PublicChromeProps) {
     const { t } = useTranslation();
@@ -154,6 +160,7 @@ export function PublicChrome({
                 navItems={navItems ?? navigation?.header}
                 logo={resolvedLogo}
                 brandName={brandName}
+                overlay={headerOverlay}
             />
 
             {consent && (

@@ -18,10 +18,13 @@ export type HeadingProps = {
 };
 
 const variantMap: Record<HeadingVariant, string> = {
+    // Weight and tracking read the visual direction's tokens; the fallbacks
+    // are the neutral look (bold/semibold, tracking-tight).
     display:
-        'font-heading text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight',
-    page: 'font-heading text-3xl sm:text-4xl font-bold tracking-tight',
-    section: 'font-heading text-2xl sm:text-3xl font-semibold tracking-tight',
+        'font-heading text-4xl sm:text-5xl lg:text-6xl [font-weight:var(--heading-display-weight,700)] [letter-spacing:var(--heading-tracking,-0.025em)]',
+    page: 'font-heading text-[length:var(--heading-page-size,1.875rem)] sm:text-[length:var(--heading-page-size-sm,2.25rem)] [line-height:var(--heading-page-leading,1.2)] [font-weight:var(--heading-weight,700)] [letter-spacing:var(--heading-tracking,-0.025em)]',
+    section:
+        'font-heading text-2xl sm:text-3xl [font-weight:var(--heading-weight,600)] [letter-spacing:var(--heading-tracking,-0.025em)]',
     subsection: 'font-sans text-xl sm:text-2xl font-semibold tracking-tight',
     group: 'font-sans text-lg font-semibold tracking-tight',
 };

@@ -2,9 +2,11 @@ import { router } from '@inertiajs/react';
 import {
     Card,
     CardContent,
+    CoverList,
     EmptyState,
     Grid,
     Heading,
+    Image,
     Link,
     Paginator,
     PublicChrome,
@@ -13,6 +15,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
+import { useVisualDirection } from '@/hooks/use-visual-direction';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -25,6 +28,7 @@ export default function PublicProjectsIndex({
     locale,
 }: App.Data.Content.PublicProjectListData) {
     const { t, formatDate } = useTranslation();
+    const direction = useVisualDirection();
 
     function goToPage(page: number) {
         router.get(window.location.pathname, page > 1 ? { page } : {}, {
@@ -61,6 +65,27 @@ export default function PublicProjectsIndex({
 
                         {items.length === 0 ? (
                             <EmptyState title={t('projects.empty')} />
+                        ) : direction === 'editorial' ? (
+                            <CoverList
+                                items={items.map((item) => ({
+                                    id: item.url,
+                                    title: item.title,
+                                    href: item.url,
+                                    description: item.summary ?? undefined,
+                                    media: item.cover ? (
+                                        <Image
+                                            src={item.cover.src}
+                                            srcset={item.cover.srcset}
+                                            sources={item.cover.sources}
+                                            width={item.cover.width}
+                                            height={item.cover.height}
+                                            alt={item.coverAlt}
+                                            sizes="(min-width: 64rem) 50vw, 100vw"
+                                            fit="cover"
+                                        />
+                                    ) : undefined,
+                                }))}
+                            />
                         ) : (
                             <Grid layout="cards">
                                 {items.map((item) => (

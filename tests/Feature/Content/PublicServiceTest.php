@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\MediaAsset;
 use App\Models\Service;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -53,4 +54,21 @@ test('the sitemap lists the public list and published services but never drafts'
         ->toContain('<loc>'.route('services.index').'</loc>')
         ->toContain('<loc>'.route('services.show', ['slug' => 'in-sitemap']).'</loc>')
         ->not->toContain('not-in-sitemap');
+});
+
+test('the list and the detail carry the cover with its alt text, and none without a cover', function () {
+    $cover = MediaAsset::factory()->withVariants()->create(['alt' => 'A bright room']);
+    Service::factory()->create(['published' => true, 'slug' => 'with-cover', 'cover_media_id' => $cover->id]);
+    Service::factory()->create(['published' => true, 'slug' => 'no-cover', 'cover_media_id' => null]);
+
+    $this->get(route('services.index'))->assertInertia(fn ($page) => $page
+        ->has('items', 2)
+        ->whereNot('items.1.cover', null)
+        ->where('items.1.coverAlt', 'A bright room')
+        ->where('items.0.cover', null)
+    );
+    $this->get(route('services.show', ['slug' => 'with-cover']))->assertInertia(fn ($page) => $page
+        ->whereNot('cover', null)->where('coverAlt', 'A bright room'));
+    $this->get(route('services.show', ['slug' => 'no-cover']))->assertInertia(fn ($page) => $page
+        ->where('cover', null)->where('coverAlt', ''));
 });

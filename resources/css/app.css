@@ -196,6 +196,22 @@
     --font-heading: 'Fraunces', ui-serif, Georgia, Cambria, serif;
 }
 
+/* Visual directions (App\Enums\VisualDirection), set per installation. A
+   direction owns the whole look, so it comes after the typography preset and
+   wins over it. Defaults of these tokens live where they are read (Heading,
+   Section), so the neutral look needs no declaration. */
+[data-direction='editorial'] {
+    --font-heading: 'Fraunces', ui-serif, Georgia, Cambria, serif;
+    --radius: 0.125rem;
+    --heading-display-weight: 300;
+    --heading-weight: 400;
+    --heading-tracking: -0.03em;
+    --heading-page-size: 3rem;
+    --heading-page-size-sm: 4.5rem;
+    --heading-page-leading: 1.02;
+    --section-scale: 1.5;
+}
+
 .dark,
 .dark [data-appearance-preview] {
     --background: oklch(0.14 0.005 85);

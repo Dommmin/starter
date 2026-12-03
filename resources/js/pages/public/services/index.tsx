@@ -6,6 +6,7 @@ import {
     Grid,
     Heading,
     Link,
+    NumberedList,
     Paginator,
     PublicChrome,
     Section,
@@ -13,6 +14,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
+import { useVisualDirection } from '@/hooks/use-visual-direction';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -25,6 +27,7 @@ export default function PublicServicesIndex({
     locale,
 }: App.Data.Content.PublicServiceListData) {
     const { t, formatDate } = useTranslation();
+    const direction = useVisualDirection();
 
     function goToPage(page: number) {
         router.get(window.location.pathname, page > 1 ? { page } : {}, {
@@ -61,6 +64,17 @@ export default function PublicServicesIndex({
 
                         {items.length === 0 ? (
                             <EmptyState title={t('services.empty')} />
+                        ) : direction === 'editorial' ? (
+                            <NumberedList
+                                headingLevel={2}
+                                size="feature"
+                                items={items.map((item) => ({
+                                    id: item.url,
+                                    title: item.title,
+                                    href: item.url,
+                                    description: item.summary ?? undefined,
+                                }))}
+                            />
                         ) : (
                             <Grid layout="cards">
                                 {items.map((item) => (

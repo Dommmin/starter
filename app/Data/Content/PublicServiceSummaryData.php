@@ -2,6 +2,7 @@
 
 namespace App\Data\Content;
 
+use App\Data\Media\MediaImageData;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
 use Spatie\LaravelData\Data;
@@ -18,6 +19,8 @@ class PublicServiceSummaryData extends Data
         public ?string $summary,
         public string $url,
         public ?string $updatedAt,
+        public ?MediaImageData $cover,
+        public string $coverAlt,
     ) {}
 
     public static function fromModel(Service $service, string $url): self
@@ -27,6 +30,8 @@ class PublicServiceSummaryData extends Data
             summary: $service->description,
             url: $url,
             updatedAt: $service->updated_at?->toIso8601String(),
+            cover: $service->cover === null ? null : MediaImageData::fromAsset($service->cover),
+            coverAlt: $service->cover->alt ?? '',
         );
     }
 
@@ -37,6 +42,8 @@ class PublicServiceSummaryData extends Data
             summary: $translation->description,
             url: $url,
             updatedAt: $translation->updated_at?->toIso8601String(),
+            cover: $translation->service->cover === null ? null : MediaImageData::fromAsset($translation->service->cover),
+            coverAlt: $translation->service->cover->alt ?? '',
         );
     }
 }

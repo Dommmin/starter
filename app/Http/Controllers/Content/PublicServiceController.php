@@ -6,6 +6,7 @@ use App\Data\Content\PublicServiceData;
 use App\Data\Content\PublicServiceListData;
 use App\Data\Content\PublicServiceSummaryData;
 use App\Data\Listing\ListPaginationData;
+use App\Data\Media\MediaImageData;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
@@ -41,10 +42,11 @@ class PublicServiceController extends Controller
         $locale = $this->localization->getCurrentLocale($request);
         $isDefault = $locale === $this->config->getPublicDefault();
         $paginator = $isDefault
-            ? Service::query()->where('published', true)->latest('id')->paginate(self::PER_PAGE)
+            ? Service::query()->where('published', true)->with('cover')->latest('id')->paginate(self::PER_PAGE)
             : ServiceTranslation::query()
                 ->where('locale', $locale)
                 ->whereHas('service', fn ($query) => $query->where('published', true))
+                ->with('service.cover')
                 ->latest('service_id')
                 ->paginate(self::PER_PAGE);
 
@@ -80,7 +82,7 @@ class PublicServiceController extends Controller
         $default = $this->config->getPublicDefault();
 
         if ($locale === $default) {
-            $service = Service::query()->where('published', true)->where('slug', $slug)->with('translations')->firstOrFail();
+            $service = Service::query()->where('published', true)->where('slug', $slug)->with('translations', 'cover')->firstOrFail();
             $title = $service->name;
             $summary = $service->description;
             $updatedAt = $service->updated_at;
@@ -89,7 +91,7 @@ class PublicServiceController extends Controller
                 ->where('locale', $locale)
                 ->where('slug', $slug)
                 ->whereHas('service', fn ($query) => $query->where('published', true))
-                ->with('service.translations')
+                ->with('service.translations', 'service.cover')
                 ->firstOrFail();
             $service = $translation->service;
             $title = $translation->name;
@@ -118,6 +120,8 @@ class PublicServiceController extends Controller
             listUrl: $this->urls->url('services.index', [], $locale),
             locale: $locale,
             updatedAt: $updatedAt?->toIso8601String(),
+            cover: $service->cover === null ? null : MediaImageData::fromAsset($service->cover),
+            coverAlt: $service->cover->alt ?? '',
         ));
     }
 }

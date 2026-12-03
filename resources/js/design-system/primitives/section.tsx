@@ -17,9 +17,13 @@ export type SectionProps = {
 };
 
 const spacingMap: Record<SectionSpacing, string> = {
-    compact: 'py-6 sm:py-10',
-    default: 'py-12 sm:py-16',
-    relaxed: 'py-16 sm:py-24',
+    // `--section-scale` is the visual direction's rhythm (1 = neutral).
+    compact:
+        'py-[calc(1.5rem*var(--section-scale,1))] sm:py-[calc(2.5rem*var(--section-scale,1))]',
+    default:
+        'py-[calc(3rem*var(--section-scale,1))] sm:py-[calc(4rem*var(--section-scale,1))]',
+    relaxed:
+        'py-[calc(4rem*var(--section-scale,1))] sm:py-[calc(6rem*var(--section-scale,1))]',
 };
 
 const toneMap: Record<SectionTone, string> = {

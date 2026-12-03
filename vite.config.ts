@@ -29,10 +29,10 @@ const fonts = [
         // formats into one `src` list.
         preload: false,
     }),
-    // Headings of the `classic` typography preset only
-    // (`[data-typography='classic']`); faces load on first use.
+    // Headings of the `classic` typography preset and of the `editorial`
+    // direction (light display); faces load on first use.
     bunny('Fraunces', {
-        weights: [600, 700],
+        weights: [300, 400, 600, 700],
         subsets: ['latin', 'latin-ext'],
         preload: false,
     }),

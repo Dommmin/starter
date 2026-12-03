@@ -1145,6 +1145,10 @@ declare namespace App {
                 listUrl: string;
                 locale: string;
                 updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+                solution: string | null;
+                outcome: string | null;
             };
             export type PublicProjectListData = {
                 items: App.Data.Content.PublicProjectSummaryData[];
@@ -1156,6 +1160,8 @@ declare namespace App {
                 summary: string | null;
                 url: string;
                 updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
             };
             export type PublicServiceData = {
                 title: string;
@@ -1165,6 +1171,8 @@ declare namespace App {
                 listUrl: string;
                 locale: string;
                 updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
             };
             export type PublicServiceListData = {
                 items: App.Data.Content.PublicServiceSummaryData[];
@@ -1176,6 +1184,8 @@ declare namespace App {
                 summary: string | null;
                 url: string;
                 updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
             };
             export type PublicTagData = {
                 slug: string;
@@ -1706,6 +1716,7 @@ declare namespace App {
         export type TrashedContentType = 'pages' | 'articles';
         export type TypographyPreset = 'default' | 'classic';
         export type UserRole = 'admin' | 'editor' | 'viewer';
+        export type VisualDirection = 'default' | 'editorial';
         export type Weekday =
             | 'monday'
             | 'tuesday'

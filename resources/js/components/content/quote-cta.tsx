@@ -1,5 +1,13 @@
 import { usePage } from '@inertiajs/react';
-import { Button, CTA } from '@/design-system/primitives';
+import {
+    Button,
+    Heading,
+    Inline,
+    Section,
+    SplitLayout,
+    Stack,
+    Text,
+} from '@/design-system/primitives';
 import { useVisualDirection } from '@/hooks/use-visual-direction';
 import { useTranslation } from '@/i18n';
 
@@ -22,32 +30,43 @@ export function QuoteCta() {
     }
 
     return (
-        <CTA
-            title={t('quote.title')}
-            description={t('quote.description')}
-            tone="inverted"
-            actions={
-                <>
-                    {email && (
-                        <Button
-                            variant="primary"
-                            size="lg"
-                            href={`mailto:${email}`}
-                        >
-                            {t('quote.email')}
-                        </Button>
-                    )}
-                    {phone && (
-                        <Button
-                            variant="secondary"
-                            size="lg"
-                            href={`tel:${phone.replace(/[^+\d]/g, '')}`}
-                        >
-                            {phone}
-                        </Button>
-                    )}
-                </>
-            }
-        />
+        <Section spacing="default" tone="inverted" container="wide">
+            <SplitLayout
+                ratio="even"
+                gap="relaxed"
+                primary={
+                    <Stack gap="tight">
+                        <Heading level={2} variant="page" tone="inverted">
+                            {t('quote.title')}
+                        </Heading>
+                        <Text variant="lead" tone="inverted">
+                            {t('quote.description')}
+                        </Text>
+                    </Stack>
+                }
+                secondary={
+                    <Inline gap="default" wrap align="center">
+                        {email && (
+                            <Button
+                                variant="primary"
+                                size="lg"
+                                href={`mailto:${email}`}
+                            >
+                                {t('quote.email')}
+                            </Button>
+                        )}
+                        {phone && (
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                href={`tel:${phone.replace(/[^+\d]/g, '')}`}
+                            >
+                                {phone}
+                            </Button>
+                        )}
+                    </Inline>
+                }
+            />
+        </Section>
     );
 }

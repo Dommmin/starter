@@ -78,7 +78,9 @@ export default function PublicServicesIndex({
                                 }))}
                             />
                         ) : direction === 'industrial' ? (
-                            <Grid layout="cards">
+                            <Grid
+                                layout={items.length === 2 ? 'split' : 'cards'}
+                            >
                                 {items.map((item, index) => (
                                     <Card key={item.url}>
                                         {item.cover && (
@@ -115,9 +117,7 @@ export default function PublicServicesIndex({
                                                     </Link>
                                                 </Heading>
                                                 {item.summary && (
-                                                    <Text tone="muted">
-                                                        {item.summary}
-                                                    </Text>
+                                                    <Text>{item.summary}</Text>
                                                 )}
                                             </Stack>
                                         </CardContent>

@@ -261,9 +261,20 @@ class AuditSite
         $alternates = [];
 
         foreach ($xpath->query('//link[@rel="alternate"][@hreflang]') ?: [] as $link) {
-            if ($link instanceof DOMElement) {
-                $alternates[strtolower($link->getAttribute('hreflang'))] = $this->normalize($link->getAttribute('href'), $url) ?? $link->getAttribute('href');
+            if (! $link instanceof DOMElement) {
+                continue;
             }
+
+            $hreflang = strtolower($link->getAttribute('hreflang'));
+            $target = $this->normalize($link->getAttribute('href'), $url);
+
+            if ($target === null) {
+                $this->issue('error', $url, 'hreflang_foreign', "The hreflang alternate {$hreflang} points to another origin: {$link->getAttribute('href')}");
+
+                continue;
+            }
+
+            $alternates[$hreflang] = $target;
         }
 
         $this->pages[$url] = [

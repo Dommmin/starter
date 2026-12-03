@@ -232,3 +232,28 @@ test('the command rejects an origin that is not a plain http(s) origin', functio
 
     Http::assertNothingSent();
 });
+
+test('a hreflang alternate on another origin is reported and never requested', function () {
+    $pages = healthySeoAuditPages();
+    $pages['/services'] = seoAuditPage('/services', ['links' => ['/'], 'alternates' => ['en' => SEO_AUDIT_ORIGIN.'/services', 'pl' => 'https://evil.test/uslugi', 'x-default' => SEO_AUDIT_ORIGIN.'/services']]);
+    fakeSeoAuditSite($pages, ['/', '/pl', '/services', '/pl/uslugi']);
+
+    $findings = seoAuditFindings(app(AuditSite::class)->handle(SEO_AUDIT_ORIGIN));
+
+    expect($findings)->toContain('hreflang_foreign '.SEO_AUDIT_ORIGIN.'/services');
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'evil.test'));
+});
+
+test('a redirect to another origin is reported as broken and never followed', function () {
+    $pages = healthySeoAuditPages();
+    $pages['/'] = seoAuditPage('/', ['links' => ['/services', '/pl', '/leaving'], 'alternates' => ['en' => SEO_AUDIT_ORIGIN.'/', 'pl' => SEO_AUDIT_ORIGIN.'/pl', 'x-default' => SEO_AUDIT_ORIGIN.'/']]);
+    $pages['/leaving'] = ['status' => 302, 'location' => 'https://evil.test/landing'];
+    fakeSeoAuditSite($pages, ['/', '/pl', '/services', '/pl/uslugi']);
+
+    $findings = seoAuditFindings(app(AuditSite::class)->handle(SEO_AUDIT_ORIGIN));
+
+    expect($findings)->toContain('broken_url '.SEO_AUDIT_ORIGIN.'/leaving');
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'evil.test'));
+});

@@ -22,6 +22,7 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 
 1. Strona główna: Panel → Strona główna (kolejność, widoczność, treść w każdym języku).
 2. Strony, FAQ (import CSV dla dłuższych list), tagi i artykuły; menu nagłówka i stopki.
+   Alternatywa dla ręcznego wpisywania: paczka klienta (`client.yaml` + obrazy) przez `php artisan app:init-project --manifest=<ścieżka> [--dry-run]`. Obsługuje nazwę firmy, logo, FAQ, usługi i realizacje (z okładką z biblioteki mediów i powiązaniem realizacji z usługami); najpierw `--dry-run`, ponowne uruchomienie niczego nie dubluje, a ręcznie edytowany rekord zatrzymuje cały import.
 3. Formularze kontaktowe: domyślny „contact” i np. „quote” z polami dodatkowymi; odbiorcy i auto-odpowiedź w ustawieniach.
 4. Strony prawne (seedowane jako szkice): uzupełnij wszystkie `[[…]]`, przekaż do przeglądu prawnego, opublikuj.
 5. `make artisan ARGS='app:init-project --remove-demo'` — usuwa nieedytowane treści demo i konto demo.

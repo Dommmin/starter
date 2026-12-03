@@ -36,6 +36,17 @@ const fonts = [
         subsets: ['latin', 'latin-ext'],
         preload: false,
     }),
+    // Headings and text of the `industrial` direction; faces load on first use.
+    bunny('Barlow Condensed', {
+        weights: [500, 600, 700],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
+    bunny('IBM Plex Sans', {
+        weights: [400, 500, 600],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
     // Admin surface only (`--admin-font-*`); faces load on first use.
     bunny('Geist', {
         weights: [400, 500, 600],

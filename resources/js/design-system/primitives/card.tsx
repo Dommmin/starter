@@ -21,7 +21,7 @@ export function Card({ children, padding = 'default' }: CardProps) {
     return (
         <div
             className={cn(
-                'bg-card text-card-foreground border-border-subtle flex flex-col rounded-xl border shadow-sm',
+                'bg-card text-card-foreground border-border-subtle [[data-direction=industrial]_&]:border-foreground flex flex-col rounded-xl border shadow-sm [[data-direction=editorial]_&]:rounded-sm [[data-direction=industrial]_&]:rounded-none [[data-direction=industrial]_&]:border-2 [[data-direction=industrial]_&]:shadow-none',
                 paddingMap[padding],
             )}
         >

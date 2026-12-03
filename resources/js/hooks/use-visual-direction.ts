@@ -5,6 +5,6 @@ import { usePage } from '@inertiajs/react';
  * composition (hero with a full-bleed photo, list as numbered rows). Tokens
  * of the direction need no code: they apply through `data-direction`.
  */
-export function useVisualDirection(): 'default' | 'editorial' {
+export function useVisualDirection(): 'default' | 'editorial' | 'industrial' {
     return usePage().props.direction;
 }

@@ -203,6 +203,7 @@
 [data-direction='editorial'] {
     --font-heading: 'Fraunces', ui-serif, Georgia, Cambria, serif;
     --radius: 0.125rem;
+    --control-radius: var(--radius);
     --heading-display-weight: 300;
     --heading-weight: 400;
     --heading-tracking: -0.03em;
@@ -210,6 +211,22 @@
     --heading-page-size-sm: 4.5rem;
     --heading-page-leading: 1.02;
     --section-scale: 1.5;
+}
+
+/* Industrial: condensed uppercase headings, tight rhythm, square corners. */
+[data-direction='industrial'] {
+    --font-heading: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0rem;
+    --control-radius: 0rem;
+    --heading-display-weight: 700;
+    --heading-weight: 600;
+    --heading-tracking: 0.01em;
+    --heading-transform: uppercase;
+    --heading-page-size: 2.5rem;
+    --heading-page-size-sm: 3.75rem;
+    --heading-page-leading: 1;
+    --section-scale: 0.75;
 }
 
 .dark,

@@ -16,4 +16,7 @@ enum VisualDirection: string
 
     /** Magazine feel: Fraunces display, full-bleed photos, loose rhythm, sharp corners. */
     case Editorial = 'editorial';
+
+    /** Contractor feel: condensed uppercase headings, dense rhythm, square corners, heavy rules. */
+    case Industrial = 'industrial';
 }

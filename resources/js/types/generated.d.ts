@@ -1716,7 +1716,7 @@ declare namespace App {
         export type TrashedContentType = 'pages' | 'articles';
         export type TypographyPreset = 'default' | 'classic';
         export type UserRole = 'admin' | 'editor' | 'viewer';
-        export type VisualDirection = 'default' | 'editorial';
+        export type VisualDirection = 'default' | 'editorial' | 'industrial';
         export type Weekday =
             | 'monday'
             | 'tuesday'

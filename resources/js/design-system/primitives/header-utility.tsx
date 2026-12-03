@@ -51,7 +51,7 @@ export function HeaderUtility({
                 overlay
                     ? // Tokens re-declared for the bar only: light text over the photo.
                       'z-20 -mb-[65px] border-transparent bg-transparent [--foreground:var(--surface-emphasis-foreground)] [--muted-foreground:var(--surface-emphasis-foreground)] [--surface-subtle:oklch(1_0_0/0.14)] [--text-subtle:var(--surface-emphasis-foreground)] sm:-mb-[81px]'
-                    : 'border-border-subtle bg-background/90 z-10 backdrop-blur-md [[data-direction=editorial]_&]:border-transparent',
+                    : 'border-border-subtle bg-background/90 [[data-direction=industrial]_&]:border-foreground z-10 backdrop-blur-md [[data-direction=editorial]_&]:border-transparent [[data-direction=industrial]_&]:border-b-2',
             )}
         >
             <a

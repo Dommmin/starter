@@ -175,6 +175,16 @@ it('keeps a project whose services were changed by hand', function () {
         ->and(Project::firstOrFail()->services()->count())->toBe(1);
 });
 
+it('lets two projects use the same service and ignores a service repeated in one project', function () {
+    $manifest = withCatalog($this->manifest);
+    $manifest['projects'][] = ['key' => 'attic', 'name' => 'Poddasze', 'problem' => 'Skosy.', 'solution' => 'Zabudowa.', 'outcome' => 'Miejsce.', 'published' => true, 'services' => ['kitchens', 'kitchens']];
+
+    expect(importPackage($this->package, $manifest))->toBe(0);
+    $kitchens = Service::where('slug', 'kitchens')->firstOrFail();
+    expect(Project::where('slug', 'attic')->firstOrFail()->services()->pluck('services.id')->all())->toBe([$kitchens->id])
+        ->and(Project::query()->whereHas('services', fn ($query) => $query->whereKey($kitchens->id))->count())->toBe(2);
+});
+
 it('rejects a project that uses a service missing from the package', function () {
     $manifest = withCatalog($this->manifest);
     $manifest['projects'][0]['services'] = ['kitchens', 'unknown'];
@@ -270,7 +280,14 @@ it('imports translations with a slug that defaults to the key and skips the repe
     expect(importPackage($this->package, $manifest))->toBe(0)
         ->and($service->translations()->value('name'))->toBe('Kitchens II');
 
+    // A package without the field leaves the stored translations alone ...
     unset($manifest['services'][0]['translations']);
+    expect(importPackage($this->package, $manifest))->toBe(0)
+        ->and($service->translations()->count())->toBe(1)
+        ->and(importedActions())->toBe(['skip', 'skip', 'skip', 'skip', 'skip']);
+
+    // ... and only an explicit empty map removes them.
+    $manifest['services'][0]['translations'] = [];
     expect(importPackage($this->package, $manifest))->toBe(0)
         ->and($service->translations()->count())->toBe(0);
 });

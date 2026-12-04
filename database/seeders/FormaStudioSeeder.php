@@ -22,6 +22,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\Navigation\PublicNavigation;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /**
  * Content of the fictitious "Forma Studio" demo (interior design, Łódź;
@@ -33,7 +34,7 @@ use Illuminate\Database\Seeder;
  * (`db:seed --class=FormaStudioSeeder`), it is not part of DatabaseSeeder.
  * Idempotent: records are keyed by their default-language slug and
  * rewritten, translations by locale. It turns the local database into the
- * demo: the earlier sample services and projects (LEGACY_*) are removed and
+ * demo: the earlier unedited sample services and projects (LEGACY_*) are removed and
  * the header menu of pl and en is replaced.
  */
 class FormaStudioSeeder extends Seeder
@@ -147,6 +148,11 @@ class FormaStudioSeeder extends Seeder
 
     public function run(UpdateSiteSettings $updateSiteSettings, PublicNavigation $navigation): void
     {
+        // It replaces menus and rewrites records by slug: a demo database only.
+        if (! app()->environment(['local', 'testing'])) {
+            throw new RuntimeException('The Forma Studio demo replaces menus and content; run it only in the local or testing environment.');
+        }
+
         $this->removeLegacyRecords();
 
         $services = [];
@@ -199,10 +205,14 @@ class FormaStudioSeeder extends Seeder
         $navigation->forget();
     }
 
+    /**
+     * Only sample records nobody has touched: one saved after its creation
+     * (edited by hand) is kept.
+     */
     private function removeLegacyRecords(): void
     {
-        Service::query()->whereIn('slug', self::LEGACY_SERVICE_SLUGS)->delete();
-        Project::query()->whereIn('slug', self::LEGACY_PROJECT_SLUGS)->delete();
+        Service::query()->whereIn('slug', self::LEGACY_SERVICE_SLUGS)->whereColumn('updated_at', 'created_at')->delete();
+        Project::query()->whereIn('slug', self::LEGACY_PROJECT_SLUGS)->whereColumn('updated_at', 'created_at')->delete();
     }
 
     private function seedSiteSettings(UpdateSiteSettings $updateSiteSettings): void

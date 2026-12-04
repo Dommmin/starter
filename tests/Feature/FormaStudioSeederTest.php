@@ -61,3 +61,22 @@ test('the Forma Studio seeder removes the earlier sample records and sets the si
             ->and(MenuItem::query()->where('location', MenuLocation::Header)->where('locale', $locale)->whereNull('parent_id')->count())->toBe(3);
     }
 });
+
+test('the Forma Studio seeder keeps an earlier sample record that was edited by hand', function () {
+    $edited = Service::factory()->create(['slug' => 'interior-design']);
+    $this->travel(1)->minute();
+    $edited->update(['description' => 'Edited by hand']);
+
+    $this->seed(FormaStudioSeeder::class);
+
+    expect(Service::query()->where('slug', 'interior-design')->exists())->toBeTrue();
+});
+
+test('the Forma Studio seeder refuses to run outside the local and testing environments', function () {
+    app()['env'] = 'production';
+
+    // Run directly: db:seed itself already refuses to run in production.
+    expect(fn () => app()->call([new FormaStudioSeeder, 'run']))->toThrow(RuntimeException::class)
+        ->and(Service::query()->count())->toBe(0)
+        ->and(MenuItem::query()->count())->toBe(0);
+});

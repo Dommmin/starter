@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Requests\Contact\StoreContactMessageRequest;
+use App\Jobs\SendContactMessage;
 use App\Models\ContactForm;
+use App\Models\ContactMessage;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Support\SessionKey;
@@ -50,6 +52,30 @@ test('every stored submission gets its own conversion id', function () {
     $second = session(SessionKey::FLASH_DATA)['conversion']['id'];
 
     expect($first)->not->toBe($second);
+});
+
+test('a retried submission creates no second message and reuses the conversion id', function () {
+    $payload = conversionPayload();
+
+    $this->post(route('contact.store'), $payload)->assertSessionHasNoErrors();
+    $first = session(SessionKey::FLASH_DATA)['conversion']['id'];
+    $this->post(route('contact.store'), $payload)
+        ->assertInertiaFlash('toast.type', 'success');
+    $second = session(SessionKey::FLASH_DATA)['conversion']['id'];
+
+    expect($second)->toBe($first)
+        ->and(ContactMessage::query()->count())->toBe(1);
+
+    Queue::assertPushed(SendContactMessage::class, 1);
+});
+
+test('the same form with different content is a new submission', function () {
+    $payload = conversionPayload();
+
+    $this->post(route('contact.store'), $payload);
+    $this->post(route('contact.store'), [...$payload, 'message' => 'A second, different question.']);
+
+    expect(ContactMessage::query()->count())->toBe(2);
 });
 
 test('a submission from a prefixed locale reports that locale', function () {

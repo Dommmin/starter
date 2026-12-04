@@ -82,6 +82,12 @@ final class ImportClientManifest
             default => $item['values'],
         };
 
+        // No `translations` in the package: compare and keep what is stored.
+        $keepTranslations = array_key_exists('translations', $values) && $values['translations'] === null;
+        if ($keepTranslations) {
+            $values['translations'] = $target instanceof Service || $target instanceof Project ? $this->currentTranslations($target) : [];
+        }
+
         $current = $target === null ? null : $this->currentValues($target, $values);
         if ($targetId !== null && ($current === null || self::fingerprint($current) !== $record->content_hash)) {
             throw ValidationException::withMessages([$kind.'.'.$item['key'] => 'Conflict: managed record was edited or deleted.']);
@@ -108,8 +114,8 @@ final class ImportClientManifest
             $target = match ($kind) {
                 'brand' => $this->settings->updateSiteName($values['site_name']),
                 'logo' => $this->settings->updateLogo($values['logo_media_id']),
-                'service' => $this->saveService($target instanceof Service ? $target : null, $values),
-                'project' => $this->saveProject($target instanceof Project ? $target : null, $values),
+                'service' => $this->saveService($target instanceof Service ? $target : null, $values, $keepTranslations),
+                'project' => $this->saveProject($target instanceof Project ? $target : null, $values, $keepTranslations),
                 default => $this->saveFaq($target instanceof Faq ? $target : null, $values),
             };
         }
@@ -224,9 +230,9 @@ final class ImportClientManifest
     }
 
     /** @param array<string, mixed> $values */
-    private function saveService(?Service $target, array $values): Service
+    private function saveService(?Service $target, array $values, bool $keepTranslations): Service
     {
-        $translations = $values['translations'];
+        $translations = $keepTranslations ? null : $values['translations'];
         unset($values['translations']);
 
         if ($target !== null) {
@@ -234,23 +240,23 @@ final class ImportClientManifest
         }
 
         $created = Service::query()->create($values);
-        $this->syncTranslations->handle($created->translations(), $translations);
+        $this->syncTranslations->handle($created->translations(), $translations ?? []);
 
         return $created;
     }
 
     /** @param array<string, mixed> $values */
-    private function saveProject(?Project $target, array $values): Project
+    private function saveProject(?Project $target, array $values, bool $keepTranslations): Project
     {
         $ids = $values['services'] ?? throw ValidationException::withMessages(['project' => 'A service of the package is missing.']);
-        $translations = $values['translations'];
+        $translations = $keepTranslations ? null : $values['translations'];
         unset($values['services'], $values['translations']);
         if ($target !== null) {
             return $this->updateProject->handle($target, $values, (string) $target->updated_at, ['services' => $ids], $translations);
         }
         $created = Project::query()->create($values);
         $created->services()->sync($ids);
-        $this->syncTranslations->handle($created->translations(), $translations);
+        $this->syncTranslations->handle($created->translations(), $translations ?? []);
 
         return $created;
     }

@@ -42,6 +42,26 @@ test('seeding the Forma Studio demo twice adds nothing', function () {
     expect([Service::query()->count(), Project::query()->count(), ServiceTranslation::query()->count(), ProjectTranslation::query()->count(), HomeSection::query()->count(), MenuItem::query()->count()])->toBe($counts);
 });
 
+test('the Forma Studio home lists the three projects with the URLs of their language', function () {
+    $this->seed(FormaStudioSeeder::class);
+    $base = rtrim((string) config('app.url'), '/');
+
+    $urls = fn (string $locale): array => array_map(
+        fn ($item) => $item->url,
+        HomeSection::query()->where('locale', $locale)->where('type', HomeSectionType::Portfolio)->firstOrFail()->content->items,
+    );
+
+    expect($urls('pl'))->toBe([
+        $base.'/projects/kamienica-na-piotrkowskiej',
+        $base.'/projects/dom-nad-jeziorem',
+        $base.'/projects/biuro-w-fabryce',
+    ])->and($urls('en'))->toBe([
+        $base.'/en/projects/piotrkowska-tenement',
+        $base.'/en/projects/house-by-the-lake',
+        $base.'/en/projects/factory-office',
+    ]);
+});
+
 test('the Forma Studio menus link the lists with the prefix of the non-default language only', function () {
     $this->seed(FormaStudioSeeder::class);
 
@@ -69,7 +89,7 @@ test('the Forma Studio seeder removes the earlier sample records and sets the si
     foreach (['pl', 'en'] as $locale) {
         $enabled = HomeSection::query()->where('locale', $locale)->where('enabled', true)->orderBy('position')->pluck('type')->all();
 
-        expect($enabled)->toBe([HomeSectionType::Hero, HomeSectionType::Contact, HomeSectionType::Cta])
+        expect($enabled)->toBe([HomeSectionType::Hero, HomeSectionType::Portfolio, HomeSectionType::Contact, HomeSectionType::Cta])
             ->and(MenuItem::query()->where('location', MenuLocation::Header)->where('locale', $locale)->whereNull('parent_id')->count())->toBe(3)
             ->and(MenuItem::query()->where('location', MenuLocation::Footer)->where('locale', $locale)->pluck('label')->filter()->all())->not->toContain('Terms of service');
     }

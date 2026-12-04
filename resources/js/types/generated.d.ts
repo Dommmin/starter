@@ -1302,6 +1302,7 @@ declare namespace App {
                 image: App.Data.Media.MediaImageData | null;
                 imageAlt: string;
                 url: string | null;
+                external: boolean;
             };
             export type HomePricingData = {
                 title: string | null;

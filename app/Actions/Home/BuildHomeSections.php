@@ -140,6 +140,7 @@ class BuildHomeSections
                     image: $this->image($item->imageId, $images),
                     imageAlt: $this->imageAlt($item->imageId, $images),
                     url: $item->url,
+                    external: $this->leavesSite($item->url),
                 ), $content->items),
             ),
             $content instanceof TeamContentData => new HomeTeamData(
@@ -278,5 +279,20 @@ class BuildHomeSections
         }
 
         return array_values(array_unique($ids));
+    }
+
+    /**
+     * Whether a link points to another host than the application (a link
+     * to the site's own pages stays in the same tab).
+     */
+    private function leavesSite(?string $url): bool
+    {
+        if ($url === null) {
+            return false;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return ! is_string($host) || strcasecmp($host, (string) parse_url((string) config('app.url'), PHP_URL_HOST)) !== 0;
     }
 }

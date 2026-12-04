@@ -20,5 +20,7 @@ class HomePortfolioItemData extends Data
         public ?MediaImageData $image,
         public string $imageAlt,
         public ?string $url,
+        /** The link leaves the site (another host than APP_URL), so it opens in a new tab. */
+        public bool $external = true,
     ) {}
 }

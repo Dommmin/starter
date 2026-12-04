@@ -7,6 +7,8 @@ use App\Data\Home\ContactContentData;
 use App\Data\Home\CtaContentData;
 use App\Data\Home\HeroContentData;
 use App\Data\Home\HomeActionData;
+use App\Data\Home\PortfolioContentData;
+use App\Data\Home\PortfolioItemData;
 use App\Data\Settings\SiteSettingsInputData;
 use App\Data\Settings\SiteSettingTranslationInputData;
 use App\Enums\HomeLinkTarget;
@@ -30,7 +32,7 @@ use RuntimeException;
  * Editorial direction, PL default and EN): three services and three projects
  * with their own slugs per language, covers taken from the DAM demo assets
  * and every project linked to a service, plus the site name and contact
- * details, the home page (hero, contact, CTA) and the header and footer menus
+ * details, the home page (hero, projects, contact, CTA) and the header and footer menus
  * of both languages. Synthetic text and placeholder images only; run on demand
  * (`db:seed --class=FormaStudioSeeder`), it is not part of DatabaseSeeder.
  * Idempotent: records are keyed by their default-language slug and
@@ -114,7 +116,7 @@ class FormaStudioSeeder extends Seeder
     /**
      * Site and home copy per public language.
      *
-     * @var array<string, array{tagline: string, footer: string, seoTitle: string, seoDescription: string, eyebrow: string, title: string, description: string, contactLabel: string, contactTitle: string, contactDescription: string, ctaTitle: string, ctaDescription: string, services: string, projects: string, contact: string}>
+     * @var array<string, array{tagline: string, footer: string, seoTitle: string, seoDescription: string, eyebrow: string, title: string, description: string, contactLabel: string, portfolioTitle: string, portfolioDescription: string, contactTitle: string, contactDescription: string, ctaTitle: string, ctaDescription: string, services: string, projects: string, contact: string}>
      */
     public const array COPY = [
         'pl' => [
@@ -126,6 +128,8 @@ class FormaStudioSeeder extends Seeder
             'title' => 'Wnętrza, w których chce się mieszkać i pracować',
             'description' => 'Projektujemy domy, mieszkania i biura. Prowadzimy projekt od pierwszej rozmowy po odbiór, a meble rysujemy pod konkretną przestrzeń.',
             'contactLabel' => 'Umów rozmowę',
+            'portfolioTitle' => 'Wybrane realizacje',
+            'portfolioDescription' => 'Trzy projekty, w których układ, światło i materiały zrobiły największą różnicę.',
             'contactTitle' => 'Napisz do nas',
             'contactDescription' => 'Opisz krótko wnętrze i termin. Odpowiemy w ciągu dwóch dni roboczych.',
             'ctaTitle' => 'Zacznijmy od rozmowy',
@@ -143,6 +147,8 @@ class FormaStudioSeeder extends Seeder
             'title' => 'Interiors you want to live and work in',
             'description' => 'We design houses, flats and offices. We lead the project from the first conversation to hand-over, and draw furniture for a specific space.',
             'contactLabel' => 'Book a conversation',
+            'portfolioTitle' => 'Selected projects',
+            'portfolioDescription' => 'Three projects where layout, light and materials made the biggest difference.',
             'contactTitle' => 'Write to us',
             'contactDescription' => 'Describe the interior and the deadline. We reply within two business days.',
             'ctaTitle' => 'Let us start with a conversation',
@@ -260,11 +266,11 @@ class FormaStudioSeeder extends Seeder
     }
 
     /**
-     * Hero, contact and CTA enabled in that order; every other section off.
+     * Hero, projects, contact and CTA enabled in that order; every other section off.
      */
     private function seedHomeSections(): void
     {
-        $enabled = [HomeSectionType::Hero, HomeSectionType::Contact, HomeSectionType::Cta];
+        $enabled = [HomeSectionType::Hero, HomeSectionType::Portfolio, HomeSectionType::Contact, HomeSectionType::Cta];
         $disabled = array_values(array_filter(
             HomeSectionType::cases(),
             fn (HomeSectionType $type): bool => ! in_array($type, $enabled, true),
@@ -278,6 +284,11 @@ class FormaStudioSeeder extends Seeder
                     description: $copy['description'],
                     primaryAction: new HomeActionData(label: $copy['contactLabel'], target: HomeLinkTarget::Contact),
                     imageId: $this->coverId('landscape'),
+                ),
+                HomeSectionType::Portfolio->value => new PortfolioContentData(
+                    items: $this->portfolioItems($locale),
+                    title: $copy['portfolioTitle'],
+                    description: $copy['portfolioDescription'],
                 ),
                 HomeSectionType::Contact->value => new ContactContentData(
                     title: $copy['contactTitle'],
@@ -304,6 +315,32 @@ class FormaStudioSeeder extends Seeder
                     ->update(['position' => count($enabled) + $index + 1, 'enabled' => false]);
             }
         }
+    }
+
+    /**
+     * The projects as portfolio tiles of one language: the first service of
+     * a project as the category, the problem as the description and the
+     * absolute URL of the project page.
+     *
+     * @return list<PortfolioItemData>
+     */
+    private function portfolioItems(string $locale): array
+    {
+        $base = rtrim((string) config('app.url'), '/');
+        $prefix = $locale === self::DEFAULT_LOCALE ? '' : '/'.$locale;
+        $lang = $locale === 'en' ? 'en' : 'pl';
+        $serviceNames = [];
+        foreach (self::SERVICES as $service) {
+            $serviceNames[$service['slug']] = $service[$lang]['name'];
+        }
+
+        return array_map(fn (array $project): PortfolioItemData => new PortfolioItemData(
+            title: $project[$lang]['name'],
+            category: $serviceNames[$project['services'][0]],
+            description: $project[$lang]['problem'],
+            imageId: $this->coverId($project['cover']),
+            url: $base.$prefix.'/projects/'.($lang === 'en' ? $project['en']['slug'] : $project['slug']),
+        ), self::PROJECTS);
     }
 
     /**

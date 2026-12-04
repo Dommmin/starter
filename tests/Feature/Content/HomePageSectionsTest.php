@@ -107,6 +107,7 @@ test('portfolio thumbnails are resolved per project and unusable ones are droppe
         items: [
             new PortfolioItemData(title: 'Shop', category: 'E-commerce', imageId: $image->id, url: 'https://shop.example.com'),
             new PortfolioItemData(title: 'Logo', imageId: $quarantined->id),
+            new PortfolioItemData(title: 'Own page', url: url('/projects/own-page')),
         ],
         title: 'Our work',
     )]);
@@ -123,6 +124,8 @@ test('portfolio thumbnails are resolved per project and unusable ones are droppe
             ->where('sections.0.content.items.0.category', 'E-commerce')
             ->where('sections.0.content.items.1.image', null)
             ->where('sections.0.content.items.1.imageAlt', '')
+            ->where('sections.0.content.items.0.external', true)
+            ->where('sections.0.content.items.2.external', false)
         );
 });
 

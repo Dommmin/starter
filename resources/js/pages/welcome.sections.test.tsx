@@ -419,6 +419,7 @@ describe('HomeSections', () => {
                             },
                             imageAlt: 'Shop home page',
                             url: 'https://shop.example.com',
+                            external: true,
                         },
                         {
                             title: 'Logo',
@@ -427,6 +428,7 @@ describe('HomeSections', () => {
                             image: null,
                             imageAlt: '',
                             url: null,
+                            external: false,
                         },
                     ],
                 },
@@ -449,6 +451,37 @@ describe('HomeSections', () => {
             'Shop home page',
         );
         expect(section?.textContent).toContain('E-commerce');
+    });
+
+    it('keeps a portfolio link to the site itself in the same tab', async () => {
+        const container = await render([
+            {
+                id: 9,
+                type: 'portfolio',
+                anchor: 'portfolio',
+                content: {
+                    title: 'Our work',
+                    description: null,
+                    items: [
+                        {
+                            title: 'Own page',
+                            category: null,
+                            description: null,
+                            image: null,
+                            imageAlt: '',
+                            url: 'https://example.test/projects/own-page',
+                            external: false,
+                        },
+                    ],
+                },
+            },
+        ]);
+
+        const link = container.querySelector('#portfolio a');
+        expect(link?.getAttribute('href')).toBe(
+            'https://example.test/projects/own-page',
+        );
+        expect(link?.getAttribute('target')).toBeNull();
     });
 
     it('renders team members with a square photo, role and skills', async () => {

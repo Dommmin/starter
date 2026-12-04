@@ -164,7 +164,7 @@ export function Hero({
                         >
                             <span
                                 aria-hidden="true"
-                                className="bg-brand-glow motion-safe:animate-in motion-safe:fade-in absolute -inset-6 -z-10 rounded-[3rem] opacity-90 blur-3xl motion-safe:duration-1000 sm:-inset-10 [[data-direction=industrial]_&]:hidden"
+                                className="bg-brand-glow motion-safe:animate-in motion-safe:fade-in absolute -inset-6 -z-10 rounded-[3rem] opacity-90 blur-3xl motion-safe:duration-1000 sm:-inset-10 [[data-direction=industrial]_&]:hidden [[data-direction=professional]_&]:hidden"
                             />
                             <div className="motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:slide-in-from-bottom-4 motion-safe:duration-1000 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]">
                                 <div className="transition-transform duration-300 ease-out motion-safe:[transform:rotateX(var(--tilt-y,0deg))_rotateY(var(--tilt-x,0deg))]">

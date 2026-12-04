@@ -87,7 +87,8 @@ export default function PublicProjectsIndex({
                                     ) : undefined,
                                 }))}
                             />
-                        ) : direction === 'industrial' ? (
+                        ) : direction === 'industrial' ||
+                          direction === 'professional' ? (
                             <Grid
                                 layout={items.length === 2 ? 'split' : 'cards'}
                             >
@@ -108,16 +109,17 @@ export default function PublicProjectsIndex({
                                         )}
                                         <CardContent>
                                             <Stack gap="tight">
-                                                <Text
-                                                    variant="label"
-                                                    tone="primary"
-                                                    as="p"
-                                                >
-                                                    {String(index + 1).padStart(
-                                                        2,
-                                                        '0',
-                                                    )}
-                                                </Text>
+                                                {direction === 'industrial' && (
+                                                    <Text
+                                                        variant="label"
+                                                        tone="primary"
+                                                        as="p"
+                                                    >
+                                                        {String(
+                                                            index + 1,
+                                                        ).padStart(2, '0')}
+                                                    </Text>
+                                                )}
                                                 <Heading
                                                     level={2}
                                                     variant="section"

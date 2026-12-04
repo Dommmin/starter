@@ -13,6 +13,7 @@ import {
     PublicChrome,
     Section,
     Seo,
+    SplitLayout,
     Stack,
     Text,
 } from '@/design-system/primitives';
@@ -59,9 +60,11 @@ export default function PublicServicesIndex({
                             <Heading level={1} variant="page">
                                 {t('services.title')}
                             </Heading>
-                            <Text variant="lead" tone="muted">
-                                {t('services.description')}
-                            </Text>
+                            {direction !== 'professional' && (
+                                <Text variant="lead" tone="muted">
+                                    {t('services.description')}
+                                </Text>
+                            )}
                         </Stack>
 
                         {items.length === 0 ? (
@@ -78,14 +81,27 @@ export default function PublicServicesIndex({
                                 }))}
                             />
                         ) : direction === 'professional' ? (
-                            <NumberedList
-                                headingLevel={2}
-                                items={items.map((item) => ({
-                                    id: item.url,
-                                    title: item.title,
-                                    href: item.url,
-                                    description: item.summary ?? undefined,
-                                }))}
+                            <SplitLayout
+                                ratio="primary-narrow"
+                                gap="relaxed"
+                                stickyPrimary
+                                primary={
+                                    <Text variant="lead" tone="muted">
+                                        {t('services.description')}
+                                    </Text>
+                                }
+                                secondary={
+                                    <NumberedList
+                                        headingLevel={2}
+                                        items={items.map((item) => ({
+                                            id: item.url,
+                                            title: item.title,
+                                            href: item.url,
+                                            description:
+                                                item.summary ?? undefined,
+                                        }))}
+                                    />
+                                }
                             />
                         ) : direction === 'industrial' ? (
                             <Grid

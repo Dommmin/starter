@@ -19,6 +19,7 @@ import {
     Tags,
     Trash2,
     Users,
+    Boxes,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AdminShell, Stack } from '@/design-system/primitives';
@@ -48,6 +49,8 @@ import { index as systemIndex } from '@/routes/admin/system';
 import { index as tagsIndex } from '@/routes/admin/tags';
 import { index as trashIndex } from '@/routes/admin/trash';
 import { index as usersIndex } from '@/routes/admin/users';
+import { index as servicesIndex } from '@/routes/admin/services';
+import { index as projectsIndex } from '@/routes/admin/projects';
 import { edit as editProfile } from '@/routes/profile';
 import type { BreadcrumbItem } from '@/types';
 
@@ -147,6 +150,18 @@ export default function AdminLayout({
                           ),
                       ]
                     : []),
+                section(
+                    'services',
+                    t('admin.services.navLabel'),
+                    servicesIndex(),
+                    Boxes,
+                ),
+                section(
+                    'projects',
+                    t('admin.projects.navLabel'),
+                    projectsIndex(),
+                    Boxes,
+                ),
                 // app:make-resource: new navigation items
                 section(
                     'quality',

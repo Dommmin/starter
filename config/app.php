@@ -84,6 +84,12 @@ return [
 
     'accent' => env('APP_ACCENT', 'default'),
 
+    /*
+    | Visual direction of the public site (App\Enums\VisualDirection).
+    */
+
+    'direction' => env('APP_DIRECTION', 'default'),
+
     'locale' => env('APP_LOCALE', 'en'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),

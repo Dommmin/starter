@@ -185,6 +185,15 @@ class UpdateSiteSettings
         });
     }
 
+    public function updateLogo(int $mediaId): SiteSetting
+    {
+        return $this->persist(null, function (SiteSetting $settings) use ($mediaId): array {
+            $settings->logo_media_id = $mediaId;
+
+            return $this->settingChanges($settings);
+        });
+    }
+
     /**
      * Turn the coming soon page and the site-wide noindex on or off.
      */

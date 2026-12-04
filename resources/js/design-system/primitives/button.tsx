@@ -55,11 +55,11 @@ export type ButtonProps = ButtonTarget & {
 
 const variantMap: Record<ButtonVariant, string> = {
     primary:
-        'bg-primary text-primary-foreground shadow-sm hover:opacity-90 active:scale-[0.99]',
+        'bg-primary text-primary-foreground shadow-sm [[data-direction=industrial]_&]:shadow-none hover:opacity-90 active:scale-[0.99]',
     secondary:
         'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:scale-[0.99]',
     outline:
-        'border border-border-subtle bg-transparent text-foreground hover:bg-surface-subtle active:scale-[0.99] in-data-[tone=inverted]:border-surface-emphasis-foreground/40 in-data-[tone=inverted]:text-surface-emphasis-foreground in-data-[tone=inverted]:hover:bg-surface-emphasis-foreground/10',
+        'border border-border-subtle [[data-direction=industrial]_&]:border-2 [[data-direction=industrial]_&]:border-foreground bg-transparent text-foreground hover:bg-surface-subtle active:scale-[0.99] in-data-[tone=inverted]:border-surface-emphasis-foreground/40 in-data-[tone=inverted]:text-surface-emphasis-foreground in-data-[tone=inverted]:hover:bg-surface-emphasis-foreground/10',
     ghost: 'bg-transparent text-foreground hover:bg-surface-subtle active:scale-[0.99] in-data-[tone=inverted]:text-surface-emphasis-foreground in-data-[tone=inverted]:hover:bg-surface-emphasis-foreground/10',
     destructive:
         'bg-destructive text-destructive-foreground hover:opacity-90 active:scale-[0.99]',
@@ -71,7 +71,7 @@ const sizeMap: Record<ButtonSize, string> = {
     sm: 'min-h-[44px] min-w-[44px] px-3.5 py-1.5 text-xs rounded-(--control-radius) gap-1.5',
     default:
         'min-h-[44px] min-w-[44px] px-5 py-2.5 text-sm rounded-(--control-radius) gap-2',
-    lg: 'min-h-[48px] min-w-[48px] px-8 py-3 text-base rounded-(--control-radius) gap-2.5 shadow-md',
+    lg: 'min-h-[48px] min-w-[48px] px-8 py-3 text-base rounded-(--control-radius) gap-2.5 shadow-md [[data-direction=industrial]_&]:shadow-none',
     icon: 'min-h-[44px] min-w-[44px] p-2.5 rounded-(--control-radius)',
 };
 

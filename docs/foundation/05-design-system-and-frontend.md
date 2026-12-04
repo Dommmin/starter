@@ -30,6 +30,10 @@ Status: kierunek zatwierdzony. CSS custom properties są źródłem kolorów, ty
 
 Light i dark mode są częścią kontraktu P0. Oba motywy definiują ten sam komplet semantycznych tokenów; przełączenie następuje na korzeniu dokumentu, bez ręcznych wariantów `dark:` i warunków motywu w komponentach. Kontrolka wyboru motywu jest osobnym elementem UX; jej brak nie zwalnia z obsługi obu motywów. Zmiana jednego tokena wymaga przeglądu kluczowych stanów i kontrastu. Brand nie zmienia znaczenia danger/success ani zasad focus.
 
+### Kierunki wizualne publicznej strony — 2026-12-03
+
+Kierunek (`APP_DIRECTION`, `App\Enums\VisualDirection`) to ustawienie instalacji, które zmienia całą publiczną kompozycję przez tokeny i `data-direction` na `<html>`; nie jest ustawieniem w bazie ani wyborem redaktora. Wygrywa z presetem typografii. Dostępne (faza 3 roadmapy 19): `default`, `editorial` (Fraunces, ostre rogi, okładki i numeracja), `industrial` (Barlow Condensed wersalikami, obwódki 2 px, kwadratowe formy, kontrastowe CTA wyceny) i `professional` (Manrope, zaokrąglenia 0,5 rem, układ „opis + lista”). Status akceptacji wizualnej: Editorial średnia 3,75, Industrial 4,0, Professional 3,6 (poniżej progu; czeka na decyzje o akcencie per kierunek, wariancie tła `muted` w `Section` i `StatRow`); żaden nie ma jeszcze akceptacji człowieka. Prymitywy czytają tokeny kierunku z fallbackiem równym wyglądowi neutralnemu, więc strony nie rozgałęziają stylów; wyjątek to układy, których nie da się wyrazić tokenem (np. `CoverList` zamiast siatki kart), wybierane hookiem `useVisualDirection()`. Nowy kierunek wymaga briefu, ≥3 odróżniających obszarów, rubryki wizualnej (średnia ≥4, każda kategoria ≥3) i akceptacji człowieka. Szczegóły komponentów: [13](13-component-registry.md).
+
 ## LLM-safe UI contract
 
 ### ADR-019: zamknięte API UI i egzekwowanie kontraktu w CI

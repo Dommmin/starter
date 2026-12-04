@@ -160,4 +160,35 @@ return [
         'contactStep2' => 'Wir melden uns mit Fragen und schlagen ein kurzes Gespräch vor.',
         'contactStep3' => 'Sie erhalten Umfang, Zeitplan und Angebot.',
     ],
+
+    'services' => [
+        'title' => 'Services',
+        'description' => 'Veröffentlichte Einträge durchsuchen.',
+        'empty' => 'Hier wurde noch nichts veröffentlicht.',
+        'backToList' => 'Zurück zur Liste',
+        'updatedOn' => 'Aktualisiert am :date',
+        'previousPage' => 'Vorherige Seite',
+        'nextPage' => 'Nächste Seite',
+        'paginationSummary' => 'Seite :page von :total',
+    ],
+
+    'projects' => [
+        'title' => 'Projects',
+        'description' => 'Veröffentlichte Einträge durchsuchen.',
+        'empty' => 'Hier wurde noch nichts veröffentlicht.',
+        'backToList' => 'Zurück zur Liste',
+        'problemHeading' => 'Das Problem',
+        'solutionHeading' => 'Die Lösung',
+        'outcomeHeading' => 'Das Ergebnis',
+        'updatedOn' => 'Aktualisiert am :date',
+        'previousPage' => 'Vorherige Seite',
+        'nextPage' => 'Nächste Seite',
+        'paginationSummary' => 'Seite :page von :total',
+    ],
+
+    'quote' => [
+        'title' => 'Angebot anfragen',
+        'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
+        'email' => 'Angebot anfragen',
+    ],
 ];

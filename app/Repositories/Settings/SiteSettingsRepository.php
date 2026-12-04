@@ -17,6 +17,7 @@ use App\Enums\AnnouncementTone;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
 use App\Enums\TypographyPreset;
+use App\Enums\VisualDirection;
 use App\Models\MediaAsset;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
@@ -195,6 +196,7 @@ class SiteSettingsRepository
                 ?? AccentColor::tryFrom((string) config('app.accent'))
                 ?? AccentColor::Default,
             typography: TypographyPreset::tryFrom((string) $snapshot['typography']) ?? TypographyPreset::Default,
+            direction: VisualDirection::tryFrom((string) config('app.direction')) ?? VisualDirection::Default,
             defaultTheme: ThemePreference::tryFrom($snapshot['default_theme']) ?? ThemePreference::System,
             faviconUrl: $snapshot['favicon']['url'] ?? null,
             faviconType: $snapshot['favicon']['type'] ?? null,

@@ -55,3 +55,14 @@ test('a favicon that is not clean falls back to the default icons', function () 
 
     expect($this->get('/')->getContent())->toContain('href="/favicon.ico"');
 });
+
+test('APP_DIRECTION renders the visual direction and the default renders none', function () {
+    expect($this->get('/')->getContent())->not->toContain('data-direction=');
+
+    config(['app.direction' => 'editorial']);
+    expect($this->get('/')->getContent())->toContain('data-direction="editorial"');
+    $this->get('/')->assertInertia(fn ($page) => $page->where('direction', 'editorial'));
+
+    config(['app.direction' => 'unknown']);
+    expect($this->get('/')->getContent())->not->toContain('data-direction=');
+});

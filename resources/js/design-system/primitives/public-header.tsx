@@ -34,6 +34,8 @@ export type PublicHeaderProps = {
     logo?: BrandLogoImage;
     /** One-tone text logo name; the catalog brand otherwise. */
     brandName?: string;
+    /** Transparent bar over the opening photo; see `HeaderUtility`. */
+    overlay?: boolean;
     className?: never;
     style?: never;
 };
@@ -188,6 +190,7 @@ export function PublicHeader({
     navItems = [],
     logo,
     brandName,
+    overlay = false,
 }: PublicHeaderProps) {
     const { t, locale, defaultLocale } = useTranslation();
     const page = usePage();
@@ -235,6 +238,7 @@ export function PublicHeader({
             logo={logo}
             brandName={brandName}
             switchersInMobileMenu
+            overlay={overlay}
             navigation={
                 navItems.length > 0 ? (
                     <ul className="flex items-center gap-1">

@@ -160,4 +160,35 @@ return [
         'contactStep2' => 'We come back with questions and suggest a short call.',
         'contactStep3' => 'You get a scope, a timeline and a quote.',
     ],
+
+    'services' => [
+        'title' => 'Services',
+        'description' => 'Browse the published services.',
+        'empty' => 'Nothing has been published here yet.',
+        'backToList' => 'Back to the list',
+        'updatedOn' => 'Updated :date',
+        'previousPage' => 'Previous page',
+        'nextPage' => 'Next page',
+        'paginationSummary' => 'Page :page of :total',
+    ],
+
+    'projects' => [
+        'title' => 'Projects',
+        'description' => 'Browse the published projects.',
+        'empty' => 'Nothing has been published here yet.',
+        'backToList' => 'Back to the list',
+        'problemHeading' => 'The problem',
+        'solutionHeading' => 'The solution',
+        'outcomeHeading' => 'The outcome',
+        'updatedOn' => 'Updated :date',
+        'previousPage' => 'Previous page',
+        'nextPage' => 'Next page',
+        'paginationSummary' => 'Page :page of :total',
+    ],
+
+    'quote' => [
+        'title' => 'Get a quote',
+        'description' => 'Describe the job and we reply with a scope and a price.',
+        'email' => 'Ask for a quote',
+    ],
 ];

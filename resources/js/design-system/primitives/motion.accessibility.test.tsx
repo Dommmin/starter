@@ -11,6 +11,7 @@ import {
 } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
 import { BackToTop } from './back-to-top';
+import { CoverList } from './cover-list';
 import { isBentoWide } from './grid';
 import { NumberedList } from './numbered-list';
 import { Hero } from './hero';
@@ -417,5 +418,108 @@ describe('NumberedList', () => {
         ).toBe('02');
         expect(items[1].querySelector('h3')?.textContent).toBe('Shops');
         expect(items[1].textContent).toContain('Online sales.');
+    });
+});
+
+describe('Hero overlay layout', () => {
+    it('puts the copy over a full-bleed photo with one h1 and keeps the actions', async () => {
+        const container = await render(
+            <Hero
+                layout="overlay"
+                eyebrow="Interior studio"
+                title="Rooms with light"
+                description="Design from the first sketch."
+                actions={<a href="/contact">Book a consultation</a>}
+                media={<img src="/room.jpg" alt="A living room" />}
+            />,
+        );
+        const section = container.querySelector('section');
+
+        expect(container.querySelectorAll('h1')).toHaveLength(1);
+        expect(section?.querySelector('h1')?.textContent).toBe(
+            'Rooms with light',
+        );
+        expect(section?.getAttribute('data-tone')).toBe('inverted');
+        expect(section?.querySelector('img')?.getAttribute('alt')).toBe(
+            'A living room',
+        );
+        expect(section?.querySelector('a')?.textContent).toBe(
+            'Book a consultation',
+        );
+    });
+
+    it('falls back to the split layout without media', async () => {
+        const container = await render(<Hero layout="overlay" title="Hello" />);
+
+        expect(
+            container.querySelector('section')?.getAttribute('data-tone'),
+        ).toBe(null);
+        expect(container.querySelectorAll('h1')).toHaveLength(1);
+    });
+});
+
+describe('NumberedList links', () => {
+    it('links the title only for items with an href', async () => {
+        const container = await render(
+            <NumberedList
+                headingLevel={2}
+                items={[
+                    {
+                        id: 'a',
+                        title: 'Interiors',
+                        href: '/services/interiors',
+                    },
+                    { id: 'b', title: 'Furniture' },
+                ]}
+            />,
+        );
+        const headings = container.querySelectorAll('h2');
+
+        expect(headings[0]?.querySelector('a')).not.toBeNull();
+        expect(headings[1]?.querySelector('a')).toBeNull();
+        expect(headings[1]?.textContent).toBe('Furniture');
+    });
+});
+
+describe('CoverList', () => {
+    it('leads with the first entry, titles at the given level and links only entries with an href', async () => {
+        const container = await render(
+            <CoverList
+                headingLevel={3}
+                items={[
+                    {
+                        id: 'a',
+                        title: 'Loft',
+                        href: '/projects/loft',
+                        eyebrow: 'Attic',
+                        description: 'Bright.',
+                        media: <img src="/loft.jpg" alt="Loft" />,
+                    },
+                    { id: 'b', title: 'Lake house', href: '/projects/lake' },
+                    { id: 'c', title: 'Studio' },
+                ]}
+            />,
+        );
+        const articles = container.querySelectorAll('article');
+        const headings = container.querySelectorAll('h3');
+
+        expect(articles).toHaveLength(3);
+        expect(headings).toHaveLength(3);
+        expect(articles[0]?.querySelector('img')?.getAttribute('alt')).toBe(
+            'Loft',
+        );
+        expect(articles[0]?.textContent).toContain('Attic');
+        expect(headings[0]?.querySelector('a')).not.toBeNull();
+        expect(headings[1]?.querySelector('a')).not.toBeNull();
+        // No cover and no link: text only, still a titled entry.
+        expect(articles[2]?.querySelector('img')).toBeNull();
+        expect(headings[2]?.querySelector('a')).toBeNull();
+        expect(headings[2]?.textContent).toBe('Studio');
+    });
+
+    it('renders nothing for an empty list', async () => {
+        const container = await render(<CoverList items={[]} />);
+
+        expect(container.querySelector('article')).toBeNull();
     });
 });

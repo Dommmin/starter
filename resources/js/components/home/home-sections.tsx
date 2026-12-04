@@ -8,6 +8,7 @@ import {
     CTA,
     EmptyState,
     Grid,
+    CoverList,
     Heading,
     Hero,
     Icon,
@@ -26,6 +27,7 @@ import {
     Surface,
     Text,
 } from '@/design-system/primitives';
+import { useVisualDirection } from '@/hooks/use-visual-direction';
 import { useTranslation } from '@/i18n';
 import { homeIcons } from './home-icons';
 
@@ -244,6 +246,7 @@ function Actions({
  */
 function HeroSection({ content }: { content: App.Data.Home.HomeHeroData }) {
     const { image } = content;
+    const overlay = useVisualDirection() === 'editorial' && image !== null;
     const stats = toStatItems(content.stats);
 
     return (
@@ -267,8 +270,21 @@ function HeroSection({ content }: { content: App.Data.Home.HomeHeroData }) {
                     </Stack>
                 ) : undefined
             }
+            layout={overlay ? 'overlay' : 'split'}
             media={
-                image ? (
+                image && overlay ? (
+                    <Image
+                        src={image.src}
+                        srcset={image.srcset}
+                        sources={image.sources}
+                        width={image.width}
+                        height={image.height}
+                        alt={content.imageAlt}
+                        sizes="100vw"
+                        fit="cover"
+                        priority
+                    />
+                ) : image ? (
                     <Surface tone="raised" padding="none" radius="lg">
                         <Image
                             src={image.src}
@@ -283,7 +299,7 @@ function HeroSection({ content }: { content: App.Data.Home.HomeHeroData }) {
                     </Surface>
                 ) : undefined
             }
-            mediaDepth
+            mediaDepth={!overlay}
             align={image ? 'start' : 'center'}
         />
     );
@@ -609,6 +625,7 @@ function PortfolioSection({
     tone: BandTone;
 }) {
     const { t } = useTranslation();
+    const direction = useVisualDirection();
 
     return (
         <Section tone={tone} spacing="relaxed" container="wide">
@@ -619,54 +636,86 @@ function PortfolioSection({
                     description={content.description}
                     split
                 />
-                <Grid layout="bento" gap="default">
-                    {content.items.map((item, index) => {
-                        const wide = isBentoWide(index);
+                {direction === 'editorial' ? (
+                    <CoverList
+                        headingLevel={content.title ? 3 : 2}
+                        items={content.items.map((item, index) => ({
+                            id: `${index}-${item.title}`,
+                            title: item.title,
+                            href: item.url ?? undefined,
+                            external: item.url ? true : undefined,
+                            ariaLabel: item.url
+                                ? t('home.viewProject', { title: item.title })
+                                : undefined,
+                            eyebrow: item.category ?? undefined,
+                            description: item.description ?? undefined,
+                            media: item.image ? (
+                                <Image
+                                    src={item.image.src}
+                                    srcset={item.image.srcset}
+                                    sources={item.image.sources}
+                                    width={item.image.width}
+                                    height={item.image.height}
+                                    alt={item.imageAlt}
+                                    sizes="(min-width: 64rem) 50vw, 100vw"
+                                    fit="cover"
+                                />
+                            ) : undefined,
+                        }))}
+                    />
+                ) : (
+                    <Grid layout="bento" gap="default">
+                        {content.items.map((item, index) => {
+                            const wide = isBentoWide(index);
 
-                        return (
-                            <ProjectTile
-                                key={`${index}-${item.title}`}
-                                wide={wide}
-                                eyebrow={item.category ?? undefined}
-                                headingLevel={content.title ? 3 : 2}
-                                description={item.description ?? undefined}
-                                media={
-                                    item.image ? (
-                                        <Image
-                                            src={item.image.src}
-                                            srcset={item.image.srcset}
-                                            sources={item.image.sources}
-                                            width={item.image.width}
-                                            height={item.image.height}
-                                            alt={item.imageAlt}
-                                            sizes={
-                                                wide
-                                                    ? '(min-width: 64rem) 26rem, (min-width: 48rem) 45vw, 100vw'
-                                                    : '(min-width: 64rem) 20rem, (min-width: 48rem) 45vw, 100vw'
-                                            }
-                                            fit="cover"
-                                        />
-                                    ) : undefined
-                                }
-                                title={
-                                    item.url ? (
-                                        <Link
-                                            href={item.url}
-                                            external
-                                            ariaLabel={t('home.viewProject', {
-                                                title: item.title,
-                                            })}
-                                        >
-                                            {item.title}
-                                        </Link>
-                                    ) : (
-                                        item.title
-                                    )
-                                }
-                            />
-                        );
-                    })}
-                </Grid>
+                            return (
+                                <ProjectTile
+                                    key={`${index}-${item.title}`}
+                                    wide={wide}
+                                    eyebrow={item.category ?? undefined}
+                                    headingLevel={content.title ? 3 : 2}
+                                    description={item.description ?? undefined}
+                                    media={
+                                        item.image ? (
+                                            <Image
+                                                src={item.image.src}
+                                                srcset={item.image.srcset}
+                                                sources={item.image.sources}
+                                                width={item.image.width}
+                                                height={item.image.height}
+                                                alt={item.imageAlt}
+                                                sizes={
+                                                    wide
+                                                        ? '(min-width: 64rem) 26rem, (min-width: 48rem) 45vw, 100vw'
+                                                        : '(min-width: 64rem) 20rem, (min-width: 48rem) 45vw, 100vw'
+                                                }
+                                                fit="cover"
+                                            />
+                                        ) : undefined
+                                    }
+                                    title={
+                                        item.url ? (
+                                            <Link
+                                                href={item.url}
+                                                external
+                                                ariaLabel={t(
+                                                    'home.viewProject',
+                                                    {
+                                                        title: item.title,
+                                                    },
+                                                )}
+                                            >
+                                                {item.title}
+                                            </Link>
+                                        ) : (
+                                            item.title
+                                        )
+                                    }
+                                />
+                            );
+                        })}
+                    </Grid>
+                )}
             </Stack>
         </Section>
     );

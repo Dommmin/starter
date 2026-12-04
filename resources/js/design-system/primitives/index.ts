@@ -23,6 +23,7 @@ export * from './conflict-dialog';
 export * from './confirm-dialog';
 export * from './contact-section';
 export * from './container';
+export * from './cover-list';
 export * from './cta';
 export * from './data-table';
 export * from './date-field';

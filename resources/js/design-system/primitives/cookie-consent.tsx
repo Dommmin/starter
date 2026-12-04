@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { lazy, Suspense, useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { Button } from './button';
@@ -17,6 +18,20 @@ const GA4_SCRIPT_ID = 'ga4-analytics';
 const GTM_SCRIPT_ID = 'gtm-analytics';
 const META_PIXEL_SCRIPT_ID = 'meta-pixel-script';
 const CHAT_WIDGET_SCRIPT_ID = 'live-chat-widget';
+const CONVERSION_IDS_KEY = 'conversion-ids';
+
+type PlausibleEvent = ((
+    event: string,
+    options?: { props?: Record<string, string> },
+) => void) & { q?: unknown[] };
+
+/** Conversion flashed by the backend after a stored submission (technical fields only). */
+type ConversionFlash = {
+    event: string;
+    id: string;
+    form: string;
+    locale: string;
+};
 
 declare global {
     interface Window {
@@ -34,6 +49,7 @@ declare global {
         CRISP_WEBSITE_ID?: string;
         Tawk_API?: Record<string, unknown>;
         Tawk_LoadStart?: Date;
+        plausible?: PlausibleEvent;
     }
 }
 
@@ -68,6 +84,51 @@ function loadPlausible(plausible: App.Data.Consent.PlausibleData): void {
     script.dataset.domain = plausible.domain;
     script.src = plausible.scriptUrl;
     document.head.append(script);
+}
+
+/**
+ * Send one Plausible event. The queue stub keeps events sent before the
+ * script loads (Plausible replays `plausible.q`); a failing adapter never
+ * breaks the page or the submitted form.
+ */
+function sendPlausibleEvent(
+    event: string,
+    props?: Record<string, string>,
+): void {
+    try {
+        window.plausible =
+            window.plausible ??
+            (function queue(...args: unknown[]) {
+                const stub = window.plausible as PlausibleEvent;
+                stub.q = stub.q ?? [];
+                stub.q.push(args);
+            } as PlausibleEvent);
+        window.plausible(event, props ? { props } : undefined);
+    } catch {
+        // Analytics is best effort.
+    }
+}
+
+/** False when this conversion id was already sent in this tab (back/forward, replayed flash). */
+function rememberConversion(id: string): boolean {
+    try {
+        const seen = JSON.parse(
+            window.sessionStorage.getItem(CONVERSION_IDS_KEY) ?? '[]',
+        ) as string[];
+
+        if (seen.includes(id)) {
+            return false;
+        }
+
+        window.sessionStorage.setItem(
+            CONVERSION_IDS_KEY,
+            JSON.stringify([...seen, id].slice(-20)),
+        );
+    } catch {
+        // Without storage the flash itself is still delivered only once.
+    }
+
+    return true;
 }
 
 function loadGa4(measurementId: string): void {
@@ -218,6 +279,52 @@ export function useCookieConsent(
             }
         }
     }, [plausible, integrations, granted]);
+
+    const conversionsAllowed =
+        plausible !== null && (granted?.includes('analytics') ?? false);
+
+    // Conversions go to Plausible only with the analytics consent: one event
+    // per stored submission (the backend flashes it after the save) and
+    // tel/mail clicks without the number or address.
+    useEffect(() => {
+        if (!conversionsAllowed) {
+            return;
+        }
+
+        const stopListening = router.on('flash', (event) => {
+            const conversion = (event as CustomEvent).detail?.flash
+                ?.conversion as ConversionFlash | undefined;
+
+            if (!conversion || !rememberConversion(conversion.id)) {
+                return;
+            }
+
+            sendPlausibleEvent(conversion.event, {
+                form: conversion.form,
+                locale: conversion.locale,
+            });
+        });
+
+        const onClick = (event: MouseEvent) => {
+            const target =
+                event.target instanceof Element ? event.target : null;
+            const href = target
+                ?.closest('a[href^="tel:"], a[href^="mailto:"]')
+                ?.getAttribute('href');
+
+            if (href) {
+                sendPlausibleEvent(
+                    href.startsWith('tel:') ? 'phone_clicked' : 'email_clicked',
+                );
+            }
+        };
+        document.addEventListener('click', onClick);
+
+        return () => {
+            stopListening();
+            document.removeEventListener('click', onClick);
+        };
+    }, [conversionsAllowed]);
 
     const save = useCallback(
         (next: ConsentCategory[]) => {

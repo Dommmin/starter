@@ -164,4 +164,35 @@ return [
         'contactStep2' => 'Wracamy z pytaniami i proponujemy krótką rozmowę.',
         'contactStep3' => 'Dostajesz zakres, harmonogram i wycenę.',
     ],
+
+    'services' => [
+        'title' => 'Services',
+        'description' => 'Przeglądaj opublikowane wpisy.',
+        'empty' => 'Nic tu jeszcze nie opublikowano.',
+        'backToList' => 'Wróć do listy',
+        'updatedOn' => 'Zaktualizowano :date',
+        'previousPage' => 'Poprzednia strona',
+        'nextPage' => 'Następna strona',
+        'paginationSummary' => 'Strona :page z :total',
+    ],
+
+    'projects' => [
+        'title' => 'Projects',
+        'description' => 'Przeglądaj opublikowane wpisy.',
+        'empty' => 'Nic tu jeszcze nie opublikowano.',
+        'backToList' => 'Wróć do listy',
+        'problemHeading' => 'Problem',
+        'solutionHeading' => 'Rozwiązanie',
+        'outcomeHeading' => 'Rezultat',
+        'updatedOn' => 'Zaktualizowano :date',
+        'previousPage' => 'Poprzednia strona',
+        'nextPage' => 'Następna strona',
+        'paginationSummary' => 'Strona :page z :total',
+    ],
+
+    'quote' => [
+        'title' => 'Zamów wycenę',
+        'description' => 'Opisz zlecenie, a odpowiemy zakresem i ceną.',
+        'email' => 'Poproś o wycenę',
+    ],
 ];

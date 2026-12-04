@@ -28,7 +28,7 @@ class AiSettingsController extends Controller
             $request->provider(),
             $request->apiKey(),
             $user,
-            model: $request->model(),
+            model: $request->modelName(),
             url: $request->url(),
             region: $request->region(),
         );

@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Data\Admin\Services;
+
+use App\Models\ServiceTranslation;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/**
+ * Form state of one extra-language version of a service.
+ */
+#[TypeScript]
+class ServiceTranslationFormData extends Data
+{
+    public function __construct(
+        public string $locale,
+        public string $name,
+        public string $description,
+        public string $slug,
+    ) {}
+
+    public static function fromModel(ServiceTranslation $translation): self
+    {
+        return new self(
+            locale: $translation->locale,
+            name: $translation->name,
+            description: $translation->description,
+            slug: $translation->slug,
+        );
+    }
+}

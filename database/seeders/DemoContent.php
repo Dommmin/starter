@@ -45,7 +45,7 @@ final class DemoContent
         'contact-details' => ['en' => 'contact-details', 'pl' => 'dane-kontaktowe'],
         'careers' => ['en' => 'careers', 'pl' => 'kariera'],
         'short' => ['en' => 'opening-hours', 'pl' => 'godziny-otwarcia'],
-        'services' => ['de' => 'leistungen', 'en' => 'services', 'pl' => 'uslugi'],
+        'services' => ['de' => 'leistungen', 'en' => 'our-services', 'pl' => 'uslugi'],
         'pricing' => ['en' => 'pricing', 'pl' => 'cennik'],
         'portfolio' => ['en' => 'portfolio', 'pl' => 'realizacje'],
         'imprint' => ['de' => 'impressum', 'en' => 'imprint'],

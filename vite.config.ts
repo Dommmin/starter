@@ -47,6 +47,12 @@ const fonts = [
         subsets: ['latin', 'latin-ext'],
         preload: false,
     }),
+    // Headings of the `professional` direction; faces load on first use.
+    bunny('Manrope', {
+        weights: [500, 600, 700],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
     // Admin surface only (`--admin-font-*`); faces load on first use.
     bunny('Geist', {
         weights: [400, 500, 600],

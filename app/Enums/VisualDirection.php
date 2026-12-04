@@ -19,4 +19,7 @@ enum VisualDirection: string
 
     /** Contractor feel: condensed uppercase headings, dense rhythm, square corners, heavy rules. */
     case Industrial = 'industrial';
+
+    /** Advisory feel: Manrope headings, calm rhythm, soft 0.5rem corners, thin rules. */
+    case Professional = 'professional';
 }

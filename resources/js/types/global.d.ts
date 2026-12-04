@@ -18,7 +18,7 @@ declare module '@inertiajs/core' {
             seo: App.Data.Seo.SeoDefaultsData;
             site: App.Data.Settings.SiteSettingsData;
             /** Visual direction of the installation (`App\Enums\VisualDirection`). */
-            direction: 'default' | 'editorial' | 'industrial';
+            direction: 'default' | 'editorial' | 'industrial' | 'professional';
             sidebarOpen: boolean;
             /** Public area only (lazy shared prop). */
             navigation?: App.Data.Navigation.NavigationData;

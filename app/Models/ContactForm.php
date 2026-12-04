@@ -33,6 +33,12 @@ class ContactForm extends Model
     public const string DEFAULT_KEY = 'contact';
 
     /**
+     * Key of the quote form (ContactFormSeeder); its submission is the
+     * `quote_requested` conversion instead of `contact_form_submitted`.
+     */
+    public const string QUOTE_KEY = 'quote';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

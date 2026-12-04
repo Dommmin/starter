@@ -47,7 +47,7 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 - [ ] Checklista startu w panelu Stan techniczny: 2FA wszystkich adminów, testowy e-mail, token Search Console, opublikowane strony prawne.
 - [ ] Wyłącz tryb „wkrótce” i `noindex`; sitemap `/sitemap.xml` zgłoszona w Search Console.
 - [ ] Po deployu `php artisan app:seo-audit` (domyślnie `APP_URL`) kończy się bez blokad; raport `--json=` dołącz do dowodów startu.
-- [ ] Plausible: cele `contact_form_submitted`, `phone_clicked`, `email_clicked`; testowe zgłoszenie przy zgodzie analitycznej daje jedno zdarzenie, bez zgody żadnego.
+- [ ] Plausible: cele `contact_form_submitted`, `quote_requested` (formularz `quote`), `phone_clicked`, `email_clicked`; testowe zgłoszenie przy zgodzie analitycznej daje jedno zdarzenie, bez zgody żadnego.
 - [ ] Monitor dostępności `/health/ready`, kanał alertów, backup poza hostem (dokument 10, „Wymaga operatora”).
 - [ ] Konta klienta z właściwymi rolami; przekazanie: jak edytować treści, gdzie są leady, kontakt serwisowy.
 - [ ] Wpis w rejestrze wersji klientów (sekcja niżej): domena, wersja startera, data startu.

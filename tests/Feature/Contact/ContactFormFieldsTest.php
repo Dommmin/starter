@@ -13,6 +13,7 @@ use App\Models\HomeSection;
 use App\Models\User;
 use Database\Seeders\ContactFormSeeder;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -121,4 +122,30 @@ test('a contact section cannot point at a form that does not exist', function ()
             'content' => ['title' => 'Contact', 'description' => null, 'formKey' => 'missing'],
         ])
         ->assertSessionHasErrors('content.formKey');
+});
+
+test('a quote submission flashes exactly one quote_requested conversion and one message', function () {
+    $payload = quotePayload();
+
+    $this->post(route('contact.store'), $payload)
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('conversion.event', 'quote_requested')
+        ->assertInertiaFlash('conversion.form', ContactForm::QUOTE_KEY);
+    $conversionId = session(SessionKey::FLASH_DATA)['conversion']['id'];
+
+    // A retry of the same submission reuses the conversion and stores nothing new.
+    $this->post(route('contact.store'), $payload)
+        ->assertInertiaFlash('conversion.event', 'quote_requested')
+        ->assertInertiaFlash('conversion.id', $conversionId);
+
+    expect(ContactMessage::query()->count())->toBe(1);
+    Queue::assertPushed(SendContactMessage::class, 1);
+});
+
+test('a rejected quote flashes no conversion and stores nothing', function () {
+    $this->post(route('contact.store'), quotePayload(['fields' => ['budget' => 'nonsense']]))
+        ->assertSessionHasErrors()
+        ->assertInertiaFlashMissing('conversion');
+
+    expect(ContactMessage::query()->count())->toBe(0);
 });

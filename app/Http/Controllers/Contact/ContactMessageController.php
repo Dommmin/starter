@@ -44,7 +44,9 @@ class ContactMessageController extends Controller
 
             // Technical fields only: never the name, e-mail, message or a database id.
             Inertia::flash('conversion', [
-                'event' => 'contact_form_submitted',
+                'event' => ($form->key ?? ContactForm::DEFAULT_KEY) === ContactForm::QUOTE_KEY
+                    ? 'quote_requested'
+                    : 'contact_form_submitted',
                 'id' => $conversionId,
                 'form' => $form->key ?? ContactForm::DEFAULT_KEY,
                 'locale' => app()->getLocale(),

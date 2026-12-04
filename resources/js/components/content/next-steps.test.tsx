@@ -76,6 +76,9 @@ describe('NextSteps', () => {
             a.getAttribute('href'),
         );
         expect(hrefs).toEqual(['/services/interiors', '/#contact']);
+        expect(container.querySelector('ol li h3 a')?.textContent).toBe(
+            'Interiors',
+        );
     });
 
     it('shows only the contact link without services and nothing without either', async () => {

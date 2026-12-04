@@ -1,7 +1,7 @@
 import {
+    Button,
     Heading,
-    Inline,
-    Link,
+    NumberedList,
     Section,
     Stack,
 } from '@/design-system/primitives';
@@ -13,9 +13,10 @@ type NextStepsProps = {
 };
 
 /**
- * The path onward from a project or a service: the related services (when
- * given) and a link to the contact section of the home page. Renders nothing
- * without either, in every visual direction.
+ * The path onward from a project or a service: the related services as a
+ * numbered list of links (when given) and a primary button to the contact
+ * section of the home page. Renders nothing without either, in every visual
+ * direction.
  */
 export function NextSteps({ services = [], contactUrl }: NextStepsProps) {
     const { t } = useTranslation();
@@ -26,23 +27,28 @@ export function NextSteps({ services = [], contactUrl }: NextStepsProps) {
 
     return (
         <Section spacing="default" container="wide">
-            <Stack gap="default">
+            <Stack gap="relaxed">
                 {services.length > 0 && (
-                    <Stack gap="tight">
+                    <Stack gap="default">
                         <Heading level={2} variant="section">
                             {t('projects.servicesHeading')}
                         </Heading>
-                        <Inline gap="relaxed" wrap>
-                            {services.map((service) => (
-                                <Link key={service.url} href={service.url}>
-                                    {service.title}
-                                </Link>
-                            ))}
-                        </Inline>
+                        <NumberedList
+                            headingLevel={3}
+                            items={services.map((service) => ({
+                                id: service.url,
+                                title: service.title,
+                                href: service.url,
+                            }))}
+                        />
                     </Stack>
                 )}
                 {contactUrl && (
-                    <Link href={contactUrl}>{t('nextSteps.contact')}</Link>
+                    <div>
+                        <Button variant="primary" size="lg" href={contactUrl}>
+                            {t('nextSteps.contact')}
+                        </Button>
+                    </div>
                 )}
             </Stack>
         </Section>

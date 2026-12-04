@@ -42,6 +42,18 @@ test('seeding the Forma Studio demo twice adds nothing', function () {
     expect([Service::query()->count(), Project::query()->count(), ServiceTranslation::query()->count(), ProjectTranslation::query()->count(), HomeSection::query()->count(), MenuItem::query()->count()])->toBe($counts);
 });
 
+test('the Forma Studio menus link the lists with the prefix of the non-default language only', function () {
+    $this->seed(FormaStudioSeeder::class);
+
+    $urls = fn (string $location, string $locale): array => MenuItem::query()
+        ->where('location', $location)->where('locale', $locale)->whereNotNull('url')->orderBy('position')->pluck('url')->all();
+    $base = rtrim((string) config('app.url'), '/');
+
+    expect($urls('header', 'pl'))->toBe([$base.'/services', $base.'/projects'])
+        ->and($urls('header', 'en'))->toBe([$base.'/en/services', $base.'/en/projects'])
+        ->and($urls('footer', 'en'))->toBe([$base.'/en/services', $base.'/en/projects']);
+});
+
 test('the Forma Studio seeder removes the earlier sample records and sets the site, home and header menu', function () {
     Service::factory()->create(['slug' => 'custom-furniture']);
     Project::factory()->create(['slug' => 'loft-na-poddaszu']);
@@ -58,7 +70,8 @@ test('the Forma Studio seeder removes the earlier sample records and sets the si
         $enabled = HomeSection::query()->where('locale', $locale)->where('enabled', true)->orderBy('position')->pluck('type')->all();
 
         expect($enabled)->toBe([HomeSectionType::Hero, HomeSectionType::Contact, HomeSectionType::Cta])
-            ->and(MenuItem::query()->where('location', MenuLocation::Header)->where('locale', $locale)->whereNull('parent_id')->count())->toBe(3);
+            ->and(MenuItem::query()->where('location', MenuLocation::Header)->where('locale', $locale)->whereNull('parent_id')->count())->toBe(3)
+            ->and(MenuItem::query()->where('location', MenuLocation::Footer)->where('locale', $locale)->pluck('label')->filter()->all())->not->toContain('Terms of service');
     }
 });
 

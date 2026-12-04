@@ -16,6 +16,7 @@ use App\Enums\MenuLocation;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
+use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\SiteSetting;
@@ -29,13 +30,13 @@ use RuntimeException;
  * Editorial direction, PL default and EN): three services and three projects
  * with their own slugs per language, covers taken from the DAM demo assets
  * and every project linked to a service, plus the site name and contact
- * details, the home page (hero, contact, CTA) and the header menu of both
- * languages. Synthetic text and placeholder images only; run on demand
+ * details, the home page (hero, contact, CTA) and the header and footer menus
+ * of both languages. Synthetic text and placeholder images only; run on demand
  * (`db:seed --class=FormaStudioSeeder`), it is not part of DatabaseSeeder.
  * Idempotent: records are keyed by their default-language slug and
  * rewritten, translations by locale. It turns the local database into the
  * demo: the earlier unedited sample services and projects (LEGACY_*) are removed and
- * the header menu of pl and en is replaced.
+ * the header and footer menus of pl and en are replaced.
  */
 class FormaStudioSeeder extends Seeder
 {
@@ -103,6 +104,12 @@ class FormaStudioSeeder extends Seeder
     public const array LEGACY_PROJECT_SLUGS = ['loft-na-poddaszu'];
 
     public const string SITE_NAME = 'Forma Studio';
+
+    /**
+     * Default public language of the demo (APP_PUBLIC_DEFAULT=pl); the menu
+     * URLs depend on it, so they do not follow the environment of the run.
+     */
+    public const string DEFAULT_LOCALE = 'pl';
 
     /**
      * Site and home copy per public language.
@@ -201,7 +208,7 @@ class FormaStudioSeeder extends Seeder
 
         $this->seedSiteSettings($updateSiteSettings);
         $this->seedHomeSections();
-        $this->seedHeaderMenu();
+        $this->seedMenus();
         $navigation->forget();
     }
 
@@ -300,46 +307,49 @@ class FormaStudioSeeder extends Seeder
     }
 
     /**
-     * Replaces the header menu of both languages with services, projects and
-     * contact. The menu has no item type for the service and project lists,
-     * so they are external links built from APP_URL; the links therefore
-     * follow the address the seeder ran with.
+     * Replaces the header and footer menus of both languages with services,
+     * projects and contact (the footer also keeps the privacy policy page when
+     * it exists). The menu has no item type for the service and project
+     * lists, so they are external links built from APP_URL; the links
+     * therefore follow the address the seeder ran with.
      */
-    private function seedHeaderMenu(): void
+    private function seedMenus(): void
     {
         $base = rtrim((string) config('app.url'), '/');
+        $privacyPageId = NavigationMenuSeeder::privacyPolicyPageId();
 
         foreach (self::COPY as $locale => $copy) {
-            $prefix = $locale === config('localization.public_default') ? '' : '/'.$locale;
+            $prefix = $locale === self::DEFAULT_LOCALE ? '' : '/'.$locale;
+            $items = [
+                ['type' => MenuItemType::External, 'label' => $copy['services'], 'url' => $base.$prefix.'/services'],
+                ['type' => MenuItemType::External, 'label' => $copy['projects'], 'url' => $base.$prefix.'/projects'],
+                ['type' => MenuItemType::Anchor, 'label' => $copy['contact'], 'anchor' => 'contact'],
+            ];
+            $footer = $items;
 
-            MenuItem::query()
-                ->where('location', MenuLocation::Header)
-                ->where('locale', $locale)
-                ->delete();
-
-            foreach ([
-                [$copy['services'], $base.$prefix.'/services'],
-                [$copy['projects'], $base.$prefix.'/projects'],
-            ] as $index => [$label, $url]) {
-                MenuItem::query()->create([
-                    'location' => MenuLocation::Header,
-                    'locale' => $locale,
-                    'parent_id' => null,
-                    'position' => $index + 1,
-                    'type' => MenuItemType::External,
-                    'label' => $label,
-                    'url' => $url,
-                ]);
+            if ($privacyPageId !== null && PageTranslation::query()->where('page_id', $privacyPageId)->where('locale', $locale)->exists()) {
+                $footer[] = ['type' => MenuItemType::Page, 'page_id' => $privacyPageId];
             }
 
+            $this->replaceMenu(MenuLocation::Header, $locale, $items);
+            $this->replaceMenu(MenuLocation::Footer, $locale, $footer);
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function replaceMenu(MenuLocation $location, string $locale, array $items): void
+    {
+        MenuItem::query()->where('location', $location)->where('locale', $locale)->delete();
+
+        foreach ($items as $index => $item) {
             MenuItem::query()->create([
-                'location' => MenuLocation::Header,
+                ...$item,
+                'location' => $location,
                 'locale' => $locale,
                 'parent_id' => null,
-                'position' => 3,
-                'type' => MenuItemType::Anchor,
-                'anchor' => 'contact',
-                'label' => $copy['contact'],
+                'position' => $index + 1,
             ]);
         }
     }

@@ -17,6 +17,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
+import { useAlternateUrls } from '@/hooks/use-alternate-urls';
 import { useVisualDirection } from '@/hooks/use-visual-direction';
 import { useTranslation } from '@/i18n';
 
@@ -31,6 +32,7 @@ export default function PublicServicesIndex({
 }: App.Data.Content.PublicServiceListData) {
     const { t, formatDate } = useTranslation();
     const direction = useVisualDirection();
+    const alternates = useAlternateUrls();
 
     function goToPage(page: number) {
         router.get(window.location.pathname, page > 1 ? { page } : {}, {
@@ -43,6 +45,7 @@ export default function PublicServicesIndex({
             <Seo
                 title={t('services.title')}
                 description={t('services.description')}
+                alternates={pagination.page > 1 ? {} : alternates}
                 robots={pagination.page > 1 ? 'noindex,follow' : undefined}
                 jsonLd={{
                     '@context': 'https://schema.org',

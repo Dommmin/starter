@@ -180,10 +180,15 @@ return [
         'problemHeading' => 'The problem',
         'solutionHeading' => 'The solution',
         'outcomeHeading' => 'The outcome',
+        'servicesHeading' => 'Services in this project',
         'updatedOn' => 'Updated :date',
         'previousPage' => 'Previous page',
         'nextPage' => 'Next page',
         'paginationSummary' => 'Page :page of :total',
+    ],
+
+    'nextSteps' => [
+        'contact' => 'Talk to us about your project',
     ],
 
     'quote' => [

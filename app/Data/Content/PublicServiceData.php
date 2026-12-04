@@ -23,5 +23,6 @@ class PublicServiceData extends Data
         public ?string $updatedAt,
         public ?MediaImageData $cover,
         public string $coverAlt,
+        public ?string $contactUrl = null,
     ) {}
 }

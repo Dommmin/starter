@@ -122,6 +122,7 @@ class PublicServiceController extends Controller
             updatedAt: $updatedAt?->toIso8601String(),
             cover: $service->cover === null ? null : MediaImageData::fromAsset($service->cover),
             coverAlt: $service->cover->alt ?? '',
+            contactUrl: $this->urls->url('home', [], $locale).'#contact',
         ));
     }
 }

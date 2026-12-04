@@ -3,6 +3,8 @@
 use App\Models\MediaAsset;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
+use App\Models\Service;
+use App\Models\ServiceTranslation;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the public list shows only published projects, newest first', function () {
@@ -84,4 +86,35 @@ test('the detail carries the problem, solution and outcome in the page language'
         ->where('summary', 'P')->where('solution', 'S')->where('outcome', 'O'));
     $this->get('/pl/projects/poddasze')->assertInertia(fn ($page) => $page
         ->where('summary', 'Pp')->where('solution', 'Ss')->where('outcome', 'Oo'));
+});
+
+test('the detail links the published services of the project in the page language and the contact section', function () {
+    $project = Project::factory()->create(['published' => true, 'slug' => 'loft']);
+    $visible = Service::factory()->create(['published' => true, 'slug' => 'interiors', 'name' => 'Interiors']);
+    $draft = Service::factory()->create(['published' => false, 'slug' => 'draft-service']);
+    $untranslated = Service::factory()->create(['published' => true, 'slug' => 'only-default']);
+    ServiceTranslation::factory()->for($visible)->create(['locale' => 'pl', 'slug' => 'wnetrza', 'name' => 'Wnętrza']);
+    ProjectTranslation::factory()->for($project)->create(['locale' => 'pl', 'slug' => 'poddasze']);
+    $project->services()->sync([$visible->id, $draft->id, $untranslated->id]);
+
+    $this->get('/projects/loft')->assertInertia(fn ($page) => $page
+        ->has('services', 2)
+        ->where('services.0.title', 'Interiors')
+        ->where('services.0.url', route('services.show', ['slug' => 'interiors']))
+        ->where('contactUrl', route('home').'#contact'));
+
+    $this->get('/pl/projects/poddasze')->assertInertia(fn ($page) => $page
+        ->has('services', 1)
+        ->where('services.0.title', 'Wnętrza')
+        ->where('services.0.url', url('/pl/services/wnetrza')));
+});
+
+test('the detail shares the hreflang alternates of its language versions', function () {
+    $project = Project::factory()->create(['published' => true, 'slug' => 'loft']);
+    ProjectTranslation::factory()->for($project)->create(['locale' => 'pl', 'slug' => 'poddasze']);
+
+    $this->get('/projects/loft')->assertInertia(fn ($page) => $page
+        ->where('i18n.alternateUrls.en', route('projects.show', ['slug' => 'loft']))
+        ->where('i18n.alternateUrls.pl', url('/pl/projects/poddasze'))
+        ->where('i18n.alternateUrls.x-default', route('projects.show', ['slug' => 'loft'])));
 });

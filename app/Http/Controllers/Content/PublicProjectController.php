@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Content;
 use App\Data\Content\PublicProjectData;
 use App\Data\Content\PublicProjectListData;
 use App\Data\Content\PublicProjectSummaryData;
+use App\Data\Content\PublicRelatedLinkData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Media\MediaImageData;
 use App\Http\Controllers\Controller;
@@ -128,6 +129,35 @@ class PublicProjectController extends Controller
             coverAlt: $project->cover->alt ?? '',
             solution: $solution,
             outcome: $outcome,
+            services: $this->serviceLinks($project, $locale),
+            contactUrl: $this->urls->url('home', [], $locale).'#contact',
         ));
+    }
+
+    /**
+     * Published services of the project that exist in the language, each with
+     * the slug and name of that language (no fallback to another language).
+     *
+     * @return list<PublicRelatedLinkData>
+     */
+    private function serviceLinks(Project $project, string $locale): array
+    {
+        $isDefault = $locale === $this->config->getPublicDefault();
+        $links = [];
+
+        foreach ($project->services()->where('published', true)->with('translations')->orderBy('services.id')->get() as $service) {
+            if ($isDefault) {
+                $links[] = new PublicRelatedLinkData($service->name, $this->urls->url('services.show', ['slug' => $service->slug], $locale));
+
+                continue;
+            }
+
+            $translation = $service->translations->firstWhere('locale', $locale);
+            if ($translation !== null) {
+                $links[] = new PublicRelatedLinkData($translation->name, $this->urls->url('services.show', ['slug' => $translation->slug], $locale));
+            }
+        }
+
+        return $links;
     }
 }

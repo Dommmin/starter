@@ -1,3 +1,4 @@
+import { NextSteps } from '@/components/content/next-steps';
 import { QuoteCta } from '@/components/content/quote-cta';
 import {
     Card,
@@ -14,6 +15,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
+import { useAlternateUrls } from '@/hooks/use-alternate-urls';
 import { useVisualDirection } from '@/hooks/use-visual-direction';
 import { useTranslation } from '@/i18n';
 
@@ -34,9 +36,12 @@ export default function PublicProjectShow({
     coverAlt,
     solution,
     outcome,
+    services,
+    contactUrl,
 }: App.Data.Content.PublicProjectData) {
     const { t, formatDate } = useTranslation();
     const direction = useVisualDirection();
+    const alternates = useAlternateUrls();
 
     return (
         <>
@@ -44,6 +49,7 @@ export default function PublicProjectShow({
                 title={title}
                 description={summary ?? undefined}
                 canonical={canonical}
+                alternates={alternates}
                 jsonLd={{
                     '@context': 'https://schema.org',
                     '@type': 'WebPage',
@@ -245,6 +251,7 @@ export default function PublicProjectShow({
                         </article>
                     </Section>
                 )}
+                <NextSteps services={services} contactUrl={contactUrl} />
                 <QuoteCta />
             </PublicChrome>
         </>

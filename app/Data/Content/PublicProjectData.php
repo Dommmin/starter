@@ -25,5 +25,8 @@ class PublicProjectData extends Data
         public string $coverAlt,
         public ?string $solution = null,
         public ?string $outcome = null,
+        /** @var list<PublicRelatedLinkData> Published services of the project available in this language. */
+        public array $services = [],
+        public ?string $contactUrl = null,
     ) {}
 }

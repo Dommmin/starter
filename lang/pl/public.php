@@ -166,7 +166,7 @@ return [
     ],
 
     'services' => [
-        'title' => 'Services',
+        'title' => 'Usługi',
         'description' => 'Przeglądaj opublikowane wpisy.',
         'empty' => 'Nic tu jeszcze nie opublikowano.',
         'backToList' => 'Wróć do listy',
@@ -177,17 +177,22 @@ return [
     ],
 
     'projects' => [
-        'title' => 'Projects',
+        'title' => 'Realizacje',
         'description' => 'Przeglądaj opublikowane wpisy.',
         'empty' => 'Nic tu jeszcze nie opublikowano.',
         'backToList' => 'Wróć do listy',
         'problemHeading' => 'Problem',
         'solutionHeading' => 'Rozwiązanie',
         'outcomeHeading' => 'Rezultat',
+        'servicesHeading' => 'Usługi w tym projekcie',
         'updatedOn' => 'Zaktualizowano :date',
         'previousPage' => 'Poprzednia strona',
         'nextPage' => 'Następna strona',
         'paginationSummary' => 'Strona :page z :total',
+    ],
+
+    'nextSteps' => [
+        'contact' => 'Porozmawiaj z nami o swoim projekcie',
     ],
 
     'quote' => [

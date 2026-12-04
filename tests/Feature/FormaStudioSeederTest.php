@@ -1,0 +1,63 @@
+<?php
+
+use App\Enums\HomeSectionType;
+use App\Enums\MenuLocation;
+use App\Models\HomeSection;
+use App\Models\MenuItem;
+use App\Models\Project;
+use App\Models\ProjectTranslation;
+use App\Models\Service;
+use App\Models\ServiceTranslation;
+use App\Models\SiteSetting;
+use Database\Seeders\FormaStudioSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+test('the Forma Studio demo has three services and three projects in two languages, each project linked to a service', function () {
+    $this->seed(FormaStudioSeeder::class);
+
+    expect(Service::query()->where('published', true)->count())->toBe(3)
+        ->and(Project::query()->where('published', true)->count())->toBe(3)
+        ->and(ServiceTranslation::query()->where('locale', 'en')->count())->toBe(3)
+        ->and(ProjectTranslation::query()->where('locale', 'en')->count())->toBe(3);
+
+    // The language versions have their own slugs, so the URLs differ per language.
+    foreach (Service::query()->with('translations')->get() as $service) {
+        expect($service->translations->first()->slug)->not->toBe($service->slug);
+    }
+
+    foreach (Project::query()->with(['translations', 'services'])->get() as $project) {
+        expect($project->translations->first()->slug)->not->toBe($project->slug)
+            ->and($project->services)->not->toBeEmpty();
+    }
+});
+
+test('seeding the Forma Studio demo twice adds nothing', function () {
+    $this->seed(FormaStudioSeeder::class);
+    $counts = [Service::query()->count(), Project::query()->count(), ServiceTranslation::query()->count(), ProjectTranslation::query()->count(), HomeSection::query()->count(), MenuItem::query()->count()];
+
+    $this->seed(FormaStudioSeeder::class);
+
+    expect([Service::query()->count(), Project::query()->count(), ServiceTranslation::query()->count(), ProjectTranslation::query()->count(), HomeSection::query()->count(), MenuItem::query()->count()])->toBe($counts);
+});
+
+test('the Forma Studio seeder removes the earlier sample records and sets the site, home and header menu', function () {
+    Service::factory()->create(['slug' => 'custom-furniture']);
+    Project::factory()->create(['slug' => 'loft-na-poddaszu']);
+    Service::factory()->create(['slug' => 'unrelated-service']);
+
+    $this->seed(FormaStudioSeeder::class);
+
+    expect(Service::query()->where('slug', 'custom-furniture')->exists())->toBeFalse()
+        ->and(Project::query()->where('slug', 'loft-na-poddaszu')->exists())->toBeFalse()
+        ->and(Service::query()->where('slug', 'unrelated-service')->exists())->toBeTrue()
+        ->and(SiteSetting::query()->find(SiteSetting::SINGLETON_ID)->site_name)->toBe('Forma Studio');
+
+    foreach (['pl', 'en'] as $locale) {
+        $enabled = HomeSection::query()->where('locale', $locale)->where('enabled', true)->orderBy('position')->pluck('type')->all();
+
+        expect($enabled)->toBe([HomeSectionType::Hero, HomeSectionType::Contact, HomeSectionType::Cta])
+            ->and(MenuItem::query()->where('location', MenuLocation::Header)->where('locale', $locale)->whereNull('parent_id')->count())->toBe(3);
+    }
+});

@@ -17,11 +17,11 @@ use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
-test('the Pion demo has three services and three projects in two languages, each project linked to a service', function () {
+test('the Pion demo has three services and four projects in two languages, each project linked to a service', function () {
     $this->seed(PionInstalacjeSeeder::class);
 
     expect(Service::query()->where('published', true)->count())->toBe(3)
-        ->and(Project::query()->where('published', true)->count())->toBe(3)
+        ->and(Project::query()->where('published', true)->count())->toBe(4)
         ->and(SiteSetting::query()->find(SiteSetting::SINGLETON_ID)->site_name)->toBe('Pion Instalacje');
 
     foreach (Service::query()->with('translations')->get() as $service) {

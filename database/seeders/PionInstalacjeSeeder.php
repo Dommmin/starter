@@ -8,6 +8,7 @@ use App\Data\Home\CtaContentData;
 use App\Data\Home\FeatureItemData;
 use App\Data\Home\FeaturesContentData;
 use App\Data\Home\HeroContentData;
+use App\Data\Home\HeroStatData;
 use App\Data\Home\HomeActionData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PortfolioItemData;
@@ -33,7 +34,7 @@ use RuntimeException;
 /**
  * Content of the fictitious "Pion Instalacje" demo (plumbing, heating and
  * electrical contractor, Łódź; Industrial direction, PL default and EN):
- * three services and three documented projects with their own slugs per
+ * three services and four documented projects with their own slugs per
  * language, a service-area block (the `features` section), a quote form
  * (`quote`, see ContactFormSeeder) in the contact section, the site name and
  * contact details, and the header and footer menus of both languages.
@@ -52,19 +53,19 @@ class PionInstalacjeSeeder extends Seeder
     public const array SERVICES = [
         [
             'slug' => 'instalacje-wodno-kanalizacyjne',
-            'cover' => 'wide',
+            'cover' => 'steel',
             'pl' => ['name' => 'Instalacje wodno-kanalizacyjne', 'description' => 'Rozprowadzenie wody i kanalizacji w domach i lokalach: od projektu przez montaż rur po próbę szczelności i odbiór.'],
             'en' => ['slug' => 'plumbing-installations', 'name' => 'Plumbing installations', 'description' => 'Water and drainage lines for houses and commercial units: from the design through pipework to the pressure test and hand-over.'],
         ],
         [
             'slug' => 'ogrzewanie-i-pompy-ciepla',
-            'cover' => 'landscape',
+            'cover' => 'rust',
             'pl' => ['name' => 'Ogrzewanie i pompy ciepła', 'description' => 'Kotłownie, ogrzewanie podłogowe i pompy ciepła dobrane do rzeczywistego zapotrzebowania budynku, z uruchomieniem i szkoleniem użytkownika.'],
             'en' => ['slug' => 'heating-and-heat-pumps', 'name' => 'Heating and heat pumps', 'description' => 'Boiler rooms, underfloor heating and heat pumps sized to the real demand of the building, with commissioning and user training.'],
         ],
         [
             'slug' => 'instalacje-elektryczne',
-            'cover' => 'office',
+            'cover' => 'graphite',
             'pl' => ['name' => 'Instalacje elektryczne', 'description' => 'Rozdzielnice, obwody i oświetlenie z pomiarami odbiorczymi oraz dokumentacją powykonawczą, także w modernizowanych budynkach.'],
             'en' => ['slug' => 'electrical-installations', 'name' => 'Electrical installations', 'description' => 'Switchboards, circuits and lighting with acceptance measurements and as-built documentation, also in refurbished buildings.'],
         ],
@@ -76,24 +77,31 @@ class PionInstalacjeSeeder extends Seeder
     public const array PROJECTS = [
         [
             'slug' => 'kotlownia-w-kamienicy-na-ksiezym-mlynie',
-            'cover' => 'office',
+            'cover' => 'rust',
             'services' => ['ogrzewanie-i-pompy-ciepla', 'instalacje-wodno-kanalizacyjne'],
-            'pl' => ['name' => 'Kotłownia w kamienicy na Księżym Młynie', 'problem' => 'Dwa piece węglowe w kamienicy z dwunastoma lokalami, z rosnącymi kosztami i uciążliwą obsługą.', 'solution' => 'Węzeł z kotłem gazowym kondensacyjnym, rozdział na lokale z podlicznikami ciepła i modernizacja pionów wody.', 'outcome' => 'Rozruch w trzy tygodnie bez wyłączenia ogrzewania w sezonie, a rozliczenia lokali według odczytów liczników.'],
+            'pl' => ['name' => 'Kotłownia w kamienicy na Księżym Młynie', 'problem' => 'Dwa piece węglowe w kamienicy z dwunastoma lokalami, z rosnącymi kosztami i uciążliwą obsługą.', 'solution' => 'Węzeł z kotłem gazowym kondensacyjnym, rozdział na lokale z podlicznikami ciepła i modernizacja pionów wody.', 'outcome' => 'Rozruch w trzy tygodnie bez wyłączenia ogrzewania w sezonie, a rozliczenia lokali według odczytów liczników.'],
             'en' => ['slug' => 'boiler-room-in-a-tenement', 'name' => 'Boiler room in a tenement house', 'problem' => 'Two coal furnaces in a twelve-flat tenement, with rising costs and a burdensome upkeep.', 'solution' => 'A condensing gas boiler, per-flat distribution with heat meters and refurbished water risers.', 'outcome' => 'Commissioned in three weeks with no heating outage in the season, and flats billed from meter readings.'],
         ],
         [
             'slug' => 'pompa-ciepla-w-domu-jednorodzinnym',
-            'cover' => 'landscape',
+            'cover' => 'graphite',
             'services' => ['ogrzewanie-i-pompy-ciepla', 'instalacje-elektryczne'],
-            'pl' => ['name' => 'Pompa ciepła w domu jednorodzinnym', 'problem' => 'Dom z lat 90. ogrzewany starym kotłem, z rachunkami za gaz przekraczającymi budżet rodziny.', 'solution' => 'Powietrzna pompa ciepła, ogrzewanie podłogowe na parterze, nowa rozdzielnica i pomiary odbiorcze.', 'outcome' => 'Instalacja gotowa w osiem dni roboczych, a udokumentowane parametry pracy trafiły do protokołu odbioru.'],
-            'en' => ['slug' => 'heat-pump-in-a-family-house', 'name' => 'Heat pump in a family house', 'problem' => 'A 1990s house heated by an old boiler, with gas bills above the family budget.', 'solution' => 'An air-source heat pump, underfloor heating on the ground floor, a new switchboard and acceptance measurements.', 'outcome' => 'Installation ready in eight working days, with the documented operating parameters in the hand-over report.'],
+            'pl' => ['name' => 'Pompa ciepła w domu jednorodzinnym', 'problem' => 'Dom z lat 90. ogrzewany starym kotłem, z rachunkami za gaz przekraczającymi budżet rodziny.', 'solution' => 'Powietrzna pompa ciepła, ogrzewanie podłogowe na parterze, nowa rozdzielnica i pomiary odbiorcze.', 'outcome' => 'Instalacja gotowa w osiem dni roboczych, a udokumentowane parametry pracy trafiły do protokołu odbioru.'],
+            'en' => ['slug' => 'heat-pump-in-a-family-house', 'name' => 'Heat pump in a family house', 'problem' => 'A 1990s house heated by an old boiler, with gas bills above the family budget.', 'solution' => 'An air-source heat pump, underfloor heating on the ground floor, a new switchboard and acceptance measurements.', 'outcome' => 'Installation ready in eight working days, with the documented operating parameters in the hand-over report.'],
         ],
         [
             'slug' => 'hala-magazynowa-pod-zgierzem',
-            'cover' => 'wide',
+            'cover' => 'steel',
             'services' => ['instalacje-elektryczne', 'instalacje-wodno-kanalizacyjne'],
             'pl' => ['name' => 'Hala magazynowa pod Zgierzem', 'problem' => 'Nowa hala 1200 m² oddawana w terminie najemcy, bez możliwości przesunięcia odbioru.', 'solution' => 'Prace elektryczne i sanitarne prowadzone równolegle w trzech strefach, ze stałym harmonogramem odbiorów częściowych.', 'outcome' => 'Odbiór końcowy w terminie najemcy, z kompletną dokumentacją powykonawczą i pomiarami.'],
             'en' => ['slug' => 'warehouse-near-zgierz', 'name' => 'Warehouse near Zgierz', 'problem' => 'A new 1,200 m² hall handed over on the tenant’s date, with no room to move the acceptance.', 'solution' => 'Electrical and sanitary works run in parallel in three zones, on a fixed schedule of partial acceptances.', 'outcome' => 'Final acceptance on the tenant’s date, with complete as-built documentation and measurements.'],
+        ],
+        [
+            'slug' => 'lokal-uslugowy-na-pietrze-kamienicy',
+            'cover' => 'graphite',
+            'services' => ['instalacje-elektryczne', 'instalacje-wodno-kanalizacyjne'],
+            'pl' => ['name' => 'Lokal usługowy w kamienicy', 'problem' => 'Gabinet kosmetyczny w starej kamienicy z nieszczelną instalacją wodną i przeciążonymi obwodami.', 'solution' => 'Nowe piony wody i kanalizacji, osobna rozdzielnica z obwodami dla sprzętu i pomiary odbiorcze.', 'outcome' => 'Prace w dwa weekendy, żeby nie zamykać lokalu na dłużej, a protokół pomiarów trafił do dokumentacji najmu.'],
+            'en' => ['slug' => 'commercial-unit-in-a-tenement', 'name' => 'Commercial unit in a tenement', 'problem' => 'A beauty studio in an old tenement with a leaking water installation and overloaded circuits.', 'solution' => 'New water and drainage risers, a separate switchboard with circuits for the equipment, and acceptance measurements.', 'outcome' => 'Works over two weekends so the unit did not have to close for longer, and the measurement report went into the lease documentation.'],
         ],
     ];
 
@@ -110,7 +118,7 @@ class PionInstalacjeSeeder extends Seeder
      * Site and home copy per public language. `areas` is the service-area
      * block: title and description of each area.
      *
-     * @var array<string, array{tagline: string, footer: string, seoTitle: string, seoDescription: string, eyebrow: string, title: string, description: string, quoteLabel: string, areaTitle: string, areaDescription: string, areas: list<array{title: string, description: string}>, portfolioTitle: string, portfolioDescription: string, contactTitle: string, contactDescription: string, ctaTitle: string, ctaDescription: string, services: string, projects: string, contact: string}>
+     * @var array<string, array{tagline: string, footer: string, seoTitle: string, seoDescription: string, eyebrow: string, title: string, description: string, quoteLabel: string, portfolioLabel: string, scope: list<array{value: string, label: string}>, areaTitle: string, areaDescription: string, areas: list<array{title: string, description: string}>, portfolioTitle: string, portfolioDescription: string, contactTitle: string, contactDescription: string, ctaTitle: string, ctaDescription: string, services: string, projects: string, contact: string}>
      */
     public const array COPY = [
         'pl' => [
@@ -119,9 +127,15 @@ class PionInstalacjeSeeder extends Seeder
             'seoTitle' => 'Instalacje wodne, grzewcze i elektryczne w Łodzi',
             'seoDescription' => 'Wykonujemy instalacje wodno-kanalizacyjne, ogrzewanie z pompami ciepła i instalacje elektryczne w Łodzi i okolicach. Bezpłatna wycena.',
             'eyebrow' => 'Wykonawca z Łodzi',
-            'title' => 'Woda, ciepło i prąd zrobione raz, a dobrze',
-            'description' => 'Instalacje w domach, lokalach i halach. Podajemy cenę i termin przed startem, a odbiór kończymy pomiarami i dokumentacją.',
+            'title' => 'Woda, ciepło i prąd zrobione raz, a dobrze',
+            'description' => 'Instalacje w domach, lokalach i halach. Podajemy cenę i termin przed startem, a odbiór kończymy pomiarami i dokumentacją. Zadzwoń: +48 42 555 02 40.',
             'quoteLabel' => 'Zapytaj o wycenę',
+            'portfolioLabel' => 'Zobacz realizacje',
+            'scope' => [
+                ['value' => 'Woda', 'label' => 'instalacje wodno-kanalizacyjne'],
+                ['value' => 'Ciepło', 'label' => 'kotłownie i pompy ciepła'],
+                ['value' => 'Prąd', 'label' => 'rozdzielnice i pomiary'],
+            ],
             'areaTitle' => 'Obszar działania',
             'areaDescription' => 'Dojeżdżamy do klientów w promieniu około 50 km od Łodzi. Poza nim wyceniamy dojazd osobno.',
             'areas' => [
@@ -130,8 +144,8 @@ class PionInstalacjeSeeder extends Seeder
                 ['title' => 'Powiaty łódzki wschodni i zgierski', 'description' => 'Domy jednorodzinne i hale. Termin wizji ustalamy w ciągu dwóch dni roboczych.'],
             ],
             'portfolioTitle' => 'Udokumentowane realizacje',
-            'portfolioDescription' => 'Trzy zlecenia z zakresem, terminem i wynikiem odbioru.',
-            'contactTitle' => 'Poproś o wycenę',
+            'portfolioDescription' => 'Cztery zlecenia z zakresem, terminem i wynikiem odbioru.',
+            'contactTitle' => 'Poproś o wycenę',
             'contactDescription' => 'Opisz zakres, budżet i termin. Odpowiemy w ciągu dwóch dni roboczych i umówimy wizję lokalną.',
             'ctaTitle' => 'Wycena bez zobowiązań',
             'ctaDescription' => 'Wizja lokalna i kosztorys są bezpłatne. Wiesz, ile zapłacisz, zanim zaczniemy.',
@@ -146,8 +160,14 @@ class PionInstalacjeSeeder extends Seeder
             'seoDescription' => 'We build plumbing, heat pump heating and electrical installations in Łódź and the surrounding area. Free quote.',
             'eyebrow' => 'A contractor from Łódź',
             'title' => 'Water, heat and power done once, done right',
-            'description' => 'Installations in houses, commercial units and halls. We state the price and the date before we start, and finish the hand-over with measurements and documentation.',
+            'description' => 'Installations in houses, commercial units and halls. We state the price and the date before we start, and finish the hand-over with measurements and documentation. Call us: +48 42 555 02 40.',
             'quoteLabel' => 'Request a quote',
+            'portfolioLabel' => 'See the projects',
+            'scope' => [
+                ['value' => 'Water', 'label' => 'plumbing and drainage'],
+                ['value' => 'Heat', 'label' => 'boiler rooms and heat pumps'],
+                ['value' => 'Power', 'label' => 'switchboards and measurements'],
+            ],
             'areaTitle' => 'Service area',
             'areaDescription' => 'We travel to clients within about 50 km of Łódź. Beyond that, travel is quoted separately.',
             'areas' => [
@@ -156,10 +176,10 @@ class PionInstalacjeSeeder extends Seeder
                 ['title' => 'Łódź East and Zgierz counties', 'description' => 'Family houses and halls. We set the site visit within two working days.'],
             ],
             'portfolioTitle' => 'Documented projects',
-            'portfolioDescription' => 'Three jobs with the scope, the date and the acceptance result.',
-            'contactTitle' => 'Request a quote',
+            'portfolioDescription' => 'Four jobs with the scope, the date and the acceptance result.',
+            'contactTitle' => 'Request a quote',
             'contactDescription' => 'Describe the scope, budget and deadline. We reply within two working days and arrange a site visit.',
-            'ctaTitle' => 'A quote with no obligation',
+            'ctaTitle' => 'A quote with no obligation',
             'ctaDescription' => 'The site visit and the cost estimate are free. You know what you pay before we start.',
             'services' => 'Services',
             'projects' => 'Projects',
@@ -254,7 +274,7 @@ class PionInstalacjeSeeder extends Seeder
             new SiteSettingsInputData(
                 siteName: self::SITE_NAME,
                 logoMediaId: $this->coverId('logo'),
-                ogImageMediaId: $this->coverId('landscape'),
+                ogImageMediaId: $this->coverId('steel'),
                 contactEmail: 'biuro@pioninstalacje.example',
                 contactPhone: '+48 42 555 02 40',
                 addressLine: 'ul. Kilińskiego 210',
@@ -291,7 +311,12 @@ class PionInstalacjeSeeder extends Seeder
                     eyebrow: $copy['eyebrow'],
                     description: $copy['description'],
                     primaryAction: new HomeActionData(label: $copy['quoteLabel'], target: HomeLinkTarget::Contact),
-                    imageId: $this->coverId('landscape'),
+                    imageId: $this->coverId('steel'),
+                    secondaryAction: new HomeActionData(label: $copy['portfolioLabel'], target: HomeLinkTarget::Portfolio),
+                    stats: array_map(
+                        fn (array $stat): HeroStatData => new HeroStatData(value: $stat['value'], label: $stat['label']),
+                        $copy['scope'],
+                    ),
                 ),
                 HomeSectionType::Features->value => new FeaturesContentData(
                     items: array_map(

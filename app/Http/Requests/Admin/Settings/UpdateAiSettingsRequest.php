@@ -70,7 +70,7 @@ class UpdateAiSettingsRequest extends FormRequest
         return $this->optional('api_key');
     }
 
-    public function model(): ?string
+    public function modelName(): ?string
     {
         return $this->optional('model');
     }

@@ -77,6 +77,16 @@ export default function PublicServicesIndex({
                                     description: item.summary ?? undefined,
                                 }))}
                             />
+                        ) : direction === 'professional' ? (
+                            <NumberedList
+                                headingLevel={2}
+                                items={items.map((item) => ({
+                                    id: item.url,
+                                    title: item.title,
+                                    href: item.url,
+                                    description: item.summary ?? undefined,
+                                }))}
+                            />
                         ) : direction === 'industrial' ? (
                             <Grid
                                 layout={items.length === 2 ? 'split' : 'cards'}

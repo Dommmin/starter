@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import {
     Button,
+    CTA,
     Heading,
     Inline,
     Section,
@@ -25,8 +26,43 @@ export function QuoteCta() {
     const email = site?.contact.email;
     const phone = site?.contact.phone;
 
-    if (direction !== 'industrial' || (!email && !phone)) {
+    if (
+        (direction !== 'industrial' && direction !== 'professional') ||
+        (!email && !phone)
+    ) {
         return null;
+    }
+
+    if (direction === 'professional') {
+        return (
+            <CTA
+                tone="default"
+                title={t('quote.title')}
+                description={t('quote.description')}
+                actions={
+                    <>
+                        {email && (
+                            <Button
+                                variant="primary"
+                                size="lg"
+                                href={`mailto:${email}`}
+                            >
+                                {t('quote.email')}
+                            </Button>
+                        )}
+                        {phone && (
+                            <Button
+                                variant="outline"
+                                size="lg"
+                                href={`tel:${phone.replace(/[^+\d]/g, '')}`}
+                            >
+                                {phone}
+                            </Button>
+                        )}
+                    </>
+                }
+            />
+        );
     }
 
     return (

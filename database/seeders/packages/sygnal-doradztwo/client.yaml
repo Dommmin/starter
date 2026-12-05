@@ -1,0 +1,104 @@
+# Paczka klienta fikcyjnego demo "Sygnał Doradztwo" (doradztwo B2B, Kraków; kierunek
+# Professional). Tekst syntetyczny, bez obrazów: strona ma działać bez mediów.
+# Import: php artisan app:init-project --manifest=<ten plik> [--dry-run]
+# Domyślny język treści to polski, tłumaczenia angielskie mają własne slugi.
+version: 1
+project: sygnal
+business:
+  name: "Sygnał Doradztwo"
+services:
+  - key: audyt-procesow
+    name: "Audyt procesów"
+    description: "Mapujemy, jak praca naprawdę przepływa przez firmę, i wskazujemy trzy zmiany, które dadzą największy efekt przy najmniejszym koszcie."
+    published: true
+    translations:
+      en:
+        name: "Process audit"
+        description: "We map how work really flows through the company and point to the three changes that give the biggest effect at the lowest cost."
+        slug: "process-audit"
+  - key: strategia-wzrostu
+    name: "Strategia wzrostu"
+    description: "Porządkujemy ofertę, ceny i kanały sprzedaży w jeden plan na najbliższe cztery kwartały, z mierzalnymi celami i właścicielami."
+    published: true
+    translations:
+      en:
+        name: "Growth strategy"
+        description: "We bring the offer, pricing and sales channels into one plan for the next four quarters, with measurable goals and owners."
+        slug: "growth-strategy"
+  - key: wdrozenie-zmian
+    name: "Wdrożenie zmian"
+    description: "Prowadzimy zespół przez wdrożenie uzgodnionego planu: od warsztatów, przez pilotaż, po przekazanie odpowiedzialności managerom."
+    published: true
+    translations:
+      en:
+        name: "Change implementation"
+        description: "We guide the team through the agreed plan: from workshops and a pilot to handing the responsibility over to managers."
+        slug: "change-implementation"
+projects:
+  - key: przepustowosc-w-firmie-logistycznej
+    name: "Przepustowość w firmie logistycznej"
+    problem: "Magazyn regionalnej firmy logistycznej nie nadążał z wydawaniem przesyłek w godzinach szczytu, a opóźnienia rosły z tygodnia na tydzień."
+    solution: "Zmapowaliśmy przepływ zamówień, przesunęliśmy kompletację na wcześniejszą zmianę i uprościliśmy trzy punkty decyzyjne."
+    outcome: "Zamówienia z szczytu wychodzą tego samego dnia, a zespół ma jedną tablicę z dziennym planem zamiast trzech arkuszy."
+    published: true
+    services: [audyt-procesow, wdrozenie-zmian]
+    translations:
+      en:
+        name: "Throughput at a logistics company"
+        problem: "The warehouse of a regional logistics company could not keep up with dispatch at peak hours, and delays grew week after week."
+        solution: "We mapped the order flow, moved picking to an earlier shift and simplified three decision points."
+        outcome: "Peak orders leave the same day, and the team has one board with the daily plan instead of three spreadsheets."
+        slug: "logistics-throughput"
+  - key: nowy-cennik-dla-dostawcy-oprogramowania
+    name: "Nowy cennik dla dostawcy oprogramowania"
+    problem: "Dostawca oprogramowania dla biur rachunkowych miał pięć planów, których klienci nie umieli porównać, i rzadko wybierał ten najdroższy."
+    solution: "Zredukowaliśmy ofertę do trzech planów opartych na liczbie klientów biura i przetestowaliśmy nowy cennik na nowych umowach."
+    outcome: "Rozmowy handlowe skróciły się, bo klient wybiera plan według własnej wielkości, a zespół sprzedaży przestał negocjować wyjątki."
+    published: true
+    services: [strategia-wzrostu]
+    translations:
+      en:
+        name: "A new price list for a software vendor"
+        problem: "A software vendor for accounting offices had five plans that customers could not compare, and few chose the most expensive one."
+        solution: "We cut the offer to three plans based on the number of the office's clients and tested the new price list on new contracts."
+        outcome: "Sales conversations got shorter because customers choose a plan by their own size, and the sales team stopped negotiating exceptions."
+        slug: "software-pricing"
+  - key: reorganizacja-zespolu-sprzedazy
+    name: "Reorganizacja zespołu sprzedaży"
+    problem: "Zespół sprzedaży firmy produkcyjnej obsługiwał klientów według regionów, przez co duże konta nie miały jednego opiekuna."
+    solution: "Podzieliśmy klientów na segmenty, przypisaliśmy opiekunów dużych kont i przeprowadziliśmy zespół przez trzymiesięczny pilotaż."
+    outcome: "Każde duże konto ma jednego opiekuna, a odpowiedzialność za wynik segmentu jest jasna dla managerów."
+    published: true
+    services: [wdrozenie-zmian, strategia-wzrostu]
+    translations:
+      en:
+        name: "Reorganising a sales team"
+        problem: "The sales team of a manufacturer served customers by region, so large accounts had no single owner."
+        solution: "We split customers into segments, assigned owners to large accounts and took the team through a three-month pilot."
+        outcome: "Every large account has one owner, and the responsibility for each segment's result is clear to the managers."
+        slug: "sales-reorganisation"
+  - key: obsluga-zgloszen-w-centrum-uslug
+    name: "Obsługa zgłoszeń w centrum usług"
+    problem: "Centrum usług wspólnych firmy usługowej odpowiadało klientom po dwóch dniach, bo zgłoszenia trafiały do trzech skrzynek bez jednego właściciela."
+    solution: "Zmapowaliśmy drogę zgłoszenia, zebraliśmy je w jedną kolejkę i ustaliliśmy dla każdego typu zgłoszenia termin odpowiedzi i właściciela."
+    outcome: "Każde zgłoszenie ma właściciela i termin, a managerowie widzą dzienny stan kolejki na jednej tablicy."
+    published: true
+    services: [audyt-procesow, strategia-wzrostu]
+    translations:
+      en:
+        name: "Ticket handling in a service centre"
+        problem: "The shared service centre of a service company answered customers after two days, because tickets landed in three mailboxes with no single owner."
+        solution: "We mapped the path of a ticket, gathered the tickets into one queue and set a reply time and an owner for each ticket type."
+        outcome: "Every ticket has an owner and a deadline, and managers see the daily state of the queue on one board."
+        slug: "service-centre-tickets"
+faqs:
+  - {key: faq-pl-1, locale: pl, position: 1, published: true, question: "Od czego zaczynamy współpracę?", answer: "Od bezpłatnej, godzinnej rozmowy diagnostycznej. Po niej dostajesz krótką notatkę z zakresem, terminem i ceną audytu."}
+  - {key: faq-pl-2, locale: pl, position: 2, published: true, question: "Ile trwa audyt procesów?", answer: "Zwykle od dwóch do czterech tygodni, zależnie od liczby zespołów. Termin podajemy po rozmowie diagnostycznej."}
+  - {key: faq-pl-3, locale: pl, position: 3, published: true, question: "Czy pracujecie z małymi firmami?", answer: "Tak, od około dwudziestu osób. Mniejszym firmom proponujemy skrócony audyt z jedną sesją warsztatową."}
+  - {key: faq-pl-4, locale: pl, position: 4, published: true, question: "Kto wdraża zmiany po audycie?", answer: "Zespół klienta, a my prowadzimy warsztaty i pilotaż. Po przekazaniu odpowiedzialności managerom wracamy na jedno spotkanie kontrolne."}
+  - {key: faq-pl-5, locale: pl, position: 5, published: true, question: "Jak rozliczacie się z klientami?", answer: "Stałą kwotą za etap, ustaloną przed startem. Dodatkowy zakres wyceniamy osobno i nigdy bez Twojej zgody."}
+  - {key: faq-en-1, locale: en, position: 1, published: true, question: "Where do we start working together?", answer: "With a free, one-hour diagnostic conversation. After it you get a short note with the scope, the date and the price of the audit."}
+  - {key: faq-en-2, locale: en, position: 2, published: true, question: "How long does a process audit take?", answer: "Usually two to four weeks, depending on the number of teams. We give the date after the diagnostic conversation."}
+  - {key: faq-en-3, locale: en, position: 3, published: true, question: "Do you work with small companies?", answer: "Yes, from about twenty people. For smaller companies we offer a shortened audit with one workshop session."}
+  - {key: faq-en-4, locale: en, position: 4, published: true, question: "Who implements the changes after the audit?", answer: "The client's team, while we run the workshops and the pilot. After handing the responsibility to managers we return for one review meeting."}
+  - {key: faq-en-5, locale: en, position: 5, published: true, question: "How do you charge clients?", answer: "A fixed amount per stage, agreed before the start. We price additional scope separately and never without your consent."}

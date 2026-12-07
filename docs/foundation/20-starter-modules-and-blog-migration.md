@@ -230,6 +230,31 @@ Moduły oznaczone „wyłączalny" mają przełącznik w ustawieniach strony
 - `spatie/laravel-activitylog` — starter ma AuditLog; nie przenosimy.
 - Ziggy — starter używa Wayfinder; nie przenosimy.
 
+## Odroczone luki narzędziowe i CI (do rozważenia w przyszłości)
+
+Stan na 2026-12-07. Zrealizowane od razu: job `workflows` w CI (actionlint
+1.7.12 + zizmor 1.33.1, artefakty pinowane SHA-256; oba audyty czyste na
+stanie bieżącym) oraz ręczny visualizer bundla (`npm run analyze` →
+`bundle-stats.html` w korzeniu, dev-only, poza buildem produkcyjnym
+i artefaktem).
+
+Świadomie odroczone (decyzja właściciela 2026-12-07 — rozważyć później):
+
+1. **Dependabot dla `composer` i `npm`** — obecnie tylko `github-actions`.
+   Bez tego aktualizacje PHP/JS są w pełni ręczne (jak faza 0). Proponowane:
+   weekly, grupowane minor/patch, target `develop`, cooldown jak przy actions.
+2. **Nocny schedule CI** — brak triggera `schedule`; nocny job (audit + e2e
+   + mysql/pgsql) łapie advisories i regresje między PR-ami.
+3. **npm audit dla devDependencies** — job `audit` sprawdza tylko runtime
+   (`--omit=dev`); łańcuch dev (pluginy vite itd.) poza audytem. Dependabot
+   alerts pokrywa to częściowo; jawny job (nawet nieblokujący) domyka obraz.
+4. Higiena: `laravel/chisel` w dependencies, ale nieużywany w kodzie aplikacji
+   (spadek po upstreamie) — kandydat do usunięcia za zgodą.
+
+Pozostałe rozważone i odrzucone jako overkill na obecnym etapie: Rector,
+Infection (mutation testing), Enlightn/PHP Insights/Semgrep, visual regression
+(Argos/reg-suit), Lighthouse CI (web-vitals już w e2e).
+
 ## Ryzyka i uwagi
 
 - Konwersja markdown → format docelowy artykułów: największa niewiadoma

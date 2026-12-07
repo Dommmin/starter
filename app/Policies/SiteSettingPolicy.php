@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\User;
 
 /**
@@ -16,7 +17,7 @@ class SiteSettingPolicy
      */
     public function view(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::SiteSettingsView);
     }
 
     /**
@@ -24,6 +25,6 @@ class SiteSettingPolicy
      */
     public function update(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::SiteSettingsUpdate);
     }
 }

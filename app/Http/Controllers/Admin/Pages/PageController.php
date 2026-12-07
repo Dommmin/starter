@@ -14,6 +14,7 @@ use App\Data\Admin\Pages\PageListFiltersData;
 use App\Data\Admin\Pages\PageListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Pages\ListPagesRequest;
 use App\Http\Requests\Admin\Pages\StorePageRequest;
@@ -160,7 +161,7 @@ class PageController extends Controller
             publish: $user?->can('publish', Page::class) ?? false,
             delete: $page !== null
                 ? ($user?->can('delete', $page) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::PagesDelete) ?? false),
         );
     }
 }

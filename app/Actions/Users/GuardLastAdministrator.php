@@ -19,9 +19,9 @@ class GuardLastAdministrator
     public function handle(User $target, string $errorKey): void
     {
         $administratorIds = User::query()
-            ->where('role', UserRole::Admin->value)
+            ->role(UserRole::Admin->value)
             ->lockForUpdate()
-            ->pluck('id');
+            ->pluck('users.id');
 
         if ($administratorIds->count() === 1 && $administratorIds->first() === $target->id) {
             throw ValidationException::withMessages([

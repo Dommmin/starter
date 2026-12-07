@@ -100,17 +100,23 @@ Moduły oznaczone „wyłączalny" mają przełącznik w ustawieniach strony
 
 ### 1.1 Role i uprawnienia — spatie/laravel-permission (HIGH-RISK)
 
-- Zastępuje statyczny enum `UserRole` (Admin/Editor/Viewer) rolami w DB.
-- Migracja ról: seed istniejących ról + przypisanie użytkowników; enum zostaje
-  co najwyżej jako źródło seeda.
-- Polityki przechodzą na sprawdzanie uprawnień (permission per operacja),
-  zachować default-deny i testy odmowy.
-- Panel: zarządzanie rolami/użytkownikami (edycja ról, przypisanie uprawnień
-  — zakres do ustalenia: pełny edytor RBAC vs stały zestaw ról konfigurowanych
-  przez seed).
-- Wymaga aktualizacji: `docs/foundation/02-security-and-access.md`,
-  `.ai/rules/security-auth.md` (statyczne role → spatie), ADR, `tests/ai`.
-- Uwaga: w `local` każdy zalogowany user ma admina — testy ról na stagingu.
+**Status: zrealizowana 2026-12-07** (gałąź `feat/spatie-permissions`, oparta na
+HEAD `build/deps-update-2026-12`; niewypchnięta, bez commita). Decyzja:
+[ADR-024](02-security-and-access.md#adr-024-role-i-uprawnienia-w-bazie-spatielaravel-permission).
+
+- Zrealizowane: `spatie/laravel-permission` 8.6.0, role i uprawnienia w DB,
+  zamknięty zestaw `App\Enums\Permission`, `RolePermissionSeeder` (idempotentny),
+  migracja z backfillem `users.role` i migracja usuwająca kolumnę `users.role`
+  (stara migracja `add_role_to_users_table` usunięta za zgodą właściciela).
+- Polityki sprawdzają uprawnienie per operacja przez `User::hasPermission()`;
+  default-deny i testy odmowy zachowane (`PermissionMatrixTest`, `ViewerRoleTest`).
+- Rozstrzygnięcie zakresu panelu: **stały zestaw trzech ról z seeda, bez edytora RBAC**.
+  Zmiana zakresu roli to zmiana kodu + ponowne uruchomienie seedera.
+- Zaktualizowane: `docs/foundation/02-security-and-access.md` (ADR-009, ADR-024),
+  `.ai/rules/security-auth.md`, `docs/foundation/01-architecture-and-modularity.md`,
+  `docs/foundation/07-package-decision-record.md`, `docs/panel/README.md`,
+  `compose.e2e.yaml`.
+- Uwaga: w `local` każdy zalogowany user ma pełne prawa — testy ról na `e2e`/stagingu.
 
 ### 1.2 Konwencja markdown (z bloga) — treść artykułów i stron
 

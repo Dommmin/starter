@@ -15,6 +15,7 @@ use App\Data\Admin\HomeSections\HomeSectionIndexData;
 use App\Data\Admin\HomeSections\HomeSectionListItemData;
 use App\Data\Content\ContentLocaleData;
 use App\Data\Content\ContentLocalesData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HomeSections\ListHomeSectionsRequest;
 use App\Http\Requests\Admin\HomeSections\ReorderHomeSectionsRequest;
@@ -155,7 +156,7 @@ class HomeSectionController extends Controller
         return new HomeSectionAbilitiesData(
             update: $section !== null
                 ? ($user?->can('update', $section) ?? false)
-                : ($user?->canEditContent() ?? false),
+                : ($user?->hasPermission(Permission::HomeSectionsUpdate) ?? false),
             reorder: $user?->can('reorder', HomeSection::class) ?? false,
         );
     }

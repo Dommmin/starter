@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\ContactMessage;
 use App\Models\User;
 
@@ -17,7 +18,7 @@ class ContactMessagePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ContactMessagesViewAny);
     }
 
     /**
@@ -25,7 +26,7 @@ class ContactMessagePolicy
      */
     public function view(User $user, ContactMessage $contactMessage): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ContactMessagesView);
     }
 
     /**
@@ -33,7 +34,7 @@ class ContactMessagePolicy
      */
     public function retry(User $user, ContactMessage $contactMessage): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ContactMessagesRetry);
     }
 
     /**
@@ -41,7 +42,7 @@ class ContactMessagePolicy
      */
     public function delete(User $user, ContactMessage $contactMessage): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ContactMessagesDelete);
     }
 
     /**
@@ -49,6 +50,6 @@ class ContactMessagePolicy
      */
     public function export(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ContactMessagesExport);
     }
 }

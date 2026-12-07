@@ -41,7 +41,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 
 ## Role i uprawnienia
 
-Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytkownicy).
+Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytkownicy). Każda rola to gotowy zestaw uprawnień zapisany w bazie danych (np. `pages.update`, `articles.publish`, `users.delete`); panel sprawdza uprawnienie przy każdej operacji, a nie tylko widoczność przycisku.
 
 | Moduł | Administrator | Redaktor | Podgląd (tylko odczyt) |
 |---|---|---|---|
@@ -271,7 +271,7 @@ Te zmiany wymagają programisty (zmiana kodu) albo osoby utrzymującej serwer (k
 - **Układ i wygląd** poza [ustawieniami](#ustawienia-strony): nowe typy sekcji, dodatkowe pola w sekcji, inny układ strony, własny CSS. Starter celowo nie ma kreatora stron (page buildera).
 - **Języki serwisu** — lista języków publicznych, język domyślny i zapasowy.
 - **Teksty interfejsu** — etykiety przycisków, komunikaty i treści stałe zapisane w plikach tłumaczeń.
-- **Role i uprawnienia** — są trzy stałe role; nie da się tworzyć własnych ani zmieniać zakresu ról.
+- **Role i uprawnienia** — są trzy stałe role; nie da się tworzyć własnych ról ani zmieniać zakresu uprawnień z panelu. Zmiana zestawu uprawnień roli wymaga programisty.
 - **Poczta, domena, HTTPS, kopie zapasowe** — konfiguracja serwera.
 - **Rejestracja publiczna** (`APP_REGISTRATION_ENABLED`), **skaner antywirusowy** (`MEDIA_SCANNER_ENABLED`), **wymóg 2FA** (`ADMIN_REQUIRE_TWO_FACTOR`), **analityka** (Plausible) i **okres przechowywania wiadomości**.
 - **Przywracanie usuniętych** mediów, tagów, FAQ i pozycji menu — tylko strony i artykuły mają kosz.

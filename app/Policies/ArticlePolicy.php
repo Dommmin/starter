@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Article;
 use App\Models\User;
 
@@ -17,7 +18,7 @@ class ArticlePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::ArticlesViewAny);
     }
 
     /**
@@ -26,7 +27,7 @@ class ArticlePolicy
      */
     public function view(User $user, Article $article): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::ArticlesView);
     }
 
     /**
@@ -34,7 +35,7 @@ class ArticlePolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ArticlesCreate);
     }
 
     /**
@@ -42,7 +43,7 @@ class ArticlePolicy
      */
     public function update(User $user, Article $article): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ArticlesUpdate);
     }
 
     /**
@@ -51,7 +52,7 @@ class ArticlePolicy
      */
     public function preview(User $user, Article $article): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::ArticlesPreview);
     }
 
     /**
@@ -59,7 +60,7 @@ class ArticlePolicy
      */
     public function publish(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ArticlesPublish);
     }
 
     /**
@@ -67,7 +68,7 @@ class ArticlePolicy
      */
     public function delete(User $user, Article $article): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ArticlesDelete);
     }
 
     /**
@@ -75,7 +76,7 @@ class ArticlePolicy
      */
     public function viewTrashed(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ArticlesViewTrashed);
     }
 
     /**
@@ -83,7 +84,7 @@ class ArticlePolicy
      */
     public function restore(User $user, Article $article): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ArticlesRestore);
     }
 
     /**
@@ -91,6 +92,6 @@ class ArticlePolicy
      */
     public function forceDelete(User $user, Article $article): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ArticlesForceDelete);
     }
 }

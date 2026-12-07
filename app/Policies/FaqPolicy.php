@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Faq;
 use App\Models\User;
 
@@ -16,7 +17,7 @@ class FaqPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::FaqsViewAny);
     }
 
     /**
@@ -25,7 +26,7 @@ class FaqPolicy
      */
     public function view(User $user, Faq $faq): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::FaqsView);
     }
 
     /**
@@ -33,7 +34,7 @@ class FaqPolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::FaqsCreate);
     }
 
     /**
@@ -41,7 +42,7 @@ class FaqPolicy
      */
     public function update(User $user, Faq $faq): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::FaqsUpdate);
     }
 
     /**
@@ -49,7 +50,7 @@ class FaqPolicy
      */
     public function delete(User $user, Faq $faq): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::FaqsDelete);
     }
 
     /**
@@ -58,6 +59,6 @@ class FaqPolicy
      */
     public function import(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::FaqsImport);
     }
 }

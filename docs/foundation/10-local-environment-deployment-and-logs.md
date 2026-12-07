@@ -84,7 +84,7 @@ Stan na 2026-09-27. „Gotowe w repo” oznacza kod, konfigurację i testy lokal
 ### Kolejka i Horizon
 
 - `config/horizon.php`: jeden supervisor `supervisor-default` na kolejce `default` (wszystkie joby: `ScanMediaAsset`, `GenerateImageVariants`, `SendContactMessage`). Łańcuch limitów: najdłuższy job 80 s < timeout supervisora 85 s < `REDIS_QUEUE_RETRY_AFTER` 90 s < stop 100 s (Compose `stop_grace_period`, systemd `TimeoutStopSec`); test `tests/ai` pilnuje kolejności. Procesy: local 2, staging 2, production `HORIZON_MAX_PROCESSES` (domyślnie 4 — do pomiaru na VM).
-- Dashboard `/horizon`: middleware panelu (`auth`, `verified`, `EnsureCanAccessAdminPanel` z wymogiem MFA admina) i gate `viewHorizon` → `User::isAdmin()` we wszystkich środowiskach (lokalnie, jak reszta panelu, każdy zalogowany jest administratorem; gość nie ma dostępu także lokalnie). `X-Robots-Tag: noindex, nofollow`. Testy odmowy: gość, editor, użytkownik bez roli.
+- Dashboard `/horizon`: middleware panelu (`auth`, `verified`, `EnsureCanAccessAdminPanel` z wymogiem MFA admina) i gate `viewHorizon` → uprawnienie `horizon.view` sprawdzane przez `User::hasPermission()` (lokalnie, jak reszta panelu, każdy zalogowany ma wszystkie uprawnienia; gość nie ma dostępu także lokalnie). `X-Robots-Tag: noindex, nofollow`. Testy odmowy: gość, editor, użytkownik bez roli.
 - Scheduler: `horizon:snapshot` co 5 min, `ops:heartbeat` co minutę, `ops:check-backup` co godzinę (wszystkie `onOneServer`).
 
 ### Readiness `/health/ready`

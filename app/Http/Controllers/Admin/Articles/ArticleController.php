@@ -15,6 +15,7 @@ use App\Data\Admin\Articles\ArticleListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Listing\RecordOptionData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Articles\ArticleInputRules;
 use App\Http\Requests\Admin\Articles\ListArticlesRequest;
@@ -184,7 +185,7 @@ class ArticleController extends Controller
             publish: $user?->can('publish', Article::class) ?? false,
             delete: $article !== null
                 ? ($user?->can('delete', $article) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::ArticlesDelete) ?? false),
         );
     }
 }

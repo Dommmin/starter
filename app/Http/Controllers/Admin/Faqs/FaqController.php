@@ -11,6 +11,7 @@ use App\Data\Admin\Faqs\FaqListFiltersData;
 use App\Data\Admin\Faqs\FaqListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Faqs\ListFaqsRequest;
 use App\Http\Requests\Admin\Faqs\StoreFaqRequest;
@@ -126,7 +127,7 @@ class FaqController extends Controller
                 : ($user?->can('create', Faq::class) ?? false),
             delete: $faq !== null
                 ? ($user?->can('delete', $faq) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::FaqsDelete) ?? false),
             import: $user?->can('import', Faq::class) ?? false,
         );
     }

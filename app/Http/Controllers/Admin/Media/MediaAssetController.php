@@ -17,6 +17,7 @@ use App\Data\Admin\Media\MediaPickerItemData;
 use App\Data\Admin\Media\MediaUploadRulesData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Media\MediaImageData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Media\ListMediaAssetsRequest;
 use App\Http\Requests\Admin\Media\MediaPickerRequest;
@@ -191,10 +192,10 @@ class MediaAssetController extends Controller
             create: $user?->can('create', MediaAsset::class) ?? false,
             update: $asset !== null
                 ? ($user?->can('update', $asset) ?? false)
-                : ($user?->canEditContent() ?? false),
+                : ($user?->hasPermission(Permission::MediaAssetsUpdate) ?? false),
             delete: $asset !== null
                 ? ($user?->can('delete', $asset) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::MediaAssetsDelete) ?? false),
         );
     }
 }

@@ -368,7 +368,7 @@ test('--remove-demo removes only unedited registry records and then the sample a
         ->and(Article::query()->count())->toBe(0)
         ->and(Article::withTrashed()->count())->toBe(0)
         ->and(User::query()->where('email', DemoContent::USER_EMAIL)->exists())->toBeFalse()
-        ->and(User::query()->where('email', 'owner@example.test')->value('role'))->toBe(UserRole::Admin);
+        ->and(User::query()->where('email', 'owner@example.test')->sole()->role)->toBe(UserRole::Admin);
 });
 
 test('the site name is stored in the site settings with an audit entry and APP_NAME is kept', function () {

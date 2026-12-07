@@ -5,6 +5,7 @@
     "scripts": {
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
+        "analyze": "ANALYZE=1 vp build",
         "dev": "vp dev",
         "dev:doctor": "node scripts/dev-doctor.mjs",
         "check": "vp check resources/js resources/css scripts tests/e2e vite.config.ts playwright.config.ts && npm run test:ui",
@@ -65,6 +66,7 @@
         "happy-dom": "^21.0.4",
         "lefthook": "^2.1.12",
         "oxc-transform-react": "^0.156.0",
+        "rollup-plugin-visualizer": "^7.3.0",
         "vite-plus": "1.8.0"
     },
     "optionalDependencies": {

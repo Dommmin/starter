@@ -34,3 +34,4 @@ yarn-error.log
 /blob-report
 /playwright/.auth
 .vitest/
+.playwright-mcp

@@ -88,7 +88,7 @@ export function NavItemLink({ item, classes, onNavigate }: NavItemLinkProps) {
             {item.label}
             {isExternal && (
                 <ExternalLink
-                    className="text-muted-foreground ml-1 inline size-3.5 align-[-0.125em]"
+                    className="ml-1 inline size-3.5 align-[-0.125em] text-muted-foreground"
                     aria-hidden="true"
                 />
             )}

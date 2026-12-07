@@ -38,7 +38,7 @@ export function Skeleton({
             <span
                 aria-hidden="true"
                 className={cn(
-                    'bg-muted block animate-pulse rounded-full',
+                    'block animate-pulse rounded-full bg-muted',
                     circleSizeMap[size],
                 )}
             />
@@ -50,7 +50,7 @@ export function Skeleton({
             <span
                 aria-hidden="true"
                 className={cn(
-                    'bg-muted block w-full animate-pulse rounded-lg',
+                    'block w-full animate-pulse rounded-lg bg-muted',
                     rectHeightMap[size],
                 )}
             />
@@ -63,7 +63,7 @@ export function Skeleton({
                 <span
                     key={index}
                     className={cn(
-                        'bg-muted block animate-pulse rounded-md',
+                        'block animate-pulse rounded-md bg-muted',
                         heightMap[size],
                         index === lines - 1 && lines > 1 ? 'w-2/3' : 'w-full',
                     )}

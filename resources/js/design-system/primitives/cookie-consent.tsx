@@ -154,15 +154,15 @@ export function CookieConsentBanner({
             data-bottom-bar
             className="sticky bottom-0 z-40 order-last p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
         >
-            <div className="bg-background border-border-subtle mx-auto flex max-w-5xl flex-col gap-4 rounded-lg border p-4 shadow-lg sm:p-5 lg:flex-row lg:items-center lg:gap-8">
+            <div className="mx-auto flex max-w-5xl flex-col gap-4 rounded-lg border border-border-subtle bg-background p-4 shadow-lg sm:p-5 lg:flex-row lg:items-center lg:gap-8">
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <h2
                         id={titleId}
-                        className="text-foreground text-base font-semibold"
+                        className="text-base font-semibold text-foreground"
                     >
                         {title}
                     </h2>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
                         {description}
                         {policyLink && (
                             <>

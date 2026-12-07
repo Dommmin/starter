@@ -20,7 +20,7 @@ export function FormActions({ children, align = 'end' }: FormActionsProps) {
     return (
         <div
             className={cn(
-                'border-border-subtle flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:items-center',
+                'flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:items-center',
                 alignMap[align],
             )}
         >

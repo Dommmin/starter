@@ -83,7 +83,7 @@ export function Surface({
                 toneMap[tone],
                 paddingMap[padding],
                 radiusMap[radius],
-                border && 'border-border-subtle border',
+                border && 'border border-border-subtle',
                 spotlight && spotlightClasses,
             )}
         >

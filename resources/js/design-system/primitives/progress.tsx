@@ -27,7 +27,7 @@ export function Progress({ label, value, tone = 'default' }: ProgressProps) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={clamped}
-            className="bg-surface-subtle h-2 w-full overflow-hidden rounded-full"
+            className="h-2 w-full overflow-hidden rounded-full bg-surface-subtle"
         >
             <div
                 className={cn(

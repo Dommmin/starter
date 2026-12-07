@@ -208,7 +208,7 @@ export function MultiSelectField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -220,8 +220,8 @@ export function MultiSelectField({
                     <div
                         ref={anchorRef}
                         className={cn(
-                            'border-input flex min-h-11 w-full flex-wrap items-center gap-1.5 rounded-md border bg-transparent px-2 py-1.5 text-sm shadow-xs transition-[color,box-shadow]',
-                            'focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
+                            'flex min-h-11 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2 py-1.5 text-sm shadow-xs transition-[color,box-shadow]',
+                            'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50',
                             disabled && 'pointer-events-none opacity-50',
                             error &&
                                 'border-destructive focus-within:ring-destructive/20',
@@ -234,7 +234,7 @@ export function MultiSelectField({
                             return (
                                 <span
                                     key={selected}
-                                    className="bg-surface-subtle text-foreground inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm py-0.5 pr-0.5 pl-2 text-xs font-medium"
+                                    className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm bg-surface-subtle py-0.5 pr-0.5 pl-2 text-xs font-medium text-foreground"
                                 >
                                     <span className="truncate">
                                         {optionLabel}
@@ -246,7 +246,7 @@ export function MultiSelectField({
                                             aria-label={labels.remove(
                                                 optionLabel,
                                             )}
-                                            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-6 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-2"
+                                            className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <X
                                                 className="size-3.5"
@@ -292,10 +292,10 @@ export function MultiSelectField({
                             }}
                             onClick={() => setOpen(true)}
                             onKeyDown={onKeyDown}
-                            className="placeholder:text-muted-foreground h-7 min-w-24 flex-1 bg-transparent px-1 outline-none"
+                            className="h-7 min-w-24 flex-1 bg-transparent px-1 outline-none placeholder:text-muted-foreground"
                         />
                         <ChevronDown
-                            className="text-muted-foreground size-4 shrink-0"
+                            className="size-4 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                         />
                     </div>
@@ -316,7 +316,7 @@ export function MultiSelectField({
                                 event.preventDefault();
                             }
                         }}
-                        className="bg-popover text-popover-foreground border-border-subtle z-50 max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) overflow-y-auto rounded-md border p-1 shadow-md"
+                        className="z-50 max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) overflow-y-auto rounded-md border border-border-subtle bg-popover p-1 text-popover-foreground shadow-md"
                     >
                         <ul
                             id={listboxId}
@@ -350,7 +350,7 @@ export function MultiSelectField({
                                         }
                                         onClick={() => toggle(option)}
                                         className={cn(
-                                            'data-[active]:bg-surface-subtle relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm select-none',
+                                            'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm select-none data-[active]:bg-surface-subtle',
                                             unavailable &&
                                                 'pointer-events-none opacity-50',
                                         )}
@@ -369,7 +369,7 @@ export function MultiSelectField({
                             })}
                         </ul>
                         {visibleOptions.length === 0 && (
-                            <p className="text-muted-foreground px-2 py-1.5 text-sm">
+                            <p className="px-2 py-1.5 text-sm text-muted-foreground">
                                 {labels.noResults}
                             </p>
                         )}
@@ -388,7 +388,7 @@ export function MultiSelectField({
                 {announcement}
             </span>
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -396,7 +396,7 @@ export function MultiSelectField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

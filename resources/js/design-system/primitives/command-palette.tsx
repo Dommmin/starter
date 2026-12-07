@@ -56,7 +56,7 @@ const SEARCH_DELAY_MS = 200;
 
 function Kbd({ children }: { children: string }) {
     return (
-        <kbd className="border-border bg-card text-muted-foreground inline-grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-b-2 px-1 font-mono text-[10.5px]">
+        <kbd className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[4px] border border-b-2 border-border bg-card px-1 font-mono text-[10.5px] text-muted-foreground">
             {children}
         </kbd>
     );
@@ -202,19 +202,19 @@ export function CommandPalette({
     return (
         <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 motion-reduce:animate-none" />
+                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
                 <DialogPrimitive.Content
                     onOpenAutoFocus={returnFocus.onOpenAutoFocus}
                     onCloseAutoFocus={returnFocus.onCloseAutoFocus}
                     aria-describedby={undefined}
-                    className="border-border bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-3 left-1/2 z-50 w-[min(600px,calc(100%-24px))] -translate-x-1/2 overflow-hidden rounded-[calc(var(--radius)+4px)] border shadow-(--admin-shadow-overlay) motion-reduce:animate-none md:top-[88px]"
+                    className="fixed top-3 left-1/2 z-50 w-[min(600px,calc(100%-24px))] -translate-x-1/2 overflow-hidden rounded-[calc(var(--radius)+4px)] border border-border bg-popover text-popover-foreground shadow-(--admin-shadow-overlay) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none md:top-[88px]"
                 >
                     <DialogPrimitive.Title className="sr-only">
                         {t('admin.command.title')}
                     </DialogPrimitive.Title>
-                    <div className="border-border flex items-center gap-2.5 border-b px-3.5">
+                    <div className="flex items-center gap-2.5 border-b border-border px-3.5">
                         <Search
-                            className="text-muted-foreground size-4 shrink-0"
+                            className="size-4 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                         />
                         <input
@@ -238,7 +238,7 @@ export function CommandPalette({
                                 setActiveIndex(0);
                             }}
                             onKeyDown={handleKeyDown}
-                            className="text-foreground placeholder:text-text-subtle h-12 min-w-0 flex-1 bg-transparent text-(length:--admin-text-md) outline-none"
+                            className="h-12 min-w-0 flex-1 bg-transparent text-(length:--admin-text-md) text-foreground outline-none placeholder:text-text-subtle"
                         />
                         <span className="max-md:hidden">
                             <Kbd>Esc</Kbd>
@@ -252,7 +252,7 @@ export function CommandPalette({
                         className="max-h-[340px] overflow-y-auto p-1.5"
                     >
                         {visibleItems.length === 0 ? (
-                            <p className="text-muted-foreground p-6 text-center">
+                            <p className="p-6 text-center text-muted-foreground">
                                 {isLoading && search
                                     ? search.labels.loading
                                     : t('admin.command.empty', {
@@ -273,7 +273,7 @@ export function CommandPalette({
                                         {isFirstInGroup && (
                                             <div
                                                 role="presentation"
-                                                className="text-text-subtle px-2 pt-2 pb-1 text-xs font-medium"
+                                                className="px-2 pt-2 pb-1 text-xs font-medium text-text-subtle"
                                             >
                                                 {item.group}
                                             </div>
@@ -307,7 +307,7 @@ export function CommandPalette({
                                                 {item.label}
                                             </span>
                                             {item.description && (
-                                                <span className="text-muted-foreground ml-auto truncate text-xs">
+                                                <span className="ml-auto truncate text-xs text-muted-foreground">
                                                     {item.description}
                                                 </span>
                                             )}
@@ -336,7 +336,7 @@ export function CommandPalette({
                         </p>
                     )}
 
-                    <div className="border-border bg-surface-subtle text-muted-foreground flex items-center gap-3.5 border-t px-3.5 py-2 text-xs max-md:hidden">
+                    <div className="flex items-center gap-3.5 border-t border-border bg-surface-subtle px-3.5 py-2 text-xs text-muted-foreground max-md:hidden">
                         <span className="inline-flex items-center gap-1">
                             <Kbd>↑</Kbd>
                             <Kbd>↓</Kbd>

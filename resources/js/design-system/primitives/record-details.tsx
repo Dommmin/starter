@@ -26,7 +26,7 @@ export function RecordDetails({
                     <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
                         <CardTitle>{title}</CardTitle>
                         {description && (
-                            <p className="text-muted-foreground text-sm">
+                            <p className="text-sm text-muted-foreground">
                                 {description}
                             </p>
                         )}

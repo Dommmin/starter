@@ -55,8 +55,8 @@ export function CheckboxField({
                     aria-describedby={describedBy}
                     aria-invalid={error ? true : undefined}
                     className={cn(
-                        'border-input data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary',
-                        'focus-visible:ring-ring/50 mt-0.5 size-5 shrink-0 rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px]',
+                        'border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
+                        'mt-0.5 size-5 shrink-0 rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         'disabled:cursor-not-allowed disabled:opacity-50',
                         error && 'border-destructive',
                     )}
@@ -72,7 +72,7 @@ export function CheckboxField({
                     {label}
                     {required && (
                         <span
-                            className="text-status-danger ml-0.5"
+                            className="ml-0.5 text-status-danger"
                             aria-hidden="true"
                         >
                             *
@@ -83,7 +83,7 @@ export function CheckboxField({
             {description && (
                 <p
                     id={descriptionId}
-                    className="text-muted-foreground pl-7.5 text-xs"
+                    className="pl-7.5 text-xs text-muted-foreground"
                 >
                     {description}
                 </p>
@@ -92,7 +92,7 @@ export function CheckboxField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger pl-7.5 text-xs"
+                    className="pl-7.5 text-xs text-status-danger"
                 >
                     {error}
                 </p>

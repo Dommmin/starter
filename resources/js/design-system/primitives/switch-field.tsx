@@ -60,15 +60,15 @@ export function SwitchField({
                     aria-describedby={describedBy}
                     aria-invalid={error ? true : undefined}
                     className={cn(
-                        'bg-input data-[state=checked]:bg-primary focus-visible:ring-ring/50 relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-[3px]',
+                        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-input transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:bg-primary',
                         'disabled:cursor-not-allowed disabled:opacity-50',
                     )}
                 >
-                    <SwitchPrimitive.Thumb className="bg-background block size-5 translate-x-0.5 rounded-full shadow-sm transition-transform data-[state=checked]:translate-x-[22px]" />
+                    <SwitchPrimitive.Thumb className="block size-5 translate-x-0.5 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-[22px]" />
                 </SwitchPrimitive.Root>
             </div>
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -76,7 +76,7 @@ export function SwitchField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

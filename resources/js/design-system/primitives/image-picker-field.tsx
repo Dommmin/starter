@@ -86,13 +86,13 @@ export function ImagePickerField({
             tabIndex={-1}
             aria-labelledby={labelId}
             aria-describedby={describedBy}
-            className="focus-visible:ring-ring/50 @container flex flex-col gap-1.5 rounded-md outline-none focus-visible:ring-[3px]"
+            className="@container flex flex-col gap-1.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
             <span id={labelId} className="text-sm leading-snug font-medium">
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -102,7 +102,7 @@ export function ImagePickerField({
             <div className="flex flex-col gap-3 @sm:flex-row @sm:items-center">
                 <div
                     className={cn(
-                        'bg-surface-subtle text-muted-foreground flex aspect-square w-40 shrink-0 items-center justify-center overflow-hidden rounded-md border',
+                        'flex aspect-square w-40 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-surface-subtle text-muted-foreground',
                         error ? 'border-destructive' : 'border-input',
                     )}
                 >
@@ -140,7 +140,7 @@ export function ImagePickerField({
             </div>
             <input type="hidden" name={name} value={value} />
             {hint && (
-                <p id={hintId} className="text-muted-foreground text-xs">
+                <p id={hintId} className="text-xs text-muted-foreground">
                     {hint}
                 </p>
             )}
@@ -148,7 +148,7 @@ export function ImagePickerField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

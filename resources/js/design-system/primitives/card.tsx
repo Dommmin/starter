@@ -21,7 +21,7 @@ export function Card({ children, padding = 'default' }: CardProps) {
     return (
         <div
             className={cn(
-                'bg-card text-card-foreground border-border-subtle flex flex-col rounded-xl border shadow-sm',
+                'flex flex-col rounded-xl border border-border-subtle bg-card text-card-foreground shadow-sm',
                 paddingMap[padding],
             )}
         >
@@ -56,7 +56,7 @@ export type CardDescriptionProps = {
 };
 
 export function CardDescription({ children }: CardDescriptionProps) {
-    return <p className="text-muted-foreground text-sm">{children}</p>;
+    return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 export type CardContentProps = {

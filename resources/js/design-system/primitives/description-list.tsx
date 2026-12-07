@@ -35,12 +35,12 @@ export function DescriptionList({
                 return (
                     <div
                         key={item.id}
-                        className="border-border-subtle grid grid-cols-1 gap-x-6 gap-y-1 border-b py-3 last:border-b-0 @md:grid-cols-[minmax(0,200px)_1fr]"
+                        className="grid grid-cols-1 gap-x-6 gap-y-1 border-b border-border-subtle py-3 last:border-b-0 @md:grid-cols-[minmax(0,200px)_1fr]"
                     >
-                        <dt className="text-muted-foreground text-sm font-medium">
+                        <dt className="text-sm font-medium text-muted-foreground">
                             {item.label}
                         </dt>
-                        <dd className="text-foreground min-w-0 text-sm wrap-anywhere">
+                        <dd className="min-w-0 text-sm wrap-anywhere text-foreground">
                             {isEmpty ? (
                                 <span className="text-muted-foreground">
                                     {emptyValuePlaceholder}

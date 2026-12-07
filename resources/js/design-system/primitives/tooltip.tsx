@@ -22,7 +22,7 @@ export function Tooltip({ content, children, side = 'top' }: TooltipProps) {
                         side={side}
                         sideOffset={6}
                         className={cn(
-                            'bg-surface-inverted text-surface-inverted-foreground z-50 max-w-xs rounded-md px-3 py-1.5 text-xs',
+                            'z-50 max-w-xs rounded-md bg-surface-inverted px-3 py-1.5 text-xs text-surface-inverted-foreground',
                             'animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
                         )}
                     >

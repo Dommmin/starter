@@ -68,7 +68,7 @@ function FooterColumn({
 }) {
     return (
         <div className="flex min-w-0 flex-col gap-3 wrap-anywhere">
-            <h2 className="text-foreground text-xs font-medium sm:text-sm">
+            <h2 className="text-xs font-medium text-foreground sm:text-sm">
                 {title}
             </h2>
             <ul className="flex flex-col gap-2">{children}</ul>
@@ -103,7 +103,7 @@ export function Footer({
         .filter(isNavLink);
 
     return (
-        <footer className="bg-surface-subtle border-border-subtle border-t">
+        <footer className="border-t border-border-subtle bg-surface-subtle">
             <Container width="wide" padding="page">
                 <div className="flex flex-col gap-10 py-12 sm:py-16">
                     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
@@ -115,7 +115,7 @@ export function Footer({
                             {contact?.email && (
                                 <a
                                     href={`mailto:${contact.email}`}
-                                    className="text-foreground hover:text-primary focus-visible:ring-ring decoration-primary/40 font-heading rounded-sm text-xl font-semibold tracking-tight wrap-anywhere underline underline-offset-8 transition-colors duration-150 hover:decoration-current focus-visible:ring-2 focus-visible:outline-none sm:text-2xl"
+                                    className="rounded-sm font-heading text-xl font-semibold tracking-tight wrap-anywhere text-foreground underline decoration-primary/40 underline-offset-8 transition-colors duration-150 hover:text-primary hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-2xl"
                                 >
                                     {contact.email}
                                 </a>
@@ -134,7 +134,7 @@ export function Footer({
                                         </a>
                                     )}
                                     {contact.address && (
-                                        <address className="text-muted-foreground text-sm whitespace-pre-line not-italic">
+                                        <address className="text-sm whitespace-pre-line text-muted-foreground not-italic">
                                             {contact.address}
                                         </address>
                                     )}
@@ -162,10 +162,10 @@ export function Footer({
                             {contact?.openingHours &&
                                 contact.openingHours.length > 0 && (
                                     <div className="flex flex-col gap-2">
-                                        <h2 className="text-foreground text-xs font-medium sm:text-sm">
+                                        <h2 className="text-xs font-medium text-foreground sm:text-sm">
                                             {t('footer.openingHours')}
                                         </h2>
-                                        <dl className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm tabular-nums">
+                                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">
                                             {contact.openingHours.map((row) => (
                                                 <div
                                                     key={row.days}
@@ -231,7 +231,7 @@ export function Footer({
                             </div>
                         )}
                     </div>
-                    <div className="border-border-subtle flex flex-col items-start justify-between gap-4 border-t pt-6 sm:flex-row sm:items-center">
+                    <div className="flex flex-col items-start justify-between gap-4 border-t border-border-subtle pt-6 sm:flex-row sm:items-center">
                         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
                             <Text variant="caption" tone="muted">
                                 {copyright}

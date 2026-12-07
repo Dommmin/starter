@@ -68,7 +68,7 @@ export function Alert({
                     type="button"
                     onClick={onDismiss}
                     aria-label={dismissLabel}
-                    className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring -my-2.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                    className="-my-2.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <X className="size-4" aria-hidden="true" />
                 </button>

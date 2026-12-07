@@ -37,10 +37,10 @@ export function HeaderUtility({
     const siteBrand = useSiteBrand();
 
     return (
-        <header className="border-border-subtle bg-background/90 relative z-10 border-b backdrop-blur-md">
+        <header className="relative z-10 border-b border-border-subtle bg-background/90 backdrop-blur-md">
             <a
                 href="#main-content"
-                className="focus:bg-primary focus:text-primary-foreground focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 focus:shadow-md focus:ring-2 focus:outline-none"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-md focus:ring-2 focus:ring-ring focus:outline-none"
             >
                 {t('a11y.skipToContent')}
             </a>

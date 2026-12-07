@@ -47,12 +47,12 @@ export function NumberedList({
                     className={cn(
                         'grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 sm:gap-x-4',
                         !compact &&
-                            'border-border-subtle border-t py-6 first:border-t-0 first:pt-0 last:pb-0',
+                            'border-t border-border-subtle py-6 first:border-t-0 first:pt-0 last:pb-0',
                     )}
                 >
                     <span
                         aria-hidden="true"
-                        className="text-primary text-sm font-medium tabular-nums"
+                        className="text-sm font-medium text-primary tabular-nums"
                     >
                         {String(index + 1).padStart(2, '0')}
                     </span>

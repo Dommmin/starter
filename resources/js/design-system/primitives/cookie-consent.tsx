@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { lazy, Suspense, useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { Button } from './button';
@@ -13,6 +14,44 @@ const CookieSettingsDialog = lazy(() =>
 );
 
 const PLAUSIBLE_SCRIPT_ID = 'plausible-analytics';
+const GA4_SCRIPT_ID = 'ga4-analytics';
+const GTM_SCRIPT_ID = 'gtm-analytics';
+const META_PIXEL_SCRIPT_ID = 'meta-pixel-script';
+const CHAT_WIDGET_SCRIPT_ID = 'live-chat-widget';
+const CONVERSION_IDS_KEY = 'conversion-ids';
+
+type PlausibleEvent = ((
+    event: string,
+    options?: { props?: Record<string, string> },
+) => void) & { q?: unknown[] };
+
+/** Conversion flashed by the backend after a stored submission (technical fields only). */
+type ConversionFlash = {
+    event: string;
+    id: string;
+    form: string;
+    locale: string;
+};
+
+declare global {
+    interface Window {
+        dataLayer?: unknown[];
+        gtag?: (...args: unknown[]) => void;
+        fbq?: ((...args: unknown[]) => void) & {
+            callMethod?: (...args: unknown[]) => void;
+            queue?: unknown[];
+            loaded?: boolean;
+            version?: string;
+            push?: (...args: unknown[]) => void;
+        };
+        _fbq?: unknown;
+        $crisp?: unknown[];
+        CRISP_WEBSITE_ID?: string;
+        Tawk_API?: Record<string, unknown>;
+        Tawk_LoadStart?: Date;
+        plausible?: PlausibleEvent;
+    }
+}
 
 /**
  * Store the choice in the format `CookieConsent` (PHP) reads: version,
@@ -47,6 +86,146 @@ function loadPlausible(plausible: App.Data.Consent.PlausibleData): void {
     document.head.append(script);
 }
 
+/**
+ * Send one Plausible event. The queue stub keeps events sent before the
+ * script loads (Plausible replays `plausible.q`); a failing adapter never
+ * breaks the page or the submitted form.
+ */
+function sendPlausibleEvent(
+    event: string,
+    props?: Record<string, string>,
+): void {
+    try {
+        window.plausible =
+            window.plausible ??
+            (function queue(...args: unknown[]) {
+                const stub = window.plausible as PlausibleEvent;
+                stub.q = stub.q ?? [];
+                stub.q.push(args);
+            } as PlausibleEvent);
+        window.plausible(event, props ? { props } : undefined);
+    } catch {
+        // Analytics is best effort.
+    }
+}
+
+/** False when this conversion id was already sent in this tab (back/forward, replayed flash). */
+function rememberConversion(id: string): boolean {
+    try {
+        const seen = JSON.parse(
+            window.sessionStorage.getItem(CONVERSION_IDS_KEY) ?? '[]',
+        ) as string[];
+
+        if (seen.includes(id)) {
+            return false;
+        }
+
+        window.sessionStorage.setItem(
+            CONVERSION_IDS_KEY,
+            JSON.stringify([...seen, id].slice(-20)),
+        );
+    } catch {
+        // Without storage the flash itself is still delivered only once.
+    }
+
+    return true;
+}
+
+function loadGa4(measurementId: string): void {
+    if (document.getElementById(GA4_SCRIPT_ID)) {
+        return;
+    }
+
+    window.dataLayer = window.dataLayer ?? [];
+    window.gtag = function gtag() {
+        // gtag.js runs only `arguments` objects; a plain array is ignored.
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer?.push(arguments);
+    };
+    window.gtag('js', new Date());
+    window.gtag('config', measurementId);
+
+    const script = document.createElement('script');
+    script.id = GA4_SCRIPT_ID;
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+    document.head.append(script);
+}
+
+function loadGtm(containerId: string): void {
+    if (document.getElementById(GTM_SCRIPT_ID)) {
+        return;
+    }
+
+    window.dataLayer = window.dataLayer ?? [];
+    window.dataLayer.push({
+        'gtm.start': Date.now(),
+        event: 'gtm.js',
+    });
+
+    const script = document.createElement('script');
+    script.id = GTM_SCRIPT_ID;
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(containerId)}`;
+    document.head.append(script);
+}
+
+function loadMetaPixel(pixelId: string): void {
+    if (document.getElementById(META_PIXEL_SCRIPT_ID)) {
+        return;
+    }
+
+    const fbq = function (...args: unknown[]) {
+        if (fbq.callMethod) {
+            fbq.callMethod(...args);
+        } else {
+            fbq.queue?.push(args);
+        }
+    } as NonNullable<Window['fbq']>;
+    fbq.queue = [];
+    fbq.loaded = true;
+    fbq.version = '2.0';
+    fbq.push = fbq;
+    window.fbq = fbq;
+    window._fbq = fbq;
+
+    fbq('init', pixelId);
+    fbq('track', 'PageView');
+
+    const script = document.createElement('script');
+    script.id = META_PIXEL_SCRIPT_ID;
+    script.async = true;
+    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    document.head.append(script);
+}
+
+function loadChatWidget(provider: string, widgetId: string): void {
+    if (document.getElementById(CHAT_WIDGET_SCRIPT_ID)) {
+        return;
+    }
+
+    if (provider === 'crisp') {
+        window.$crisp = window.$crisp ?? [];
+        window.CRISP_WEBSITE_ID = widgetId;
+        const script = document.createElement('script');
+        script.id = CHAT_WIDGET_SCRIPT_ID;
+        script.async = true;
+        script.src = 'https://client.crisp.chat/l.js';
+        document.head.append(script);
+        return;
+    }
+
+    if (provider === 'tawk') {
+        window.Tawk_API = window.Tawk_API ?? {};
+        window.Tawk_LoadStart = new Date();
+        const script = document.createElement('script');
+        script.id = CHAT_WIDGET_SCRIPT_ID;
+        script.async = true;
+        script.src = `https://embed.tawk.to/${widgetId}`;
+        document.head.append(script);
+    }
+}
+
 export type CookieConsentState = {
     /** False when the site offers no optional category: no banner, no settings. */
     isActive: boolean;
@@ -72,12 +251,80 @@ export function useCookieConsent(
     );
     const [settingsOpen, setSettingsOpen] = useState(false);
     const plausible = consent?.plausible ?? null;
+    const integrations = consent?.integrations ?? null;
 
     useEffect(() => {
-        if (plausible && granted?.includes('analytics')) {
-            loadPlausible(plausible);
+        if (granted?.includes('analytics')) {
+            if (plausible) {
+                loadPlausible(plausible);
+            }
+            if (integrations?.ga4Id) {
+                loadGa4(integrations.ga4Id);
+            }
+            if (integrations?.gtmId) {
+                loadGtm(integrations.gtmId);
+            }
         }
-    }, [plausible, granted]);
+
+        if (granted?.includes('marketing')) {
+            if (integrations?.metaPixelId) {
+                loadMetaPixel(integrations.metaPixelId);
+            }
+            // Chat vendors set their own cookies, so the widget needs consent.
+            if (integrations?.chatProvider && integrations.chatWidgetId) {
+                loadChatWidget(
+                    integrations.chatProvider,
+                    integrations.chatWidgetId,
+                );
+            }
+        }
+    }, [plausible, integrations, granted]);
+
+    const conversionsAllowed =
+        plausible !== null && (granted?.includes('analytics') ?? false);
+
+    // Conversions go to Plausible only with the analytics consent: one event
+    // per stored submission (the backend flashes it after the save) and
+    // tel/mail clicks without the number or address.
+    useEffect(() => {
+        if (!conversionsAllowed) {
+            return;
+        }
+
+        const stopListening = router.on('flash', (event) => {
+            const conversion = (event as CustomEvent).detail?.flash
+                ?.conversion as ConversionFlash | undefined;
+
+            if (!conversion || !rememberConversion(conversion.id)) {
+                return;
+            }
+
+            sendPlausibleEvent(conversion.event, {
+                form: conversion.form,
+                locale: conversion.locale,
+            });
+        });
+
+        const onClick = (event: MouseEvent) => {
+            const target =
+                event.target instanceof Element ? event.target : null;
+            const href = target
+                ?.closest('a[href^="tel:"], a[href^="mailto:"]')
+                ?.getAttribute('href');
+
+            if (href) {
+                sendPlausibleEvent(
+                    href.startsWith('tel:') ? 'phone_clicked' : 'email_clicked',
+                );
+            }
+        };
+        document.addEventListener('click', onClick);
+
+        return () => {
+            stopListening();
+            document.removeEventListener('click', onClick);
+        };
+    }, [conversionsAllowed]);
 
     const save = useCallback(
         (next: ConsentCategory[]) => {

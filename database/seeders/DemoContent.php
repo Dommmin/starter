@@ -5,11 +5,13 @@ namespace Database\Seeders;
 use App\Contracts\DemoContent\DemoContentProvider;
 use App\Support\DemoContent\DemoArticles;
 use App\Support\DemoContent\DemoContactMessages;
+use App\Support\DemoContent\DemoContentBlocks;
 use App\Support\DemoContent\DemoFaqs;
 use App\Support\DemoContent\DemoHomeSections;
 use App\Support\DemoContent\DemoMedia;
 use App\Support\DemoContent\DemoMenuItems;
 use App\Support\DemoContent\DemoNavigationItems;
+use App\Support\DemoContent\DemoNotFoundLogs;
 use App\Support\DemoContent\DemoPages;
 use App\Support\DemoContent\DemoTags;
 use App\Support\DemoContent\DemoUsers;
@@ -42,9 +44,8 @@ final class DemoContent
         'about' => ['de' => 'ueber-uns', 'en' => 'about-us', 'pl' => 'o-nas'],
         'contact-details' => ['en' => 'contact-details', 'pl' => 'dane-kontaktowe'],
         'careers' => ['en' => 'careers', 'pl' => 'kariera'],
-        'accessibility' => ['en' => 'accessibility-statement', 'pl' => 'deklaracja-dostepnosci'],
         'short' => ['en' => 'opening-hours', 'pl' => 'godziny-otwarcia'],
-        'services' => ['de' => 'leistungen', 'en' => 'services', 'pl' => 'uslugi'],
+        'services' => ['de' => 'leistungen', 'en' => 'our-services', 'pl' => 'uslugi'],
         'pricing' => ['en' => 'pricing', 'pl' => 'cennik'],
         'portfolio' => ['en' => 'portfolio', 'pl' => 'realizacje'],
         'imprint' => ['de' => 'impressum', 'en' => 'imprint'],
@@ -52,6 +53,9 @@ final class DemoContent
         'partners' => ['pl' => 'partnerzy'],
         'press' => ['en' => 'press-kit', 'pl' => 'dla-prasy'],
         'workshops' => ['de' => 'workshops-fuer-vereine', 'en' => 'workshops-for-associations', 'pl' => 'warsztaty-dla-stowarzyszen'],
+        'feature-tour' => ['en' => 'what-the-site-can-do', 'pl' => 'co-potrafi-strona'],
+        'feature-offer' => ['en' => 'launch-in-a-week', 'pl' => 'wdrozenie-w-tydzien'],
+        'feature-draft' => ['en' => 'client-preview-draft', 'pl' => 'szkic-dla-klienta'],
     ];
 
     /**
@@ -98,6 +102,8 @@ final class DemoContent
         DemoNavigationItems::class,
         DemoMenuItems::class,
         DemoPages::class,
+        DemoContentBlocks::class,
+        DemoNotFoundLogs::class,
         DemoArticles::class,
         DemoTags::class,
         DemoMedia::class,

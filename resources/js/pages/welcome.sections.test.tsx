@@ -5,6 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { HomeSections } from '@/components/home/home-sections';
 import { I18nProvider } from '@/i18n';
 
+const visual = vi.hoisted(() => ({
+    direction: 'default' as 'default' | 'editorial',
+}));
+
+vi.mock('@/hooks/use-visual-direction', () => ({
+    useVisualDirection: () => visual.direction,
+}));
+
 vi.mock('@inertiajs/react', () => ({
     Link: ({
         children,
@@ -182,6 +190,7 @@ async function render(list: Section[]): Promise<HTMLElement> {
 }
 
 afterEach(async () => {
+    visual.direction = 'default';
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -351,6 +360,39 @@ describe('HomeSections', () => {
         // The counting figure keeps its final value readable to assistive technology.
         expect(container.querySelector('#hero dl dd')?.textContent).toContain(
             '300+',
+        );
+    });
+
+    it('lays the hero photo full-bleed under the copy in the editorial direction', async () => {
+        visual.direction = 'editorial';
+        const container = await render([
+            {
+                ...sections[0],
+                type: 'hero',
+                content: {
+                    eyebrow: null,
+                    title: 'Hero title',
+                    description: null,
+                    primaryAction: null,
+                    secondaryAction: null,
+                    image: {
+                        sources: [],
+                        src: '/media/hero.jpg',
+                        srcset: '/media/hero.jpg 1200w',
+                        width: 1200,
+                        height: 800,
+                    },
+                    imageAlt: 'Our studio',
+                    stats: [],
+                },
+            },
+        ]);
+
+        const hero = container.querySelector('#hero section');
+        expect(hero?.getAttribute('data-tone')).toBe('inverted');
+        expect(hero?.querySelector('h1')?.textContent).toBe('Hero title');
+        expect(hero?.querySelector('img')?.getAttribute('loading')).toBe(
+            'eager',
         );
     });
 

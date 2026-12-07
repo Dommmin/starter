@@ -30,6 +30,10 @@ Status: kierunek zatwierdzony. CSS custom properties są źródłem kolorów, ty
 
 Light i dark mode są częścią kontraktu P0. Oba motywy definiują ten sam komplet semantycznych tokenów; przełączenie następuje na korzeniu dokumentu, bez ręcznych wariantów `dark:` i warunków motywu w komponentach. Kontrolka wyboru motywu jest osobnym elementem UX; jej brak nie zwalnia z obsługi obu motywów. Zmiana jednego tokena wymaga przeglądu kluczowych stanów i kontrastu. Brand nie zmienia znaczenia danger/success ani zasad focus.
 
+### Kierunki wizualne publicznej strony — 2026-12-03
+
+Kierunek (`APP_DIRECTION`, `App\Enums\VisualDirection`) to ustawienie instalacji, które zmienia całą publiczną kompozycję przez tokeny i `data-direction` na `<html>`; nie jest ustawieniem w bazie ani wyborem redaktora. Wygrywa z presetem typografii. Dostępne (faza 3 roadmapy 19): `default`, `editorial` (Fraunces, ostre rogi, okładki i numeracja), `industrial` (Barlow Condensed wersalikami, obwódki 2 px, kwadratowe formy, kontrastowe CTA wyceny) i `professional` (Manrope, zaokrąglenia 0,5 rem, układ „opis + lista”). Status akceptacji wizualnej: Editorial średnia 3,75, Industrial 4,0, Professional 3,6 (poniżej progu; czeka na decyzje o akcencie per kierunek, wariancie tła `muted` w `Section` i `StatRow`); żaden nie ma jeszcze akceptacji człowieka. Prymitywy czytają tokeny kierunku z fallbackiem równym wyglądowi neutralnemu, więc strony nie rozgałęziają stylów; wyjątek to układy, których nie da się wyrazić tokenem (np. `CoverList` zamiast siatki kart), wybierane hookiem `useVisualDirection()`. Nowy kierunek wymaga briefu, ≥3 odróżniających obszarów, rubryki wizualnej (średnia ≥4, każda kategoria ≥3) i akceptacji człowieka. Szczegóły komponentów: [13](13-component-registry.md).
+
 ## LLM-safe UI contract
 
 ### ADR-019: zamknięte API UI i egzekwowanie kontraktu w CI
@@ -164,6 +168,20 @@ Każdy tworzony lub modyfikowany layout — publiczny, panelu i ekranów uwierzy
 Cel jakości: WCAG 2.2 AA. To cel weryfikacji, nie deklaracja zgodności prawnej. P0: semantyczne nagłówki i landmarki, skip link, label, focus widoczny, klawiatura, kontrast tekstu, obsługa zoom/reflow, komunikaty błędów i statusów. Sprawdzić mobile 360 px, tablet, desktop i zoom 200%/400%; dla tabel dopuścić kontrolowany scroll z czytelnym kontekstem. Preferować cele dotykowe 44×44 px, oceniając też kryteria minimum WCAG. [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
 
 Automat axe na publicznej stronie, loginie i formularzu panelu; ręcznie tab order, dialog, błędy, czytnik ekranu w jednym krytycznym procesie. Nie uznawać wyniku Lighthouse za pełny audyt dostępności.
+
+### Wymagania prawne UE i preferencje użytkownika — ustalenia 2026-11-25
+
+Europejski Akt o Dostępności (dyrektywa 2019/882, w PL ustawa z 26.04.2024, stosowana od 28.06.2025) obejmuje m.in. e-commerce, bankowość, transport i e-booki; usługodawca-mikroprzedsiębiorca (<10 osób i ≤2 mln EUR) jest zwolniony. Sektor publiczny podlega ustawie o dostępności cyfrowej z 2019 r. i musi publikować deklarację dostępności. Normą odniesienia jest EN 301 549 (WCAG 2.1 AA), więc nasz cel 2.2 AA ją pokrywa. Kwalifikację konkretnego klienta rozstrzyga człowiek w runbooku nowego klienta, nie agent.
+
+Prawo nie wymaga widgetu ani przycisku „kontrast / większa czcionka”. Wymaga, aby strona działała z ustawieniami przeglądarki i systemu. Nie instalujemy nakładek typu overlay (skrypty firm trzecich). Nie zapewniają zgodności, kolidują z czytnikami ekranu i dokładają JS. Kontrakt fundamentu:
+
+- **Rozmiar tekstu:** zoom 200%/400% oraz zmiana domyślnej czcionki przeglądarki. Publiczne typografie w `rem`. Skala panelu w `px` (`--admin-text-base`) do przeglądu. Breakpointy Tailwind nie przesuwają się przy powiększeniu tekstu (w przeciwieństwie do zoomu), więc ekrany sprawdzać także z „Bardzo dużym” tekstem.
+- **Kontrast:** tokeny spełniają AA w light i dark. `forced-colors: active` (tryb wysokiego kontrastu Windows) zachowuje focus, obramowania pól i ikony stanu. `prefers-contrast: more` wzmacnia obramowania i `--text-subtle` na poziomie tokenów.
+- **Ruch:** `prefers-reduced-motion` lub preferencja użytkownika skraca globalnie animacje i przejścia w `app.css`. Animacje sterowane z JS sprawdzają `prefersReducedMotion()` z `resources/js/lib/reduced-motion.ts`.
+- **Motyw:** istniejący `ThemeSwitcher` (jasny/ciemny/systemowy).
+- **Informacja o dostępności:** strona „Dostępność” w stopce z szablonem deklaracji: stan zgodności, znane ograniczenia, data przeglądu, kontakt i procedura zgłoszeń. Treść i dane kontaktowe uzupełnia klient. Szablon nie jest deklaracją zgodności prawnej.
+- **Panel preferencji** (zaakceptowany przez właściciela 2026-11-25): `AccessibilitySwitcher` w `HeaderUtility` i menu mobilnym otwiera leniwie ładowany dialog. Opcje: rozmiar tekstu (standardowy/duży/bardzo duży), podwyższony kontrast, ograniczenie animacji, podkreślenie linków. Działają od razu i zapisują się w `localStorage` (`a11y-preferences`). Na `<html>` trafiają atrybuty `data-text-size`, `data-contrast`, `data-motion`, `data-links`. Skrypt inline w `app.blade.php` ustawia je przed pierwszym renderem. Bez cookies i bez danych na serwerze, więc zgoda nie jest potrzebna. Panel obejmuje powierzchnię publiczną; panel admina zachowuje swoją skalę `px`.
+- **Szablon deklaracji:** `LegalPageSeeder` tworzy szkic strony PL/EN/DE (`LegalPages::ACCESSIBILITY_SLUGS`). Checklista uruchomienia go nie wymaga, bo o objęciu EAA decyduje klient.
 
 ## Proces Figmy i ponownego użycia
 

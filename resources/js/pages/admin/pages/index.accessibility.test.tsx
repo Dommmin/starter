@@ -130,6 +130,10 @@ describe('AdminPagesIndex', () => {
             update: true,
             publish: true,
             delete: true,
+            suggestSeo: false,
+            suggestTranslation: false,
+            rewriteText: false,
+            duplicate: true,
         });
         const container = await render();
 
@@ -150,6 +154,10 @@ describe('AdminPagesIndex', () => {
             update: true,
             publish: true,
             delete: true,
+            suggestSeo: false,
+            suggestTranslation: false,
+            rewriteText: false,
+            duplicate: true,
         });
         let container = await render();
 
@@ -173,6 +181,10 @@ describe('AdminPagesIndex', () => {
             update: false,
             publish: true,
             delete: false,
+            suggestSeo: false,
+            suggestTranslation: false,
+            rewriteText: false,
+            duplicate: false,
         });
         container = await render();
 
@@ -185,6 +197,10 @@ describe('AdminPagesIndex', () => {
             update: true,
             publish: true,
             delete: true,
+            suggestSeo: false,
+            suggestTranslation: false,
+            rewriteText: false,
+            duplicate: true,
         });
         pageProps.filters = {
             ...pageProps.filters,

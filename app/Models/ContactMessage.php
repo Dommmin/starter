@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\ContactFieldType;
+use App\Enums\ContactMessageCategory;
 use App\Enums\ContactMessageStatus;
 use App\Enums\ContactWebhookStatus;
+use App\Enums\LeadStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\ContactMessageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $message
  * @property string $locale
  * @property ContactMessageStatus $status
+ * @property LeadStatus $lead_status
+ * @property string|null $internal_notes
  * @property int $attempts
  * @property string|null $last_error
  * @property CarbonImmutable|null $sent_at
@@ -32,10 +36,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $contact_form_id Null for messages from before configurable forms.
  * @property array<string, string|bool>|null $fields Extra field values keyed by field key.
  * @property-read ContactForm|null $form
+ * @property ContactMessageCategory|null $category AI category; null until classified (stage 6).
+ * @property CarbonImmutable|null $classified_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'message', 'locale', 'status', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields'])]
+#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields'])]
 class ContactMessage extends Model
 {
     /** @use HasFactory<ContactMessageFactory> */
@@ -46,6 +52,7 @@ class ContactMessage extends Model
      */
     protected $attributes = [
         'status' => 'pending',
+        'lead_status' => 'new',
         'attempts' => 0,
         'webhook_attempts' => 0,
     ];
@@ -59,6 +66,7 @@ class ContactMessage extends Model
     {
         return [
             'status' => ContactMessageStatus::class,
+            'lead_status' => LeadStatus::class,
             'attempts' => 'integer',
             'sent_at' => 'datetime',
             'webhook_status' => ContactWebhookStatus::class,
@@ -66,6 +74,8 @@ class ContactMessage extends Model
             'webhook_delivered_at' => 'datetime',
             'contact_form_id' => 'integer',
             'fields' => 'array',
+            'category' => ContactMessageCategory::class,
+            'classified_at' => 'datetime',
         ];
     }
 

@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin\Pages;
 use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Content\CreatePage;
 use App\Actions\Content\DeletePage;
+use App\Actions\Content\DuplicatePage;
+use App\Actions\Content\ShareContentPreviewLinks;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Content\UpdatePage;
 use App\Data\Admin\Pages\PageAbilitiesData;
 use App\Data\Admin\Pages\PageEditorData;
@@ -14,6 +17,7 @@ use App\Data\Admin\Pages\PageListFiltersData;
 use App\Data\Admin\Pages\PageListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\AssistantFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Pages\ListPagesRequest;
 use App\Http\Requests\Admin\Pages\StorePageRequest;
@@ -87,7 +91,7 @@ class PageController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $page = $createPage->handle($user, $request->translations());
+        $page = $createPage->handle($user, $request->translations(), $request->layoutMode());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.pages.created')]);
 
@@ -97,9 +101,11 @@ class PageController extends Controller
     /**
      * Show the form for editing the page.
      */
-    public function edit(Request $request, Page $page, ShareRecordHistory $recordHistory): Response
+    public function edit(Request $request, Page $page, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions, ShareContentPreviewLinks $shareLinks): Response
     {
         $recordHistory->handle($request->user(), $page);
+        $revisions->handle($request->user(), $page);
+        $shareLinks->handle($request->user(), $page);
 
         $page = $this->pages->forEditor($page);
 
@@ -126,11 +132,28 @@ class PageController extends Controller
             $request->translations(),
             $this->localization->getPublicLocales(),
             $request->expectedUpdatedAt(),
+            $request->layoutMode(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.pages.updated')]);
 
         return to_route('admin.pages.edit', $page);
+    }
+
+    /**
+     * Copy the page with its translations as a new draft page and open the
+     * copy's editor.
+     */
+    public function duplicate(Request $request, Page $page, DuplicatePage $duplicatePage): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $copy = $duplicatePage->handle($page, $user);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.pages.duplicated')]);
+
+        return to_route('admin.pages.edit', $copy);
     }
 
     /**
@@ -161,6 +184,15 @@ class PageController extends Controller
             delete: $page !== null
                 ? ($user?->can('delete', $page) ?? false)
                 : ($user?->isAdmin() ?? false),
+            suggestSeo: AssistantFeature::SeoMeta->isAvailable()
+                && ($user?->can('create', Page::class) ?? false),
+            suggestTranslation: AssistantFeature::Translation->isAvailable()
+                && ($user?->can('create', Page::class) ?? false),
+            rewriteText: AssistantFeature::TextRewrite->isAvailable()
+                && ($user?->can('create', Page::class) ?? false),
+            duplicate: $page !== null
+                ? ($user?->can('duplicate', $page) ?? false)
+                : ($user?->can('create', Page::class) ?? false),
         );
     }
 }

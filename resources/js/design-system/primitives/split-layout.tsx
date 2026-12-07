@@ -11,6 +11,11 @@ export type SplitLayoutProps = {
     gap?: SplitLayoutGap;
     /** Stack `secondary` above `primary` on narrow viewports. */
     reverseOnMobile?: boolean;
+    /**
+     * Keep `primary` in view on large screens while `secondary` scrolls past
+     * (a title beside a long text).
+     */
+    stickyPrimary?: boolean;
     className?: never;
     style?: never;
 };
@@ -35,10 +40,16 @@ export function SplitLayout({
     ratio = 'even',
     gap = 'default',
     reverseOnMobile = false,
+    stickyPrimary = false,
 }: SplitLayoutProps) {
     return (
         <div className={cn('grid grid-cols-1', ratioMap[ratio], gapMap[gap])}>
-            <div className={cn(reverseOnMobile && 'order-2 lg:order-1')}>
+            <div
+                className={cn(
+                    reverseOnMobile && 'order-2 lg:order-1',
+                    stickyPrimary && 'lg:sticky lg:top-24 lg:self-start',
+                )}
+            >
                 {primary}
             </div>
             <div className={cn(reverseOnMobile && 'order-1 lg:order-2')}>

@@ -6,6 +6,7 @@ use App\Data\Consent\ConsentData;
 use App\Data\Consent\PlausibleData;
 use App\Enums\ConsentCategory;
 use App\Models\PageTranslation;
+use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizedUrlGenerator;
 use Illuminate\Http\Request;
 
@@ -21,7 +22,10 @@ class CookieConsent
     /** Excluded from cookie encryption in bootstrap/app.php. */
     public const string COOKIE = 'cookie_consent';
 
-    public function __construct(private readonly LocalizedUrlGenerator $urls) {}
+    public function __construct(
+        private readonly LocalizedUrlGenerator $urls,
+        private readonly SiteSettingsRepository $settings,
+    ) {}
 
     public function forRequest(Request $request, string $locale): ConsentData
     {
@@ -35,6 +39,7 @@ class CookieConsent
             granted: $this->granted($request->cookie(self::COOKIE), $categories),
             policyUrl: $this->policyUrl($locale),
             plausible: $this->plausible(),
+            integrations: $this->settings->marketingIntegrations(),
         );
     }
 
@@ -93,20 +98,21 @@ class CookieConsent
 
     private function isConfigured(mixed $service): bool
     {
+        $integrations = $this->settings->marketingIntegrations();
+
         return match ($service) {
             'plausible' => $this->plausible() !== null,
+            'ga4' => $integrations?->ga4Id !== null,
+            'gtm' => $integrations?->gtmId !== null,
+            'meta_pixel' => $integrations?->metaPixelId !== null,
+            'chat' => $integrations?->chatProvider !== null && $integrations->chatWidgetId !== null,
             default => false,
         };
     }
 
     private function plausible(): ?PlausibleData
     {
-        $domain = config('services.plausible.domain');
-        $scriptUrl = config('services.plausible.script_url');
-
-        return is_string($domain) && $domain !== '' && is_string($scriptUrl) && str_starts_with($scriptUrl, 'https://')
-            ? new PlausibleData($domain, $scriptUrl)
-            : null;
+        return $this->settings->plausible();
     }
 
     /**

@@ -4,6 +4,8 @@ namespace App\Data\Admin\Settings;
 
 use App\Data\Settings\OpeningHoursDayData;
 use App\Enums\AccentColor;
+use App\Enums\AnnouncementDisplay;
+use App\Enums\AnnouncementTone;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
 use App\Enums\TypographyPreset;
@@ -20,6 +22,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * string = no link) and `translations` every active public locale.
  * `openingHours` lists every Weekday with `HH:MM` times (empty strings =
  * closed); `accent` and `typography` are null while the defaults apply.
+ * The announcement dates are `YYYY-MM-DD` days in the application timezone
+ * (null = no limit).
  */
 #[TypeScript]
 class SiteSettingsFormData extends Data
@@ -54,8 +58,20 @@ class SiteSettingsFormData extends Data
         #[LiteralTypeScriptType('{ [day in App.Enums.Weekday]: { opens: string; closes: string } }')]
         public array $openingHours,
         public ?string $googleSiteVerification,
+        public ?string $plausibleDomain,
         public array $contactRecipients,
         public bool $contactAutoReply,
+        public bool $announcementEnabled,
+        public AnnouncementTone $announcementTone,
+        public AnnouncementDisplay $announcementDisplay,
+        public ?string $announcementLinkUrl,
+        public ?string $announcementStartsOn,
+        public ?string $announcementEndsOn,
+        public ?string $ga4Id = null,
+        public ?string $gtmId = null,
+        public ?string $metaPixelId = null,
+        public ?string $chatProvider = null,
+        public ?string $chatWidgetId = null,
     ) {}
 
     /**
@@ -94,8 +110,15 @@ class SiteSettingsFormData extends Data
             mapUrl: null,
             openingHours: self::openingHours(null),
             googleSiteVerification: null,
+            plausibleDomain: null,
             contactRecipients: [],
             contactAutoReply: false,
+            announcementEnabled: false,
+            announcementTone: AnnouncementTone::Info,
+            announcementDisplay: AnnouncementDisplay::Bar,
+            announcementLinkUrl: null,
+            announcementStartsOn: null,
+            announcementEndsOn: null,
         );
     }
 
@@ -139,9 +162,21 @@ class SiteSettingsFormData extends Data
             mapUrl: $settings->map_url,
             openingHours: self::openingHours(OpeningHoursDayData::week($settings->opening_hours)),
             googleSiteVerification: $settings->google_site_verification,
+            plausibleDomain: $settings->plausible_domain,
             contactRecipients: $settings->contact_recipients
                 ?? ($settings->contact_recipient_email === null ? [] : [$settings->contact_recipient_email]),
             contactAutoReply: $settings->contact_auto_reply,
+            announcementEnabled: $settings->announcement_enabled,
+            announcementTone: $settings->announcement_tone,
+            announcementDisplay: $settings->announcement_display,
+            announcementLinkUrl: $settings->announcement_link_url,
+            announcementStartsOn: $settings->announcement_starts_at?->toDateString(),
+            announcementEndsOn: $settings->announcement_ends_at?->toDateString(),
+            ga4Id: $settings->ga4_id,
+            gtmId: $settings->gtm_id,
+            metaPixelId: $settings->meta_pixel_id,
+            chatProvider: $settings->chat_provider,
+            chatWidgetId: $settings->chat_widget_id,
         );
     }
 

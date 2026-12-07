@@ -231,6 +231,13 @@ export function Footer({
                             </div>
                         )}
                     </div>
+                    {/* Editorial direction only: a large wordmark closes the page. */}
+                    <p
+                        aria-hidden="true"
+                        className="hidden font-heading leading-none tracking-tight text-foreground select-none [[data-direction=editorial]_&]:block [[data-direction=editorial]_&]:text-[clamp(3rem,13vw,11rem)] [[data-direction=editorial]_&]:[font-weight:var(--heading-display-weight,300)]"
+                    >
+                        {brandName ?? t('brand.name')}
+                    </p>
                     <div className="flex flex-col items-start justify-between gap-4 border-t border-border-subtle pt-6 sm:flex-row sm:items-center">
                         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
                             <Text variant="caption" tone="muted">

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Actions\Seo\ProjectsSitemapSource;
+use App\Actions\Seo\ServicesSitemapSource;
 use App\Contracts\Seo\SitemapSource;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +20,8 @@ class SitemapServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([
+            ServicesSitemapSource::class,
+            ProjectsSitemapSource::class,
             // app:make-resource: sitemap sources
         ], SitemapSource::class);
     }

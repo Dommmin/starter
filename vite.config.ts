@@ -29,10 +29,27 @@ const fonts = [
         // formats into one `src` list.
         preload: false,
     }),
-    // Headings of the `classic` typography preset only
-    // (`[data-typography='classic']`); faces load on first use.
+    // Headings of the `classic` typography preset and of the `editorial`
+    // direction (light display); faces load on first use.
     bunny('Fraunces', {
-        weights: [600, 700],
+        weights: [300, 400, 600, 700],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
+    // Headings and text of the `industrial` direction; faces load on first use.
+    bunny('Barlow Condensed', {
+        weights: [500, 600, 700],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
+    bunny('IBM Plex Sans', {
+        weights: [400, 500, 600],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
+    // Headings of the `professional` direction; faces load on first use.
+    bunny('Manrope', {
+        weights: [500, 600, 700],
         subsets: ['latin', 'latin-ext'],
         preload: false,
     }),

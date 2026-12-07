@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'newsletter' => [
+        'success' => 'Thank you. Check your inbox.',
+        'unavailable' => 'The sign-up did not work right now. Please try again later.',
+    ],
+
     'landing' => [
         'badge' => 'Design studio',
         'heroTitle' => 'Websites and apps that work for your business',
@@ -107,6 +112,20 @@ return [
         'description' => 'Our new website is almost ready. Please come back in a few days.',
         'contact' => 'Questions? Write to :email.',
     ],
+    'maintenance' => [
+        'title' => 'Maintenance',
+        'heading' => 'We are doing some maintenance',
+        'description' => 'We are improving our website. Please check back shortly.',
+        'returnsInMinutes' => [
+            'one' => 'We expect to be back in about :count minute.',
+            'other' => 'We expect to be back in about :count minutes.',
+        ],
+        'returnsInHours' => [
+            'one' => 'We expect to be back in about :count hour.',
+            'other' => 'We expect to be back in about :count hours.',
+        ],
+        'contact' => 'Something urgent? Write to :email.',
+    ],
     'contactAutoReply' => [
         'subject' => 'Thank you for your message — :site',
         'automatic' => 'This is an automatic reply; we will get back to you personally.',
@@ -140,5 +159,36 @@ return [
         'contactStep1' => 'You briefly describe your idea or problem.',
         'contactStep2' => 'We come back with questions and suggest a short call.',
         'contactStep3' => 'You get a scope, a timeline and a quote.',
+    ],
+
+    'services' => [
+        'title' => 'Services',
+        'description' => 'Browse the published services.',
+        'empty' => 'Nothing has been published here yet.',
+        'backToList' => 'Back to the list',
+        'updatedOn' => 'Updated :date',
+        'previousPage' => 'Previous page',
+        'nextPage' => 'Next page',
+        'paginationSummary' => 'Page :page of :total',
+    ],
+
+    'projects' => [
+        'title' => 'Projects',
+        'description' => 'Browse the published projects.',
+        'empty' => 'Nothing has been published here yet.',
+        'backToList' => 'Back to the list',
+        'problemHeading' => 'The problem',
+        'solutionHeading' => 'The solution',
+        'outcomeHeading' => 'The outcome',
+        'updatedOn' => 'Updated :date',
+        'previousPage' => 'Previous page',
+        'nextPage' => 'Next page',
+        'paginationSummary' => 'Page :page of :total',
+    ],
+
+    'quote' => [
+        'title' => 'Get a quote',
+        'description' => 'Describe the job and we reply with a scope and a price.',
+        'email' => 'Ask for a quote',
     ],
 ];

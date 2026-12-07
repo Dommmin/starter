@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'newsletter' => [
+        'success' => 'Vielen Dank. Prüfen Sie Ihr Postfach.',
+        'unavailable' => 'Die Anmeldung hat gerade nicht geklappt. Bitte versuchen Sie es später erneut.',
+    ],
+
     'landing' => [
         'badge' => 'Designstudio',
         'heroTitle' => 'Websites und Apps, die für Ihr Unternehmen arbeiten',
@@ -107,6 +112,20 @@ return [
         'description' => 'Unsere neue Website ist fast fertig. Schauen Sie in ein paar Tagen wieder vorbei.',
         'contact' => 'Fragen? Schreiben Sie an :email.',
     ],
+    'maintenance' => [
+        'title' => 'Wartungsarbeiten',
+        'heading' => 'Wir führen Wartungsarbeiten durch',
+        'description' => 'Wir verbessern unsere Website. Bitte schauen Sie in Kürze wieder vorbei.',
+        'returnsInMinutes' => [
+            'one' => 'Wir sind voraussichtlich in etwa :count Minute zurück.',
+            'other' => 'Wir sind voraussichtlich in etwa :count Minuten zurück.',
+        ],
+        'returnsInHours' => [
+            'one' => 'Wir sind voraussichtlich in etwa :count Stunde zurück.',
+            'other' => 'Wir sind voraussichtlich in etwa :count Stunden zurück.',
+        ],
+        'contact' => 'Etwas Dringendes? Schreiben Sie an :email.',
+    ],
     'contactAutoReply' => [
         'subject' => 'Vielen Dank für Ihre Nachricht — :site',
         'automatic' => 'Dies ist eine automatische Antwort; wir melden uns persönlich bei Ihnen.',
@@ -140,5 +159,36 @@ return [
         'contactStep1' => 'Sie beschreiben kurz Ihre Idee oder Ihr Problem.',
         'contactStep2' => 'Wir melden uns mit Fragen und schlagen ein kurzes Gespräch vor.',
         'contactStep3' => 'Sie erhalten Umfang, Zeitplan und Angebot.',
+    ],
+
+    'services' => [
+        'title' => 'Services',
+        'description' => 'Veröffentlichte Einträge durchsuchen.',
+        'empty' => 'Hier wurde noch nichts veröffentlicht.',
+        'backToList' => 'Zurück zur Liste',
+        'updatedOn' => 'Aktualisiert am :date',
+        'previousPage' => 'Vorherige Seite',
+        'nextPage' => 'Nächste Seite',
+        'paginationSummary' => 'Seite :page von :total',
+    ],
+
+    'projects' => [
+        'title' => 'Projects',
+        'description' => 'Veröffentlichte Einträge durchsuchen.',
+        'empty' => 'Hier wurde noch nichts veröffentlicht.',
+        'backToList' => 'Zurück zur Liste',
+        'problemHeading' => 'Das Problem',
+        'solutionHeading' => 'Die Lösung',
+        'outcomeHeading' => 'Das Ergebnis',
+        'updatedOn' => 'Aktualisiert am :date',
+        'previousPage' => 'Vorherige Seite',
+        'nextPage' => 'Nächste Seite',
+        'paginationSummary' => 'Seite :page von :total',
+    ],
+
+    'quote' => [
+        'title' => 'Angebot anfragen',
+        'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
+        'email' => 'Angebot anfragen',
     ],
 ];

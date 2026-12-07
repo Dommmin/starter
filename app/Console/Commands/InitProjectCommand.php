@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Import\ImportClientManifest;
 use App\Actions\Users\CreateUser;
 use App\Actions\Users\DeleteUser;
 use App\Contracts\DemoContent\DemoContentProvider;
@@ -18,8 +19,10 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 #[Signature('app:init-project
+    {--manifest= : Import a local version 1 client package}
     {--name= : Site name stored in the application settings}
     {--locales= : Comma-separated public languages, e.g. en,pl}
     {--default-locale= : Default public language (one of --locales)}
@@ -54,6 +57,29 @@ class InitProjectCommand extends Command
             $this->error('A project may be initialised only in the local or testing environment.');
 
             return self::FAILURE;
+        }
+
+        $manifest = $this->option('manifest');
+        if (is_string($manifest)) {
+            foreach (['name', 'locales', 'default-locale', 'accent', 'admin-email', 'admin-name', 'enable-registration', 'remove-demo', 'write-env', 'force'] as $option) {
+                if ($this->option($option)) {
+                    $this->error('Manifest mode accepts only --manifest and --dry-run project options.');
+
+                    return self::INVALID;
+                }
+            }
+
+            try {
+                $items = app(ImportClientManifest::class)->handle($manifest, (bool) $this->option('dry-run'));
+            } catch (ValidationException $error) {
+                $this->line(json_encode(['status' => 'invalid', 'errors' => $error->errors()], JSON_THROW_ON_ERROR));
+
+                return self::INVALID;
+            }
+
+            $this->line(json_encode(['status' => $this->option('dry-run') ? 'planned' : 'applied', 'items' => $items], JSON_THROW_ON_ERROR));
+
+            return self::SUCCESS;
         }
 
         $existingAdministrator = $this->existingAdministrator();

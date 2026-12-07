@@ -9,22 +9,33 @@ import {
     ConflictDialog,
     PageHeader,
     ResourceForm,
+    SelectField,
     Stack,
     Tabs,
     Text,
     type RichTextDocument,
     type RichTextFieldLabels,
 } from '@/design-system/primitives';
+import { TranslationAssist } from '@/components/admin/translation-assist';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
+import { useSeoMetaAssist } from '@/hooks/use-seo-meta-assist';
+import { useTextRewriteAssist } from '@/hooks/use-text-rewrite-assist';
+import {
+    useTranslationAssist,
+    type TranslationDraft,
+} from '@/hooks/use-translation-assist';
 import { useTranslation } from '@/i18n';
+import { fieldAssists } from '@/lib/field-assists';
 import { slugify } from '@/lib/slug';
 import {
     destroy as pagesDestroy,
+    duplicate as pagesDuplicate,
     edit as pagesEdit,
     index as pagesIndex,
     store as pagesStore,
     update as pagesUpdate,
 } from '@/routes/admin/pages';
+import { index as pageSectionsIndex } from '@/routes/admin/pages/sections';
 
 type EditorData = App.Data.Admin.Pages.PageEditorData;
 type TranslationFormData = App.Data.Admin.Pages.PageTranslationFormData;
@@ -46,8 +57,12 @@ type TranslationValues = {
 type TranslationState = Omit<TranslationValues, 'body'> & { body: string };
 
 type PageFormState = {
+    layout_mode: 'rich_text' | 'sections';
     translations: Record<string, TranslationState>;
 };
+
+/** Mirrors the `meta_description` rule of the request (`max:320`). */
+const META_DESCRIPTION_MAX = 320;
 
 const TRANSLATION_FIELDS = [
     'title',
@@ -109,6 +124,7 @@ export function PageForm({ editor }: PageFormProps) {
     const { t } = useTranslation();
 
     const form = useForm<PageFormState>({
+        layout_mode: page.layoutMode === 'sections' ? 'sections' : 'rich_text',
         translations: Object.fromEntries(
             locales.available.map((locale) => [
                 locale.code,
@@ -134,6 +150,7 @@ export function PageForm({ editor }: PageFormProps) {
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isDuplicating, setIsDuplicating] = useState(false);
 
     const errors = form.errors as Partial<Record<string, string>>;
     const errorKeys = Object.keys(errors).filter((key) => errors[key]);
@@ -277,6 +294,22 @@ export function PageForm({ editor }: PageFormProps) {
         router.visit(pagesEdit.url(pageId), { preserveState: false });
     }
 
+    /** Copies the saved page; unsaved edits are not part of the copy. */
+    function duplicateRecord() {
+        if (pageId === null) {
+            return;
+        }
+
+        if (form.isDirty && !window.confirm(t('admin.pages.unsavedChanges'))) {
+            return;
+        }
+
+        setIsDuplicating(true);
+        router.post(pagesDuplicate.url(pageId), undefined, {
+            onFinish: () => setIsDuplicating(false),
+        });
+    }
+
     function confirmDelete() {
         if (pageId === null) {
             return;
@@ -289,6 +322,62 @@ export function PageForm({ editor }: PageFormProps) {
     }
 
     const imagePicker = useMediaImagePicker();
+    const seoMetaAssist = useSeoMetaAssist({
+        enabled: can.suggestSeo && can.update,
+        subject: 'page',
+    });
+    const textRewriteAssist = useTextRewriteAssist({
+        enabled: can.rewriteText && can.update,
+        subject: 'page',
+    });
+    const translationAssist = useTranslationAssist({
+        enabled: can.suggestTranslation && can.update,
+        subject: 'page',
+        sourceLocale: locales.default,
+    });
+    const sourceTranslation = form.data.translations[locales.default];
+    const sourceLanguage =
+        locales.available.find((locale) => locale.code === locales.default)
+            ?.native ?? locales.default;
+
+    /** Copies a translation draft into a tab, after the request resolved. */
+    function applyDraft(code: string, draft: TranslationDraft) {
+        const changes: Partial<TranslationState> = {
+            title: draft.title,
+            meta_description: draft.metaDescription,
+            body: JSON.stringify(draft.body),
+            ...(manualSlugs[code] ? {} : { slug: slugify(draft.title) }),
+        };
+
+        form.setData((data) => ({
+            ...data,
+            translations: {
+                ...data.translations,
+                [code]: { ...data.translations[code], ...changes },
+            },
+        }));
+    }
+
+    async function translateInto(code: string): Promise<string | null> {
+        if (!translationAssist) {
+            return null;
+        }
+
+        const result = await translationAssist(code, {
+            title: sourceTranslation.title,
+            metaDescription: sourceTranslation.meta_description,
+            body: parseDocument(sourceTranslation.body),
+        });
+
+        if ('error' in result) {
+            return result.error;
+        }
+
+        applyDraft(code, result.draft);
+
+        return null;
+    }
+
     const richTextLabels: RichTextFieldLabels = {
         toolbar: t('admin.richText.toolbar'),
         heading2: t('admin.richText.heading2'),
@@ -365,6 +454,23 @@ export function PageForm({ editor }: PageFormProps) {
                                     })}
                                 </Button>
                             )}
+                            {form.data.layout_mode === 'sections' && (
+                                <Button
+                                    variant="outline"
+                                    href={pageSectionsIndex(pageId)}
+                                >
+                                    {t('admin.pages.sections.manage')}
+                                </Button>
+                            )}
+                            {can.duplicate && (
+                                <Button
+                                    variant="outline"
+                                    isPending={isDuplicating}
+                                    onClick={duplicateRecord}
+                                >
+                                    {t('admin.pages.duplicate')}
+                                </Button>
+                            )}
                             {can.delete && (
                                 <Button
                                     variant="destructive"
@@ -405,6 +511,30 @@ export function PageForm({ editor }: PageFormProps) {
                 />
             )}
 
+            <SelectField
+                name="layout_mode"
+                label={t('admin.pages.fields.layoutMode')}
+                description={t('admin.pages.fields.layoutModeHelp')}
+                value={form.data.layout_mode}
+                disabled={!can.update}
+                onChange={(value: string) =>
+                    form.setData(
+                        'layout_mode',
+                        value === 'sections' ? 'sections' : 'rich_text',
+                    )
+                }
+                options={[
+                    {
+                        value: 'rich_text',
+                        label: t('admin.pages.layoutModes.rich_text'),
+                    },
+                    {
+                        value: 'sections',
+                        label: t('admin.pages.layoutModes.sections'),
+                    },
+                ]}
+            />
+
             <Tabs
                 ariaLabel={t('admin.pages.fields.locale')}
                 value={activeLocale}
@@ -418,6 +548,11 @@ export function PageForm({ editor }: PageFormProps) {
                     };
                     const isDefault = code === locales.default;
                     const prefix = errorPrefix(code);
+                    const assist = seoMetaAssist?.({
+                        locale: code,
+                        title: values.title,
+                        body: values.body,
+                    });
 
                     return {
                         value: code,
@@ -426,111 +561,140 @@ export function PageForm({ editor }: PageFormProps) {
                             state: localeState(code),
                         }),
                         content: (
-                            <ResourceForm<TranslationValues>
-                                values={values}
-                                errors={Object.fromEntries(
-                                    TRANSLATION_FIELDS.map((field) => [
-                                        field,
-                                        errors[`${prefix}${field}`],
-                                    ]),
+                            <Stack gap="default">
+                                {translationAssist && !isDefault && (
+                                    <TranslationAssist
+                                        sourceLanguage={sourceLanguage}
+                                        targetLanguage={locale.native}
+                                        hasSource={
+                                            sourceTranslation.title.trim() !==
+                                            ''
+                                        }
+                                        hasTargetContent={
+                                            values.title.trim() !== '' ||
+                                            values.meta_description.trim() !==
+                                                '' ||
+                                            !isEmptyDocument(values.body)
+                                        }
+                                        onTranslate={() => translateInto(code)}
+                                    />
                                 )}
-                                onChange={(name, value) =>
-                                    handleChange(code, name, value)
-                                }
-                                onSubmit={submit}
-                                readOnly={!can.update}
-                                isPending={form.processing}
-                                cancelHref={pagesIndex()}
-                                labels={{
-                                    submit: form.processing
-                                        ? t('admin.pages.saving')
-                                        : t('admin.pages.save'),
-                                    cancel: t('admin.pages.cancel'),
-                                    errorSummaryTitle: t(
-                                        'admin.pages.errorSummaryTitle',
-                                    ),
-                                }}
-                                sections={[
-                                    {
-                                        id: `translation-${code}`,
-                                        title: locale.native,
-                                        description: localeState(code),
-                                        fields: [
-                                            {
-                                                type: 'text',
-                                                name: 'title',
-                                                label: t(
-                                                    'admin.pages.fields.title',
-                                                ),
-                                                hint: isDefault
-                                                    ? undefined
-                                                    : t(
-                                                          'admin.pages.fields.titleHelp',
-                                                      ),
-                                                required: isDefault,
-                                            },
-                                            {
-                                                type: 'text',
-                                                name: 'slug',
-                                                label: t(
-                                                    'admin.pages.fields.slug',
-                                                ),
-                                                hint: t(
-                                                    'admin.pages.fields.slugHelp',
-                                                ),
-                                                required: isDefault,
-                                            },
-                                            {
-                                                type: 'textarea',
-                                                name: 'meta_description',
-                                                label: t(
-                                                    'admin.pages.fields.metaDescription',
-                                                ),
-                                                hint: `${t('admin.pages.fields.metaDescriptionHelp')} ${t(
-                                                    'admin.pages.fields.metaDescriptionCounter',
-                                                    {
-                                                        length: values
-                                                            .meta_description
-                                                            .length,
-                                                    },
-                                                )}`,
-                                                rows: 3,
-                                            },
-                                            {
-                                                type: 'richText',
-                                                name: 'body',
-                                                label: t(
-                                                    'admin.pages.fields.body',
-                                                ),
-                                                labels: richTextLabels,
-                                                imagePicker,
-                                            },
-                                            {
-                                                type: 'select',
-                                                name: 'status',
-                                                label: t(
-                                                    'admin.pages.fields.status',
-                                                ),
-                                                options: [
-                                                    {
-                                                        value: 'draft',
-                                                        label: t(
-                                                            'admin.pages.status.draft',
-                                                        ),
-                                                    },
-                                                    {
-                                                        value: 'published',
-                                                        label: t(
-                                                            'admin.pages.status.published',
-                                                        ),
-                                                        disabled: !can.publish,
-                                                    },
-                                                ],
-                                            },
-                                        ],
-                                    },
-                                ]}
-                            />
+                                <ResourceForm<TranslationValues>
+                                    values={values}
+                                    errors={Object.fromEntries(
+                                        TRANSLATION_FIELDS.map((field) => [
+                                            field,
+                                            errors[`${prefix}${field}`],
+                                        ]),
+                                    )}
+                                    onChange={(name, value) =>
+                                        handleChange(code, name, value)
+                                    }
+                                    onSubmit={submit}
+                                    readOnly={!can.update}
+                                    isPending={form.processing}
+                                    cancelHref={pagesIndex()}
+                                    labels={{
+                                        submit: form.processing
+                                            ? t('admin.pages.saving')
+                                            : t('admin.pages.save'),
+                                        cancel: t('admin.pages.cancel'),
+                                        errorSummaryTitle: t(
+                                            'admin.pages.errorSummaryTitle',
+                                        ),
+                                    }}
+                                    sections={[
+                                        {
+                                            id: `translation-${code}`,
+                                            title: locale.native,
+                                            description: localeState(code),
+                                            fields: [
+                                                {
+                                                    type: 'text',
+                                                    name: 'title',
+                                                    label: t(
+                                                        'admin.pages.fields.title',
+                                                    ),
+                                                    hint: isDefault
+                                                        ? undefined
+                                                        : t(
+                                                              'admin.pages.fields.titleHelp',
+                                                          ),
+                                                    required: isDefault,
+                                                },
+                                                {
+                                                    type: 'text',
+                                                    name: 'slug',
+                                                    label: t(
+                                                        'admin.pages.fields.slug',
+                                                    ),
+                                                    hint: t(
+                                                        'admin.pages.fields.slugHelp',
+                                                    ),
+                                                    required: isDefault,
+                                                    assist: assist?.slug,
+                                                },
+                                                {
+                                                    type: 'textarea',
+                                                    name: 'meta_description',
+                                                    label: t(
+                                                        'admin.pages.fields.metaDescription',
+                                                    ),
+                                                    hint: `${t('admin.pages.fields.metaDescriptionHelp')} ${t(
+                                                        'admin.pages.fields.metaDescriptionCounter',
+                                                        {
+                                                            length: values
+                                                                .meta_description
+                                                                .length,
+                                                        },
+                                                    )}`,
+                                                    rows: 3,
+                                                    assist: fieldAssists(
+                                                        assist?.metaDescription,
+                                                        textRewriteAssist?.({
+                                                            text: values.meta_description,
+                                                            maxLength:
+                                                                META_DESCRIPTION_MAX,
+                                                        }),
+                                                    ),
+                                                },
+                                                {
+                                                    type: 'richText',
+                                                    name: 'body',
+                                                    label: t(
+                                                        'admin.pages.fields.body',
+                                                    ),
+                                                    labels: richTextLabels,
+                                                    imagePicker,
+                                                },
+                                                {
+                                                    type: 'select',
+                                                    name: 'status',
+                                                    label: t(
+                                                        'admin.pages.fields.status',
+                                                    ),
+                                                    options: [
+                                                        {
+                                                            value: 'draft',
+                                                            label: t(
+                                                                'admin.pages.status.draft',
+                                                            ),
+                                                        },
+                                                        {
+                                                            value: 'published',
+                                                            label: t(
+                                                                'admin.pages.status.published',
+                                                            ),
+                                                            disabled:
+                                                                !can.publish,
+                                                        },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ]}
+                                />
+                            </Stack>
                         ),
                     };
                 })}

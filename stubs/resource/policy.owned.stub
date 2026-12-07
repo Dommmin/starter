@@ -45,5 +45,6 @@ class {{ Model }}Policy
     {
         return $user->hasPermission('{{ kebabPlural }}.delete') && $user->id === ${{ variable }}->user_id;
     }
+{{ duplicateMethod }}
 {{ exportMethod }}
 }

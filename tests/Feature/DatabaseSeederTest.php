@@ -5,6 +5,7 @@ use App\Enums\HomeSectionType;
 use App\Enums\MediaStatus;
 use App\Enums\PublicationStatus;
 use App\Enums\UserRole;
+use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use App\Models\Article;
 use App\Models\ArticleSlugRedirect;
 use App\Models\ArticleTranslation;
@@ -22,6 +23,7 @@ use App\Models\Tag;
 use App\Models\User;
 use Database\Seeders\ArticleSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoContent;
 use Database\Seeders\DemoUserSeeder;
 use Database\Seeders\HomeSectionSeeder;
 use Database\Seeders\LegalPageSeeder;
@@ -185,3 +187,10 @@ test('outside the local environment only legal page drafts, menus and home secti
         ->and(MenuItem::query()->whereNotNull('url')->exists())->toBeFalse()
         ->and(HomeSection::query()->where('type', HomeSectionType::Faq)->where('enabled', true)->exists())->toBeFalse();
 })->with(['testing', 'production']);
+
+test('no demo page slug is shadowed by another route', function () {
+    $reserved = app(PageTranslationRules::class)->reservedSlugs();
+    $slugs = array_merge(...array_values(array_map('array_values', DemoContent::PAGES)));
+
+    expect(array_values(array_intersect($slugs, $reserved)))->toBe([]);
+});

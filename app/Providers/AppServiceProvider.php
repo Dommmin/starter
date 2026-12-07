@@ -14,6 +14,8 @@ use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
+use App\Support\Assistant\AiCredentials;
+use App\Support\Assistant\GuardAiEndpointRequests;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -22,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -35,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(AiCredentials::class);
+
         $this->app->singleton(LocalizationConfig::class, function () {
             $config = new LocalizationConfig;
             $config->validate();
@@ -66,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        Http::globalMiddleware(new GuardAiEndpointRequests);
 
         Event::listen(Logout::class, function (): void {
             if (session()->isStarted()) {
@@ -108,7 +114,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Public contact form limits, counted per hour in the cache only (the
      * limiter hashes its keys; no IP address or email is persisted), and the
-     * per-IP limit of the stateless readiness probe.
+     * per-IP limit of the stateless readiness probe and the per-user limit of
+     * admin assistant suggestions.
      */
     protected function configureRateLimiting(): void
     {
@@ -127,6 +134,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('health', fn (Request $request): Limit => Limit::perMinute(
             max(1, (int) config('ops.health.rate_limit_per_minute')),
         )->by('health|'.$request->ip()));
+
+        RateLimiter::for('assistant', fn (Request $request): Limit => Limit::perMinute(
+            max(1, (int) config('assistant.rate_limit_per_minute')),
+        )->by('assistant|'.$request->user()?->getAuthIdentifier()));
     }
 
     /**

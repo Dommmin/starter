@@ -71,6 +71,7 @@ enum Permission: string
 
     case ContactMessagesViewAny = 'contact_messages.view_any';
     case ContactMessagesView = 'contact_messages.view';
+    case ContactMessagesUpdate = 'contact_messages.update';
     case ContactMessagesRetry = 'contact_messages.retry';
     case ContactMessagesDelete = 'contact_messages.delete';
     case ContactMessagesExport = 'contact_messages.export';
@@ -82,6 +83,22 @@ enum Permission: string
 
     case SiteSettingsView = 'site_settings.view';
     case SiteSettingsUpdate = 'site_settings.update';
+
+    case ProjectsViewAny = 'projects.view_any';
+    case ProjectsCreate = 'projects.create';
+    case ProjectsUpdate = 'projects.update';
+    case ProjectsDelete = 'projects.delete';
+
+    case ServicesViewAny = 'services.view_any';
+    case ServicesCreate = 'services.create';
+    case ServicesUpdate = 'services.update';
+    case ServicesDelete = 'services.delete';
+
+    case RedirectsViewAny = 'redirects.view_any';
+    case RedirectsCreate = 'redirects.create';
+    case RedirectsUpdate = 'redirects.update';
+    case RedirectsDelete = 'redirects.delete';
+    case RedirectsImport = 'redirects.import';
 
     case AuditLogsViewAny = 'audit_logs.view_any';
 

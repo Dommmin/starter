@@ -63,6 +63,13 @@ enum UserRole: string
                 Permission::MediaAssetsUpdate,
                 Permission::ContactMessagesViewAny,
                 Permission::ContactMessagesView,
+                Permission::ContactMessagesUpdate,
+                Permission::ProjectsViewAny,
+                Permission::ProjectsCreate,
+                Permission::ProjectsUpdate,
+                Permission::ServicesViewAny,
+                Permission::ServicesCreate,
+                Permission::ServicesUpdate,
             ],
             self::Viewer => [
                 Permission::PanelAccess,
@@ -82,6 +89,8 @@ enum UserRole: string
                 Permission::HomeSectionsView,
                 Permission::MediaAssetsViewAny,
                 Permission::MediaAssetsView,
+                Permission::ProjectsViewAny,
+                Permission::ServicesViewAny,
             ],
         };
     }

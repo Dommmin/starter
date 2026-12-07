@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin\Articles;
 use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Content\CreateArticle;
 use App\Actions\Content\DeleteArticle;
+use App\Actions\Content\DuplicateArticle;
+use App\Actions\Content\ShareContentPreviewLinks;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Content\UpdateArticle;
 use App\Data\Admin\Articles\ArticleAbilitiesData;
 use App\Data\Admin\Articles\ArticleEditorData;
@@ -15,6 +18,7 @@ use App\Data\Admin\Articles\ArticleListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Listing\RecordOptionData;
+use App\Enums\AssistantFeature;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Articles\ArticleInputRules;
@@ -105,9 +109,11 @@ class ArticleController extends Controller
     /**
      * Show the form for editing the article.
      */
-    public function edit(Request $request, Article $article, ShareRecordHistory $recordHistory): Response
+    public function edit(Request $request, Article $article, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions, ShareContentPreviewLinks $shareLinks): Response
     {
         $recordHistory->handle($request->user(), $article);
+        $revisions->handle($request->user(), $article);
+        $shareLinks->handle($request->user(), $article);
 
         $article = $this->articles->forEditor($article);
 
@@ -143,6 +149,22 @@ class ArticleController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.articles.updated')]);
 
         return to_route('admin.articles.edit', $article);
+    }
+
+    /**
+     * Copy the article with its cover, tags and translations as a new draft
+     * article and open the copy's editor.
+     */
+    public function duplicate(Request $request, Article $article, DuplicateArticle $duplicateArticle): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $copy = $duplicateArticle->handle($article, $user);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.articles.duplicated')]);
+
+        return to_route('admin.articles.edit', $copy);
     }
 
     /**
@@ -186,6 +208,16 @@ class ArticleController extends Controller
             delete: $article !== null
                 ? ($user?->can('delete', $article) ?? false)
                 : ($user?->hasPermission(Permission::ArticlesDelete) ?? false),
+            suggestSeo: AssistantFeature::SeoMeta->isAvailable()
+                && ($user?->can('create', Article::class) ?? false),
+            suggestTranslation: AssistantFeature::Translation->isAvailable()
+                && ($user?->can('create', Article::class) ?? false),
+            rewriteText: AssistantFeature::TextRewrite->isAvailable()
+                && ($user?->can('create', Article::class) ?? false),
+            duplicate: $article !== null
+                ? ($user?->can('duplicate', $article) ?? false)
+                : ($user?->can('create', Article::class) ?? false),
+
         );
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Repositories\Settings\SiteSettingsRepository;
+use App\Services\Booking\BookingProvider;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -15,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SetContentSecurityPolicy
 {
+    public function __construct(private readonly SiteSettingsRepository $settings) {}
+
     /**
      * @param  Closure(Request): (Response)  $next
      */
@@ -56,6 +60,13 @@ class SetContentSecurityPolicy
             'form-action' => ["'self'"],
         ];
 
+        // Without frame-src the default ('self') applies; the booking
+        // calendar is the only extra frame.
+        $booking = BookingProvider::origin();
+        if ($booking !== null) {
+            $directives['frame-src'] = ["'self'", $booking];
+        }
+
         $reportUri = config('csp.report_uri');
         if (is_string($reportUri) && $reportUri !== '') {
             $directives['report-uri'] = [$reportUri];
@@ -79,25 +90,45 @@ class SetContentSecurityPolicy
     /**
      * Origin of the configured Plausible script (services.plausible), which
      * also receives its events; the script loads only after the analytics
-     * consent, but the policy allows it whenever it is configured.
+     * consent, but the policy allows it whenever it is configured. The
+     * domain may come from the panel; the origin always comes from the
+     * environment script URL.
      *
      * @return list<string>
      */
     protected function plausibleOrigins(): array
     {
-        $domain = config('services.plausible.domain');
-        $scriptUrl = config('services.plausible.script_url');
+        $origins = [];
+        $scriptUrl = $this->settings->plausible()?->scriptUrl;
 
-        if (! is_string($domain) || $domain === '' || ! is_string($scriptUrl) || ! str_starts_with($scriptUrl, 'https://')) {
-            return [];
+        if ($scriptUrl !== null) {
+            $host = parse_url($scriptUrl, PHP_URL_HOST);
+            $port = parse_url($scriptUrl, PHP_URL_PORT);
+
+            if (is_string($host) && $host !== '') {
+                $origins[] = 'https://'.$host.(is_int($port) ? ':'.$port : '');
+            }
         }
 
-        $host = parse_url($scriptUrl, PHP_URL_HOST);
-        $port = parse_url($scriptUrl, PHP_URL_PORT);
+        $integrations = $this->settings->marketingIntegrations();
+        if ($integrations !== null) {
+            if ($integrations->ga4Id !== null || $integrations->gtmId !== null) {
+                $origins[] = 'https://www.googletagmanager.com';
+                $origins[] = 'https://www.google-analytics.com';
+            }
+            if ($integrations->metaPixelId !== null) {
+                $origins[] = 'https://connect.facebook.net';
+                $origins[] = 'https://www.facebook.com';
+            }
+            if ($integrations->chatProvider === 'crisp' && $integrations->chatWidgetId !== null) {
+                $origins[] = 'https://client.crisp.chat';
+            }
+            if ($integrations->chatProvider === 'tawk' && $integrations->chatWidgetId !== null) {
+                $origins[] = 'https://embed.tawk.to';
+            }
+        }
 
-        return is_string($host) && $host !== ''
-            ? ['https://'.$host.(is_int($port) ? ':'.$port : '')]
-            : [];
+        return array_values(array_unique($origins));
     }
 
     /**

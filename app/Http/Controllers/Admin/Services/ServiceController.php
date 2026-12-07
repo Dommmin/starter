@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Services;
+
+use App\Actions\Content\SyncTranslations;
+use App\Actions\Services\UpdateService;
+use App\Data\Admin\Services\ServiceAbilitiesData;
+use App\Data\Admin\Services\ServiceEditorData;
+use App\Data\Admin\Services\ServiceFormData;
+use App\Data\Admin\Services\ServiceIndexData;
+use App\Data\Admin\Services\ServiceListFiltersData;
+use App\Data\Admin\Services\ServiceListItemData;
+use App\Data\Content\ContentLocalesData;
+use App\Data\Listing\ListPaginationData;
+use App\Enums\Permission;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Services\DestroyServicesRequest;
+use App\Http\Requests\Admin\Services\ListServicesRequest;
+use App\Http\Requests\Admin\Services\StoreServiceRequest;
+use App\Http\Requests\Admin\Services\UpdateServiceRequest;
+use App\Models\Service;
+use App\Services\Localization\LocalizationConfig;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Admin CRUD of services. Authorization: `can` middleware on every
+ * route (ServicePolicy), re-checked by the store/update requests.
+ */
+class ServiceController extends Controller
+{
+    public function __construct(private readonly LocalizationConfig $config) {}
+
+    /**
+     * Display the searchable, filterable, paginated list.
+     */
+    public function index(ListServicesRequest $request): Response
+    {
+        $listQuery = $request->listQuery();
+        $validated = $request->validated();
+
+        $paginator = $listQuery->paginate(Service::query(), $validated);
+
+        $items = [];
+        foreach ($paginator->items() as $service) {
+            $items[] = ServiceListItemData::fromModel($service);
+        }
+
+        return Inertia::render('admin/services/index', new ServiceIndexData(
+            items: $items,
+            pagination: ListPaginationData::from($listQuery->paginationPayload($paginator)),
+            filters: ServiceListFiltersData::from($listQuery->filtersPayload($validated)),
+            can: $this->abilities($request, null),
+        ));
+    }
+
+    /**
+     * Show the form for a new service.
+     */
+    public function create(Request $request): Response
+    {
+        return Inertia::render('admin/services/create', $this->editor($request, ServiceFormData::blank(), null));
+    }
+
+    /**
+     * Store a new service.
+     */
+    public function store(StoreServiceRequest $request, SyncTranslations $syncTranslations): RedirectResponse
+    {
+        $service = DB::transaction(function () use ($request, $syncTranslations): Service {
+            $service = Service::query()->create($request->fieldValues());
+            $syncTranslations->handle($service->translations(), $request->translationValues() ?? []);
+
+            return $service;
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.created')]);
+
+        return to_route('admin.services.edit', $service);
+    }
+
+    /**
+     * Show the form for editing the service.
+     */
+    public function edit(Request $request, Service $service): Response
+    {
+        return Inertia::render('admin/services/edit', $this->editor($request, ServiceFormData::fromModel($service->load('translations')), $service));
+    }
+
+    /**
+     * Update the service; a stale `updated_at` yields a `conflict` error.
+     */
+    public function update(UpdateServiceRequest $request, Service $service, UpdateService $updateService): RedirectResponse
+    {
+        $updateService->handle($service, $request->fieldValues(), $request->expectedUpdatedAt(), $request->translationValues());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.updated')]);
+
+        return to_route('admin.services.edit', $service);
+    }
+
+    /**
+     * Permanently delete the service (administrators only).
+     */
+    public function destroy(Service $service): RedirectResponse
+    {
+        $service->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.deleted')]);
+
+        return to_route('admin.services.index');
+    }
+
+    /**
+     * Permanently delete the selected services of one list page: every
+     * record is authorized for `delete` before any is removed (all or nothing);
+     * ids that no longer exist are skipped, so a repeated request is harmless.
+     */
+    public function destroyMany(DestroyServicesRequest $request): RedirectResponse
+    {
+        $deleted = DB::transaction(function () use ($request): int {
+            $records = Service::query()->whereKey($request->ids())->lockForUpdate()->get();
+
+            foreach ($records as $record) {
+                Gate::forUser($request->user())->authorize('delete', $record);
+            }
+
+            return Service::query()->whereKey($records->modelKeys())->delete();
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.deletedMany', ['count' => $deleted])]);
+
+        return back();
+    }
+
+    private function editor(Request $request, ServiceFormData $form, ?Service $service): ServiceEditorData
+    {
+        return new ServiceEditorData(
+            service: $form,
+            locales: ContentLocalesData::fromConfig($this->config),
+            can: $this->abilities($request, $service),
+        );
+    }
+
+    private function abilities(Request $request, ?Service $service): ServiceAbilitiesData
+    {
+        $user = $request->user();
+
+        return new ServiceAbilitiesData(
+            create: $user?->can('create', Service::class) ?? false,
+            delete: $service !== null
+                ? ($user?->can('delete', $service) ?? false)
+                : ($user?->hasPermission(Permission::ServicesDelete) ?? false),
+        );
+    }
+}

@@ -1,5 +1,6 @@
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { AccessibilitySwitcher } from './accessibility-switcher';
 import { BrandLogo, type BrandLogoImage } from './brand-logo';
 import { LocaleSwitcher } from './locale-switcher';
 import { useSiteBrand } from './site-brand';
@@ -17,11 +18,17 @@ export type HeaderUtilityProps = {
     /** One-tone text logo name; defaults to the saved site name. */
     brandName?: string;
     /**
-     * Hide the locale switcher below `sm`; the caller then renders it in its
-     * mobile menu (see `MobileNav` `utilities`), so a typical site name fits
-     * next to the remaining controls at 360 px.
+     * Hide the accessibility and locale switchers below `sm`; the caller
+     * then renders them in its mobile menu (see `MobileNav` `utilities`), so
+     * a typical site name fits next to the remaining controls at 360 px.
      */
     switchersInMobileMenu?: boolean;
+    /**
+     * Transparent bar laid over the top of the page's opening photo (a hero
+     * with `layout="overlay"`): light text, no border, and the content is
+     * pulled up under it.
+     */
+    overlay?: boolean;
     className?: never;
     style?: never;
 };
@@ -32,12 +39,21 @@ export function HeaderUtility({
     logo,
     brandName,
     switchersInMobileMenu = false,
+    overlay = false,
 }: HeaderUtilityProps) {
     const { t } = useTranslation();
     const siteBrand = useSiteBrand();
 
     return (
-        <header className="relative z-10 border-b border-border-subtle bg-background/90 backdrop-blur-md">
+        <header
+            className={cn(
+                'relative border-b',
+                overlay
+                    ? // Tokens re-declared for the bar only: light text over the photo.
+                      'z-20 -mb-[65px] border-transparent bg-transparent [--foreground:var(--surface-emphasis-foreground)] [--muted-foreground:var(--surface-emphasis-foreground)] [--surface-subtle:oklch(1_0_0/0.14)] [--text-subtle:var(--surface-emphasis-foreground)] sm:-mb-[81px]'
+                    : 'z-10 border-border-subtle bg-background/90 backdrop-blur-md [[data-direction=editorial]_&]:border-transparent [[data-direction=industrial]_&]:border-b-2 [[data-direction=industrial]_&]:border-foreground',
+            )}
+        >
             <a
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-md focus:ring-2 focus:ring-ring focus:outline-none"
@@ -68,6 +84,7 @@ export function HeaderUtility({
                             switchersInMobileMenu ? 'hidden sm:flex' : 'flex',
                         )}
                     >
+                        <AccessibilitySwitcher />
                         <LocaleSwitcher />
                     </div>
                     {children}

@@ -11,11 +11,16 @@
 # `make e2e`, with its cache cleared; app:e2e-prepare then creates the
 # accounts and the demo home sections) and their own Redis prefixes for cache, sessions and queues.
 # `make e2e` switches app and queue back to the local ones afterwards.
+# Public languages are pinned to the starter defaults: the suite asserts
+# English labels, while `make init-project` may set another default language.
 services:
     app:
         environment:
             APP_ENV: e2e
             APP_URL: http://web
+            APP_PUBLIC_LOCALES: en,pl,de
+            APP_PUBLIC_DEFAULT: en
+            APP_PUBLIC_FALLBACK: en
             DB_DATABASE: ${DB_DATABASE:-starter}_e2e
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-
@@ -23,6 +28,9 @@ services:
 
     queue:
         environment:
+            APP_PUBLIC_LOCALES: en,pl,de
+            APP_PUBLIC_DEFAULT: en
+            APP_PUBLIC_FALLBACK: en
             DB_DATABASE: ${DB_DATABASE:-starter}_e2e
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-

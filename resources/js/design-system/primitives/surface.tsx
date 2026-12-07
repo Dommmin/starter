@@ -40,7 +40,7 @@ const radiusMap: Record<SurfaceRadius, string> = {
     none: 'rounded-none',
     sm: 'rounded-sm',
     default: 'rounded-lg',
-    lg: 'rounded-2xl',
+    lg: 'rounded-2xl [[data-direction=editorial]_&]:rounded-sm [[data-direction=industrial]_&]:rounded-none',
     full: 'rounded-full',
 };
 

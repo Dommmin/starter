@@ -196,6 +196,53 @@
     --font-heading: 'Fraunces', ui-serif, Georgia, Cambria, serif;
 }
 
+/* Visual directions (App\Enums\VisualDirection), set per installation. A
+   direction owns the whole look, so it comes after the typography preset and
+   wins over it. Defaults of these tokens live where they are read (Heading,
+   Section), so the neutral look needs no declaration. */
+[data-direction='editorial'] {
+    --font-heading: 'Fraunces', ui-serif, Georgia, Cambria, serif;
+    --radius: 0.125rem;
+    --control-radius: var(--radius);
+    --heading-display-weight: 300;
+    --heading-weight: 400;
+    --heading-tracking: -0.03em;
+    --heading-page-size: 3rem;
+    --heading-page-size-sm: 4.5rem;
+    --heading-page-leading: 1.02;
+    --section-scale: 1.5;
+}
+
+/* Industrial: condensed uppercase headings, tight rhythm, square corners. */
+[data-direction='industrial'] {
+    --font-heading: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0rem;
+    --control-radius: 0rem;
+    --heading-display-weight: 700;
+    --heading-weight: 600;
+    --heading-tracking: 0.01em;
+    --heading-transform: uppercase;
+    --heading-page-size: 2.5rem;
+    --heading-page-size-sm: 3.75rem;
+    --heading-page-leading: 1;
+    --section-scale: 0.75;
+}
+
+/* Professional: calm geometric headings, soft corners, even rhythm. */
+[data-direction='professional'] {
+    --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0.5rem;
+    --control-radius: 0.5rem;
+    --heading-display-weight: 700;
+    --heading-weight: 600;
+    --heading-tracking: -0.02em;
+    --heading-page-size: 2.25rem;
+    --heading-page-size-sm: 3.25rem;
+    --heading-page-leading: 1.1;
+    --section-scale: 1;
+}
+
 .dark,
 .dark [data-appearance-preview] {
     --background: oklch(0.14 0.005 85);
@@ -415,6 +462,91 @@
         --admin-topbar-height: 56px;
         --admin-page-gutter: 16px;
         --admin-text-xl: 20px;
+    }
+}
+
+/*
+ * Accessibility preferences (use-accessibility-preferences.tsx, docs 05
+ * "Wymagania prawne UE i preferencje użytkownika"). Attributes on <html>
+ * are set only for a non-default choice; the operating system settings
+ * apply through the media queries.
+ *
+ * Text size: public typography and spacing are in rem, so the root scales
+ * them; the admin surface keeps its own px density.
+ */
+html[data-text-size='large']:not([data-surface='admin']) {
+    font-size: 112.5%;
+}
+
+html[data-text-size='larger']:not([data-surface='admin']) {
+    font-size: 125%;
+}
+
+/* More contrast: secondary text and borders move towards the foreground of
+   the active theme and surface, so one rule serves light, dark and admin.
+   `:root:root` outranks `.dark[data-surface='admin']`. */
+:root:root[data-contrast='more'] {
+    --muted-foreground: color-mix(
+        in oklch,
+        var(--foreground) 85%,
+        var(--background)
+    );
+    --text-subtle: var(--muted-foreground);
+    --border: color-mix(in oklch, var(--foreground) 60%, var(--background));
+    --border-subtle: var(--border);
+    --input: var(--border);
+    --sidebar-border: var(--border);
+}
+
+@media (prefers-contrast: more) {
+    :root:root {
+        --muted-foreground: color-mix(
+            in oklch,
+            var(--foreground) 85%,
+            var(--background)
+        );
+        --text-subtle: var(--muted-foreground);
+        --border: color-mix(in oklch, var(--foreground) 60%, var(--background));
+        --border-subtle: var(--border);
+        --input: var(--border);
+        --sidebar-border: var(--border);
+    }
+}
+
+/* Reduced motion: near-zero durations (not `none`) so animationend still
+   fires and Radix closes its dialogs. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* Underlined links, except links styled as buttons. */
+html[data-links='underline'] a:not([data-slot='button']) {
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* Windows high contrast: box-shadow focus rings are dropped there, so focus
+   gets a system-colour outline. */
+@media (forced-colors: active) {
+    :focus-visible {
+        outline: 2px solid CanvasText !important;
+        outline-offset: 2px;
     }
 }
 

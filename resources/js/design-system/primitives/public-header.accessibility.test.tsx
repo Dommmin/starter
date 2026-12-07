@@ -103,6 +103,24 @@ afterEach(async () => {
 });
 
 describe('PublicHeader', () => {
+    it('is a solid bar by default and a transparent one over an opening photo', async () => {
+        const solid = await render(<PublicHeader />);
+        const solidClass = solid.querySelector('header')?.className ?? '';
+        expect(solidClass).toContain('bg-background');
+        expect(solidClass).not.toContain('bg-transparent');
+        await act(async () => {
+            mountedRoots.splice(0).forEach((root) => root.unmount());
+        });
+        document.body.replaceChildren();
+
+        const overlay = await render(<PublicHeader overlay />);
+        const overlayClass = overlay.querySelector('header')?.className ?? '';
+        expect(overlayClass).toContain('bg-transparent');
+        expect(overlayClass).not.toContain('bg-background');
+        // The skip link and the landmark stay.
+        expect(overlay.querySelector('a[href="#main-content"]')).not.toBeNull();
+    });
+
     it('offers the register action only while sign-up is enabled', async () => {
         const hasRegister = async (registerUrl: string | null) => {
             currentPage.registerUrl = registerUrl;

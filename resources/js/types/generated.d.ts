@@ -7,6 +7,10 @@ declare namespace App {
                     update: boolean;
                     publish: boolean;
                     delete: boolean;
+                    suggestSeo: boolean;
+                    suggestTranslation: boolean;
+                    rewriteText: boolean;
+                    duplicate: boolean;
                 };
                 export type ArticleEditorData = {
                     article: App.Data.Admin.Articles.ArticleFormData;
@@ -62,6 +66,31 @@ declare namespace App {
                     publishedOn: string | null;
                 };
             }
+            namespace Assistant {
+                export type FaqSuggestionData = {
+                    items: App.Data.Admin.Assistant.FaqSuggestionItemData[];
+                };
+                export type FaqSuggestionItemData = {
+                    question: string;
+                    answer: string;
+                };
+                export type MediaAltTextSuggestionData = {
+                    alt: string;
+                };
+                export type SeoMetaSuggestionData = {
+                    metaDescription: string;
+                    slug: string;
+                };
+                export type TextRewriteSuggestionData = {
+                    text: string;
+                };
+                export type TranslationSuggestionData = {
+                    title: string;
+                    excerpt: string | null;
+                    metaDescription: string;
+                    body: Record<string, any> | null;
+                };
+            }
             namespace Audit {
                 export type AuditLogIndexData = {
                     items: App.Data.Admin.Audit.AuditLogListItemData[];
@@ -93,6 +122,8 @@ declare namespace App {
                 export type ContactMessageAbilitiesData = {
                     retry: boolean;
                     delete: boolean;
+                    update: boolean;
+                    suggestReply: boolean;
                 };
                 export type ContactMessageDetailData = {
                     id: number;
@@ -109,6 +140,8 @@ declare namespace App {
                     webhookAttempts: number;
                     formTitle: string | null;
                     extraFields: App.Data.Admin.Contact.ContactMessageExtraFieldData[];
+                    leadStatus: App.Enums.LeadStatus;
+                    internalNotes: string | null;
                 };
                 export type ContactMessageExtraFieldData = {
                     label: string;
@@ -130,6 +163,7 @@ declare namespace App {
                     sort: 'created_at';
                     direction: 'asc' | 'desc';
                     status: 'all' | App.Enums.ContactMessageStatus;
+                    category: 'all' | App.Enums.ContactMessageCategory;
                 };
                 export type ContactMessageListItemData = {
                     id: number;
@@ -138,7 +172,9 @@ declare namespace App {
                     locale: string;
                     status: App.Enums.ContactMessageStatus;
                     attempts: number;
+                    category: App.Enums.ContactMessageCategory | null;
                     createdAt: string | null;
+                    leadStatus: App.Enums.LeadStatus;
                 };
                 export type ContactMessageShowData = {
                     contactMessage: App.Data.Admin.Contact.ContactMessageDetailData;
@@ -237,6 +273,8 @@ declare namespace App {
                     update: boolean;
                     delete: boolean;
                     import: boolean;
+                    suggestFaqs: boolean;
+                    duplicate: boolean;
                 };
                 export type FaqEditorData = {
                     faq: App.Data.Admin.Faqs.FaqFormData;
@@ -257,6 +295,7 @@ declare namespace App {
                     pagination: App.Data.Listing.ListPaginationData;
                     filters: App.Data.Admin.Faqs.FaqListFiltersData;
                     can: App.Data.Admin.Faqs.FaqAbilitiesData;
+                    locales: App.Data.Content.ContentLocalesData;
                 };
                 export type FaqListFiltersData = {
                     search: string;
@@ -271,6 +310,17 @@ declare namespace App {
                     published: boolean;
                     createdAt: string | null;
                     updatedAt: string | null;
+                };
+                export type FaqOrderData = {
+                    items: App.Data.Admin.Faqs.FaqOrderItemData[];
+                    canReorder: boolean;
+                    locales: App.Data.Content.ContentLocalesData;
+                };
+                export type FaqOrderItemData = {
+                    id: number;
+                    question: string;
+                    locale: string | null;
+                    published: boolean;
                 };
             }
             namespace HomeSections {
@@ -360,7 +410,7 @@ declare namespace App {
                     errors: string[];
                 };
                 export type ImportScreenData = {
-                    module: 'faqs' | 'tags';
+                    module: 'faqs' | 'redirects' | 'tags';
                     columns: string[];
                     requiredColumns: string[];
                     maxRows: number;
@@ -373,6 +423,7 @@ declare namespace App {
                     create: boolean;
                     update: boolean;
                     delete: boolean;
+                    suggestAlt: boolean;
                 };
                 export type MediaAssetDetailData = {
                     id: number;
@@ -517,11 +568,21 @@ declare namespace App {
                 };
             }
             namespace Pages {
+                export type ContentBlockData = {
+                    id: number;
+                    name: string;
+                    type: string;
+                    uses: number;
+                };
                 export type PageAbilitiesData = {
                     create: boolean;
                     update: boolean;
                     publish: boolean;
                     delete: boolean;
+                    suggestSeo: boolean;
+                    suggestTranslation: boolean;
+                    rewriteText: boolean;
+                    duplicate: boolean;
                 };
                 export type PageEditorData = {
                     page: App.Data.Admin.Pages.PageFormData;
@@ -537,6 +598,7 @@ declare namespace App {
                         string,
                         App.Data.Admin.Pages.PageTranslationFormData
                     >;
+                    layoutMode: string;
                 };
                 export type PageIndexData = {
                     items: App.Data.Admin.Pages.PageListItemData[];
@@ -561,6 +623,23 @@ declare namespace App {
                     locales: string[];
                     updatedAt: string | null;
                 };
+                export type PageSectionEditorData = {
+                    pageId: number;
+                    pageTitle: string | null;
+                    editor: App.Data.Admin.HomeSections.HomeSectionEditorData;
+                    sharedUses: number | null;
+                };
+                export type PageSectionsIndexData = {
+                    pageId: number;
+                    pageTitle: string | null;
+                    locale: string;
+                    locales: App.Data.Content.ContentLocalesData;
+                    items: App.Data.Admin.HomeSections.HomeSectionListItemData[];
+                    availableTypes: string[];
+                    canUpdate: boolean;
+                    blocks: App.Data.Admin.Pages.ContentBlockData[];
+                    sharedSectionIds: number[];
+                };
                 export type PageTranslationFormData = {
                     title: string;
                     slug: string;
@@ -568,6 +647,142 @@ declare namespace App {
                     body: { [key: string]: unknown } | null;
                     status: App.Enums.PublicationStatus;
                     publishedAt: string | null;
+                };
+            }
+            namespace PreviewLinks {
+                export type PreviewLinkListItemData = {
+                    id: number;
+                    locale: string;
+                    expiresAt: string;
+                    authorName: string | null;
+                };
+            }
+            namespace Projects {
+                export type ProjectAbilitiesData = {
+                    create: boolean;
+                    delete: boolean;
+                };
+                export type ProjectEditorData = {
+                    project: App.Data.Admin.Projects.ProjectFormData;
+                    locales: App.Data.Content.ContentLocalesData;
+                    can: App.Data.Admin.Projects.ProjectAbilitiesData;
+                    servicesOptions: App.Data.Listing.RecordOptionData[];
+                    servicesOptionsTruncated: boolean;
+                };
+                export type ProjectFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    name: string | null;
+                    problem: string | null;
+                    solution: string | null;
+                    outcome: string | null;
+                    coverMediaId: number | null;
+                    slug: string | null;
+                    published: boolean;
+                    serviceIds: number[];
+                    translations: App.Data.Admin.Projects.ProjectTranslationFormData[];
+                };
+                export type ProjectIndexData = {
+                    items: App.Data.Admin.Projects.ProjectListItemData[];
+                    pagination: App.Data.Listing.ListPaginationData;
+                    filters: App.Data.Admin.Projects.ProjectListFiltersData;
+                    can: App.Data.Admin.Projects.ProjectAbilitiesData;
+                };
+                export type ProjectListFiltersData = {
+                    search: string;
+                    sort: 'created_at';
+                    direction: 'asc' | 'desc';
+                };
+                export type ProjectListItemData = {
+                    id: number;
+                    name: string;
+                    slug: string;
+                    published: boolean;
+                    createdAt: string | null;
+                    updatedAt: string | null;
+                };
+                export type ProjectTranslationFormData = {
+                    locale: string;
+                    name: string;
+                    problem: string;
+                    solution: string;
+                    outcome: string;
+                    slug: string;
+                };
+            }
+            namespace Quality {
+                export type ContentIssueData = {
+                    id: string;
+                    type: App.Enums.ContentIssueType;
+                    label: string;
+                    locale: string | null;
+                    editUrl: string;
+                    detail: string | null;
+                };
+                export type ContentQualityData = {
+                    issues: App.Data.Admin.Quality.ContentIssueData[];
+                    total: number;
+                };
+            }
+            namespace Redirects {
+                export type NotFoundLogIndexData = {
+                    items: App.Data.Admin.Redirects.NotFoundLogItemData[];
+                    canCreateRedirect: boolean;
+                };
+                export type NotFoundLogItemData = {
+                    id: number;
+                    path: string;
+                    hits: number;
+                    lastReferer: string | null;
+                    lastSeenAt: string | null;
+                };
+                export type RedirectAbilitiesData = {
+                    create: boolean;
+                    delete: boolean;
+                    import: boolean;
+                };
+                export type RedirectEditorData = {
+                    redirect: App.Data.Admin.Redirects.RedirectFormData;
+                    can: App.Data.Admin.Redirects.RedirectAbilitiesData;
+                };
+                export type RedirectFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    sourcePath: string | null;
+                    target: string | null;
+                    statusCode: App.Enums.RedirectStatus;
+                    isActive: boolean;
+                };
+                export type RedirectIndexData = {
+                    items: App.Data.Admin.Redirects.RedirectListItemData[];
+                    pagination: App.Data.Listing.ListPaginationData;
+                    filters: App.Data.Admin.Redirects.RedirectListFiltersData;
+                    can: App.Data.Admin.Redirects.RedirectAbilitiesData;
+                };
+                export type RedirectListFiltersData = {
+                    search: string;
+                    sort: 'source_path' | 'hits' | 'last_hit_at' | 'updated_at';
+                    direction: 'asc' | 'desc';
+                    is_active: 'all' | 'yes' | 'no';
+                };
+                export type RedirectListItemData = {
+                    id: number;
+                    sourcePath: string;
+                    target: string;
+                    statusCode: App.Enums.RedirectStatus;
+                    isActive: boolean;
+                    hits: number;
+                    lastHitAt: string | null;
+                    createdAt: string | null;
+                    updatedAt: string | null;
+                };
+            }
+            namespace Revisions {
+                export type RevisionListItemData = {
+                    id: number;
+                    createdAt: string;
+                    authorName: string | null;
+                    titles: string[];
                 };
             }
             namespace SavedViews {
@@ -600,6 +815,52 @@ declare namespace App {
                     url: string;
                 };
             }
+            namespace Services {
+                export type ServiceAbilitiesData = {
+                    create: boolean;
+                    delete: boolean;
+                };
+                export type ServiceEditorData = {
+                    service: App.Data.Admin.Services.ServiceFormData;
+                    locales: App.Data.Content.ContentLocalesData;
+                    can: App.Data.Admin.Services.ServiceAbilitiesData;
+                };
+                export type ServiceFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    name: string | null;
+                    description: string | null;
+                    coverMediaId: number | null;
+                    slug: string | null;
+                    published: boolean;
+                    translations: App.Data.Admin.Services.ServiceTranslationFormData[];
+                };
+                export type ServiceIndexData = {
+                    items: App.Data.Admin.Services.ServiceListItemData[];
+                    pagination: App.Data.Listing.ListPaginationData;
+                    filters: App.Data.Admin.Services.ServiceListFiltersData;
+                    can: App.Data.Admin.Services.ServiceAbilitiesData;
+                };
+                export type ServiceListFiltersData = {
+                    search: string;
+                    sort: 'created_at';
+                    direction: 'asc' | 'desc';
+                };
+                export type ServiceListItemData = {
+                    id: number;
+                    name: string;
+                    slug: string;
+                    published: boolean;
+                    createdAt: string | null;
+                    updatedAt: string | null;
+                };
+                export type ServiceTranslationFormData = {
+                    locale: string;
+                    name: string;
+                    description: string;
+                    slug: string;
+                };
+            }
             namespace Settings {
                 export type SiteSettingTranslationFormData = {
                     tagline: string | null;
@@ -607,6 +868,8 @@ declare namespace App {
                     seoTitle: string | null;
                     seoDescription: string | null;
                     autoReplyText: string | null;
+                    announcementText: string | null;
+                    announcementLinkLabel: string | null;
                 };
                 export type SiteSettingsEditorData = {
                     settings: App.Data.Admin.Settings.SiteSettingsFormData;
@@ -645,8 +908,20 @@ declare namespace App {
                         };
                     };
                     googleSiteVerification: string | null;
+                    plausibleDomain: string | null;
                     contactRecipients: string[];
                     contactAutoReply: boolean;
+                    announcementEnabled: boolean;
+                    announcementTone: App.Enums.AnnouncementTone;
+                    announcementDisplay: App.Enums.AnnouncementDisplay;
+                    announcementLinkUrl: string | null;
+                    announcementStartsOn: string | null;
+                    announcementEndsOn: string | null;
+                    ga4Id: string | null;
+                    gtmId: string | null;
+                    metaPixelId: string | null;
+                    chatProvider: string | null;
+                    chatWidgetId: string | null;
                 };
                 export type SocialNetworkOptionData = {
                     network: App.Enums.SocialNetwork;
@@ -654,6 +929,24 @@ declare namespace App {
                 };
             }
             namespace System {
+                export type AiProviderOptionData = {
+                    value: App.Enums.AiProvider;
+                    requiresKey: boolean;
+                    requiresModel: boolean;
+                    usesUrl: boolean;
+                    usesRegion: boolean;
+                };
+                export type AiSettingsData = {
+                    provider: App.Enums.AiProvider | null;
+                    model: string | null;
+                    url: string | null;
+                    region: string | null;
+                    hasPanelKey: boolean;
+                    hasPanelSettings: boolean;
+                    environmentConfigured: boolean;
+                    assistantEnabled: boolean;
+                    providers: App.Data.Admin.System.AiProviderOptionData[];
+                };
                 export type LaunchCheckData = {
                     key: App.Enums.LaunchCheck;
                     done: boolean;
@@ -661,6 +954,8 @@ declare namespace App {
                 export type SiteLaunchData = {
                     comingSoon: boolean;
                     noindex: boolean;
+                    maintenance: boolean;
+                    maintenanceUntil: string | null;
                     checklist: App.Data.Admin.System.LaunchCheckData[];
                     testMailRecipient: string;
                 };
@@ -724,6 +1019,12 @@ declare namespace App {
                 };
             }
         }
+        namespace Booking {
+            export type BookingPageData = {
+                bookingUrl: string;
+                providerHost: string;
+            };
+        }
         namespace Consent {
             export type ConsentData = {
                 version: number;
@@ -733,6 +1034,14 @@ declare namespace App {
                 granted: App.Enums.ConsentCategory[] | null;
                 policyUrl: string | null;
                 plausible: App.Data.Consent.PlausibleData | null;
+                integrations: App.Data.Consent.MarketingIntegrationsData | null;
+            };
+            export type MarketingIntegrationsData = {
+                ga4Id: string | null;
+                gtmId: string | null;
+                metaPixelId: string | null;
+                chatProvider: string | null;
+                chatWidgetId: string | null;
             };
             export type PlausibleData = {
                 domain: string;
@@ -787,7 +1096,11 @@ declare namespace App {
             export type ContentPreviewData = {
                 state: App.Enums.ContentPreviewState;
                 publishAt: string | null;
-                editUrl: string;
+                editUrl: string | null;
+            };
+            export type MaintenancePageData = {
+                contactEmail: string | null;
+                minutesLeft: number | null;
             };
             export type PublicArticleData = {
                 title: string;
@@ -820,6 +1133,59 @@ declare namespace App {
                 publishedAt: string | null;
                 alternates: Record<string, string>;
                 preview: App.Data.Content.ContentPreviewData | null;
+                layoutMode: string;
+                sections: App.Data.Home.HomeSectionData[] | null;
+                contactForm: App.Data.Contact.ContactFormData | null;
+            };
+            export type PublicProjectData = {
+                title: string;
+                summary: string | null;
+                bodyHtml: string | null;
+                canonical: string;
+                listUrl: string;
+                locale: string;
+                updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+                solution: string | null;
+                outcome: string | null;
+            };
+            export type PublicProjectListData = {
+                items: App.Data.Content.PublicProjectSummaryData[];
+                pagination: App.Data.Listing.ListPaginationData;
+                locale: string;
+            };
+            export type PublicProjectSummaryData = {
+                title: string;
+                summary: string | null;
+                url: string;
+                updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+            };
+            export type PublicServiceData = {
+                title: string;
+                summary: string | null;
+                bodyHtml: string | null;
+                canonical: string;
+                listUrl: string;
+                locale: string;
+                updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+            };
+            export type PublicServiceListData = {
+                items: App.Data.Content.PublicServiceSummaryData[];
+                pagination: App.Data.Listing.ListPaginationData;
+                locale: string;
+            };
+            export type PublicServiceSummaryData = {
+                title: string;
+                summary: string | null;
+                url: string;
+                updatedAt: string | null;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
             };
             export type PublicTagData = {
                 slug: string;
@@ -1125,6 +1491,13 @@ declare namespace App {
                 opens: string | null;
                 closes: string | null;
             };
+            export type SiteAnnouncementData = {
+                message: string;
+                tone: App.Enums.AnnouncementTone;
+                linkUrl: string | null;
+                linkLabel: string | null;
+                display: App.Enums.AnnouncementDisplay;
+            };
             export type SiteContactData = {
                 email: string | null;
                 phone: string | null;
@@ -1141,6 +1514,7 @@ declare namespace App {
                 footerText: string | null;
                 contact: App.Data.Settings.SiteContactData;
                 social: App.Data.Settings.SiteSocialLinkData[];
+                announcement: App.Data.Settings.SiteAnnouncementData | null;
             };
             export type SiteSocialLinkData = {
                 network: App.Enums.SocialNetwork;
@@ -1156,6 +1530,30 @@ declare namespace App {
             | 'violet'
             | 'rose'
             | 'green';
+        export type AiProvider =
+            | 'anthropic'
+            | 'openai'
+            | 'gemini'
+            | 'openrouter'
+            | 'mistral'
+            | 'deepseek'
+            | 'groq'
+            | 'xai'
+            | 'cohere'
+            | 'bedrock'
+            | 'azure'
+            | 'ollama'
+            | 'openai-compatible';
+        export type AnnouncementDisplay = 'bar' | 'popup';
+        export type AnnouncementTone = 'info' | 'warning';
+        export type AssistantFeature =
+            | 'seo_meta'
+            | 'media_alt_text'
+            | 'translation'
+            | 'text_rewrite'
+            | 'message_classification'
+            | 'faq_generator'
+            | 'reply_draft';
         export type AuditAction =
             | 'page.created'
             | 'page.updated'
@@ -1164,6 +1562,9 @@ declare namespace App {
             | 'page.deleted'
             | 'page.restored'
             | 'page.purged'
+            | 'page.duplicated'
+            | 'page.revision_restored'
+            | 'page.preview_shared'
             | 'article.created'
             | 'article.updated'
             | 'article.published'
@@ -1171,6 +1572,9 @@ declare namespace App {
             | 'article.deleted'
             | 'article.restored'
             | 'article.purged'
+            | 'article.duplicated'
+            | 'article.revision_restored'
+            | 'article.preview_shared'
             | 'user.created'
             | 'user.updated'
             | 'user.role_changed'
@@ -1182,6 +1586,7 @@ declare namespace App {
             | 'media.deleted'
             | 'resource.exported'
             | 'resource.imported'
+            | 'resource.duplicated'
             | 'site_settings.updated'
             | 'navigation.item_created'
             | 'navigation.item_updated'
@@ -1195,15 +1600,36 @@ declare namespace App {
             | 'contact_form.deleted'
             | 'tag.created'
             | 'tag.updated'
-            | 'tag.deleted';
+            | 'tag.deleted'
+            | 'redirect.created'
+            | 'redirect.updated'
+            | 'redirect.deleted'
+            | 'faq.duplicated'
+            | 'faq.reordered'
+            | 'assistant.suggested'
+            | 'ai_settings.updated'
+            | 'content_block.created'
+            | 'content_block.updated'
+            | 'content_block.deleted';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =
             | 'text'
             | 'textarea'
             | 'select'
             | 'checkbox';
+        export type ContactMessageCategory =
+            | 'lead'
+            | 'question'
+            | 'spam'
+            | 'other';
         export type ContactMessageStatus = 'pending' | 'sent' | 'failed';
         export type ContactWebhookStatus = 'pending' | 'delivered' | 'failed';
+        export type ContentIssueType =
+            | 'broken_link'
+            | 'empty_content'
+            | 'missing_description'
+            | 'duplicate_title'
+            | 'missing_alt_text';
         export type ContentPreviewState = 'draft' | 'scheduled' | 'published';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';
@@ -1249,7 +1675,17 @@ declare namespace App {
             | 'admin_two_factor'
             | 'test_mail'
             | 'search_console'
+            | 'analytics'
             | 'legal_pages';
+        export type LeadStatus = 'new' | 'in_progress' | 'replied' | 'archived';
+        export type MaintenanceDuration =
+            | 'unknown'
+            | '15'
+            | '30'
+            | '60'
+            | '120'
+            | '240'
+            | '1440';
         export type MediaStatus = 'quarantine' | 'clean' | 'rejected';
         export type MenuItemType =
             | 'page'
@@ -1259,6 +1695,7 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
+        export type Module = 'faq';
         export type Permission =
             | 'panel.access'
             | 'horizon.view'
@@ -1311,6 +1748,7 @@ declare namespace App {
             | 'media_assets.delete'
             | 'contact_messages.view_any'
             | 'contact_messages.view'
+            | 'contact_messages.update'
             | 'contact_messages.retry'
             | 'contact_messages.delete'
             | 'contact_messages.export'
@@ -1320,12 +1758,26 @@ declare namespace App {
             | 'contact_forms.delete'
             | 'site_settings.view'
             | 'site_settings.update'
+            | 'projects.view_any'
+            | 'projects.create'
+            | 'projects.update'
+            | 'projects.delete'
+            | 'services.view_any'
+            | 'services.create'
+            | 'services.update'
+            | 'services.delete'
+            | 'redirects.view_any'
+            | 'redirects.create'
+            | 'redirects.update'
+            | 'redirects.delete'
+            | 'redirects.import'
             | 'audit_logs.view_any'
             | 'users.view_any'
             | 'users.create'
             | 'users.update'
             | 'users.delete';
         export type PublicationStatus = 'draft' | 'published';
+        export type RedirectStatus = 301 | 302;
         export type SocialNetwork =
             | 'facebook'
             | 'instagram'
@@ -1334,10 +1786,21 @@ declare namespace App {
             | 'youtube'
             | 'tiktok'
             | 'github';
+        export type TextRewriteMode =
+            | 'shorten'
+            | 'simplify'
+            | 'fix'
+            | 'tone_formal'
+            | 'tone_casual';
         export type ThemePreference = 'light' | 'dark' | 'system';
         export type TrashedContentType = 'pages' | 'articles';
         export type TypographyPreset = 'default' | 'classic';
         export type UserRole = 'admin' | 'editor' | 'viewer';
+        export type VisualDirection =
+            | 'default'
+            | 'editorial'
+            | 'industrial'
+            | 'professional';
         export type Weekday =
             | 'monday'
             | 'tuesday'

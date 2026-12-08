@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
+import { RevisionChanges } from '@/components/admin/revision-changes';
 import {
     Button,
     ConfirmDialog,
@@ -27,12 +28,15 @@ const KEPT_REVISIONS = 20;
  */
 export function ContentRevisions({
     restoreUrl,
+    changesUrl,
 }: {
     restoreUrl: (revision: number) => string;
+    changesUrl: (revision: number) => string;
 }) {
     const { revisions } = usePage<RevisionsProps>().props;
     const { t, formatDate } = useTranslation();
     const [selected, setSelected] = useState<number | null>(null);
+    const [compared, setCompared] = useState<number | null>(null);
     const [isRestoring, setIsRestoring] = useState(false);
 
     if (!revisions) {
@@ -97,14 +101,38 @@ export function ContentRevisions({
                                 </Stack>
                             ),
                             end: (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setSelected(revision.id)}
-                                >
-                                    {t('admin.revisions.restore')}
-                                </Button>
+                                <Inline gap="tight">
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() =>
+                                            setCompared(
+                                                compared === revision.id
+                                                    ? null
+                                                    : revision.id,
+                                            )
+                                        }
+                                    >
+                                        {t(
+                                            compared === revision.id
+                                                ? 'admin.revisions.diff.hide'
+                                                : 'admin.revisions.diff.show',
+                                        )}
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setSelected(revision.id)}
+                                    >
+                                        {t('admin.revisions.restore')}
+                                    </Button>
+                                </Inline>
                             ),
                         }))}
+                    />
+                )}
+                {compared !== null && (
+                    <RevisionChanges
+                        key={compared}
+                        url={changesUrl(compared)}
                     />
                 )}
                 <Text variant="caption" tone="muted">

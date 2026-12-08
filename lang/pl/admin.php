@@ -1117,6 +1117,26 @@ return [
         'confirm' => 'Przywróć wersję',
         'restored' => 'Przywrócono wcześniejszą wersję.',
         'limit' => 'Przechowujemy :limit ostatnich wersji.',
+        'diff' => [
+            'show' => 'Pokaż zmiany',
+            'hide' => 'Ukryj zmiany',
+            'loading' => 'Wczytuję zmiany…',
+            'failed' => 'Nie udało się wczytać zmian. Spróbuj ponownie.',
+            'none' => 'Brak różnic: ta wersja jest taka jak zapisana treść.',
+            'legend' => 'Wiersze „Usunięto” były w tej wersji, wiersze „Dodano” są w zapisanej treści teraz. Niezapisane zmiany w formularzu nie są brane pod uwagę.',
+            'added' => 'Dodano',
+            'removed' => 'Usunięto',
+            'formatting' => 'Zmieniło się tylko formatowanie.',
+            'hidden' => 'ukryta',
+            'fields' => [
+                'title' => 'Tytuł',
+                'excerpt' => 'Zajawka',
+                'meta_description' => 'Opis meta',
+                'body' => 'Treść',
+                'sections' => 'Sekcje',
+                'layout_mode' => 'Układ',
+            ],
+        ],
     ],
 
     'history' => [

@@ -844,6 +844,18 @@ declare namespace App {
                 };
             }
             namespace Revisions {
+                export type RevisionDiffData = {
+                    fields: App.Data.Admin.Revisions.RevisionDiffFieldData[];
+                };
+                export type RevisionDiffFieldData = {
+                    locale: string | null;
+                    field: string;
+                    lines: App.Data.Admin.Revisions.RevisionDiffLineData[];
+                };
+                export type RevisionDiffLineData = {
+                    type: 'same' | 'removed' | 'added' | 'skipped';
+                    text: string;
+                };
                 export type RevisionListItemData = {
                     id: number;
                     createdAt: string;

@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Create, change or delete a call to action box in one transaction with an
- * audit entry. At most one box is the default.
+ * audit entry. At most one enabled box is the default.
  */
 class SaveArticleCta
 {
@@ -60,7 +60,8 @@ class SaveArticleCta
                 $cta->tags()->sync($tagIds);
             }
 
-            if ($cta->is_default) {
+            // A switched off box is not what readers get, so it takes nothing over.
+            if ($cta->is_default && $cta->enabled) {
                 ArticleCta::query()->whereKeyNot($cta->id)->where('is_default', true)->update(['is_default' => false]);
             }
 

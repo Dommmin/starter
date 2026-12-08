@@ -5,6 +5,8 @@ namespace App\Actions\Content;
 use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
 use App\Models\Article;
+use App\Models\ArticleCta;
+use App\Models\ArticleSeries;
 use App\Models\ContentBlock;
 use App\Models\Faq;
 use App\Models\MediaAsset;
@@ -48,9 +50,15 @@ class BuildContentExport
                 ])->all(),
             'articles' => Article::query()->with(['translations', 'tags'])->orderBy('id')->get()
                 ->map(fn (Article $article): array => [
-                    ...$this->fields($article, ['id', 'cover_media_id']),
+                    ...$this->fields($article, ['id', 'cover_media_id', 'series_id', 'series_part']),
                     'translations' => $this->list($article->translations, [...self::TRANSLATION, 'excerpt']),
                     'tag_ids' => $article->tags->modelKeys(),
+                ])->all(),
+            'article_series' => $this->list(ArticleSeries::query()->orderBy('id')->get(), ['id', 'name']),
+            'article_ctas' => ArticleCta::query()->with('tags')->orderBy('id')->get()
+                ->map(fn (ArticleCta $cta): array => [
+                    ...$this->fields($cta, ['id', 'content', 'is_default', 'enabled', 'sort_order']),
+                    'tag_ids' => $cta->tags->modelKeys(),
                 ])->all(),
             'tags' => $this->list(Tag::query()->orderBy('id')->get(), ['id', 'slug', 'name']),
             'faqs' => $this->list(Faq::query()->orderBy('locale')->orderBy('position')->get(), ['id', 'locale', 'question', 'answer', 'position', 'published']),

@@ -70,6 +70,19 @@ describe('TableOfContents', () => {
         expect(container.textContent).toContain('Three');
     });
 
+    it('ignores the heading markdown adds above its footnotes', () => {
+        const container = mount(
+            ['One', 'Two', 'Three'],
+            '<h2>One</h2><h2>Two</h2><h2>Three</h2><section data-footnotes><h2 id="footnote-label">Footnotes</h2></section>',
+        );
+
+        expect(links(container)).toEqual([
+            '#section-1',
+            '#section-2',
+            '#section-3',
+        ]);
+    });
+
     it('renders nothing without headings', () => {
         expect(
             renderToStaticMarkup(

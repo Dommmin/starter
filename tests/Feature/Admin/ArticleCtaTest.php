@@ -113,3 +113,25 @@ test('the editor still opens after one of its tags is deleted', function () {
         ->get(route('admin.article-ctas.edit', $cta))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('cta.tagIds', []));
 });
+
+test('the text of a box may span several lines but the title may not', function () {
+    $this->actingAs(User::factory()->editor()->create());
+    $content = ['title' => 'Title', 'text' => "First line\r\n\r\nSecond line", 'button_label' => 'Go', 'url' => '/go'];
+
+    $this->post(route('admin.article-ctas.store'), ctaPayload(['content' => ['en' => $content]]))->assertSessionHasNoErrors();
+
+    expect(ArticleCta::query()->sole()->content['en']['text'])->toContain("First line\r\n\r\nSecond line");
+
+    $this->post(route('admin.article-ctas.store'), ctaPayload(['content' => ['en' => [...$content, 'title' => "Two\nlines"]]]))
+        ->assertSessionHasErrors('content.en.title');
+});
+
+test('a switched off box does not take the default from the one readers see', function () {
+    $shown = ArticleCta::factory()->default()->create();
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->post(route('admin.article-ctas.store'), ctaPayload(['is_default' => true, 'enabled' => false]))
+        ->assertSessionHasNoErrors();
+
+    expect($shown->fresh()->is_default)->toBeTrue();
+});

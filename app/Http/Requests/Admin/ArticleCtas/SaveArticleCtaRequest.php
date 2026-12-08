@@ -57,7 +57,8 @@ class SaveArticleCtaRequest extends FormRequest
                     'nullable',
                     'string',
                     "max:{$max}",
-                    'not_regex:/\\p{Cc}/u',
+                    // Only the text is a paragraph and may span lines.
+                    $field === 'text' ? 'not_regex:/(?![\\r\\n\\t])\\p{Cc}/u' : 'not_regex:/\\p{Cc}/u',
                     ...($field === 'url' ? ['regex:'.UpdateSiteSettingsRequest::PUBLIC_LINK] : []),
                 ];
             }

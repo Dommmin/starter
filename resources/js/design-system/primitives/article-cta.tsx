@@ -1,4 +1,3 @@
-import { Link as InertiaLink } from '@inertiajs/react';
 import { useId } from 'react';
 
 export type ArticleCtaProps = {
@@ -26,16 +25,11 @@ export function ArticleCta({ title, text, buttonLabel, url }: ArticleCtaProps) {
             <h2 id={headingId} className="text-xl font-semibold">
                 {title}
             </h2>
-            <p>{text}</p>
-            {url.startsWith('/') ? (
-                <InertiaLink href={url} className={buttonStyles}>
-                    {buttonLabel}
-                </InertiaLink>
-            ) : (
-                <a href={url} className={buttonStyles} rel="noopener">
-                    {buttonLabel}
-                </a>
-            )}
+            <p className="whitespace-pre-line">{text}</p>
+            {/* A plain link: the address may be a file or another site. */}
+            <a href={url} className={buttonStyles} rel="noopener">
+                {buttonLabel}
+            </a>
         </aside>
     );
 }

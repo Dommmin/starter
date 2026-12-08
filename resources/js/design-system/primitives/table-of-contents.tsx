@@ -26,9 +26,10 @@ export function TableOfContents({
     const [anchors, setAnchors] = useState<string[]>([]);
 
     useEffect(() => {
+        // Markdown footnotes add their own heading, absent from the source.
         const nodes = Array.from(
             document.getElementById(containerId)?.querySelectorAll('h2') ?? [],
-        );
+        ).filter((node) => !node.closest('[data-footnotes]'));
 
         if (nodes.length !== headings.length) {
             setAnchors([]);

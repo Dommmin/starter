@@ -1,11 +1,14 @@
 <?php
 
 use App\Actions\Content\BuildArticleExtras;
+use App\Actions\Content\BuildContentExport;
 use App\Models\Article;
+use App\Models\ArticleCta;
 use App\Models\ArticleSeries;
 use App\Models\ArticleTranslation;
 use App\Models\SiteSetting;
 use App\Models\Tag;
+use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -178,4 +181,20 @@ test('the table of contents lists headings unless it is switched off', function 
     app(SiteSettingsRepository::class)->forget();
 
     expect($headings())->toBe([]);
+});
+
+test('the content export keeps series, parts and call to action boxes', function () {
+    $series = ArticleSeries::factory()->create(['name' => ['en' => 'Docker']]);
+    $tag = Tag::factory()->create();
+    $article = Article::factory()->create(['series_id' => $series->id, 'series_part' => 3]);
+    $cta = ArticleCta::factory()->default()->create(['sort_order' => 2]);
+    $cta->tags()->attach($tag);
+
+    $export = json_decode((string) json_encode(app(BuildContentExport::class)->handle(User::factory()->admin()->create())), true);
+
+    expect($export['articles'][0])->toMatchArray(['id' => $article->id, 'series_id' => $series->id, 'series_part' => 3])
+        ->and($export['article_series'])->toBe([['id' => $series->id, 'name' => ['en' => 'Docker']]])
+        ->and($export['article_ctas'][0])->toMatchArray([
+            'id' => $cta->id, 'content' => $cta->content, 'is_default' => true, 'enabled' => true, 'sort_order' => 2, 'tag_ids' => [$tag->id],
+        ]);
 });

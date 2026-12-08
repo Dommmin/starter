@@ -206,6 +206,31 @@ async function type(element: HTMLInputElement, value: string) {
     });
 }
 
+async function typeIntoTextarea(element: HTMLTextAreaElement, value: string) {
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(
+            window.HTMLTextAreaElement.prototype,
+            'value',
+        )!.set!.call(element, value);
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+}
+
+/** Waits for the lazily loaded markdown guard and editor to settle. */
+async function waitFor(condition: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt++) {
+        if (condition()) {
+            return;
+        }
+
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+    }
+
+    throw new Error('The form did not reach the expected state.');
+}
+
 async function submit(container: HTMLElement) {
     const button = container.querySelector<HTMLButtonElement>(
         '[role="tabpanel"] button[type="submit"]',
@@ -435,6 +460,7 @@ describe('PageForm', () => {
                     slug: 'about',
                     meta_description: 'Who we are',
                     body: null,
+                    body_markdown: null,
                     status: 'draft',
                 },
                 de: {
@@ -442,6 +468,7 @@ describe('PageForm', () => {
                     slug: '',
                     meta_description: '',
                     body: null,
+                    body_markdown: null,
                     status: 'draft',
                 },
             },
@@ -628,7 +655,10 @@ describe('PageForm', () => {
     });
 
     it('fills an empty language tab with the AI translation of the default language', async () => {
-        httpPostMock.mockResolvedValue(GERMAN_DRAFT);
+        httpPostMock.mockResolvedValue({
+            ...GERMAN_DRAFT,
+            body: '## Über uns\n\nHallo Welt',
+        });
         editorProps = makeEditor({ suggestTranslation: true });
         const container = await render(<AdminPagesCreate />);
         await type(input(container, 'title'), 'About us');
@@ -644,7 +674,7 @@ describe('PageForm', () => {
                 target_locale: 'de',
                 title: 'About us',
                 meta_description: '',
-                body: { type: 'doc', content: [] },
+                body_markdown: '',
             },
         );
         expect(input(container, 'title').value).toBe('Über uns');
@@ -662,8 +692,138 @@ describe('PageForm', () => {
         expect(submitMock.mock.calls[0][1].translations.de).toMatchObject({
             title: 'Über uns',
             meta_description: 'Wer wir sind.',
-            body: GERMAN_DRAFT.body,
+            body: null,
+            body_markdown: '## Über uns\n\nHallo Welt',
         });
+    });
+
+    it('edits a markdown body and submits it without a rich text body', async () => {
+        editorProps = makeEditor(
+            {},
+            {
+                id: 5,
+                updatedAt: '2026-09-01T10:00:00+00:00',
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'About',
+                        slug: 'about',
+                        bodyMarkdown: '| a | b |\n| --- | --- |\n| 1 | 2 |',
+                    },
+                    de: blankTranslation(),
+                },
+            },
+        );
+        const container = await render(<AdminPagesEdit />);
+
+        // A table is outside the visual schema, so the body stays in the
+        // source mode of the markdown field.
+        await waitFor(
+            () =>
+                container.querySelector<HTMLTextAreaElement>(
+                    '[role="tabpanel"] textarea[name="body_markdown"]',
+                ) !== null,
+        );
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] [contenteditable="true"]',
+            ),
+        ).toBeNull();
+
+        await typeIntoTextarea(
+            textarea(container, 'body_markdown'),
+            '## O nas\n\nTekst.',
+        );
+        await submit(container);
+
+        const payload = submitMock.mock.calls[0][1];
+        expect(payload.translations.en).toMatchObject({
+            body: null,
+            body_markdown: '## O nas\n\nTekst.',
+        });
+        expect(payload.translations.de).toMatchObject({
+            body: null,
+            body_markdown: null,
+        });
+    });
+
+    it('keeps the rich text field for a saved Tiptap body', async () => {
+        const document = {
+            type: 'doc',
+            content: [
+                {
+                    type: 'paragraph',
+                    content: [{ type: 'text', text: 'Hello' }],
+                },
+            ],
+        };
+        editorProps = makeEditor(
+            {},
+            {
+                id: 5,
+                updatedAt: '2026-09-01T10:00:00+00:00',
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'About',
+                        slug: 'about',
+                        body: document,
+                    },
+                    de: blankTranslation(),
+                },
+            },
+        );
+        const container = await render(<AdminPagesEdit />);
+        await waitFor(
+            () =>
+                container.querySelector(
+                    '[role="tabpanel"] [contenteditable="true"]',
+                ) !== null,
+        );
+
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] textarea[name="body_markdown"]',
+            ),
+        ).toBeNull();
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] [role="group"] button[aria-pressed]',
+            ),
+        ).toBeNull();
+
+        await submit(container);
+
+        expect(submitMock.mock.calls[0][1].translations.en).toMatchObject({
+            body: document,
+            body_markdown: null,
+        });
+    });
+
+    it('refuses the AI translation when the tabs use different body editors', async () => {
+        editorProps = makeEditor(
+            { suggestTranslation: true },
+            {
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'About us',
+                        body: { type: 'doc', content: [] },
+                    },
+                    de: blankTranslation(),
+                },
+            },
+        );
+        const container = await render(<AdminPagesCreate />);
+        await selectTab(container, 'de');
+
+        await clickButton(translateButton(container)!);
+
+        expect(httpPostMock).not.toHaveBeenCalled();
+        expect(
+            container.querySelector('[role="tabpanel"] [role="alert"]')
+                ?.textContent,
+        ).toContain('admin.pages.bodyFormatMismatch');
     });
 
     it('asks before replacing an existing translation', async () => {

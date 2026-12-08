@@ -209,6 +209,31 @@ async function type(element: HTMLInputElement, value: string) {
     });
 }
 
+async function typeIntoTextarea(element: HTMLTextAreaElement, value: string) {
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(
+            window.HTMLTextAreaElement.prototype,
+            'value',
+        )!.set!.call(element, value);
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+}
+
+/** Waits for the lazily loaded markdown guard and editor to settle. */
+async function waitFor(condition: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt++) {
+        if (condition()) {
+            return;
+        }
+
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+    }
+
+    throw new Error('The form did not reach the expected state.');
+}
+
 async function submit(container: HTMLElement) {
     const button = container.querySelector<HTMLButtonElement>(
         '[role="tabpanel"] button[type="submit"]',
@@ -263,10 +288,114 @@ describe('ArticleForm', () => {
                     excerpt: 'Monthly summary',
                     published_on: '2026-10-01',
                     body: null,
+                    body_markdown: null,
                 },
             },
         });
         expect(payload).not.toHaveProperty('updated_at');
+    });
+
+    it('edits a markdown body and submits it without a rich text body', async () => {
+        editorProps = makeEditor(
+            {},
+            {
+                id: 9,
+                updatedAt: '2026-09-01T10:00:00+00:00',
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'Spring',
+                        slug: 'spring',
+                        bodyMarkdown: '| a | b |\n| --- | --- |\n| 1 | 2 |',
+                    },
+                    de: blankTranslation(),
+                },
+            },
+        );
+        const container = await render(<AdminArticlesEdit />);
+
+        // A table is outside the visual schema, so the body stays in the
+        // source mode of the markdown field.
+        await waitFor(
+            () =>
+                container.querySelector<HTMLTextAreaElement>(
+                    '[role="tabpanel"] textarea[name="body_markdown"]',
+                ) !== null,
+        );
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] [contenteditable="true"]',
+            ),
+        ).toBeNull();
+
+        const body = container.querySelector<HTMLTextAreaElement>(
+            '[role="tabpanel"] textarea[name="body_markdown"]',
+        )!;
+        await typeIntoTextarea(body, '## Wiosna\n\nTekst.');
+        await submit(container);
+
+        const payload = submitMock.mock.lastCall![1];
+        expect(payload.translations.en).toMatchObject({
+            body: null,
+            body_markdown: '## Wiosna\n\nTekst.',
+        });
+        expect(payload.translations.de).toMatchObject({
+            body: null,
+            body_markdown: null,
+        });
+    });
+
+    it('keeps the rich text field for a saved Tiptap body', async () => {
+        const document = {
+            type: 'doc',
+            content: [
+                {
+                    type: 'paragraph',
+                    content: [{ type: 'text', text: 'Hello' }],
+                },
+            ],
+        };
+        editorProps = makeEditor(
+            {},
+            {
+                id: 9,
+                updatedAt: '2026-09-01T10:00:00+00:00',
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'Spring',
+                        slug: 'spring',
+                        body: document,
+                    },
+                    de: blankTranslation(),
+                },
+            },
+        );
+        const container = await render(<AdminArticlesEdit />);
+        await waitFor(
+            () =>
+                container.querySelector(
+                    '[role="tabpanel"] [contenteditable="true"]',
+                ) !== null,
+        );
+
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] textarea[name="body_markdown"]',
+            ),
+        ).toBeNull();
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] input[type="hidden"][name="body_markdown"]',
+            ),
+        ).toBeNull();
+
+        await submit(container);
+
+        expect(submitMock.mock.lastCall![1].translations.en).toMatchObject({
+            body: document,
+            body_markdown: null,
+        });
     });
 
     it('keeps the shared cover and sends the version on update', async () => {
@@ -314,8 +443,10 @@ describe('ArticleForm', () => {
         await type(input(container, 'title'), 'Company news');
         await submit(container);
 
+        // The mode switch of the markdown field is a group as well; the
+        // cover field is the group the error is described by.
         const group = container.querySelector<HTMLElement>(
-            '[role="tabpanel"] [role="group"]',
+            '[role="tabpanel"] [role="group"][aria-describedby]',
         )!;
         const describedBy = group.getAttribute('aria-describedby')!;
         expect(

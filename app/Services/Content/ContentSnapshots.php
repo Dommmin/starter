@@ -72,6 +72,7 @@ class ContentSnapshots
                 'title' => $translation->title,
                 'meta_description' => $translation->meta_description,
                 'body' => $translation->body,
+                'body_markdown' => $translation->body_markdown,
                 ...($record instanceof Article ? ['excerpt' => $translation->getAttribute('excerpt')] : []),
             ];
         }

@@ -110,3 +110,51 @@ test('a revision of another record cannot be restored here', function () {
 
     expect($page->translations()->sole()->title)->toBe('First');
 });
+
+test('a revision keeps the markdown body and a restore brings it back', function () {
+    $editor = User::factory()->editor()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->locale('en')->published()->create([
+        'title' => 'First',
+        'slug' => 'first',
+        'body' => null,
+        'body_markdown' => '# First',
+    ]);
+
+    $payload = pageUpdatePayload($page, 'Second', 'second');
+    $payload['translations']['en']['body_markdown'] = '# Second';
+
+    $this->actingAs($editor)->put(route('admin.pages.update', $page), $payload)
+        ->assertSessionHasNoErrors();
+
+    $revision = ContentRevision::query()->sole();
+    expect($revision->snapshot['translations']['en']['body_markdown'])->toBe('# First');
+
+    $this->actingAs($editor)->post(route('admin.pages.revisions.restore', [$page, $revision->id]))
+        ->assertRedirect(route('admin.pages.edit', $page));
+
+    $translation = $page->translations()->sole();
+    expect($translation->body_markdown)->toBe('# First')
+        ->and($translation->body)->toBeNull();
+});
+
+test('a revision stored before markdown clears the markdown body on restore', function () {
+    $editor = User::factory()->editor()->create();
+    $page = revisablePage();
+    $legacyBody = $page->translations()->sole()->body;
+    $page->translations()->update(['body' => null, 'body_markdown' => '# Current']);
+
+    $revision = ContentRevision::query()->create([
+        'subject_type' => $page->getMorphClass(),
+        'subject_id' => $page->id,
+        'author_id' => null,
+        'snapshot' => ['translations' => ['en' => ['title' => 'First', 'meta_description' => null, 'body' => $legacyBody]]],
+    ]);
+
+    $this->actingAs($editor)->post(route('admin.pages.revisions.restore', [$page, $revision->id]))
+        ->assertRedirect(route('admin.pages.edit', $page));
+
+    $translation = $page->translations()->sole();
+    expect($translation->body_markdown)->toBeNull()
+        ->and($translation->body)->toEqual($legacyBody);
+});

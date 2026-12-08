@@ -2,14 +2,19 @@
 
 namespace App\Actions\Comments;
 
+use App\Actions\Reactions\BuildReactions;
 use App\Data\Comments\ArticleCommentsData;
 use App\Data\Comments\CommentData;
+use App\Data\Reactions\ReactionData;
 use App\Enums\CommentStatus;
+use App\Enums\Module;
+use App\Enums\ReactionTarget;
 use App\Models\ArticleTranslation;
 use App\Models\Comment;
 use App\Models\User;
 use App\Repositories\Comments\CommentRepository;
 use App\Services\Localization\LocalizedUrlGenerator;
+use Illuminate\Database\Eloquent\Collection;
 use Laravel\Fortify\Features;
 
 class BuildArticleComments
@@ -21,6 +26,7 @@ class BuildArticleComments
     public function __construct(
         private readonly CommentRepository $comments,
         private readonly LocalizedUrlGenerator $urls,
+        private readonly BuildReactions $reactions,
     ) {}
 
     public function handle(ArticleTranslation $translation, ?User $viewer, int $batches): ArticleCommentsData
@@ -38,9 +44,11 @@ class BuildArticleComments
             $shown = $shown->concat($this->comments->ownNewThreads($article, $locale, $viewer, $shown->modelKeys()));
         }
 
+        $reactions = $this->reactionsFor($shown, $viewer, $locale);
+
         $items = [];
         foreach ($shown as $root) {
-            $items[] = $this->present($root, $viewer, $locale, $root->replies->all());
+            $items[] = $this->present($root, $viewer, $locale, $root->replies->all(), $reactions);
         }
 
         $open = $article->comments_enabled;
@@ -66,9 +74,34 @@ class BuildArticleComments
     }
 
     /**
-     * @param  array<int, Comment>  $replies
+     * Votes of the approved comments on the page, loaded at once.
+     *
+     * @param  Collection<int, Comment>  $roots
+     * @return array<int, ReactionData>
      */
-    private function present(Comment $comment, ?User $viewer, string $locale, array $replies): CommentData
+    private function reactionsFor(Collection $roots, ?User $viewer, string $locale): array
+    {
+        if (! Module::Reactions->isEnabled()) {
+            return [];
+        }
+
+        $targets = [];
+        foreach ($roots as $root) {
+            foreach ([$root, ...$root->replies] as $comment) {
+                if ($comment->deleted_at === null && $comment->status === CommentStatus::Approved) {
+                    $targets[$comment->id] = ['reactions.comment', ['comment' => $comment->id]];
+                }
+            }
+        }
+
+        return $this->reactions->handle(ReactionTarget::Comment, $targets, $viewer, $locale);
+    }
+
+    /**
+     * @param  array<int, Comment>  $replies
+     * @param  array<int, ReactionData>  $reactions
+     */
+    private function present(Comment $comment, ?User $viewer, string $locale, array $replies, array $reactions): CommentData
     {
         $state = match (true) {
             $comment->deleted_at !== null => 'deleted',
@@ -88,9 +121,10 @@ class BuildArticleComments
                 ? $this->urls->url('comments.destroy', ['comment' => $comment->id], $locale)
                 : null,
             replies: array_values(array_map(
-                fn (Comment $reply): CommentData => $this->present($reply, $viewer, $locale, []),
+                fn (Comment $reply): CommentData => $this->present($reply, $viewer, $locale, [], $reactions),
                 $replies,
             )),
+            reactions: $reactions[$comment->id] ?? null,
         );
     }
 }

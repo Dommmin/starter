@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import { Badge } from './badge';
 import { Button } from './button';
 import { CommentForm } from './comment-form';
+import { ReactionBar } from './reaction-bar';
 
 // The dialog is fetched only when somebody asks to delete.
 const ConfirmDialog = lazy(() =>
@@ -127,8 +128,14 @@ function CommentEntry({
                 <p className="text-sm leading-relaxed break-words whitespace-pre-line text-foreground">
                     {comment.body}
                 </p>
-                {(onReply || comment.deleteUrl) && (
-                    <div className="-ml-3.5 flex flex-wrap gap-1">
+                {(comment.reactions || onReply || comment.deleteUrl) && (
+                    <div className="-ml-3.5 flex flex-wrap items-center gap-1">
+                        {comment.reactions && (
+                            <ReactionBar
+                                reactions={comment.reactions}
+                                reload="comments"
+                            />
+                        )}
                         {onReply && (
                             <Button variant="ghost" size="sm" onClick={onReply}>
                                 {t('comments.reply')}

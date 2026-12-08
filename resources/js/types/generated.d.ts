@@ -1121,6 +1121,7 @@ declare namespace App {
                 state: 'visible' | 'pending' | 'hidden' | 'deleted';
                 deleteUrl: string | null;
                 replies: App.Data.Comments.CommentData[];
+                reactions: App.Data.Reactions.ReactionData | null;
             };
         }
         namespace Consent {
@@ -1251,6 +1252,7 @@ declare namespace App {
                 tags: App.Data.Content.PublicTagData[];
                 comments: App.Data.Comments.ArticleCommentsData | null;
                 extras: App.Data.Content.ArticleExtrasData;
+                reactions: App.Data.Reactions.ReactionData | null;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];
@@ -1609,6 +1611,15 @@ declare namespace App {
                 children: App.Data.Navigation.NavigationItemData[];
             };
         }
+        namespace Reactions {
+            export type ReactionData = {
+                likes: number;
+                dislikes: number;
+                mine: -1 | 0 | 1;
+                url: string | null;
+                signInUrl: string | null;
+            };
+        }
         namespace Seo {
             export type SeoDefaultsData = {
                 siteName: string;
@@ -1841,7 +1852,7 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
-        export type Module = 'faq' | 'comments';
+        export type Module = 'faq' | 'comments' | 'reactions';
         export type Permission =
             | 'panel.access'
             | 'horizon.view'
@@ -1926,6 +1937,7 @@ declare namespace App {
             | 'users.update'
             | 'users.delete';
         export type PublicationStatus = 'draft' | 'published';
+        export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
         export type SocialNetwork =
             | 'facebook'

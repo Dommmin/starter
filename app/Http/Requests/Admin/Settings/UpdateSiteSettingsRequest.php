@@ -5,17 +5,16 @@ namespace App\Http\Requests\Admin\Settings;
 use App\Data\Settings\OpeningHoursDayData;
 use App\Data\Settings\SiteSettingsInputData;
 use App\Data\Settings\SiteSettingTranslationInputData;
-use App\Enums\AccentColor;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
 use App\Enums\MediaStatus;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
-use App\Enums\TypographyPreset;
 use App\Enums\Weekday;
 use App\Models\MediaAsset;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
+use App\Themes\ThemeRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -101,8 +100,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             'contact_recipient_email' => ['nullable', 'string', 'max:254', $singleLine, 'email:rfc,strict'],
             'social_links' => ['nullable', 'array:'.implode(',', SocialNetwork::values())],
             'translations' => ['required', 'array:'.implode(',', $this->locales())],
-            'accent' => ['nullable', Rule::enum(AccentColor::class)],
-            'typography' => ['nullable', Rule::enum(TypographyPreset::class)],
+            'theme' => ['nullable', 'string', Rule::in(array_keys(app(ThemeRegistry::class)->all()))],
             'default_theme' => ['required', Rule::enum(ThemePreference::class)],
             'favicon_media_id' => ['nullable', 'integer', $this->cleanImage()],
             'tax_id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9 \-]+$/'],
@@ -234,8 +232,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             contactRecipientEmail: self::text($validated['contact_recipient_email'] ?? null),
             socialLinks: $links,
             translations: $input,
-            accent: isset($validated['accent']) ? AccentColor::from((string) $validated['accent']) : null,
-            typography: isset($validated['typography']) ? TypographyPreset::from((string) $validated['typography']) : null,
+            theme: isset($validated['theme']) ? (string) $validated['theme'] : null,
             defaultTheme: ThemePreference::from((string) $validated['default_theme']),
             faviconMediaId: isset($validated['favicon_media_id']) ? (int) $validated['favicon_media_id'] : null,
             taxId: self::text($validated['tax_id'] ?? null),

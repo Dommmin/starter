@@ -11,6 +11,7 @@ import type { NavItem } from './nav-item';
 import { NewsletterSignup } from './newsletter-signup';
 import { PublicHeader } from './public-header';
 import { useSiteBrand } from './site-brand';
+import { ThemeDecor, ThemePreviewNotice } from './theme-decor';
 import { ThemeSwitcher } from './theme-switcher';
 
 export type PublicChromeFooter = {
@@ -81,6 +82,7 @@ export function PublicChrome({
         consent,
         i18n,
         site: sharedSite,
+        theme,
     } = usePage().props;
     const site = sharedSite as App.Data.Settings.SiteSettingsData | undefined;
     const cookieConsent = useCookieConsent(consent);
@@ -162,6 +164,9 @@ export function PublicChrome({
                 brandName={brandName}
                 overlay={headerOverlay}
             />
+            {!headerOverlay && (
+                <ThemeDecor effect={theme?.effect} place="header" />
+            )}
 
             {consent && (
                 <CookieConsent consent={consent} state={cookieConsent} />
@@ -200,6 +205,9 @@ export function PublicChrome({
                         : undefined
                 }
             />
+
+            <ThemeDecor effect={theme?.effect} place="page" />
+            {theme?.preview && <ThemePreviewNotice />}
         </div>
     );
 }

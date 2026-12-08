@@ -14,10 +14,16 @@ class SiteSettingsEditorData extends Data
 {
     /**
      * @param  list<SocialNetworkOptionData>  $socialNetworks
+     * @param  list<string>  $themes  Slugs; names under `admin.themes.{slug}`.
+     * @param  string  $activeTheme  What visitors see now.
+     * @param  string|null  $previewTheme  What this session previews.
      */
     public function __construct(
         public SiteSettingsFormData $settings,
         public ContentLocalesData $locales,
         public array $socialNetworks,
+        public array $themes,
+        public string $activeTheme,
+        public ?string $previewTheme,
     ) {}
 }

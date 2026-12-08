@@ -91,12 +91,6 @@ return [
             'address' => "ul. Przykładowa 1\n00-001 Warszawa",
         ],
         'landing' => [
-            'typography' => [
-                'default' => 'Domyślny — nagłówki bezszeryfowe',
-                'classic' => 'Klasyczny — nagłówki Fraunces',
-                'heading' => 'Świeże pieczywo każdego ranka',
-                'body' => 'Tekst treści zostaje w Instrument Sans w obu presetach.',
-            ],
             'title' => 'WEB-02 — Landing',
             'description' => 'Hero, FeatureGrid, CTA i sekcje strony głównej z danymi i bez.',
             'primaryAction' => 'Skontaktuj się',

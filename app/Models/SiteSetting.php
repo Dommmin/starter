@@ -3,11 +3,9 @@
 namespace App\Models;
 
 use App\Casts\JsonArray;
-use App\Enums\AccentColor;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
 use App\Enums\ThemePreference;
-use App\Enums\TypographyPreset;
 use Carbon\CarbonImmutable;
 use Database\Factories\SiteSettingFactory;
 use Illuminate\Database\Eloquent\Collection;
@@ -39,8 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property list<string>|null $contact_recipients Up to five contact form recipients.
  * @property bool $contact_auto_reply
  * @property array<string, string>|null $social_links Keyed by SocialNetwork value.
- * @property AccentColor|null $accent Null: `APP_ACCENT` applies.
- * @property TypographyPreset|null $typography Null: the default preset.
+ * @property string|null $theme Slug of the public theme; null: `APP_THEME`.
  * @property ThemePreference $default_theme
  * @property int|null $favicon_media_id
  * @property string|null $tax_id
@@ -108,8 +105,6 @@ class SiteSetting extends Model
             'contact_recipients' => JsonArray::class,
             'contact_auto_reply' => 'boolean',
             'social_links' => JsonArray::class,
-            'accent' => AccentColor::class,
-            'typography' => TypographyPreset::class,
             'default_theme' => ThemePreference::class,
             'favicon_media_id' => 'integer',
             'tax_id' => 'string',

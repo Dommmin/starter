@@ -12,7 +12,10 @@ use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Themes\ThemeRegistry;
+use App\Themes\ThemeResolver;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,7 +34,7 @@ class SiteSettingsController extends Controller
      * Show the settings form; blank (with the fallback site name) until the
      * settings are saved for the first time.
      */
-    public function edit(): Response
+    public function edit(Request $request, ThemeRegistry $themes, ThemeResolver $resolver): Response
     {
         $locales = $this->localization->getPublicLocales();
         $settings = $this->settings->forEditor();
@@ -42,6 +45,9 @@ class SiteSettingsController extends Controller
                 : SiteSettingsFormData::fromSettings($settings, $locales),
             locales: ContentLocalesData::fromConfig($this->localization),
             socialNetworks: SocialNetworkOptionData::options(),
+            themes: array_keys($themes->all()),
+            activeTheme: $resolver->saved($settings?->theme)->slug(),
+            previewTheme: $resolver->preview($request)?->slug(),
         ));
     }
 

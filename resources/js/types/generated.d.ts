@@ -953,6 +953,9 @@ declare namespace App {
                     settings: App.Data.Admin.Settings.SiteSettingsFormData;
                     locales: App.Data.Content.ContentLocalesData;
                     socialNetworks: App.Data.Admin.Settings.SocialNetworkOptionData[];
+                    themes: string[];
+                    activeTheme: string;
+                    previewTheme: string | null;
                 };
                 export type SiteSettingsFormData = {
                     updatedAt: string | null;
@@ -973,8 +976,7 @@ declare namespace App {
                         string,
                         App.Data.Admin.Settings.SiteSettingTranslationFormData
                     >;
-                    accent: App.Enums.AccentColor | null;
-                    typography: App.Enums.TypographyPreset | null;
+                    theme: string | null;
                     defaultTheme: App.Enums.ThemePreference;
                     faviconMediaId: number | null;
                     taxId: string | null;
@@ -1685,12 +1687,6 @@ declare namespace App {
         }
     }
     namespace Enums {
-        export type AccentColor =
-            | 'default'
-            | 'blue'
-            | 'violet'
-            | 'rose'
-            | 'green';
         export type AiProvider =
             | 'anthropic'
             | 'openai'
@@ -1971,7 +1967,6 @@ declare namespace App {
             | 'tone_casual';
         export type ThemePreference = 'light' | 'dark' | 'system';
         export type TrashedContentType = 'pages' | 'articles';
-        export type TypographyPreset = 'default' | 'classic';
         export type UserRole = 'admin' | 'editor' | 'viewer';
         export type VisualDirection =
             | 'default'

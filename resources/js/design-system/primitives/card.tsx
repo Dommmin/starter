@@ -20,6 +20,7 @@ const paddingMap: Record<CardPadding, string> = {
 export function Card({ children, padding = 'default' }: CardProps) {
     return (
         <div
+            data-slot="card"
             className={cn(
                 'flex flex-col rounded-xl border border-border-subtle bg-card text-card-foreground shadow-sm [[data-direction=editorial]_&]:rounded-sm [[data-direction=industrial]_&]:rounded-none [[data-direction=industrial]_&]:border-2 [[data-direction=industrial]_&]:border-foreground [[data-direction=industrial]_&]:shadow-none',
                 paddingMap[padding],

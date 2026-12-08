@@ -1,12 +1,10 @@
 <?php
 
 use App\Actions\Settings\UpdateSiteSettings;
-use App\Enums\AccentColor;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
 use App\Enums\AuditAction;
 use App\Enums\ThemePreference;
-use App\Enums\TypographyPreset;
 use App\Models\AuditLog;
 use App\Models\MediaAsset;
 use App\Models\SiteSetting;
@@ -190,8 +188,7 @@ test('invalid settings are rejected without saving anything', function (Closure 
     'unknown locale' => [fn () => ['translations' => ['en' => ['tagline' => 'Hi'], 'fr' => ['tagline' => 'Salut']]], 'translations'],
     'too long seo title' => [fn () => ['translations' => ['en' => ['seo_title' => str_repeat('a', 71)]]], 'translations.en.seo_title'],
     'lowercase country code' => [fn () => ['country_code' => 'pl'], 'country_code'],
-    'unknown accent' => [fn () => ['accent' => 'orange'], 'accent'],
-    'unknown typography' => [fn () => ['typography' => 'comic'], 'typography'],
+    'unknown theme' => [fn () => ['theme' => 'neon'], 'theme'],
     'missing default theme' => [fn () => ['default_theme' => null], 'default_theme'],
     'favicon in quarantine' => [fn () => ['favicon_media_id' => MediaAsset::factory()->create()->id], 'favicon_media_id'],
     'tax id with markup' => [fn () => ['tax_id' => '<b>123</b>'], 'tax_id'],
@@ -339,8 +336,7 @@ test('appearance and company details are saved, audited and shown in the form', 
 
     $this->actingAs($admin)
         ->put(route('admin.site-settings.update'), siteSettingsPayload([
-            'accent' => 'blue',
-            'typography' => 'classic',
+            'theme' => 'ocean',
             'default_theme' => 'dark',
             'favicon_media_id' => $favicon->id,
             'tax_id' => 'PL 123-456-32-18',
@@ -355,8 +351,7 @@ test('appearance and company details are saved, audited and shown in the form', 
         ->assertSessionHasNoErrors();
 
     $settings = SiteSetting::query()->sole();
-    expect($settings->accent)->toBe(AccentColor::Blue)
-        ->and($settings->typography)->toBe(TypographyPreset::Classic)
+    expect($settings->theme)->toBe('ocean')
         ->and($settings->default_theme)->toBe(ThemePreference::Dark)
         ->and($settings->favicon_media_id)->toBe($favicon->id)
         ->and($settings->tax_id)->toBe('PL 123-456-32-18')
@@ -366,12 +361,12 @@ test('appearance and company details are saved, audited and shown in the form', 
         ->and($settings->opening_hours[5])->toBe(['day' => 'saturday', 'opens' => '10:00', 'closes' => '14:00']);
 
     expect(AuditLog::query()->sole()->changes)
-        ->toHaveKeys(['accent', 'typography', 'default_theme', 'favicon_media_id', 'tax_id', 'map_url', 'opening_hours', 'google_site_verification']);
+        ->toHaveKeys(['theme', 'default_theme', 'favicon_media_id', 'tax_id', 'map_url', 'opening_hours', 'google_site_verification']);
 
     $this->actingAs($admin)->get(route('admin.site-settings.edit'))
         ->assertInertia(fn (Assert $inertia) => $inertia
-            ->where('settings.accent', 'blue')
-            ->where('settings.typography', 'classic')
+            ->where('settings.theme', 'ocean')
+            ->where('activeTheme', 'ocean')
             ->where('settings.defaultTheme', 'dark')
             ->where('settings.openingHours.monday', ['opens' => '09:00', 'closes' => '17:00'])
             ->where('settings.openingHours.tuesday', ['opens' => '', 'closes' => ''])

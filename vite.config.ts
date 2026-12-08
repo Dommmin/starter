@@ -1,3 +1,4 @@
+import { globSync } from 'node:fs';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
@@ -17,8 +18,9 @@ const vitePort = Number(process.env.VITE_PORT ?? 5173);
 const appOrigin = `http://localhost:${process.env.APP_PORT ?? 8080}`;
 
 const fonts = [
-    bunny('Instrument Sans', {
-        weights: [400, 500, 600],
+    // Text and headings of the themes (resources/css/app.css).
+    bunny('Inter', {
+        weights: [400, 500, 600, 700],
         // latin-ext carries Polish diacritics (ą, ę, ł...); faces are
         // split by unicode-range, so browsers fetch it only when used.
         subsets: ['latin', 'latin-ext'],
@@ -29,8 +31,12 @@ const fonts = [
         // formats into one `src` list.
         preload: false,
     }),
-    // Headings of the `classic` typography preset and of the `editorial`
-    // direction (light display); faces load on first use.
+    bunny('Space Grotesk', {
+        weights: [500, 600, 700],
+        subsets: ['latin', 'latin-ext'],
+        preload: false,
+    }),
+    // Headings of the `editorial` composition; faces load on first use.
     bunny('Fraunces', {
         weights: [300, 400, 600, 700],
         subsets: ['latin', 'latin-ext'],
@@ -69,7 +75,12 @@ const fonts = [
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.tsx',
+                // One decoration stylesheet per theme; only the active one loads.
+                ...globSync('resources/css/themes/*.css'),
+            ],
             refresh: true,
             // laravel:fonts deletes public/fonts-manifest.dev.json on process
             // exit without a VITEST guard; a test run would wipe the dev

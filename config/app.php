@@ -79,16 +79,15 @@ return [
     */
 
     /*
-    | Accent colour preset of the design system (App\Enums\AccentColor).
+    |--------------------------------------------------------------------------
+    | Public theme
+    |--------------------------------------------------------------------------
+    |
+    | Slug of a theme in app/Themes, used until one is chosen in the panel.
+    |
     */
 
-    'accent' => env('APP_ACCENT', 'default'),
-
-    /*
-    | Visual direction of the public site (App\Enums\VisualDirection).
-    */
-
-    'direction' => env('APP_DIRECTION', 'default'),
+    'theme' => env('APP_THEME', 'studio'),
 
     'locale' => env('APP_LOCALE', 'en'),
 

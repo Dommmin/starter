@@ -91,12 +91,6 @@ return [
             'address' => "Beispielstraße 1\n10115 Berlin",
         ],
         'landing' => [
-            'typography' => [
-                'default' => 'Standard — serifenlose Überschriften',
-                'classic' => 'Klassisch — Fraunces-Überschriften',
-                'heading' => 'Frisches Brot jeden Morgen',
-                'body' => 'Der Fließtext bleibt in beiden Vorgaben in Instrument Sans.',
-            ],
             'title' => 'WEB-02 — Landing',
             'description' => 'Hero, FeatureGrid, CTA und die Startseitenbereiche mit und ohne Daten.',
             'primaryAction' => 'Kontakt aufnehmen',

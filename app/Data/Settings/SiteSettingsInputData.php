@@ -2,11 +2,9 @@
 
 namespace App\Data\Settings;
 
-use App\Enums\AccentColor;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
 use App\Enums\ThemePreference;
-use App\Enums\TypographyPreset;
 use Carbon\CarbonImmutable;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\Hidden;
@@ -41,8 +39,7 @@ class SiteSettingsInputData extends Data
         public ?string $contactRecipientEmail,
         public array $socialLinks,
         public array $translations,
-        public ?AccentColor $accent = null,
-        public ?TypographyPreset $typography = null,
+        public ?string $theme = null,
         public ThemePreference $defaultTheme = ThemePreference::System,
         public ?int $faviconMediaId = null,
         public ?string $taxId = null,

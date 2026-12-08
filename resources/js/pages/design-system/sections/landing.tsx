@@ -13,7 +13,6 @@ import {
     Stack,
     StatList,
     Text,
-    TypographyPreview,
     type FeatureGridItem,
     type StatListItem,
 } from '@/design-system/primitives';
@@ -182,55 +181,24 @@ function LandingSection() {
     return (
         <Stack gap="default">
             <ShowcaseComponent
-                name="TypographyPreview · --font-heading"
+                name="AppearancePreview · data-theme + data-mode"
                 layout="wide"
                 notApplicable={['loading', 'empty', 'error', 'disabled']}
             >
-                {(['default', 'classic'] as const).map((preset) => (
+                {(['light', 'dark'] as const).map((mode) => (
                     <ShowcaseState
-                        key={preset}
-                        state={preset === 'default' ? 'default' : 'variants'}
-                        detail={demo(`typography.${preset}`)}
-                    >
-                        <TypographyPreview preset={preset}>
-                            <Stack gap="tight">
-                                <Heading level={3} variant="section">
-                                    {demo('typography.heading')}
-                                </Heading>
-                                <Text variant="figure">128</Text>
-                                <Text tone="muted">
-                                    {demo('typography.body')}
-                                </Text>
-                            </Stack>
-                        </TypographyPreview>
-                    </ShowcaseState>
-                ))}
-            </ShowcaseComponent>
-
-            <ShowcaseComponent
-                name="AppearancePreview · data-accent + data-typography"
-                layout="wide"
-                notApplicable={['loading', 'empty', 'error', 'disabled']}
-            >
-                {(
-                    [
-                        ['blue', 'classic'],
-                        ['green', 'default'],
-                    ] as const
-                ).map(([accent, typography]) => (
-                    <ShowcaseState
-                        key={accent}
-                        state={accent === 'blue' ? 'default' : 'variants'}
-                        detail={`accent=${accent} typography=${typography}`}
+                        key={mode}
+                        state={mode === 'light' ? 'default' : 'variants'}
+                        detail={`theme=studio mode=${mode}`}
                     >
                         <AppearancePreview
-                            accent={accent}
-                            typography={typography}
-                            label={demo('typography.heading')}
+                            theme="studio"
+                            mode={mode}
+                            label={demo('heroTitle')}
                         >
                             <Stack gap="tight">
                                 <Heading level={3} variant="section">
-                                    {demo('typography.heading')}
+                                    {demo('heroTitle')}
                                 </Heading>
                                 <Inline gap="tight">
                                     <Button variant="primary">

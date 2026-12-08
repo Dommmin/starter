@@ -3,12 +3,10 @@
 namespace App\Data\Admin\Settings;
 
 use App\Data\Settings\OpeningHoursDayData;
-use App\Enums\AccentColor;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
-use App\Enums\TypographyPreset;
 use App\Enums\Weekday;
 use App\Models\SiteSetting;
 use Spatie\LaravelData\Data;
@@ -21,7 +19,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * (optimistic locking). `socialLinks` lists every allowed network (empty
  * string = no link) and `translations` every active public locale.
  * `openingHours` lists every Weekday with `HH:MM` times (empty strings =
- * closed); `accent` and `typography` are null while the defaults apply.
+ * closed); `theme` is null while `APP_THEME` applies.
  * The announcement dates are `YYYY-MM-DD` days in the application timezone
  * (null = no limit).
  */
@@ -50,8 +48,7 @@ class SiteSettingsFormData extends Data
         #[LiteralTypeScriptType('{ [network in App.Enums.SocialNetwork]: string }')]
         public array $socialLinks,
         public array $translations,
-        public ?AccentColor $accent,
-        public ?TypographyPreset $typography,
+        public ?string $theme,
         public ThemePreference $defaultTheme,
         public ?int $faviconMediaId,
         public ?string $taxId,
@@ -104,8 +101,7 @@ class SiteSettingsFormData extends Data
             contactRecipientEmail: null,
             socialLinks: self::socialLinks([]),
             translations: $translations,
-            accent: null,
-            typography: null,
+            theme: null,
             defaultTheme: ThemePreference::System,
             faviconMediaId: null,
             taxId: null,
@@ -157,8 +153,7 @@ class SiteSettingsFormData extends Data
             contactRecipientEmail: $settings->contact_recipient_email,
             socialLinks: self::socialLinks($settings->social_links ?? []),
             translations: $translations,
-            accent: $settings->accent,
-            typography: $settings->typography,
+            theme: $settings->theme,
             defaultTheme: $settings->default_theme,
             faviconMediaId: $settings->favicon_media_id,
             taxId: $settings->tax_id,

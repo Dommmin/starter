@@ -135,6 +135,7 @@ export function Button({
                     aria-label={ariaLabel}
                     className={baseClasses}
                     data-slot="button"
+                    data-variant={variant}
                     onClick={onClick}
                 >
                     {content}
@@ -158,6 +159,7 @@ export function Button({
                     aria-label={ariaLabel}
                     className={baseClasses}
                     data-slot="button"
+                    data-variant={variant}
                     onClick={onClick}
                 >
                     {content}
@@ -172,6 +174,7 @@ export function Button({
                 aria-label={ariaLabel}
                 className={baseClasses}
                 data-slot="button"
+                data-variant={variant}
                 onClick={onClick}
             >
                 {content}
@@ -186,6 +189,8 @@ export function Button({
             aria-label={ariaLabel}
             aria-busy={isPending}
             className={baseClasses}
+            data-slot="button"
+            data-variant={variant}
             onClick={onClick}
         >
             {content}

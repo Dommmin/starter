@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $cover_media_id
  * @property int|null $created_by
  * @property int|null $updated_by
+ * @property bool $comments_enabled
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at In the trash since.
@@ -30,13 +31,34 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, Tag> $tags
  */
-#[Fillable(['cover_media_id', 'created_by', 'updated_by'])]
+#[Fillable(['cover_media_id', 'created_by', 'updated_by', 'comments_enabled'])]
 class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */
     use HasFactory;
 
     use SoftDeletes;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['comments_enabled' => true];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['comments_enabled' => 'boolean'];
+    }
+
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
 
     /**
      * @return HasMany<ArticleTranslation, $this>

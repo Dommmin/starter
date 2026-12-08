@@ -100,6 +100,10 @@ enum Permission: string
     case RedirectsDelete = 'redirects.delete';
     case RedirectsImport = 'redirects.import';
 
+    case CommentsViewAny = 'comments.view_any';
+    case CommentsModerate = 'comments.moderate';
+    case CommentsDelete = 'comments.delete';
+
     case AuditLogsViewAny = 'audit_logs.view_any';
 
     case UsersViewAny = 'users.view_any';

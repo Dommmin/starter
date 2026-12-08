@@ -1623,6 +1623,7 @@ declare namespace App {
             | 'content_block.created'
             | 'content_block.updated'
             | 'content_block.deleted';
+        export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =
             | 'text'
@@ -1709,7 +1710,7 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
-        export type Module = 'faq';
+        export type Module = 'faq' | 'comments';
         export type Permission =
             | 'panel.access'
             | 'horizon.view'
@@ -1785,6 +1786,9 @@ declare namespace App {
             | 'redirects.update'
             | 'redirects.delete'
             | 'redirects.import'
+            | 'comments.view_any'
+            | 'comments.moderate'
+            | 'comments.delete'
             | 'audit_logs.view_any'
             | 'users.view_any'
             | 'users.create'

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Module;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -57,6 +58,10 @@ class DatabaseSeeder extends Seeder
         if (DemoContent::samplesEnabled()) {
             $this->call(DemoNavigationSeeder::class);
             $this->call(FeatureShowcaseSeeder::class);
+
+            if (Module::Comments->isEnabled()) {
+                $this->call(CommentSeeder::class);
+            }
         }
     }
 }

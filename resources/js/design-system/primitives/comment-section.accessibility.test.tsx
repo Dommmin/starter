@@ -158,6 +158,20 @@ describe('CommentSection', () => {
         expect(field.value).toBe('Hi @Ada Lovelace ');
     });
 
+    it('explains a refused submit in the form and keeps the text', async () => {
+        post.mockImplementationOnce((_url, options) => {
+            expect(options.onHttpException({ status: 429 })).toBe(false);
+        });
+        const container = await render(<CommentSection comments={base} />);
+        const field = container.querySelector('textarea')!;
+
+        await type(field, 'One too many');
+        await click(button(container, 'comments.submit'));
+
+        expect(container.textContent).toContain('comments.tooManyAttempts');
+        expect(field.value).toBe('One too many');
+    });
+
     it('offers sign in instead of a form to a guest', async () => {
         const container = await render(
             <CommentSection

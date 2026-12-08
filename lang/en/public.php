@@ -56,6 +56,8 @@ return [
         'pendingToast' => 'Thank you. Your comment will appear once a moderator approves it.',
         'deletedToast' => 'The comment was deleted.',
         'parentGone' => 'The comment you are replying to is no longer available.',
+        'tooManyAttempts' => 'You are commenting too fast. Please try again later.',
+        'genericError' => 'The comment could not be sent. Please try again.',
     ],
     'newsletter' => [
         'success' => 'Thank you. Check your inbox.',

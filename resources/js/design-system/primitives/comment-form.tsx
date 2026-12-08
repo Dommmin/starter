@@ -31,6 +31,7 @@ export function CommentForm({
     const field = useRef<HTMLTextAreaElement>(null);
     const mentioned = useRef<Participant[]>([]);
     const [query, setQuery] = useState<string | null>(null);
+    const [requestError, setRequestError] = useState<string>();
     const form = useForm({
         body: initialBody,
         parent_id: parentId ?? null,
@@ -60,6 +61,7 @@ export function CommentForm({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        setRequestError(undefined);
         form.transform((data) => ({
             ...data,
             mentions: [
@@ -79,6 +81,22 @@ export function CommentForm({
                 onDone?.();
             },
             onError: () => field.current?.focus(),
+            // A rate limit or another failure stays in the form instead of
+            // the Inertia error modal; the text is kept.
+            onHttpException: (response) => {
+                setRequestError(
+                    response.status === 429
+                        ? t('comments.tooManyAttempts')
+                        : t('comments.genericError'),
+                );
+
+                return false;
+            },
+            onNetworkError: () => {
+                setRequestError(t('comments.genericError'));
+
+                return false;
+            },
         });
     };
 
@@ -91,7 +109,7 @@ export function CommentForm({
                 placeholder={t('comments.placeholder')}
                 value={form.data.body}
                 onChange={change}
-                error={errors.body ?? errors.parent_id}
+                error={requestError ?? errors.body ?? errors.parent_id}
                 description={
                     form.data.body.length > MAX_LENGTH - 200
                         ? t('comments.counter', {

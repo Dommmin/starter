@@ -56,6 +56,8 @@ return [
         'pendingToast' => 'Danke. Ihr Kommentar erscheint, sobald er freigegeben wurde.',
         'deletedToast' => 'Der Kommentar wurde gelöscht.',
         'parentGone' => 'Der Kommentar, auf den Sie antworten, ist nicht mehr verfügbar.',
+        'tooManyAttempts' => 'Sie kommentieren zu schnell. Bitte versuchen Sie es später erneut.',
+        'genericError' => 'Der Kommentar konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
     ],
     'newsletter' => [
         'success' => 'Vielen Dank. Prüfen Sie Ihr Postfach.',

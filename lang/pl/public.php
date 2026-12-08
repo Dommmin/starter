@@ -56,6 +56,8 @@ return [
         'pendingToast' => 'Dziękujemy. Twój komentarz pojawi się po zatwierdzeniu przez moderatora.',
         'deletedToast' => 'Komentarz został usunięty.',
         'parentGone' => 'Komentarz, na który odpowiadasz, nie jest już dostępny.',
+        'tooManyAttempts' => 'Dodajesz komentarze zbyt szybko. Spróbuj ponownie później.',
+        'genericError' => 'Nie udało się wysłać komentarza. Spróbuj ponownie.',
     ],
     'newsletter' => [
         'success' => 'Dziękujemy. Sprawdź skrzynkę.',

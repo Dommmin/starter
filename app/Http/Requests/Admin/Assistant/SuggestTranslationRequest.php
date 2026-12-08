@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Admin\Assistant;
 
 use App\Enums\AssistantFeature;
+use App\Enums\ContentFormat;
 use App\Models\Article;
 use App\Models\Page;
 use App\Rules\RichTextDocument;
+use App\Services\Content\MarkdownText;
 use App\Services\Content\RichText\TextSegments;
 use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
@@ -18,6 +20,10 @@ use Illuminate\Validation\Validator;
  * Unsaved source language version of a page or article to translate into
  * another site language. 404 while the feature is unavailable; only users
  * who may create that content type may ask.
+ *
+ * The body arrives either as a rich text document or as markdown. Only the
+ * texts of that format are sent to the model and put back into the
+ * unchanged source, so the structure of the body survives the translation.
  *
  * The translation runs synchronously within the assistant timeout, so the
  * text to translate is capped at {@see self::TEXT_MAX} characters.
@@ -38,6 +44,13 @@ class SuggestTranslationRequest extends FormRequest
         'article' => Article::class,
         'page' => Page::class,
     ];
+
+    /**
+     * Texts of the source body, kept between the calls of the request.
+     *
+     * @var list<string>|null
+     */
+    private ?array $sourceSegments = null;
 
     public function authorize(): bool
     {
@@ -63,6 +76,7 @@ class SuggestTranslationRequest extends FormRequest
             'excerpt' => ['exclude_unless:subject,article', 'nullable', 'string', 'max:500'],
             'meta_description' => ['nullable', 'string', 'max:320'],
             'body' => ['nullable', 'array', new RichTextDocument($renderer)],
+            'body_markdown' => ['nullable', 'string'],
         ];
     }
 
@@ -87,8 +101,7 @@ class SuggestTranslationRequest extends FormRequest
                     return;
                 }
 
-                $body = $this->body();
-                $texts = [...array_values($this->texts()), ...($body === null ? [] : app(TextSegments::class)->extract($body))];
+                $texts = [...array_values($this->texts()), ...$this->segments()];
                 $length = array_sum(array_map(mb_strlen(...), $texts));
 
                 if ($length > self::TEXT_MAX) {
@@ -148,8 +161,85 @@ class SuggestTranslationRequest extends FormRequest
         }
 
         /** @var array<string, mixed> $body */
-        $segments = app(TextSegments::class)->extract($body);
+        return $this->hasText() ? $body : null;
+    }
 
-        return array_filter($segments, fn (string $text): bool => trim($text) !== '') === [] ? null : $body;
+    /**
+     * Source body as markdown, or null when it has no text to translate.
+     */
+    public function bodyMarkdown(): ?string
+    {
+        $markdown = $this->input('body_markdown');
+
+        if (! is_string($markdown)) {
+            return null;
+        }
+
+        return $this->hasText() ? $markdown : null;
+    }
+
+    /**
+     * Format of the source body: markdown when the request carries a
+     * markdown body, otherwise the Tiptap document.
+     */
+    public function contentFormat(): ContentFormat
+    {
+        return is_string($this->input('body_markdown'))
+            ? ContentFormat::Markdown
+            : ContentFormat::Tiptap;
+    }
+
+    /**
+     * Texts of the source body in the format of the source: the text nodes
+     * of the rich text document or of the markdown AST. The model sees
+     * these texts and nothing else, so the structure stays untouched.
+     *
+     * @return list<string>
+     */
+    public function segments(): array
+    {
+        return $this->hasText() ? $this->sourceSegments() : [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function sourceSegments(): array
+    {
+        if ($this->sourceSegments !== null) {
+            return $this->sourceSegments;
+        }
+
+        if ($this->contentFormat() === ContentFormat::Markdown) {
+            $markdown = $this->input('body_markdown');
+
+            $this->sourceSegments = is_string($markdown)
+                ? app(MarkdownText::class)->segments($markdown)
+                : [];
+
+            return $this->sourceSegments;
+        }
+
+        $body = $this->input('body');
+
+        $this->sourceSegments = is_array($body)
+            ? app(TextSegments::class)->extract($body)
+            : [];
+
+        return $this->sourceSegments;
+    }
+
+    /**
+     * Whether the source body holds text to translate at all.
+     */
+    private function hasText(): bool
+    {
+        foreach ($this->sourceSegments() as $segment) {
+            if (trim($segment) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

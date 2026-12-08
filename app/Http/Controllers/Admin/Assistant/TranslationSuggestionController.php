@@ -7,9 +7,11 @@ use App\Actions\Assistant\RunAssistantPrompt;
 use App\Ai\Agents\TranslationAgent;
 use App\Data\Admin\Assistant\TranslationSuggestionData;
 use App\Enums\AssistantFeature;
+use App\Enums\ContentFormat;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Assistant\SuggestTranslationRequest;
 use App\Models\User;
+use App\Services\Content\MarkdownText;
 use App\Services\Content\RichText\TextSegments;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Http\JsonResponse;
@@ -34,13 +36,13 @@ class TranslationSuggestionController extends Controller
         SuggestTranslationRequest $request,
         RunAssistantPrompt $assistant,
         TextSegments $segments,
+        MarkdownText $markdown,
         LocalizationConfig $localization,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
         $texts = $request->texts();
-        $body = $request->body();
-        $sourceSegments = $body === null ? [] : $segments->extract($body);
+        $sourceSegments = $request->segments();
 
         $output = $assistant->handle(
             AssistantFeature::Translation,
@@ -74,29 +76,65 @@ class TranslationSuggestionController extends Controller
             title: $translated['title'],
             excerpt: $request->string('subject')->toString() === 'article' ? $translated['excerpt'] : null,
             metaDescription: $translated['meta_description'],
-            body: $body === null ? null : $this->translatedBody($segments, $body, $output['body'] ?? null),
+            body: $this->translatedBody($request, $segments, $markdown, $output['body'] ?? null),
         ));
     }
 
     /**
-     * The source document with its text nodes replaced. An answer that does
-     * not match the source fragments is rejected instead of guessed.
+     * The source body with its texts translated: the rich text document
+     * with its text nodes replaced, or the markdown with its text segments
+     * replaced. An answer that does not match the source is refused as a
+     * whole; nothing is returned half translated.
      *
-     * @param  array<string, mixed>  $body
-     * @return array<string, mixed>
+     * @return array<string, mixed>|string|null
      */
-    private function translatedBody(TextSegments $segments, array $body, mixed $output): array
+    private function translatedBody(
+        SuggestTranslationRequest $request,
+        TextSegments $segments,
+        MarkdownText $markdown,
+        mixed $output,
+    ): array|string|null {
+        if ($request->contentFormat() === ContentFormat::Markdown) {
+            $source = $request->bodyMarkdown();
+
+            if ($source === null) {
+                return null;
+            }
+
+            try {
+                return $markdown->replace($source, $this->answerSegments($output));
+            } catch (InvalidArgumentException $exception) {
+                throw new AssistantUnavailable(previous: $exception);
+            }
+        }
+
+        $body = $request->body();
+
+        if ($body === null) {
+            return null;
+        }
+
+        try {
+            return $segments->replace($body, $this->answerSegments($output));
+        } catch (InvalidArgumentException $exception) {
+            throw new AssistantUnavailable(previous: $exception);
+        }
+    }
+
+    /**
+     * The translated texts of the body, or a refusal when the answer is
+     * not a list of texts.
+     *
+     * @return list<string>
+     */
+    private function answerSegments(mixed $output): array
     {
         if (! is_array($output) || ! array_is_list($output) || array_filter($output, is_string(...)) !== $output) {
             throw new AssistantUnavailable;
         }
 
-        try {
-            /** @var list<string> $output */
-            return $segments->replace($body, $output);
-        } catch (InvalidArgumentException $exception) {
-            throw new AssistantUnavailable(previous: $exception);
-        }
+        /** @var list<string> $output */
+        return $output;
     }
 
     private function language(LocalizationConfig $localization, string $locale): string

@@ -124,6 +124,79 @@ test('an editor gets a translated draft that keeps the body structure, marks and
         ->and(Cache::get('assistant:tokens:'.now()->format('Y-m')))->toBe(700);
 });
 
+test('a markdown body is translated by its text segments', function () {
+    TranslationAgent::fake([assistantTranslationResponse([
+        'title' => 'Frisches Brot',
+        'excerpt' => '',
+        'meta_description' => '',
+        'body' => ['Frisches Brot', 'Besuchen Sie ', 'unsere Bäckerei', ' und probieren Sie ', 'frisches', ' Brot.'],
+    ])])->preventStrayPrompts();
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->postJson(route('admin.assistant.translation'), assistantTranslationInput([
+            'body' => null,
+            'body_markdown' => "## Frisches Brot\n\nBesuchen Sie [unsere Bäckerei](https://example.com/bakery) und schmecken Sie **frisches** Brot.",
+        ]))
+        ->assertOk()
+        ->assertJsonPath('body', "## Frisches Brot\n\nBesuchen Sie [unsere Bäckerei](https://example.com/bakery) und probieren Sie **frisches** Brot.");
+
+    TranslationAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains('"body":["Frisches Brot","Besuchen Sie ","unsere Bäckerei"," und schmecken Sie ","frisches"," Brot."]')
+        && ! $prompt->contains('example.com')
+        && ! $prompt->contains('**'));
+});
+
+test('a markdown body is the source when the request carries both formats', function () {
+    TranslationAgent::fake([assistantTranslationResponse([
+        'title' => 'Frisches Brot',
+        'excerpt' => '',
+        'meta_description' => '',
+        'body' => ['Frisches Brot', 'Besuchen Sie ', 'unsere Bäckerei', ' und probieren Sie ', 'frisches', ' Brot.'],
+    ])])->preventStrayPrompts();
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->postJson(route('admin.assistant.translation'), assistantTranslationInput([
+            'body_markdown' => "## Frisches Brot\n\nBesuchen Sie [unsere Bäckerei](https://example.com/bakery) und schmecken Sie **frisches** Brot.",
+        ]))
+        ->assertOk()
+        ->assertJsonPath('body', "## Frisches Brot\n\nBesuchen Sie [unsere Bäckerei](https://example.com/bakery) und probieren Sie **frisches** Brot.");
+});
+
+test('a markdown answer that does not match the source fragments is rejected', function (mixed $body) {
+    TranslationAgent::fake([assistantTranslationResponse([
+        'title' => 'Frisches Brot',
+        'excerpt' => '',
+        'meta_description' => '',
+        'body' => $body,
+    ])]);
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->postJson(route('admin.assistant.translation'), assistantTranslationInput([
+            'body' => null,
+            'body_markdown' => "## Frisches Brot\n\nBesuchen Sie [unsere Bäckerei](https://example.com/bakery) und schmecken Sie **frisches** Brot.",
+        ]))
+        ->assertServiceUnavailable()
+        ->assertJsonPath('reason', 'unavailable');
+})->with([
+    'missing fragment' => [['Frisches Brot', 'Besuchen Sie ', 'unsere Bäckerei']],
+    'blank fragment' => [['Frisches Brot', 'Besuchen Sie ', '', ' und schmecken Sie ', 'frisches', ' Brot.']],
+    'not a list of strings' => [['Frisches Brot', ['type' => 'text'], 'a', 'b', 'c', '.', 'd']],
+    'missing body' => [null],
+]);
+
+test('the character limit counts the text of a markdown body', function () {
+    TranslationAgent::fake();
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->postJson(route('admin.assistant.translation'), assistantTranslationInput([
+            'body' => null,
+            'body_markdown' => str_repeat('Fresh bread. ', 800),
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['source' => __('admin.assistant.translation.tooLong', ['max' => SuggestTranslationRequest::TEXT_MAX])]);
+
+    TranslationAgent::assertNeverPrompted();
+});
+
 test('a page translation has no excerpt and keeps empty source fields empty', function () {
     TranslationAgent::fake([assistantTranslationResponse([
         'title' => 'O nas',
@@ -229,6 +302,7 @@ test('the input is validated before the provider is called', function (array $ov
     'unsafe link in the body' => [['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
         ['type' => 'text', 'text' => 'x', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]]],
     ]]]]], 'body'],
+    'markdown body that is not a string' => [['body_markdown' => ['not', 'a', 'string']], 'body_markdown'],
 ]);
 
 test('a missing source title is reported with a clear message', function () {

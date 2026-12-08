@@ -205,6 +205,12 @@ Import komentarzy z bloga należy do fazy 2.
 - Historia zmian treści, widok diff (line-diff), przywracanie rewizji.
 - Integracja z istniejącym wykrywaniem konfliktów (optimistic locking).
 
+**Wdrożone (2026-12-08):** historia i przywracanie były już w starterze (strony
+i artykuły, 20 ostatnich wersji). Dodany widok „Pokaż zmiany”: porównuje
+wybraną wersję z zapisaną treścią (tytuł, zajawka, opis meta, treść, sekcje,
+układ); sama zmiana formatowania jest nazwana, nie pokazywana wiersz po
+wierszu. Odczyt wymaga `update` na rekordzie. Bez migracji i zależności.
+
 ### 1.7 Wyszukiwanie / autocomplete (z bloga, opcjonalnie)
 
 - Starter ma własny search (DB). Blog: Scout + Typesense + `/suggest-*`.

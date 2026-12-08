@@ -64,7 +64,7 @@ class ContentSnapshots
     /**
      * @return array<string, mixed>
      */
-    private function capture(Page|Article $record): array
+    public function capture(Page|Article $record): array
     {
         $translations = [];
         foreach ($record->translations()->orderBy('locale')->get() as $translation) {

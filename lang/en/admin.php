@@ -1117,6 +1117,26 @@ return [
         'confirm' => 'Restore version',
         'restored' => 'The earlier version was restored.',
         'limit' => 'The :limit newest versions are kept.',
+        'diff' => [
+            'show' => 'Show changes',
+            'hide' => 'Hide changes',
+            'loading' => 'Loading changes…',
+            'failed' => 'The changes could not be loaded. Try again.',
+            'none' => 'No differences: this version matches the saved content.',
+            'legend' => '“Removed” lines were in this version, “Added” lines are in the saved content now. Unsaved changes in the form are not included.',
+            'added' => 'Added',
+            'removed' => 'Removed',
+            'formatting' => 'Only the formatting changed.',
+            'hidden' => 'hidden',
+            'fields' => [
+                'title' => 'Title',
+                'excerpt' => 'Summary',
+                'meta_description' => 'Meta description',
+                'body' => 'Body',
+                'sections' => 'Sections',
+                'layout_mode' => 'Layout',
+            ],
+        ],
     ],
 
     'history' => [

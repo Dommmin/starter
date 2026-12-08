@@ -29,15 +29,18 @@ class CreateArticle
     /**
      * @param  array<string, ArticleTranslationInputData>  $translations  Keyed by locale.
      * @param  list<int>  $tagIds
+     * @param  array{id: int|null, part: int|null}|null  $series
      */
-    public function handle(User $actor, ?int $coverMediaId, array $translations, array $tagIds = [], ?bool $commentsEnabled = null): Article
+    public function handle(User $actor, ?int $coverMediaId, array $translations, array $tagIds = [], ?bool $commentsEnabled = null, ?array $series = null): Article
     {
-        return DB::transaction(function () use ($actor, $coverMediaId, $translations, $tagIds, $commentsEnabled): Article {
+        return DB::transaction(function () use ($actor, $coverMediaId, $translations, $tagIds, $commentsEnabled, $series): Article {
             $article = Article::query()->create([
                 'cover_media_id' => $coverMediaId,
                 'created_by' => $actor->id,
                 'updated_by' => $actor->id,
                 'comments_enabled' => $commentsEnabled ?? true,
+                'series_id' => $series['id'] ?? null,
+                'series_part' => $series['part'] ?? null,
             ]);
 
             $changes = [];
@@ -45,6 +48,10 @@ class CreateArticle
 
             if ($coverMediaId !== null) {
                 $changes['cover_media_id'] = RecordAuditEvent::change(null, $coverMediaId);
+            }
+
+            if ($article->series_id !== null) {
+                $changes['series'] = RecordAuditEvent::change(null, "{$article->series_id}:{$article->series_part}");
             }
 
             if ($tagIds !== []) {

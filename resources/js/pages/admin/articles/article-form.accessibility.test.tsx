@@ -142,6 +142,8 @@ function makeEditor(
             translations: { en: blankTranslation(), de: blankTranslation() },
             tagIds: [],
             commentsEnabled: true,
+            seriesId: null,
+            seriesPart: null,
             ...article,
         },
         locales,
@@ -158,6 +160,7 @@ function makeEditor(
         },
         previewUrls: {},
         tagOptions: [],
+        seriesOptions: [],
         maxTags: 10,
         trashDays: 30,
     };

@@ -42,6 +42,7 @@ declare namespace App {
                     tagOptions: App.Data.Listing.RecordOptionData[];
                     maxTags: number;
                     trashDays: number;
+                    seriesOptions: App.Data.Listing.RecordOptionData[];
                 };
                 export type ArticleFormData = {
                     id: number | null;
@@ -53,6 +54,8 @@ declare namespace App {
                     >;
                     tagIds: number[];
                     commentsEnabled: boolean;
+                    seriesId: number | null;
+                    seriesPart: number | null;
                 };
                 export type ArticleIndexData = {
                     items: App.Data.Admin.Articles.ArticleListItemData[];

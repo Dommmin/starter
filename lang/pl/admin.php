@@ -538,7 +538,13 @@ return [
         'previousPage' => 'Poprzednia strona',
         'nextPage' => 'Następna strona',
         'paginationSummary' => 'Wyświetlono :from–:to z :total artykułów',
+        'seriesSection' => 'Seria',
+        'seriesSectionDescription' => 'Połącz artykuł z innymi częściami jednego tematu.',
         'fields' => [
+            'series' => 'Seria',
+            'seriesNone' => 'Bez serii',
+            'seriesPart' => 'Numer części',
+            'seriesPartHelp' => 'Wspólny dla wszystkich języków. W serii każdy numer występuje raz.',
             'commentsEnabled' => 'Pozwól dodawać komentarze',
             'locale' => 'Język',
             'title' => 'Tytuł',

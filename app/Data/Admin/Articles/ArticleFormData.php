@@ -25,6 +25,8 @@ class ArticleFormData extends Data
         public array $translations,
         public array $tagIds = [],
         public bool $commentsEnabled = true,
+        public ?int $seriesId = null,
+        public ?int $seriesPart = null,
     ) {}
 
     /**
@@ -65,6 +67,8 @@ class ArticleFormData extends Data
             translations: $translations,
             tagIds: array_values($article->tags->modelKeys()),
             commentsEnabled: $article->comments_enabled,
+            seriesId: $article->series_id,
+            seriesPart: $article->series_part,
         );
     }
 }

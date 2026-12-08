@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, Tag> $tags
  */
-#[Fillable(['cover_media_id', 'created_by', 'updated_by', 'comments_enabled'])]
+#[Fillable(['cover_media_id', 'created_by', 'updated_by', 'comments_enabled', 'series_id', 'series_part'])]
 class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */

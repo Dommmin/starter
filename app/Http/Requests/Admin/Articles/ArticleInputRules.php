@@ -61,6 +61,8 @@ final class ArticleInputRules
             ],
             'tag_ids' => ['nullable', 'array', 'list', 'max:'.self::MAX_TAGS],
             'comments_enabled' => ['sometimes', 'boolean'],
+            'series_id' => ['sometimes', 'nullable', 'integer', Rule::exists('article_series', 'id')],
+            'series_part' => $this->seriesPartRules($request, $ignoreArticleId),
             'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
             'translations' => ['required', 'array:'.implode(',', $locales)],
         ];
@@ -106,6 +108,50 @@ final class ArticleInputRules
         }
 
         return $rules;
+    }
+
+    /**
+     * A part number is required with a series and used once in it; trashed
+     * articles free their number. Without a series the number is ignored.
+     *
+     * @return list<mixed>
+     */
+    private function seriesPartRules(FormRequest $request, ?int $ignoreArticleId): array
+    {
+        $seriesId = $request->input('series_id');
+
+        if (! is_numeric($seriesId)) {
+            return ['exclude'];
+        }
+
+        $unique = Rule::unique('articles', 'series_part')
+            ->where('series_id', (int) $seriesId)
+            ->withoutTrashed();
+
+        if ($ignoreArticleId !== null) {
+            $unique->ignore($ignoreArticleId);
+        }
+
+        return ['required', 'integer', 'min:1', 'max:999', $unique];
+    }
+
+    /**
+     * Series assignment, or null when the request does not send `series_id`.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{id: int|null, part: int|null}|null
+     */
+    public function series(array $validated): ?array
+    {
+        if (! array_key_exists('series_id', $validated)) {
+            return null;
+        }
+
+        $id = $validated['series_id'];
+
+        return $id === null
+            ? ['id' => null, 'part' => null]
+            : ['id' => (int) $id, 'part' => (int) $validated['series_part']];
     }
 
     /**

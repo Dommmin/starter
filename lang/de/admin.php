@@ -538,7 +538,13 @@ return [
         'previousPage' => 'Vorherige Seite',
         'nextPage' => 'Nächste Seite',
         'paginationSummary' => ':from–:to von :total Artikeln',
+        'seriesSection' => 'Serie',
+        'seriesSectionDescription' => 'Diesen Artikel mit weiteren Teilen eines Themas verbinden.',
         'fields' => [
+            'series' => 'Serie',
+            'seriesNone' => 'Keine Serie',
+            'seriesPart' => 'Teilnummer',
+            'seriesPartHelp' => 'Gilt für alle Sprachen. Jede Nummer kommt in einer Serie einmal vor.',
             'commentsEnabled' => 'Neue Kommentare erlauben',
             'locale' => 'Sprache',
             'title' => 'Titel',

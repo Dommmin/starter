@@ -538,7 +538,13 @@ return [
         'previousPage' => 'Previous page',
         'nextPage' => 'Next page',
         'paginationSummary' => 'Showing :from–:to of :total articles',
+        'seriesSection' => 'Series',
+        'seriesSectionDescription' => 'Group this article with other parts of one topic.',
         'fields' => [
+            'series' => 'Series',
+            'seriesNone' => 'No series',
+            'seriesPart' => 'Part number',
+            'seriesPartHelp' => 'Shared by all languages. Each number is used once in a series.',
             'commentsEnabled' => 'Allow new comments',
             'locale' => 'Language',
             'title' => 'Title',

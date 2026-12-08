@@ -38,7 +38,7 @@ Zakres i AC: [03 — commity i Lefthook](03-testing-and-quality.md#commity-i-lef
 
 ## Uzupełnienie 2026-12-08: renderowanie i edycja markdown
 
-Zakres: faza 1.2 w [20 — modułach startera](20-starter-modules-and-blog-migration.md) (treść artykułów i stron w markdown). Wersje i licencje odczytane z zainstalowanych paczek w kontenerze; kwalifikacją były bramki projektu (`npm run check`, `types:check`, `check:ui-contract`, `make test`, `make e2e`, `make generator-smoke`). Bramka `check:budget` na 2026-12-08 przekracza limit łącznego JS strony publicznej `pages/show` (250 KB): sam renderer markdown w bundlu początkowym kosztuje ok. 57 KB gzip, a podświetlanie kodu ok. 66 KB gzip. Progu nie podnosimy bez decyzji właściciela.
+Zakres: faza 1.2 w [20 — modułach startera](20-starter-modules-and-blog-migration.md) (treść artykułów i stron w markdown). Wersje i licencje odczytane z zainstalowanych paczek w kontenerze; kwalifikacją były bramki projektu (`npm run check`, `types:check`, `check:ui-contract`, `make test`, `make e2e`, `make generator-smoke`). Renderer markdown w bundlu początkowym kosztuje ok. 57 KB gzip, a podświetlanie kodu ok. 66 KB gzip; `pages/show` ma łącznie 368,04 KB. Decyzją właściciela z 2026-12-08 limit łącznego JS strony publicznej w `bundle-budget.json` wzrósł z 250 do 400 KB. Zejście w dół (leniwe ładowanie podświetlania) pozwala obniżyć próg.
 
 | Narzędzie | Decyzja / uzasadnienie | Kwalifikacja przed wdrożeniem |
 | --- | --- | --- |

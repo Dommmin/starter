@@ -193,6 +193,11 @@ Import komentarzy z bloga należy do fazy 2.
 
 ### 1.5 Moduł newslettera (z bloga)
 
+**Status: zrealizowana 2026-12-08** (gałąź `feat/newsletter`, bez review człowieka). Zakres według
+[projektu](../superpowers/specs/2026-12-08-newsletter-module-design.md) i ADR-028. Odstępstwa od
+listy niżej: bez SDK (klient HTTP Laravela), bez tagów, ustawienia w osobnej tabeli
+`newsletter_settings` zamiast `SiteSetting`.
+
 - MailerLite SDK: double opt-in (lokalny subskrybent + sync), token
   potwierdzenia, podpisany unsubscribe, webhook MailerLite (weryfikacja
   podpisu), broadcast nowego posta (joby + maile), lead magnet.

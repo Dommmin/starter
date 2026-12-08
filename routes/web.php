@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Content\SharedPreviewController;
+use App\Http\Controllers\Webhooks\MailerLiteWebhookController;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +54,11 @@ Route::get('/shared-preview/{token}', SharedPreviewController::class)
     ->where('token', '[A-Za-z0-9]{48}')
     ->middleware('throttle:30,1')
     ->name('content.shared-preview');
+
+// Signed by MailerLite; the signature replaces the CSRF token.
+Route::post('/webhooks/mailerlite', MailerLiteWebhookController::class)
+    ->middleware(['module:newsletter', 'throttle:120,1'])
+    ->name('webhooks.mailerlite');
 
 // Content catch-all routes must stay last: default locale without prefix,
 // extra public locales under /{locale}.

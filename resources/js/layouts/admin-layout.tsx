@@ -45,6 +45,7 @@ import { index as faqsIndex } from '@/routes/admin/faqs';
 import { index as homeSectionsIndex } from '@/routes/admin/home-sections';
 import { index as mediaIndex } from '@/routes/admin/media';
 import { index as navigationIndex } from '@/routes/admin/navigation';
+import { index as newsletterIndex } from '@/routes/admin/newsletter';
 import { index as pagesIndex } from '@/routes/admin/pages';
 import { index as qualityIndex } from '@/routes/admin/quality';
 import { index as redirectsIndex } from '@/routes/admin/redirects';
@@ -144,6 +145,18 @@ export default function AdminLayout({
                               t('admin.comments.navLabel'),
                               commentsIndex(),
                               MessageSquare,
+                          ),
+                      ]),
+                // The list holds readers' addresses: administrators only.
+                ...(disabledModules?.includes('newsletter') ||
+                !auth.can.manageNewsletter
+                    ? []
+                    : [
+                          section(
+                              'newsletter',
+                              t('admin.newsletter.navLabel'),
+                              newsletterIndex(),
+                              Mail,
                           ),
                       ]),
                 ...(disabledModules?.includes('faq')

@@ -42,6 +42,18 @@ return [
         'privacy' => 'Privacy policy',
         'submit' => 'Subscribe',
         'done' => 'Thank you. Check your inbox for a confirmation request.',
+        'confirm' => [
+            'title' => 'Confirm your subscription',
+            'question' => 'Press the button to start receiving the newsletter.',
+            'button' => 'Confirm subscription',
+            'done' => 'There is nothing left to confirm.',
+        ],
+        'unsubscribe' => [
+            'title' => 'Unsubscribe',
+            'question' => 'Do you want to stop receiving the newsletter?',
+            'button' => 'Unsubscribe me',
+            'done' => 'You are unsubscribed and will receive no more newsletters.',
+        ],
     ],
 
     'booking' => [

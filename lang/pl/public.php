@@ -69,6 +69,25 @@ return [
     'newsletter' => [
         'success' => 'Dziękujemy. Sprawdź skrzynkę.',
         'unavailable' => 'Nie udało się teraz zapisać. Spróbuj ponownie później.',
+        'mail' => [
+            'unsubscribe' => 'Możesz zrezygnować w każdej chwili: :url',
+            'confirm' => [
+                'subject' => 'Potwierdź zapis na newsletter',
+                'line' => 'Ktoś, mamy nadzieję, że Ty, poprosił o newsletter na ten adres.',
+                'action' => 'Potwierdzam zapis',
+                'ignore' => 'Jeśli to nie Ty, zignoruj tę wiadomość. Nic się nie stanie.',
+            ],
+            'confirmed' => [
+                'subject' => 'Zapis potwierdzony',
+                'line' => 'Dziękujemy, jesteś na liście.',
+                'download' => 'Pobierz plik',
+            ],
+            'article' => [
+                'subject' => 'Nowy artykuł: :title',
+                'line' => 'Opublikowaliśmy nowy artykuł: :title.',
+                'action' => 'Przeczytaj artykuł',
+            ],
+        ],
     ],
 
     'landing' => [

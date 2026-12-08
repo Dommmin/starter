@@ -2,6 +2,7 @@
 
 namespace App\Data\Content;
 
+use App\Data\Comments\ArticleCommentsData;
 use App\Data\Media\MediaImageData;
 use App\Models\ArticleTranslation;
 use Spatie\LaravelData\Data;
@@ -38,6 +39,7 @@ class PublicArticleData extends Data
         public array $alternates,
         public ?ContentPreviewData $preview = null,
         public array $tags = [],
+        public ?ArticleCommentsData $comments = null,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ class PublicArticleData extends Data
         array $alternates,
         ?ContentPreviewData $preview = null,
         array $tags = [],
+        ?ArticleCommentsData $comments = null,
     ): self {
         $cover = $translation->article->cover;
 
@@ -77,6 +80,7 @@ class PublicArticleData extends Data
             alternates: $alternates,
             preview: $preview,
             tags: $tags,
+            comments: $comments,
         );
     }
 }

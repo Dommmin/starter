@@ -114,6 +114,10 @@ Szczegółowy zestaw przypadków opisuje [strategia testów](03-testing-and-qual
 
 To kontrakt inżynierski, nie zabezpieczenie przed dowolnym złośliwym JS. Zakaz nieanalizowalnych konstrukcji, zamknięte props, przegląd dependencies oraz kontrola zmian konfiguracji uzupełniają linter. W P0 wdrożyć go dla małego zestawu realnie używanych prymitywów, zamiast projektować własny język UI.
 
+### Prymitywy komentarzy — 2026-12-08
+
+Status: zrealizowane w fazie 1.3 ([20 — moduły startera](20-starter-modules-and-blog-migration.md)), zakres z zaakceptowanego [projektu](../superpowers/specs/2026-12-08-comments-module-design.md); czeka na przegląd właściciela DS. Publiczne API to `CommentSection`; bez nowych tokenów i wariantów.
+
 ### Prymitywy markdown — 2026-12-08
 
 Status: zrealizowane w fazie 1.2 ([20 — moduły startera](20-starter-modules-and-blog-migration.md)); czeka na przegląd właściciela DS. Prymitywy są zamkniętymi API zgodnie z ADR-019: `className?: never`, `style?: never`, brak hex i `dark:`, typografia treści przez tokeny. Bramka `ui-contract` obejmuje je razem z ekranami (PASS).

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Content;
 
+use App\Actions\Comments\BuildArticleComments;
 use App\Data\Content\ArticleSummaryData;
 use App\Data\Content\PublicArticleData;
 use App\Data\Content\PublicArticleListData;
 use App\Data\Content\PublicTagData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\TagRepository;
@@ -30,6 +32,7 @@ class PublicArticleController extends Controller
         private readonly LocalizationConfig $config,
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
+        private readonly BuildArticleComments $comments,
     ) {}
 
     /**
@@ -122,6 +125,10 @@ class PublicArticleController extends Controller
 
         $body = $this->body->forTranslation($translation);
 
+        $comments = Module::Comments->isEnabled()
+            ? $this->comments->handle($translation, $request->user(), $request->integer('comments', 1))
+            : null;
+
         return Inertia::render('articles/show', PublicArticleData::fromTranslation(
             $translation,
             $body['bodyHtml'],
@@ -131,6 +138,7 @@ class PublicArticleController extends Controller
             $listUrl,
             $alternates,
             tags: PublicTagData::listOf($translation->article->tags, $locale, $this->config->getPublicFallback(), $listUrl),
+            comments: $comments,
         ));
     }
 }

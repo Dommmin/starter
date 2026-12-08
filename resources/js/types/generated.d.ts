@@ -1027,6 +1027,30 @@ declare namespace App {
                 providerHost: string;
             };
         }
+        namespace Comments {
+            export type ArticleCommentsData = {
+                items: App.Data.Comments.CommentData[];
+                total: number;
+                batches: number;
+                hasMore: boolean;
+                open: boolean;
+                canPost: boolean;
+                loginUrl: string | null;
+                registerUrl: string | null;
+                verifyUrl: string | null;
+                storeUrl: string | null;
+                participantsUrl: string | null;
+            };
+            export type CommentData = {
+                id: number;
+                authorName: string | null;
+                body: string | null;
+                createdAt: string;
+                state: 'visible' | 'pending' | 'hidden' | 'deleted';
+                deleteUrl: string | null;
+                replies: App.Data.Comments.CommentData[];
+            };
+        }
         namespace Consent {
             export type ConsentData = {
                 version: number;
@@ -1123,6 +1147,7 @@ declare namespace App {
                 alternates: Record<string, string>;
                 preview: App.Data.Content.ContentPreviewData | null;
                 tags: App.Data.Content.PublicTagData[];
+                comments: App.Data.Comments.ArticleCommentsData | null;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];

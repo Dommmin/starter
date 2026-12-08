@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Comments\CommentController;
+use App\Http\Controllers\Comments\CommentParticipantController;
 use App\Http\Controllers\Contact\ContactMessageController;
 use App\Http\Controllers\Content\HomeController;
 use App\Http\Controllers\Content\PublicArticleController;
@@ -24,6 +25,10 @@ Route::middleware(['module:comments', 'auth', 'verified'])->group(function () {
         ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
         ->middleware('throttle:comments')
         ->name('comments.store');
+    Route::get('/articles/{slug}/comments/participants', CommentParticipantController::class)
+        ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
+        ->middleware('throttle:60,1')
+        ->name('comments.participants');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
         ->whereNumber('comment')
         ->name('comments.destroy');

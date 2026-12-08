@@ -149,3 +149,12 @@ test('posting is rate limited per account', function () {
 
     expect(Comment::query()->count())->toBe(5);
 });
+
+test('answering a reply mentions its author', function () {
+    $root = Comment::factory()->for($this->article)->create();
+    $reply = Comment::factory()->replyTo($root)->create();
+
+    postComment($this->reader, ['parent_id' => $reply->id]);
+
+    expect(Comment::query()->latest('id')->first()->mentions()->pluck('users.id')->all())->toBe([$reply->user_id]);
+});

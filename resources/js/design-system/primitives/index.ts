@@ -111,3 +111,4 @@ export * from './textarea-field';
 export * from './theme-switcher';
 export * from './tooltip';
 export * from './typography-preview';
+export * from './comment-section';

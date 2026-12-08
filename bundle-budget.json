@@ -6,7 +6,8 @@
     ],
     "publicPages": [
         "resources/js/pages/welcome.tsx",
-        "resources/js/pages/pages/show.tsx"
+        "resources/js/pages/pages/show.tsx",
+        "resources/js/pages/articles/show.tsx"
     ],
     "forbiddenSourcePattern": "\\.test\\.[jt]sx?$",
     "limits": {
@@ -37,6 +38,7 @@
         "resources/js/design-system/primitives/account-menu.tsx",
         "resources/js/design-system/primitives/locale-menu.tsx",
         "resources/js/design-system/primitives/mobile-nav-panel.tsx",
-        "resources/js/design-system/primitives/theme-menu.tsx"
+        "resources/js/design-system/primitives/theme-menu.tsx",
+        "resources/js/design-system/primitives/mention-suggestions.tsx"
     ]
 }

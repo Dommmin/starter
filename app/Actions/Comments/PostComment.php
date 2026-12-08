@@ -35,8 +35,13 @@ class PostComment
 
             $publishes = $user->hasPermission(Permission::CommentsModerate) || $this->comments->isTrusted($user);
 
+            // The thread has one level, so the answered reply is named instead.
+            if ($parent?->parent_id !== null && $parent->user_id !== null) {
+                $mentionIds[] = $parent->user_id;
+            }
+
             $mentions = array_values(array_diff(
-                array_intersect($mentionIds, $this->comments->participantIds($article, $locale)),
+                array_intersect(array_unique($mentionIds), $this->comments->participantIds($article, $locale)),
                 [$user->id],
             ));
 

@@ -1,5 +1,6 @@
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import {
+    CommentSection,
     ContentBody,
     Heading,
     Image,
@@ -29,6 +30,7 @@ export default function ArticleShow({
     alternates,
     preview,
     tags,
+    comments,
 }: App.Data.Content.PublicArticleData) {
     const { t, formatDate } = useTranslation();
     const canonical = alternates[locale];
@@ -118,6 +120,7 @@ export default function ArticleShow({
                             />
                         </Stack>
                     </article>
+                    {comments && <CommentSection comments={comments} />}
                 </Section>
             </PublicChrome>
         </>

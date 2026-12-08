@@ -6,6 +6,9 @@ use App\Enums\CommentStatus;
 use App\Models\Article;
 use App\Models\Comment;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 class CommentRepository
 {
@@ -17,7 +20,7 @@ class CommentRepository
      */
     public function participantIds(Article $article, string $locale): array
     {
-        return Comment::query()
+        $ids = Comment::query()
             ->where('article_id', $article->id)
             ->where('locale', $locale)
             ->where('status', CommentStatus::Approved)
@@ -25,9 +28,9 @@ class CommentRepository
             ->whereNotNull('user_id')
             ->distinct()
             ->pluck('user_id')
-            ->map(fn ($id): int => (int) $id)
-            ->values()
             ->all();
+
+        return array_values(array_map(intval(...), $ids));
     }
 
     /**
@@ -40,6 +43,74 @@ class CommentRepository
 
         return (clone $comments)->where('status', CommentStatus::Approved)->exists()
             && ! (clone $comments)->where('status', CommentStatus::Hidden)->exists();
+    }
+
+    /**
+     * Root comments with the replies the viewer may see. Visible comments and
+     * the viewer's own pending ones; a hidden or deleted root only while it
+     * still holds a visible reply.
+     *
+     * @return Collection<int, Comment>
+     */
+    public function threads(Article $article, string $locale, ?User $viewer, int $limit): Collection
+    {
+        $visible = function (Builder|Relation $query) use ($viewer): void {
+            $query->where(function (Builder $query) use ($viewer): void {
+                $query->where(fn (Builder $query) => $query
+                    ->where('status', CommentStatus::Approved)
+                    ->whereNull('deleted_at'));
+
+                if ($viewer !== null) {
+                    $query->orWhere(fn (Builder $query) => $query
+                        ->where('status', CommentStatus::Pending)
+                        ->where('user_id', $viewer->id));
+                }
+            });
+        };
+
+        return Comment::query()
+            ->where('article_id', $article->id)
+            ->where('locale', $locale)
+            ->whereNull('parent_id')
+            ->where(function (Builder $query) use ($visible): void {
+                $query->where($visible)->orWhere(fn (Builder $query) => $query
+                    ->where(fn (Builder $query) => $query
+                        ->where('status', CommentStatus::Hidden)
+                        ->orWhereNotNull('deleted_at'))
+                    ->whereHas('replies', $visible));
+            })
+            ->with(['author', 'replies' => $visible, 'replies.author'])
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function countVisible(Article $article, string $locale): int
+    {
+        return Comment::query()
+            ->where('article_id', $article->id)
+            ->where('locale', $locale)
+            ->where('status', CommentStatus::Approved)
+            ->whereNull('deleted_at')
+            ->count();
+    }
+
+    /**
+     * Names to suggest after `@`, without the asking account. Never addresses.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function participants(Article $article, string $locale, int $exceptUserId): array
+    {
+        $users = User::query()
+            ->whereIn('id', $this->participantIds($article, $locale))
+            ->whereKeyNot($exceptUserId)
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name'])
+            ->all();
+
+        return array_values(array_map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name], $users));
     }
 
     /**

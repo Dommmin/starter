@@ -84,6 +84,7 @@ export * from './project-tile';
 export * from './public-chrome';
 export * from './public-header';
 export * from './qr-code';
+export * from './reaction-bar';
 export * from './radio-group-field';
 export * from './record-details';
 export * from './related-articles';

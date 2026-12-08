@@ -9,6 +9,7 @@ use App\Http\Controllers\Content\PublicArticleController;
 use App\Http\Controllers\Content\PublicProjectController;
 use App\Http\Controllers\Content\PublicServiceController;
 use App\Http\Controllers\Newsletter\NewsletterSubscriptionController;
+use App\Http\Controllers\Reactions\ReactionController;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,16 @@ Route::middleware(['module:comments', 'auth', 'verified'])->group(function () {
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
         ->whereNumber('comment')
         ->name('comments.destroy');
+});
+
+// Likes and dislikes: signed in with a verified address, module on.
+Route::middleware(['module:reactions', 'auth', 'verified', 'throttle:reactions'])->group(function () {
+    Route::put('/articles/{slug}/reaction', [ReactionController::class, 'article'])
+        ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
+        ->name('reactions.article');
+    Route::put('/comments/{comment}/reaction', [ReactionController::class, 'comment'])
+        ->whereNumber('comment')
+        ->name('reactions.comment');
 });
 
 Route::get('/services', [PublicServiceController::class, 'index'])->name('services.index');

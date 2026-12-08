@@ -4,6 +4,7 @@ namespace App\Data\Content;
 
 use App\Data\Comments\ArticleCommentsData;
 use App\Data\Media\MediaImageData;
+use App\Data\Reactions\ReactionData;
 use App\Models\ArticleTranslation;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -41,6 +42,7 @@ class PublicArticleData extends Data
         public array $tags = [],
         public ?ArticleCommentsData $comments = null,
         public ArticleExtrasData $extras = new ArticleExtrasData,
+        public ?ReactionData $reactions = null,
     ) {}
 
     /**
@@ -63,6 +65,7 @@ class PublicArticleData extends Data
         array $tags = [],
         ?ArticleCommentsData $comments = null,
         ArticleExtrasData $extras = new ArticleExtrasData,
+        ?ReactionData $reactions = null,
     ): self {
         $cover = $translation->article->cover;
 
@@ -84,6 +87,7 @@ class PublicArticleData extends Data
             tags: $tags,
             comments: $comments,
             extras: $extras,
+            reactions: $reactions,
         );
     }
 }

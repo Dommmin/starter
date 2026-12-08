@@ -134,6 +134,18 @@ class ArticleRepository implements AdminSearchSource
     }
 
     /**
+     * Whether the public can read this article in the given language.
+     */
+    public function isPublished(int $articleId, string $locale): bool
+    {
+        return ArticleTranslation::query()
+            ->published()
+            ->where('article_id', $articleId)
+            ->where('locale', $locale)
+            ->exists();
+    }
+
+    /**
      * The visible article published right before or after this one in the
      * same language; the id orders articles published at the same moment.
      */

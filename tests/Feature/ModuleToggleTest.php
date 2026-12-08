@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['fortify.require_two_factor_for_admin' => false, 'modules.faq' => false, 'modules.comments' => true]);
+    config(['fortify.require_two_factor_for_admin' => false, 'modules.faq' => false, 'modules.comments' => true, 'modules.reactions' => true]);
 });
 
 test('every route of the disabled FAQ module carries the module gate', function () {

@@ -59,8 +59,9 @@ class SaveArticleSeries
                 'name' => RecordAuditEvent::change($series->name, null),
             ]);
 
-            // The part number means nothing without its series.
-            $series->articles()->withTrashed()->update(['series_id' => null, 'series_part' => null]);
+            // The part number means nothing without its series. A base query
+            // leaves `updated_at`, so open article forms do not turn stale.
+            $series->articles()->withTrashed()->toBase()->update(['series_id' => null, 'series_part' => null]);
             $series->delete();
         });
     }

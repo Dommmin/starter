@@ -38,3 +38,8 @@ test('fewer than three headings give no table of contents', function () {
     expect(headingsOf(null, "## One\n\n## Two"))->toBe([])
         ->and(headingsOf(null, null))->toBe([]);
 });
+
+test('empty headings do not count towards the minimum', function () {
+    expect(headingsOf('<h2>One</h2><h2></h2><h2>Two</h2>', null))->toBe([])
+        ->and(headingsOf('<h2>One</h2><h2></h2><h2>Two</h2><h2>Three</h2>', null))->toBe(['One', '', 'Two', 'Three']);
+});

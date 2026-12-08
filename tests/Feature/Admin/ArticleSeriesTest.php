@@ -77,3 +77,17 @@ test('only an administrator deletes a series and its articles stay', function ()
         ->and($article->fresh()->series_id)->toBeNull()
         ->and(AuditLog::query()->where('action', 'article_series.deleted')->exists())->toBeTrue();
 });
+
+test('deleting a series does not make the open article forms stale', function () {
+    $series = ArticleSeries::factory()->create();
+    $article = Article::factory()->create(['series_id' => $series->id, 'series_part' => 1]);
+    $trashed = Article::factory()->create(['series_id' => $series->id, 'series_part' => 2]);
+    $trashed->delete();
+    $before = $article->fresh()->updated_at;
+    $this->travel(1)->hours();
+
+    $this->actingAs(User::factory()->admin()->create())->delete(route('admin.article-series.destroy', $series));
+
+    expect($article->fresh()->updated_at->equalTo($before))->toBeTrue()
+        ->and([$article->fresh()->series_part, Article::withTrashed()->find($trashed->id)->series_part])->toBe([null, null]);
+});

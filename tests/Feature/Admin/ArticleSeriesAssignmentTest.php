@@ -118,3 +118,21 @@ test('a series deleted in the meantime is rejected', function () {
 
     expect($article->fresh()->series_id)->toBeNull();
 });
+
+test('an article with a doubled number can be edited but not given a taken one', function () {
+    $series = ArticleSeries::factory()->create();
+    Article::factory()->create(['series_id' => $series->id, 'series_part' => 1]);
+    Article::factory()->create(['series_id' => $series->id, 'series_part' => 2]);
+    // Restoring from the trash can bring back a number reused in the meantime.
+    $article = Article::factory()->create(['series_id' => $series->id, 'series_part' => 1]);
+
+    $this->put(route('admin.articles.update', $article), seriesArticlePayload($article, [
+        'series_id' => $series->id,
+        'series_part' => 1,
+    ]))->assertSessionHasNoErrors();
+
+    $this->put(route('admin.articles.update', $article), seriesArticlePayload($article->fresh(), [
+        'series_id' => $series->id,
+        'series_part' => 2,
+    ]))->assertSessionHasErrors('series_part');
+});

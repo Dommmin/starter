@@ -83,6 +83,32 @@ describe('TableOfContents', () => {
         ]);
     });
 
+    it('scrolls to a shared section address once its id exists', () => {
+        const scrolled: string[] = [];
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this.id);
+        };
+        window.location.hash = '#section-2';
+
+        mount(
+            ['One', 'Two', 'Three'],
+            '<h2>One</h2><h2>Two</h2><h2>Three</h2>',
+        );
+        window.location.hash = '';
+
+        expect(scrolled).toEqual(['section-2']);
+    });
+
+    it('leaves out an empty heading and keeps the others in place', () => {
+        const container = mount(
+            ['One', '', 'Three'],
+            '<h2>One</h2><h2></h2><h2>Three</h2>',
+        );
+
+        expect(container.querySelectorAll('li')).toHaveLength(2);
+        expect(links(container)).toEqual(['#section-1', '#section-3']);
+    });
+
     it('renders nothing without headings', () => {
         expect(
             renderToStaticMarkup(

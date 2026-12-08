@@ -39,7 +39,14 @@ export function TableOfContents({
 
         setAnchors(
             nodes.map((node, index) => {
-                node.id ||= `section-${index + 1}`;
+                if (node.id === '') {
+                    node.id = `section-${index + 1}`;
+
+                    // The browser could not find an id that did not exist yet.
+                    if (window.location.hash === `#${node.id}`) {
+                        node.scrollIntoView();
+                    }
+                }
 
                 return node.id;
             }),
@@ -59,20 +66,24 @@ export function TableOfContents({
                 {label}
             </h2>
             <ol className="mt-2 flex flex-col gap-1 text-sm">
-                {headings.map((title, index) => (
-                    <li key={`${index}-${title}`}>
-                        {anchors[index] ? (
-                            <a
-                                href={`#${anchors[index]}`}
-                                className="inline-block rounded-sm py-1 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                            >
-                                {title}
-                            </a>
-                        ) : (
-                            <span className="inline-block py-1">{title}</span>
-                        )}
-                    </li>
-                ))}
+                {headings.map((title, index) =>
+                    title === '' ? null : (
+                        <li key={`${index}-${title}`}>
+                            {anchors[index] ? (
+                                <a
+                                    href={`#${anchors[index]}`}
+                                    className="inline-block rounded-sm py-1 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    {title}
+                                </a>
+                            ) : (
+                                <span className="inline-block py-1">
+                                    {title}
+                                </span>
+                            )}
+                        </li>
+                    ),
+                )}
             </ol>
         </nav>
     );

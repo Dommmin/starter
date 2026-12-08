@@ -15,7 +15,7 @@ class ArticleHeadings
     public function __construct(private readonly MarkdownText $markdown) {}
 
     /**
-     * @return list<string> Empty when the body has fewer than three headings.
+     * @return list<string> Empty when the body has fewer than three headings with a title.
      */
     public function of(?string $html, ?string $markdown): array
     {
@@ -31,6 +31,10 @@ class ArticleHeadings
             $headings[] = trim((string) preg_replace(['/\s*\{#[A-Za-z0-9_-]+\}\s*$/u', '/\s+/u'], ['', ' '], $text));
         }
 
-        return count($headings) < self::MINIMUM ? [] : $headings;
+        // Empty headings keep their place (the screen matches by position)
+        // but are not worth a table of contents.
+        $titled = array_filter($headings, static fn (string $title): bool => $title !== '');
+
+        return count($titled) < self::MINIMUM ? [] : $headings;
     }
 }

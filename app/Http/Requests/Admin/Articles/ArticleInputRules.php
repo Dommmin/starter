@@ -6,6 +6,7 @@ use App\Data\Content\ArticleTranslationInputData;
 use App\Enums\MediaStatus;
 use App\Enums\PublicationStatus;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
+use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Rules\MarkdownDocument;
@@ -112,7 +113,9 @@ final class ArticleInputRules
 
     /**
      * A part number is required with a series and used once in it; trashed
-     * articles free their number. Without a series the number is ignored.
+     * articles free their number. Without a series the number is ignored. An
+     * unchanged assignment is not checked again, so an article whose number
+     * was reused while it sat in the trash can still be edited.
      *
      * @return list<mixed>
      */
@@ -128,11 +131,24 @@ final class ArticleInputRules
             ->where('series_id', (int) $seriesId)
             ->withoutTrashed();
 
+        $range = ['required', 'integer', 'min:1', 'max:999'];
+
         if ($ignoreArticleId !== null) {
+            $part = $request->input('series_part');
+            $unchanged = is_numeric($part) && Article::query()
+                ->whereKey($ignoreArticleId)
+                ->where('series_id', (int) $seriesId)
+                ->where('series_part', (int) $part)
+                ->exists();
+
+            if ($unchanged) {
+                return $range;
+            }
+
             $unique->ignore($ignoreArticleId);
         }
 
-        return ['required', 'integer', 'min:1', 'max:999', $unique];
+        return [...$range, $unique];
     }
 
     /**

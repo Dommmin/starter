@@ -126,6 +126,7 @@ return [
         'backToEdit' => 'Wróć do edycji',
     ],
     'articles' => [
+        'contents' => 'Spis treści',
         'readingTime' => ':minutes min czytania',
         'series' => 'Seria: :name',
         'seriesPart' => 'Część :part',

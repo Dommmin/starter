@@ -14,6 +14,7 @@ class ArticleExtrasData extends Data
 {
     /**
      * @param  list<ArticleLinkData>  $related
+     * @param  list<string>  $headings  Titles of the table of contents.
      */
     public function __construct(
         public ?int $readingMinutes = null,
@@ -21,5 +22,6 @@ class ArticleExtrasData extends Data
         public array $related = [],
         public ?ArticleLinkData $previous = null,
         public ?ArticleLinkData $next = null,
+        public array $headings = [],
     ) {}
 }

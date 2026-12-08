@@ -166,3 +166,16 @@ test('queries do not grow with the number of series parts', function () {
 
     expect($count())->toBe($before);
 });
+
+test('the table of contents lists headings unless it is switched off', function () {
+    $current = extrasArticle('Current');
+    $html = '<h2>One</h2><h2>Two</h2><h2>Three</h2>';
+    $headings = fn (): array => app(BuildArticleExtras::class)->handle($current->fresh(), $html, null)->headings;
+
+    expect($headings())->toBe(['One', 'Two', 'Three']);
+
+    SiteSetting::factory()->create()->forceFill(['article_display' => ['toc' => false]])->save();
+    app(SiteSettingsRepository::class)->forget();
+
+    expect($headings())->toBe([]);
+});

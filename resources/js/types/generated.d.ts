@@ -1135,6 +1135,7 @@ declare namespace App {
                 related: App.Data.Content.ArticleLinkData[];
                 previous: App.Data.Content.ArticleLinkData | null;
                 next: App.Data.Content.ArticleLinkData | null;
+                headings: string[];
             };
             export type ArticleLinkData = {
                 title: string;

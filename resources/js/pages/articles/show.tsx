@@ -12,6 +12,7 @@ import {
     Section,
     Seo,
     Stack,
+    TableOfContents,
     TagList,
     Text,
 } from '@/design-system/primitives';
@@ -137,15 +138,22 @@ export default function ArticleShow({
                                     }))}
                                 />
                             )}
-                            <ContentBody
-                                bodyHtml={bodyHtml}
-                                bodyMarkdown={bodyMarkdown}
-                                bodyMedia={bodyMedia}
-                                labels={{
-                                    copy: t('markdown.copy'),
-                                    copied: t('markdown.copied'),
-                                }}
+                            <TableOfContents
+                                label={t('articles.contents')}
+                                headings={extras.headings}
+                                containerId="article-body"
                             />
+                            <div id="article-body">
+                                <ContentBody
+                                    bodyHtml={bodyHtml}
+                                    bodyMarkdown={bodyMarkdown}
+                                    bodyMedia={bodyMedia}
+                                    labels={{
+                                        copy: t('markdown.copy'),
+                                        copied: t('markdown.copied'),
+                                    }}
+                                />
+                            </div>
                         </Stack>
                     </article>
                     {(extras.related.length > 0 ||

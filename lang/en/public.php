@@ -126,6 +126,7 @@ return [
         'backToEdit' => 'Back to editing',
     ],
     'articles' => [
+        'contents' => 'Contents',
         'readingTime' => ':minutes min read',
         'series' => 'Series: :name',
         'seriesPart' => 'Part :part',

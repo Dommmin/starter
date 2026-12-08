@@ -9,6 +9,7 @@ use App\Data\Content\ArticleSeriesPartData;
 use App\Models\ArticleTranslation;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Settings\SiteSettingsRepository;
+use App\Services\Content\ArticleHeadings;
 use App\Services\Content\ReadingTime;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -25,6 +26,7 @@ class BuildArticleExtras
         private readonly ArticleRepository $articles,
         private readonly SiteSettingsRepository $settings,
         private readonly ReadingTime $readingTime,
+        private readonly ArticleHeadings $headings,
         private readonly LocalizationConfig $config,
         private readonly LocalizedUrlGenerator $urls,
     ) {}
@@ -38,8 +40,10 @@ class BuildArticleExtras
         $display = $this->settings->articleDisplay();
         $minutes = $display['reading_time'] ? $this->readingTime->minutes($bodyHtml, $bodyMarkdown) : null;
 
+        $headings = $display['toc'] ? $this->headings->of($bodyHtml, $bodyMarkdown) : [];
+
         if ($preview) {
-            return new ArticleExtrasData(readingMinutes: $minutes);
+            return new ArticleExtrasData(readingMinutes: $minutes, headings: $headings);
         }
 
         $related = [];
@@ -58,6 +62,7 @@ class BuildArticleExtras
             related: $related,
             previous: $previous === null ? null : $this->link($previous),
             next: $next === null ? null : $this->link($next),
+            headings: $headings,
         );
     }
 

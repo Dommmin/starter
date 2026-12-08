@@ -35,6 +35,24 @@ test('an administrator downloads the content without accounts, messages or trash
         ->and(AuditLog::query()->where('action', 'resource.exported')->count())->toBe(1);
 });
 
+test('the export carries the markdown body of a translation', function () {
+    $admin = User::factory()->admin()->create();
+    PageTranslation::factory()->for(Page::factory()->create())->locale('en')->create([
+        'title' => 'Markdown page',
+        'body' => null,
+        'body_markdown' => '# Heading',
+    ]);
+
+    $response = $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('admin.system.export'))
+        ->assertOk();
+
+    $translation = json_decode($response->streamedContent(), true)['pages'][0]['translations'][0];
+
+    expect($translation['body_markdown'])->toBe('# Heading')
+        ->and($translation['body'])->toBeNull();
+});
+
 test('the export needs a recently confirmed password', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('admin.system.export'))
         ->assertRedirect(route('password.confirm'));

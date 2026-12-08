@@ -8,6 +8,7 @@ use App\Http\Controllers\Content\HomeController;
 use App\Http\Controllers\Content\PublicArticleController;
 use App\Http\Controllers\Content\PublicProjectController;
 use App\Http\Controllers\Content\PublicServiceController;
+use App\Http\Controllers\Newsletter\NewsletterActionController;
 use App\Http\Controllers\Newsletter\NewsletterSubscriptionController;
 use App\Http\Controllers\Reactions\ReactionController;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
@@ -60,6 +61,17 @@ Route::get('/projects/{slug}', [PublicProjectController::class, 'show'])
 Route::post('/newsletter-subscriptions', [NewsletterSubscriptionController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('newsletter.store');
+
+// Signed links of the newsletter mails (module on).
+Route::middleware(['module:newsletter', 'signed', 'throttle:30,1'])
+    ->prefix('newsletter-subscriptions/{subscriber}')
+    ->group(function () {
+        Route::get('/confirm', [NewsletterActionController::class, 'showConfirm'])->whereNumber('subscriber')->name('newsletter.confirm');
+        Route::post('/confirm', [NewsletterActionController::class, 'confirm'])->whereNumber('subscriber');
+        Route::get('/unsubscribe', [NewsletterActionController::class, 'showUnsubscribe'])->whereNumber('subscriber')->name('newsletter.unsubscribe');
+        Route::post('/unsubscribe', [NewsletterActionController::class, 'unsubscribe'])->whereNumber('subscriber');
+        Route::get('/download', [NewsletterActionController::class, 'download'])->whereNumber('subscriber')->name('newsletter.download');
+    });
 
 Route::get('/book-appointment', BookingController::class)->name('booking');
 

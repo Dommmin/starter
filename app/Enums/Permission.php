@@ -104,6 +104,12 @@ enum Permission: string
     case CommentsModerate = 'comments.moderate';
     case CommentsDelete = 'comments.delete';
 
+    case NewsletterViewAny = 'newsletter.view_any';
+    case NewsletterDelete = 'newsletter.delete';
+    case NewsletterExport = 'newsletter.export';
+    case NewsletterUpdate = 'newsletter.update';
+    case NewsletterSend = 'newsletter.send';
+
     case AuditLogsViewAny = 'audit_logs.view_any';
 
     case UsersViewAny = 'users.view_any';

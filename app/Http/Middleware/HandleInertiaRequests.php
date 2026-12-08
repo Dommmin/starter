@@ -10,6 +10,7 @@ use App\Enums\Module;
 use App\Enums\Permission;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
+use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\SiteSetting;
@@ -105,6 +106,7 @@ class HandleInertiaRequests extends Middleware
                     'manageTrash' => $request->user()?->can('viewTrashed', Page::class) ?? false,
                     'viewContactMessages' => $request->user()?->can('viewAny', ContactMessage::class) ?? false,
                     'manageRedirects' => $request->user()?->can('viewAny', Redirect::class) ?? false,
+                    'manageNewsletter' => $request->user()?->can('viewAny', NewsletterSubscriber::class) ?? false,
                 ],
             ],
             'locale' => app()->getLocale(),
@@ -116,7 +118,7 @@ class HandleInertiaRequests extends Middleware
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),
-            ...($i18n['area'] === 'public' && NewsletterSignup::isEnabled() ? ['newsletter' => true] : []),
+            ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
             ...($i18n['area'] === 'admin' && Module::disabled() !== [] ? ['disabledModules' => Module::disabled()] : []),
             ...(config('demo.enabled') ? ['demo' => true] : []),
         ];

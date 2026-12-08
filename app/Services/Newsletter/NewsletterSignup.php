@@ -2,6 +2,7 @@
 
 namespace App\Services\Newsletter;
 
+use App\Enums\Module;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -12,6 +13,13 @@ use SensitiveParameter;
  */
 class NewsletterSignup
 {
+    /** Whether the public footer offers a sign-up at all. */
+    public static function isOffered(): bool
+    {
+        return Module::Newsletter->isEnabled() || self::isEnabled();
+    }
+
+    /** Whether the sign-up can be forwarded to the provider. */
     public static function isEnabled(): bool
     {
         return filled(config('newsletter.mailerlite.api_key'));

@@ -10,14 +10,10 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
-    /* Headings, brand text and figures; [data-typography] below swaps it. */
-    --font-heading:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Headings, brand text and figures; themes and compositions swap it. */
+    --font-heading: 'Space Grotesk', var(--font-sans);
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -95,61 +91,61 @@
 }
 
 /* [data-appearance-preview] (AppearancePreview) re-declares the public tokens,
-   so an accent preset nested below <html> recomputes the colours derived from it. */
+   so a sample card shows the public look inside the admin surface. */
 :root,
 [data-appearance-preview] {
-    /* Accent preset: orange by default; [data-accent] below swaps hue and, where a hue needs it, light-mode lightness (AA, see tests/Unit/AccentContrastTest). */
-    --accent-hue: 48;
-    --accent-l: 0;
-    --background: oklch(0.985 0.005 85);
-    --foreground: oklch(0.18 0.005 85);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.18 0.005 85);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.18 0.005 85);
-    --primary: oklch(calc(0.56 + var(--accent-l)) 0.17 var(--accent-hue));
-    --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(0.94 0.01 85);
-    --secondary-foreground: oklch(0.2 0.005 85);
-    --muted: oklch(0.95 0.008 85);
-    --muted-foreground: oklch(0.48 0.01 85);
-    --accent: oklch(0.94 0.01 85);
-    --accent-foreground: oklch(0.2 0.005 85);
+    /* The studio theme, the default look. Other themes (app/Themes) override
+       these on <html data-theme>; tests/Feature/Themes/ThemeContrastTest reads them. */
+    --font-sans:
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-heading: 'Space Grotesk', var(--font-sans);
+    --background: oklch(0.985 0.002 250);
+    --foreground: oklch(0.3 0.015 255);
+    --card: oklch(0.998 0.001 250);
+    --card-foreground: oklch(0.3 0.015 255);
+    --popover: oklch(0.998 0.001 250);
+    --popover-foreground: oklch(0.3 0.015 255);
+    --primary: oklch(0.55 0.2 262);
+    --primary-foreground: oklch(0.99 0.005 260);
+    --secondary: oklch(0.96 0.004 250);
+    --secondary-foreground: oklch(0.42 0.02 255);
+    --muted: oklch(0.972 0.003 250);
+    --muted-foreground: oklch(0.5 0.02 255);
+    --accent: oklch(0.94 0.02 250);
+    --accent-foreground: oklch(0.36 0.08 260);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.99 0 0);
-    --border: oklch(0.91 0.01 85);
-    --input: oklch(0.6 0.01 85);
-    --ring: oklch(0.62 0.17 var(--accent-hue));
-    /* Validated data-viz pair (dataviz six checks, light surface): the
-       same two entities keep their hues in both themes. */
-    --chart-1: #c2410c;
-    --chart-2: #3b6bc4;
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    /* Buttons are pills on the public surface; the admin surface uses the field radius. */
-    --control-radius: 9999px;
-    --sidebar: oklch(0.985 0.005 85);
-    --sidebar-foreground: oklch(0.18 0.005 85);
-    --sidebar-primary: oklch(0.62 0.17 var(--accent-hue));
-    --sidebar-primary-foreground: oklch(1 0 0);
-    --sidebar-accent: oklch(0.94 0.01 85);
-    --sidebar-accent-foreground: oklch(0.2 0.005 85);
-    --sidebar-border: oklch(0.91 0.01 85);
-    --sidebar-ring: oklch(0.62 0.17 var(--accent-hue));
+    --border: oklch(0.915 0.006 250);
+    --input: oklch(0.62 0.015 255);
+    --ring: oklch(0.55 0.2 262);
+    --chart-1: oklch(0.55 0.2 262);
+    --chart-2: oklch(0.58 0.16 285);
+    --chart-3: oklch(0.52 0.12 220);
+    --chart-4: oklch(0.65 0.15 25);
+    --chart-5: oklch(0.7 0.13 80);
+    --radius: 0.5rem;
+    --control-radius: var(--radius);
+    --sidebar: oklch(0.975 0.003 250);
+    --sidebar-foreground: oklch(0.3 0.015 255);
+    --sidebar-primary: oklch(0.55 0.2 262);
+    --sidebar-primary-foreground: oklch(0.99 0.005 260);
+    --sidebar-accent: oklch(0.94 0.02 250);
+    --sidebar-accent-foreground: oklch(0.36 0.08 260);
+    --sidebar-border: oklch(0.915 0.006 250);
+    --sidebar-ring: oklch(0.55 0.2 262);
 
-    --surface-subtle: oklch(0.96 0.01 85);
-    --surface-raised: oklch(1 0 0);
-    --surface-inverted: oklch(0.18 0.005 85);
-    --surface-inverted-foreground: oklch(0.985 0.005 85);
-    --surface-emphasis: oklch(0.18 0.005 85);
-    --surface-emphasis-foreground: oklch(0.985 0.005 85);
-    --overlay: oklch(0.18 0.005 85 / 0.5);
-    --border-subtle: oklch(0.91 0.01 85);
-    --text-subtle: oklch(0.48 0.01 85);
-    --brand-glow: oklch(0.93 0.04 calc(var(--accent-hue) + 7));
-    --brand-subtle: oklch(0.97 0.015 85);
+    --surface-subtle: oklch(0.965 0.004 250);
+    --surface-raised: oklch(0.998 0.001 250);
+    --surface-inverted: oklch(0.3 0.015 255);
+    --surface-inverted-foreground: oklch(0.985 0.002 250);
+    --surface-emphasis: oklch(0.26 0.03 260);
+    --surface-emphasis-foreground: oklch(0.985 0.002 250);
+    --overlay: oklch(0.3 0.015 255 / 0.5);
+    --border-subtle: oklch(0.915 0.006 250);
+    --text-subtle: oklch(0.5 0.02 255);
+    --brand-glow: oklch(0.92 0.05 262);
+    --brand-subtle: oklch(0.965 0.018 255);
     --status-success: oklch(0.55 0.15 145);
     --status-success-foreground: oklch(0.99 0 0);
     --status-success-subtle: oklch(0.955 0.035 150);
@@ -159,44 +155,10 @@
     --status-info-subtle: oklch(0.955 0.025 255);
     --status-danger: oklch(0.52 0.19 27);
     --status-danger-subtle: oklch(0.96 0.025 25);
-    --brand-text: oklch(
-        calc(0.52 + var(--accent-l)) 0.15 calc(var(--accent-hue) - 3)
-    );
+    --brand-text: oklch(0.5 0.2 262);
 }
 
-[data-accent='blue'] {
-    --accent-hue: 255;
-}
-
-[data-accent='violet'] {
-    --accent-hue: 295;
-    --accent-l: 0.01;
-}
-
-[data-accent='rose'] {
-    --accent-hue: 350;
-    --accent-l: 0.02;
-}
-
-[data-accent='green'] {
-    --accent-hue: 170;
-    --accent-l: -0.045;
-}
-
-/* Typography presets (App\Enums\TypographyPreset). <html> renders only a
-   non-default preset; `default` resets a nested TypographyPreview. */
-[data-typography='default'] {
-    --font-heading:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
-}
-
-[data-typography='classic'] {
-    --font-heading: 'Fraunces', ui-serif, Georgia, Cambria, serif;
-}
-
-/* Visual directions (App\Enums\VisualDirection), set per installation. A
+/* Compositions (App\Enums\VisualDirection), chosen by the active theme. A
    direction owns the whole look, so it comes after the typography preset and
    wins over it. Defaults of these tokens live where they are read (Heading,
    Section), so the neutral look needs no declaration. */
@@ -245,51 +207,50 @@
 
 .dark,
 .dark [data-appearance-preview] {
-    --background: oklch(0.14 0.005 85);
-    --foreground: oklch(0.94 0.005 85);
-    --card: oklch(0.17 0.005 85);
-    --card-foreground: oklch(0.94 0.005 85);
-    --popover: oklch(0.17 0.005 85);
-    --popover-foreground: oklch(0.94 0.005 85);
-    --primary: oklch(0.66 0.17 var(--accent-hue));
-    --primary-foreground: oklch(0.12 0.005 85);
-    --secondary: oklch(0.24 0.005 85);
-    --secondary-foreground: oklch(0.94 0.005 85);
-    --muted: oklch(0.22 0.005 85);
-    --muted-foreground: oklch(0.68 0.01 85);
-    --accent: oklch(0.24 0.005 85);
-    --accent-foreground: oklch(0.94 0.005 85);
+    --background: oklch(0.19 0.008 255);
+    --foreground: oklch(0.93 0.005 250);
+    --card: oklch(0.24 0.012 255);
+    --card-foreground: oklch(0.93 0.005 250);
+    --popover: oklch(0.24 0.012 255);
+    --popover-foreground: oklch(0.93 0.005 250);
+    --primary: oklch(0.7 0.17 260);
+    --primary-foreground: oklch(0.17 0.02 260);
+    --secondary: oklch(0.26 0.01 255);
+    --secondary-foreground: oklch(0.9 0.005 250);
+    --muted: oklch(0.22 0.01 255);
+    --muted-foreground: oklch(0.72 0.015 250);
+    --accent: oklch(0.34 0.06 260);
+    --accent-foreground: oklch(0.9 0.04 250);
     --destructive: oklch(0.52 0.2 27);
     --destructive-foreground: oklch(0.99 0 0);
-    --border: oklch(0.24 0.005 85);
-    --input: oklch(0.52 0.01 85);
-    --ring: oklch(0.66 0.17 var(--accent-hue));
-    /* Same entities as light, stepped for the dark surface (validated). */
-    --chart-1: #d45a17;
-    --chart-2: #5a8ae0;
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.17 0.005 85);
-    --sidebar-foreground: oklch(0.94 0.005 85);
-    --sidebar-primary: oklch(0.94 0.005 85);
-    --sidebar-primary-foreground: oklch(0.14 0.005 85);
-    --sidebar-accent: oklch(0.24 0.005 85);
-    --sidebar-accent-foreground: oklch(0.94 0.005 85);
-    --sidebar-border: oklch(0.24 0.005 85);
-    --sidebar-ring: oklch(0.439 0 0);
+    --border: oklch(0.34 0.015 255);
+    --input: oklch(0.55 0.02 255);
+    --ring: oklch(0.7 0.17 260);
+    --chart-1: oklch(0.7 0.17 260);
+    --chart-2: oklch(0.68 0.14 285);
+    --chart-3: oklch(0.66 0.11 220);
+    --chart-4: oklch(0.72 0.14 25);
+    --chart-5: oklch(0.78 0.12 80);
+    --sidebar: oklch(0.2 0.01 255);
+    --sidebar-foreground: oklch(0.93 0.005 250);
+    --sidebar-primary: oklch(0.7 0.17 260);
+    --sidebar-primary-foreground: oklch(0.17 0.02 260);
+    --sidebar-accent: oklch(0.34 0.06 260);
+    --sidebar-accent-foreground: oklch(0.9 0.04 250);
+    --sidebar-border: oklch(0.34 0.015 255);
+    --sidebar-ring: oklch(0.7 0.17 260);
 
-    --surface-subtle: oklch(0.2 0.005 85);
-    --surface-raised: oklch(0.22 0.005 85);
-    --surface-inverted: oklch(0.94 0.005 85);
-    --surface-inverted-foreground: oklch(0.14 0.005 85);
-    --surface-emphasis: oklch(0.21 0.03 55);
-    --surface-emphasis-foreground: oklch(0.94 0.005 85);
-    --overlay: oklch(0.08 0.005 85 / 0.64);
-    --border-subtle: oklch(0.24 0.005 85);
-    --text-subtle: oklch(0.68 0.01 85);
-    --brand-glow: oklch(0.24 0.04 calc(var(--accent-hue) + 7));
-    --brand-subtle: oklch(0.19 0.015 85);
+    --surface-subtle: oklch(0.215 0.01 255);
+    --surface-raised: oklch(0.24 0.012 255);
+    --surface-inverted: oklch(0.93 0.005 250);
+    --surface-inverted-foreground: oklch(0.19 0.008 255);
+    --surface-emphasis: oklch(0.25 0.04 260);
+    --surface-emphasis-foreground: oklch(0.93 0.005 250);
+    --overlay: oklch(0.1 0.008 255 / 0.64);
+    --border-subtle: oklch(0.34 0.015 255);
+    --text-subtle: oklch(0.72 0.015 250);
+    --brand-glow: oklch(0.3 0.08 262);
+    --brand-subtle: oklch(0.24 0.04 260);
     --status-success: oklch(0.65 0.15 145);
     --status-success-foreground: oklch(0.12 0.005 85);
     --status-success-subtle: oklch(0.26 0.05 150);
@@ -299,7 +260,7 @@
     --status-info-subtle: oklch(0.26 0.05 255);
     --status-danger: oklch(0.72 0.17 25);
     --status-danger-subtle: oklch(0.27 0.06 25);
-    --brand-text: oklch(0.78 0.13 calc(var(--accent-hue) + 7));
+    --brand-text: oklch(0.78 0.13 262);
 }
 
 /*
@@ -309,6 +270,14 @@
  * Existing semantic names get admin values; `--admin-*` carry density.
  */
 [data-surface='admin'] {
+    /* The panel keeps its own accent; themes do not reach it. */
+    --accent-hue: 48;
+    --accent-l: 0;
+    --chart-1: #c2410c;
+    --chart-2: #3b6bc4;
+    --chart-3: oklch(0.398 0.07 227.392);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.769 0.188 70.08);
     --background: oklch(0.984 0.003 255);
     --foreground: oklch(0.21 0.012 260);
     --card: oklch(1 0 0);
@@ -400,6 +369,11 @@
 
 .dark[data-surface='admin'],
 .dark [data-surface='admin'] {
+    --chart-1: #d45a17;
+    --chart-2: #5a8ae0;
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
     --background: oklch(0.165 0.006 260);
     --foreground: oklch(0.95 0.004 255);
     --card: oklch(0.195 0.007 260);
@@ -533,6 +507,17 @@ html[data-motion='reduce'] *::after {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+}
+
+/* Theme effects are pure decoration: gone with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='theme-effects'] {
+        display: none;
+    }
+}
+
+html[data-motion='reduce'] [data-slot='theme-effects'] {
+    display: none;
 }
 
 /* Underlined links, except links styled as buttons. */

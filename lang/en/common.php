@@ -52,6 +52,11 @@ return [
         'frameTitle' => 'Booking calendar',
     ],
 
+    'themePreview' => [
+        'message' => 'Theme preview: only you see this.',
+        'end' => 'End preview',
+    ],
+
     'announcement' => [
         'close' => 'Close',
         'label' => 'Announcement',

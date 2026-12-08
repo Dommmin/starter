@@ -132,8 +132,7 @@ function makeEditor(
                 github: '',
             },
             translations: { en: blankTranslation(), pl: blankTranslation() },
-            accent: null,
-            typography: null,
+            theme: null,
             defaultTheme: 'system',
             faviconMediaId: null,
             taxId: null,
@@ -177,6 +176,9 @@ function makeEditor(
             ],
             default: 'en',
         },
+        themes: ['studio', 'ocean'],
+        activeTheme: 'studio',
+        previewTheme: null,
         socialNetworks: [
             { network: 'facebook', label: 'Facebook' },
             { network: 'linkedin', label: 'LinkedIn' },
@@ -459,52 +461,32 @@ describe('SiteSettingsForm', () => {
         expect(link?.getAttribute('href')).toBe('/admin/system');
     });
 
-    it('applies a skin to the accent and typography fields and saves it with the form', async () => {
-        editorProps = makeEditor({ accent: 'default', typography: null });
+    it('chooses a theme for the form and saves it with the form', async () => {
+        editorProps = makeEditor({});
         const container = await render(<AdminSiteSettingsEdit />);
 
+        // A light and a dark sample of each theme.
         expect(
             container.querySelectorAll('[data-appearance-preview][inert]'),
-        ).toHaveLength(3);
-        expect(
-            container.querySelectorAll(
-                'button[aria-label="admin.siteSettings.skins.applyNamed"]',
-            ),
-        ).toHaveLength(2);
-
-        expect(container.textContent).toContain(
-            'admin.siteSettings.skins.current',
-        );
-        expect(container.textContent).not.toContain(
-            'admin.siteSettings.skins.unsaved',
-        );
+        ).toHaveLength(4);
+        expect(container.textContent).toContain('admin.themes.current');
 
         await act(async () => {
             container
-                .querySelectorAll<HTMLButtonElement>(
-                    'button[aria-label="admin.siteSettings.skins.applyNamed"]',
-                )[0]
+                .querySelector<HTMLButtonElement>(
+                    'button[aria-label="admin.themes.chooseNamed"]',
+                )!
                 .click();
         });
 
-        // Applied but not saved: no skin claims to be the selected one.
-        expect(container.textContent).toContain(
-            'admin.siteSettings.skins.unsaved',
-        );
-        expect(container.textContent).not.toContain(
-            'admin.siteSettings.skins.current',
-        );
+        // Chosen but not saved: no theme claims to be the current one.
+        expect(container.textContent).toContain('admin.themes.unsaved');
+        expect(container.textContent).not.toContain('admin.themes.current');
 
         await submit(container);
 
         expect(submitMock.mock.lastCall![1]).toMatchObject({
-            accent: 'blue',
-            typography: 'classic',
+            theme: 'ocean',
         });
-        expect(
-            container.querySelectorAll(
-                'button[aria-label="admin.siteSettings.skins.applyNamed"]',
-            ),
-        ).toHaveLength(2);
     });
 });

@@ -103,7 +103,10 @@ export function Footer({
         .filter(isNavLink);
 
     return (
-        <footer className="border-t border-border-subtle bg-surface-subtle">
+        <footer
+            data-slot="site-footer"
+            className="border-t border-border-subtle bg-surface-subtle"
+        >
             <Container width="wide" padding="page">
                 <div className="flex flex-col gap-10 py-12 sm:py-16">
                     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">

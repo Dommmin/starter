@@ -30,9 +30,18 @@ Status: kierunek zatwierdzony. CSS custom properties są źródłem kolorów, ty
 
 Light i dark mode są częścią kontraktu P0. Oba motywy definiują ten sam komplet semantycznych tokenów; przełączenie następuje na korzeniu dokumentu, bez ręcznych wariantów `dark:` i warunków motywu w komponentach. Kontrolka wyboru motywu jest osobnym elementem UX; jej brak nie zwalnia z obsługi obu motywów. Zmiana jednego tokena wymaga przeglądu kluczowych stanów i kontrastu. Brand nie zmienia znaczenia danger/success ani zasad focus.
 
-### Kierunki wizualne publicznej strony — 2026-12-03
+### ADR-029: motywy strony publicznej — 2026-12-08
 
-Kierunek (`APP_DIRECTION`, `App\Enums\VisualDirection`) to ustawienie instalacji, które zmienia całą publiczną kompozycję przez tokeny i `data-direction` na `<html>`; nie jest ustawieniem w bazie ani wyborem redaktora. Wygrywa z presetem typografii. Dostępne (faza 3 roadmapy 19): `default`, `editorial` (Fraunces, ostre rogi, okładki i numeracja), `industrial` (Barlow Condensed wersalikami, obwódki 2 px, kwadratowe formy, kontrastowe CTA wyceny) i `professional` (Manrope, zaokrąglenia 0,5 rem, układ „opis + lista”). Status akceptacji wizualnej: Editorial średnia 3,75, Industrial 4,0, Professional 3,6 (poniżej progu; czeka na decyzje o akcencie per kierunek, wariancie tła `muted` w `Section` i `StatRow`); żaden nie ma jeszcze akceptacji człowieka. Prymitywy czytają tokeny kierunku z fallbackiem równym wyglądowi neutralnemu, więc strony nie rozgałęziają stylów; wyjątek to układy, których nie da się wyrazić tokenem (np. `CoverList` zamiast siatki kart), wybierane hookiem `useVisualDirection()`. Nowy kierunek wymaga briefu, ≥3 odróżniających obszarów, rubryki wizualnej (średnia ≥4, każda kategoria ≥3) i akceptacji człowieka. Szczegóły komponentów: [13](13-component-registry.md).
+Status: zaakceptowany przez właściciela (2026-12-08) razem z kolumną `site_settings.theme`. Zastępuje kierunki jako ustawienie instalacji (`APP_DIRECTION`), presety akcentu (`APP_ACCENT`, `site_settings.accent`) i typografii. Projekt: [2026-12-08-themes-design.md](../superpowers/specs/2026-12-08-themes-design.md).
+
+- **Motyw** to klasa `app/Themes/*Theme.php`: tokeny light i dark, kompozycja (`VisualDirection`: `default`, `editorial`, `industrial`, `professional`) i opcjonalny efekt. Dostępne: `studio` (domyślny, jego wartości to bloki `:root`/`.dark` w `app.css`), `ocean`, `purple`, `holiday`.
+- **Nowy motyw:** klasa, nazwa i opis w `admin.themes.{slug}` (en/pl/de), opcjonalnie `resources/css/themes/{slug}.css`. Walidator odrzuca nieznany token i wartość mogącą wyjść poza blok CSS; test `ThemeContrastTest` mierzy AA w obu trybach i musi dostać slug nowego motywu.
+- **Wybór:** podgląd w sesji administratora → `site_settings.theme` → `APP_THEME` → `studio`. Slug jest częścią wersji assetów Inertia, więc otwarte karty przeładowują się po zmianie.
+- **Zakres:** strona publiczna, logowanie i konto. Bloki motywu mają `:where(:not([data-surface='admin']))`; panel zachowuje własne tokeny.
+- **Dekoracje** w CSS motywu wskazują wyłącznie `data-slot` prymitywów (`site-header`, `site-footer`, `site-logo-mark`, `page-hero`, `section`, `card`, `button`, `badge`), nigdy klasy Tailwind. Gradient przycisku może iść tylko od koloru tekstu (`--button-shade`).
+- **Efekty** (bąbelki, zorza, śnieg, szron, światełka) są w leniwym `ThemeEffects`, tylko w przeglądarce, bez zdarzeń wskaźnika, ukryte dla czytników i przy ograniczonych animacjach.
+
+Kompozycje `editorial`, `industrial` i `professional` zostają w prymitywach i `app.css` jako opcja motywu (żaden wbudowany ich nie używa); ich wcześniejsze oceny wizualne są w [rejestrze 13](13-component-registry.md). Nowa kompozycja nadal jest decyzją DS.
 
 ## LLM-safe UI contract
 

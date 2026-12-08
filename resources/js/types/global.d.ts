@@ -19,6 +19,8 @@ declare module '@inertiajs/core' {
             site: App.Data.Settings.SiteSettingsData;
             /** Visual direction of the installation (`App\Enums\VisualDirection`). */
             direction: 'default' | 'editorial' | 'industrial' | 'professional';
+            /** Active public theme; its colours come with the document. */
+            theme: { slug: string; effect: string | null; preview: boolean };
             sidebarOpen: boolean;
             /** Public area only (lazy shared prop). */
             navigation?: App.Data.Navigation.NavigationData;

@@ -217,6 +217,11 @@ Import komentarzy z bloga należy do fazy 2.
 
 ### 1.9 Rozszerzenia artykułów (z bloga)
 
+Status: **wdrożone 2026-12-08** na gałęzi `feat/article-extras`
+([projekt](../superpowers/specs/2026-12-08-article-extras-design.md)); zamiast listy słów
+kluczowych bloga jest ramka CTA zarządzana w panelu. Przy migracji (faza 2): `series_slug` →
+`article_series`, `series_part` → `articles.series_part`.
+
 - Serie (`series_slug`, `series_part`, nawigacja serii), powiązane posty,
   nawigacja prev/next, TOC z nagłówków, reading time, CTA resolver
   (słowa kluczowe → CTA usługi). Wszystko jako prymitywy DS + pola w article.

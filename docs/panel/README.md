@@ -267,6 +267,7 @@ Tylko administrator. Jeden formularz z kilkoma blokami; zakładki języków u g�
 - **Obraz udostępniania** — domyślny obraz podglądu linku w mediach społecznościowych (1200×630 px) i token Google Search Console.
 - **Teksty i wyszukiwarki** (per język) — hasło marki, tekst stopki, tytuł strony głównej, domyślny opis meta, treść automatycznej odpowiedzi.
 - **Powiadomienia** — do 5 odbiorców wiadomości z formularza i przełącznik automatycznej odpowiedzi do nadawcy.
+- **Strona artykułu** — przełączniki: czas czytania, spis treści (od trzech nagłówków drugiego poziomu), powiązane artykuły (po wspólnych tagach) oraz poprzedni i następny. Serię i ramkę CTA wyłącza brak wpisu.
 
 Kliknij **Zapisz ustawienia**. Każda zmiana trafia do dziennika audytu.
 

@@ -1,7 +1,7 @@
 # Moduł komentarzy (faza 1.3) — projekt
 
-Data: 2026-12-08. Status: **zaakceptowany przez właściciela (wariant A, 2026-12-08)**. Nic z tego nie jest
-jeszcze wdrożone.
+Data: 2026-12-08. Status: **zaakceptowany przez właściciela (wariant A, 2026-12-08)**, wdrożony na
+gałęzi `feat/comments`; sekcja „Stan dzisiaj” opisuje stan sprzed wdrożenia.
 Kierunek: [plan 20](../../foundation/20-starter-modules-and-blog-migration.md), sekcja 1.3.
 
 ## Po co

@@ -17,6 +17,7 @@ services:
     app:
         environment:
             APP_ENV: e2e
+            MODULE_COMMENTS: 'true'
             APP_URL: http://web
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
@@ -28,6 +29,7 @@ services:
 
     queue:
         environment:
+            MODULE_COMMENTS: 'true'
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
             APP_PUBLIC_FALLBACK: en

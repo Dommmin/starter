@@ -20,6 +20,9 @@ return [
 
     'editor_email' => 'e2e-editor@example.test',
 
+    /* Verified account without a panel role, for the comment journey. */
+    'reader_email' => 'e2e-reader@example.test',
+
     /*
      * Content created by the suite uses slugs with this prefix; the command
      * deletes such pages left by previous runs.

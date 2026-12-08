@@ -30,6 +30,7 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 ## Dzień 3 — wygląd i wymagania specjalne
 
 - Tylko z publicznego API design systemu (ADR-019). Brak potrzebnego wariantu → propozycja rozszerzenia DS, nie lokalny CSS.
+- Komentarze pod artykułami (moduł domyślnie wyłączony): `MODULE_COMMENTS=true` i `APP_REGISTRATION_ENABLED=true`, działająca poczta i worker kolejki; po migracjach uruchom `RolePermissionSeeder`. Przed włączeniem uzgodnij z klientem moderację i przetwarzanie danych czytelników (ADR-026); `ops:doctor` ostrzega, gdy brakuje rejestracji.
 - Nowy moduł danych: `make artisan ARGS='app:make-resource …'` (opcje w [dokumencie 01](01-architecture-and-modularity.md)); migracje i role tylko po zgodzie właściciela.
 - Sprawdź telefon (375 px) i oba motywy na stronie głównej, liście artykułów, artykule i formularzu.
 

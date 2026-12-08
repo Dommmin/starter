@@ -40,7 +40,7 @@ export function CommentSection({ comments }: CommentSectionProps) {
     return (
         <section
             aria-labelledby="comments-title"
-            className="flex flex-col gap-8 border-t border-border-subtle pt-10"
+            className="mt-12 flex flex-col gap-8 border-t border-border-subtle pt-10"
         >
             <h2
                 id="comments-title"

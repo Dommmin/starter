@@ -9,6 +9,7 @@ use App\Actions\Users\AssignUserRole;
 use App\Actions\Users\DeleteUser;
 use App\Enums\UserRole;
 use App\Models\Article;
+use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\Page;
 use App\Models\User;
@@ -54,6 +55,10 @@ class PrepareE2eCommand extends Command
 
         $assignUserRole->handle($admin, UserRole::Admin, actor: null);
         $assignUserRole->handle($editor, UserRole::Editor, actor: null);
+
+        // The comment journey expects a reader whose first comment still waits.
+        $reader = $this->prepareUser((string) config('e2e.reader_email'), 'E2E Reader', $password);
+        Comment::query()->where('user_id', $reader->id)->delete();
 
         $deletedPages = $this->deletePreviousPages($deletePage, $admin);
         $deletedArticles = $this->deletePreviousArticles($deleteArticle, $admin);

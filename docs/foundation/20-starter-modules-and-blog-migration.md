@@ -164,6 +164,12 @@ Plan z 2026-12-07 (zrealizowany w wariancie A):
 
 ### 1.3 Moduł komentarzy (wyłączalny)
 
+**Status: zrealizowana 2026-12-08** (gałąź `feat/comments`; niewypchnięta, bez review człowieka).
+Zakres według [projektu](../superpowers/specs/2026-12-08-comments-module-design.md) i ADR-026, który
+zmienia dwa punkty kierunku poniżej: komentują tylko zalogowani (bez przełącznika dla gości), a włączanie
+to `MODULE_COMMENTS` + przełącznik artykułu (bez ustawienia w panelu). Powiadomienia tylko mailem.
+Import komentarzy z bloga należy do fazy 2.
+
 - Włączanie: globalnie (ustawienia strony) + per artykuł.
 - **Wątki:** odpowiedzi na komentarz (`parent_id`, zagnieżdżenie lub
   płaska lista z cytatem — decyzja projektowa DS).

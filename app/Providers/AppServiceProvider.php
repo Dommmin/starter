@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Models\Article;
 use App\Models\ArticleTranslation;
+use App\Models\Comment;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Observers\NavigationCacheObserver;
 use App\Observers\PageMenuAnchorObserver;
+use App\Observers\ReactionTargetObserver;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
@@ -109,6 +111,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Page::observe(PageMenuAnchorObserver::class);
+        Article::observe(ReactionTargetObserver::class);
+        Comment::observe(ReactionTargetObserver::class);
     }
 
     /**
@@ -136,6 +140,9 @@ class AppServiceProvider extends ServiceProvider
         )->by('health|'.$request->ip()));
 
         // The hourly ceiling bounds the mail one account can cause.
+        RateLimiter::for('reactions', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by('reactions|'.$request->user()?->getAuthIdentifier()));
+
         RateLimiter::for('comments', fn (Request $request): array => [
             Limit::perMinute(5)->by('comments|'.$request->user()?->getAuthIdentifier()),
             Limit::perHour(30)->by('comments-hour|'.$request->user()?->getAuthIdentifier()),

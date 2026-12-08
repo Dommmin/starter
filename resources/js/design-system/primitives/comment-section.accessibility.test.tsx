@@ -45,6 +45,7 @@ const base: App.Data.Comments.ArticleCommentsData = {
             createdAt: '2026-12-08T10:00:00+00:00',
             state: 'visible',
             deleteUrl: null,
+            reactions: null,
             replies: [
                 {
                     id: 2,
@@ -54,6 +55,7 @@ const base: App.Data.Comments.ArticleCommentsData = {
                     state: 'deleted',
                     deleteUrl: null,
                     replies: [],
+                    reactions: null,
                 },
             ],
         },

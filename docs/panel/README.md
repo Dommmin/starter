@@ -11,6 +11,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strona główna](#strona-główna)
 - [Strony](#strony)
 - [Artykuły](#artykuły)
+- [Reakcje](#reakcje)
 - [Komentarze](#komentarze)
 - [Newsletter](#newsletter)
 - [Ramki wezwań do działania](#ramki-wezwań-do-działania)
@@ -140,6 +141,10 @@ Lista ma filtr statusu (opublikowane / zaplanowane / szkice) i języka treści.
 
 ![Lista artykułów](img/06-artykuly.jpg)
 ![Edycja artykułu](img/07-artykul-edycja.jpg)
+
+## Reakcje
+
+Moduł opcjonalny, domyślnie wyłączony (`MODULE_REACTIONS=true` w `.env`). Zalogowani czytelnicy z potwierdzonym adresem oceniają artykuły, a przy włączonych komentarzach także komentarze. Publicznie widać tylko liczby; w panelu nie ma osobnego ekranu. Serwis potrzebuje włączonej rejestracji.
 
 ## Komentarze
 

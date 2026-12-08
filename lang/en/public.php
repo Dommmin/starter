@@ -59,6 +59,13 @@ return [
         'tooManyAttempts' => 'You are commenting too fast. Please try again later.',
         'genericError' => 'The comment could not be sent. Please try again.',
     ],
+    'reactions' => [
+        'like' => 'Like',
+        'dislike' => 'Dislike',
+        'signIn' => 'Sign in to rate.',
+        'tooManyAttempts' => 'You are rating too fast. Please try again later.',
+        'error' => 'Your rating could not be saved. Please try again.',
+    ],
     'newsletter' => [
         'success' => 'Thank you. Check your inbox.',
         'unavailable' => 'The sign-up did not work right now. Please try again later.',

@@ -17,6 +17,8 @@ return [
     // Off by default: readers need accounts, so it is a per-project decision.
     'comments' => (bool) env('MODULE_COMMENTS', false),
 
+    // Off by default for the same reason as comments.
+    'reactions' => (bool) env('MODULE_REACTIONS', false),
     // Own subscriber list. Off: the footer only forwards to MailerLite.
     'newsletter' => (bool) env('MODULE_NEWSLETTER', false),
 

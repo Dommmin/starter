@@ -80,6 +80,19 @@ test.describe('comments', () => {
         await guest.reload();
         await expect(guest.getByText(reply)).toBeVisible();
 
+        // Votes: the first pair of thumbs on the page belongs to the article.
+        const like = reader.getByRole('button', { name: /^Like \(/ }).first();
+        await like.click();
+        await expect(like).toHaveAttribute('aria-pressed', 'true');
+        await reader.reload();
+        await expect(like).toHaveAccessibleName('Like (1)');
+        await expect(like).toHaveAttribute('aria-pressed', 'true');
+
+        await guest.reload();
+        await expect(
+            guest.getByRole('link', { name: /^Like \(1\)/ }),
+        ).toBeVisible();
+
         await guest.close();
         await reader.close();
         await admin.close();

@@ -59,6 +59,13 @@ return [
         'tooManyAttempts' => 'Sie kommentieren zu schnell. Bitte versuchen Sie es später erneut.',
         'genericError' => 'Der Kommentar konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
     ],
+    'reactions' => [
+        'like' => 'Gefällt mir',
+        'dislike' => 'Gefällt mir nicht',
+        'signIn' => 'Zum Bewerten anmelden.',
+        'tooManyAttempts' => 'Du bewertest zu schnell. Bitte versuche es später erneut.',
+        'error' => 'Deine Bewertung konnte nicht gespeichert werden. Bitte versuche es erneut.',
+    ],
     'newsletter' => [
         'success' => 'Vielen Dank. Prüfen Sie Ihr Postfach.',
         'unavailable' => 'Die Anmeldung hat gerade nicht geklappt. Bitte versuchen Sie es später erneut.',

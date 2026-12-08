@@ -69,8 +69,8 @@ class OpsDoctorCommand extends Command
             'mail' => $production && in_array($mailer, ['log', 'array'], true)
                 ? [self::WARN, "MAIL_MAILER={$mailer}: invitations, password resets and alerts are not delivered"]
                 : [self::OK, $mailer],
-            'comment accounts' => Module::Comments->isEnabled() && ! Features::enabled(Features::registration())
-                ? [self::WARN, 'MODULE_COMMENTS is on but registration is off: readers cannot sign up']
+            'comment accounts' => (Module::Comments->isEnabled() || Module::Reactions->isEnabled()) && ! Features::enabled(Features::registration())
+                ? [self::WARN, 'MODULE_COMMENTS or MODULE_REACTIONS is on but registration is off: readers cannot sign up']
                 : [self::OK, ''],
         ];
     }

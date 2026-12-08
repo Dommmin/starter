@@ -182,6 +182,9 @@ Import komentarzy z bloga należy do fazy 2.
 
 ### 1.4 Moduł reakcji like/dislike (wyłączalny)
 
+**Status: zrealizowana 2026-12-08** (gałąź `feat/reactions`, czeka na review człowieka). Zakres według
+[projektu](../superpowers/specs/2026-12-08-reactions-module-design.md) i ADR-027.
+
 - Polimorficzne reakcje: artykuły i komentarze (jedna tabela `reactions`).
 - Jeden głos na użytkownika na obiekt; zmiana/kasowanie głosu; liczniki.
 - Goście: brak głosowania (lub fingerprint — decyzja później).

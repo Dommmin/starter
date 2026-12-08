@@ -48,6 +48,7 @@ class DuplicateArticle
                     'excerpt' => $translation->excerpt,
                     'meta_description' => $translation->meta_description,
                     'body' => $translation->body,
+                    'body_markdown' => $translation->body_markdown,
                     'status' => PublicationStatus::Draft,
                     'published_at' => null,
                 ]);

@@ -6,6 +6,13 @@ return [
         'copied' => 'Skopiowano',
     ],
 
+    'comments' => [
+        'bodyLabel' => 'Komentarz',
+        'postedToast' => 'Dziękujemy. Twój komentarz został opublikowany.',
+        'pendingToast' => 'Dziękujemy. Twój komentarz pojawi się po zatwierdzeniu przez moderatora.',
+        'deletedToast' => 'Komentarz został usunięty.',
+        'parentGone' => 'Komentarz, na który odpowiadasz, nie jest już dostępny.',
+    ],
     'newsletter' => [
         'success' => 'Dziękujemy. Sprawdź skrzynkę.',
         'unavailable' => 'Nie udało się teraz zapisać. Spróbuj ponownie później.',

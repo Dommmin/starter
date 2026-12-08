@@ -6,6 +6,13 @@ return [
         'copied' => 'Kopiert',
     ],
 
+    'comments' => [
+        'bodyLabel' => 'Kommentar',
+        'postedToast' => 'Danke. Ihr Kommentar ist veröffentlicht.',
+        'pendingToast' => 'Danke. Ihr Kommentar erscheint, sobald er freigegeben wurde.',
+        'deletedToast' => 'Der Kommentar wurde gelöscht.',
+        'parentGone' => 'Der Kommentar, auf den Sie antworten, ist nicht mehr verfügbar.',
+    ],
     'newsletter' => [
         'success' => 'Vielen Dank. Prüfen Sie Ihr Postfach.',
         'unavailable' => 'Die Anmeldung hat gerade nicht geklappt. Bitte versuchen Sie es später erneut.',

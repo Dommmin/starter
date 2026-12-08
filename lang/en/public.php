@@ -6,6 +6,13 @@ return [
         'copied' => 'Copied',
     ],
 
+    'comments' => [
+        'bodyLabel' => 'Comment',
+        'postedToast' => 'Thank you. Your comment is published.',
+        'pendingToast' => 'Thank you. Your comment will appear once a moderator approves it.',
+        'deletedToast' => 'The comment was deleted.',
+        'parentGone' => 'The comment you are replying to is no longer available.',
+    ],
     'newsletter' => [
         'success' => 'Thank you. Check your inbox.',
         'unavailable' => 'The sign-up did not work right now. Please try again later.',

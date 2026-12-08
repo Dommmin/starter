@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Actions\Comments;
+
+use App\Enums\CommentStatus;
+use App\Enums\Permission;
+use App\Models\Article;
+use App\Models\Comment;
+use App\Models\User;
+use App\Repositories\Comments\CommentRepository;
+use Illuminate\Support\Facades\DB;
+
+class PostComment
+{
+    public function __construct(private readonly CommentRepository $comments) {}
+
+    /**
+     * Store a comment, or return the identical one sent a moment ago. A reply
+     * to a reply joins the root thread; mentions of accounts outside the
+     * discussion are ignored.
+     *
+     * @param  list<int>  $mentionIds
+     */
+    public function handle(Article $article, string $locale, User $user, string $body, ?Comment $parent, array $mentionIds): Comment
+    {
+        return DB::transaction(function () use ($article, $locale, $user, $body, $parent, $mentionIds): Comment {
+            // Serialises double submits of one account.
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+            $duplicate = $this->comments->findRecentDuplicate($article, $locale, $user, $body);
+
+            if ($duplicate !== null) {
+                return $duplicate;
+            }
+
+            $publishes = $user->hasPermission(Permission::CommentsModerate) || $this->comments->isTrusted($user);
+
+            $mentions = array_values(array_diff(
+                array_intersect($mentionIds, $this->comments->participantIds($article, $locale)),
+                [$user->id],
+            ));
+
+            $comment = Comment::query()->create([
+                'article_id' => $article->id,
+                'locale' => $locale,
+                'user_id' => $user->id,
+                'parent_id' => $parent === null ? null : ($parent->parent_id ?? $parent->id),
+                'body' => $body,
+                'status' => $publishes ? CommentStatus::Approved : CommentStatus::Pending,
+            ]);
+
+            $comment->mentions()->sync($mentions);
+
+            return $comment;
+        });
+    }
+}

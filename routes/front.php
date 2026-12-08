@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Comments\CommentController;
 use App\Http\Controllers\Contact\ContactMessageController;
 use App\Http\Controllers\Content\HomeController;
 use App\Http\Controllers\Content\PublicArticleController;
@@ -16,6 +17,17 @@ Route::get('/articles', [PublicArticleController::class, 'index'])->name('articl
 Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])
     ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
     ->name('articles.show');
+
+// Reader comments: signed in with a verified address, module on.
+Route::middleware(['module:comments', 'auth', 'verified'])->group(function () {
+    Route::post('/articles/{slug}/comments', [CommentController::class, 'store'])
+        ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
+        ->middleware('throttle:comments')
+        ->name('comments.store');
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
+        ->whereNumber('comment')
+        ->name('comments.destroy');
+});
 
 Route::get('/services', [PublicServiceController::class, 'index'])->name('services.index');
 Route::get('/services/{slug}', [PublicServiceController::class, 'show'])

@@ -7,8 +7,8 @@ import { Stack } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { index as articlesIndex } from '@/routes/admin/articles';
-import { destroy, store } from '@/routes/admin/articles/preview-links';
 import { store as send } from '@/routes/admin/articles/newsletter';
+import { destroy, store } from '@/routes/admin/articles/preview-links';
 import { restore } from '@/routes/admin/articles/revisions';
 import { ArticleForm } from './article-form';
 

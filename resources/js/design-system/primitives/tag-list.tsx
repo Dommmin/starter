@@ -49,11 +49,11 @@ export function TagList({ label, items, variant = 'inline' }: TagListProps) {
                         aria-current={item.current ? 'page' : undefined}
                         className={cn(
                             'inline-flex items-center rounded-md border font-medium transition-colors duration-150',
-                            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
+                            'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
                             sizeMap[variant],
                             item.current
                                 ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-border-subtle text-foreground hover:bg-secondary bg-transparent',
+                                : 'border-border-subtle bg-transparent text-foreground hover:bg-secondary',
                         )}
                     >
                         {item.label}

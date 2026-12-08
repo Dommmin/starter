@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\MenuItem;
 use App\Models\User;
 
@@ -17,7 +18,7 @@ class MenuItemPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::MenuItemsViewAny);
     }
 
     /**
@@ -26,7 +27,7 @@ class MenuItemPolicy
      */
     public function view(User $user, MenuItem $menuItem): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::MenuItemsView);
     }
 
     /**
@@ -34,7 +35,7 @@ class MenuItemPolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::MenuItemsCreate);
     }
 
     /**
@@ -42,7 +43,7 @@ class MenuItemPolicy
      */
     public function update(User $user, MenuItem $menuItem): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::MenuItemsUpdate);
     }
 
     /**
@@ -50,7 +51,7 @@ class MenuItemPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::MenuItemsReorder);
     }
 
     /**
@@ -58,6 +59,6 @@ class MenuItemPolicy
      */
     public function delete(User $user, MenuItem $menuItem): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::MenuItemsDelete);
     }
 }

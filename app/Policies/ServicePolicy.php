@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Service;
 use App\Models\User;
 
@@ -16,7 +17,7 @@ class ServicePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::ServicesViewAny);
     }
 
     /**
@@ -24,7 +25,7 @@ class ServicePolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ServicesCreate);
     }
 
     /**
@@ -32,7 +33,7 @@ class ServicePolicy
      */
     public function update(User $user, Service $service): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ServicesUpdate);
     }
 
     /**
@@ -40,6 +41,6 @@ class ServicePolicy
      */
     public function delete(User $user, Service $service): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ServicesDelete);
     }
 }

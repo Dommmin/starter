@@ -40,7 +40,7 @@ export function MediaThumbnail({
     return (
         <span
             className={cn(
-                'bg-surface-subtle border-border-subtle flex shrink-0 items-center justify-center overflow-hidden rounded-md border',
+                'flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-subtle bg-surface-subtle',
                 thumbnailSizeMap[size],
             )}
         >
@@ -112,7 +112,7 @@ export function MediaGrid({
                             htmlFor={inputId}
                             className={cn(
                                 'group flex cursor-pointer flex-col gap-2 rounded-lg border p-2 transition-colors',
-                                'has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2',
+                                'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2',
                                 isSelected
                                     ? 'border-primary bg-primary/5'
                                     : 'border-border-subtle hover:bg-surface-subtle',
@@ -127,7 +127,7 @@ export function MediaGrid({
                                 onChange={() => onSelect(item.id)}
                                 className="sr-only"
                             />
-                            <span className="bg-surface-subtle aspect-square overflow-hidden rounded-md">
+                            <span className="aspect-square overflow-hidden rounded-md bg-surface-subtle">
                                 <Image
                                     src={item.thumbnailUrl}
                                     width={item.width}
@@ -136,7 +136,7 @@ export function MediaGrid({
                                     fit="cover"
                                 />
                             </span>
-                            <span className="text-foreground truncate text-xs font-medium">
+                            <span className="truncate text-xs font-medium text-foreground">
                                 {item.name}
                             </span>
                         </label>

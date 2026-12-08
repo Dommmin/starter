@@ -58,7 +58,7 @@ export function RadioGroupField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -89,13 +89,13 @@ export function RadioGroupField({
                                 value={option.value}
                                 disabled={option.disabled}
                                 className={cn(
-                                    'border-input data-[state=checked]:border-primary mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border shadow-xs outline-none',
-                                    'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                                    'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-input shadow-xs outline-none data-[state=checked]:border-primary',
+                                    'focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                     'disabled:cursor-not-allowed disabled:opacity-50',
                                     error && 'border-destructive',
                                 )}
                             >
-                                <RadioGroupPrimitive.Indicator className="bg-primary size-2.5 rounded-full" />
+                                <RadioGroupPrimitive.Indicator className="size-2.5 rounded-full bg-primary" />
                             </RadioGroupPrimitive.Item>
                             <label
                                 htmlFor={optionId}
@@ -105,7 +105,7 @@ export function RadioGroupField({
                                     {option.label}
                                 </span>
                                 {option.description && (
-                                    <span className="text-muted-foreground text-xs">
+                                    <span className="text-xs text-muted-foreground">
                                         {option.description}
                                     </span>
                                 )}
@@ -115,7 +115,7 @@ export function RadioGroupField({
                 })}
             </RadioGroupPrimitive.Root>
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -123,7 +123,7 @@ export function RadioGroupField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

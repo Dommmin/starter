@@ -38,7 +38,7 @@ export function Link({
             : href;
     const classes = cn(
         'underline underline-offset-4 transition-colors duration-150',
-        'focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
+        'rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
         toneMap[tone],
     );
 

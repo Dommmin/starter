@@ -33,6 +33,10 @@ final class ResourceGenerator
 
     private const string SITEMAP_MARKER = '// app:make-resource: sitemap sources';
 
+    private const string PERMISSIONS_FILE = 'config/permissions.php';
+
+    private const string PERMISSIONS_MARKER = '// app:make-resource: resource permissions';
+
     private readonly string $basePath;
 
     private readonly ResourceRenderer $renderer;
@@ -80,6 +84,12 @@ final class ResourceGenerator
         $conflicts = [...$conflicts, ...$navigationConflicts];
         if ($navigation !== null) {
             $changes[] = $navigation;
+        }
+
+        [$permissions, $permissionConflicts] = $this->planPermissions($resource);
+        $conflicts = [...$conflicts, ...$permissionConflicts];
+        if ($permissions !== null) {
+            $changes[] = $permissions;
         }
 
         foreach (self::LOCALES as $locale) {
@@ -416,6 +426,50 @@ final class ResourceGenerator
             .substr($original, $routeImportLineEnd, $markerLineStart - $routeImportLineEnd)
             .$entry
             .substr($original, $markerLineStart);
+
+        return [new PlannedChange($relative, $contents, $original), []];
+    }
+
+    /**
+     * Registers the permissions of the resource in config/permissions.php,
+     * before the marker comment of the `resources` array.
+     *
+     * @return array{0: PlannedChange|null, 1: list<string>}
+     */
+    private function planPermissions(ResourceBlueprint $resource): array
+    {
+        $relative = self::PERMISSIONS_FILE;
+        $target = $this->path($relative);
+
+        if (! $this->files->exists($target)) {
+            return [null, ["{$relative} does not exist."]];
+        }
+
+        $original = $this->files->get($target);
+        $kebab = $resource->kebabPlural();
+
+        if (str_contains($original, "'{$kebab}' =>")) {
+            return [null, ["{$relative} already registers the {$kebab} permissions."]];
+        }
+
+        $marker = strpos($original, self::PERMISSIONS_MARKER);
+        if ($marker === false) {
+            return [null, ["{$relative}: the marker `".self::PERMISSIONS_MARKER.'` was not found.']];
+        }
+
+        $markerLineStart = strrpos(substr($original, 0, $marker), "\n") + 1;
+        $entry = sprintf(
+            "        '%s' => ['owned' => %s, 'export' => %s],\n",
+            $kebab,
+            $resource->owned ? 'true' : 'false',
+            $resource->export ? 'true' : 'false',
+        );
+
+        $contents = substr($original, 0, $markerLineStart).$entry.substr($original, $markerLineStart);
+
+        if (! $this->isValidPhp($contents)) {
+            return [null, ["{$relative} would not be valid PHP after the change."]];
+        }
 
         return [new PlannedChange($relative, $contents, $original), []];
     }

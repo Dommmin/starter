@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\Permission;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Horizon\Horizon;
@@ -17,7 +18,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     /**
      * Only the gate decides, in every environment. Horizon's default also
      * lets guests in locally; here local behaves like the rest of the panel
-     * (every signed-in user is an administrator there, see User::isAdmin()).
+     * (every signed-in user has every permission there, see User::hasPermission()).
      */
     protected function authorization(): void
     {
@@ -31,6 +32,6 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewHorizon', fn (User $user): bool => $user->isAdmin());
+        Gate::define('viewHorizon', fn (User $user): bool => $user->hasPermission(Permission::HorizonView));
     }
 }

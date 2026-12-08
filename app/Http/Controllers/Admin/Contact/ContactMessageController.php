@@ -16,6 +16,7 @@ use App\Data\Listing\ListPaginationData;
 use App\Enums\AssistantFeature;
 use App\Enums\AuditAction;
 use App\Enums\ContactMessageStatus;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Contact\DestroyContactMessagesRequest;
 use App\Http\Requests\Admin\Contact\ListContactMessagesRequest;
@@ -66,7 +67,7 @@ class ContactMessageController extends Controller
             // List-level hint like the other modules; each message is
             // authorized again when the selection is deleted.
             can: new ContactMessageListAbilitiesData(
-                delete: $request->user()?->isAdmin() ?? false,
+                delete: $request->user()?->hasPermission(Permission::ContactMessagesDelete) ?? false,
                 export: $request->user()?->can('export', ContactMessage::class) ?? false,
             ),
             exportMaxRows: config()->integer('exports.contact.max_rows', self::EXPORT_MAX_ROWS),

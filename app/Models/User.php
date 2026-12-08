@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -16,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property int $id
@@ -28,7 +30,6 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property string|null $admin_locale
- * @property UserRole|null $role
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -37,7 +38,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * The accessors to append to the model's array form.
@@ -46,6 +47,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     protected $appends = [
         'two_factor_enabled',
+        'role',
     ];
 
     /**
@@ -60,7 +62,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'admin_locale' => 'string',
-            'role' => UserRole::class,
         ];
     }
 
@@ -73,57 +74,40 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Determine whether the user has the given role.
-     */
-    public function hasRole(UserRole $role): bool
-    {
-        return $this->role === $role;
-    }
-
-    /**
-     * Determine whether the user has administrator privileges.
+     * Determine whether the user has the given panel permission.
      *
-     * The local environment grants administrator privileges to every user.
+     * A permission that does not exist in the database is denied. The local
+     * environment grants every permission to every signed-in user, which is
+     * the behaviour of the former static roles.
      */
-    public function isAdmin(): bool
-    {
-        return app()->environment('local') || $this->hasRole(UserRole::Admin);
-    }
-
-    /**
-     * Determine whether the user may access the administration panel.
-     *
-     * The local environment grants panel access to every user.
-     */
-    public function canAccessAdminPanel(): bool
+    public function hasPermission(Permission|string $permission): bool
     {
         return app()->environment('local')
-            || $this->hasRole(UserRole::Admin)
-            || $this->hasRole(UserRole::Editor)
-            || $this->hasRole(UserRole::Viewer);
+            || $this->checkPermissionTo($permission instanceof Permission ? $permission->value : $permission);
     }
 
     /**
-     * Determine whether the user may change content in the panel and read
-     * contact messages (admin and editor; a viewer only reads content).
-     *
-     * The local environment grants this to every user.
+     * The panel role of the account, or null without panel access.
      */
-    public function canEditContent(): bool
+    public function panelRole(): ?UserRole
     {
-        return app()->environment('local')
-            || $this->hasRole(UserRole::Admin)
-            || $this->hasRole(UserRole::Editor);
+        $name = $this->relationLoaded('roles')
+            ? $this->roles->first()?->getAttribute('name')
+            : $this->roles()->value('name');
+
+        return is_string($name) ? UserRole::tryFrom($name) : null;
     }
 
     /**
-     * Assign the given role, or revoke the current one when null, and persist it.
+     * The panel role of the account for the UI and the shared `auth.user` prop.
      *
-     * The role is intentionally not mass assignable.
+     * @return Attribute<UserRole|null, never>
      */
-    public function assignRole(?UserRole $role): void
+    protected function role(): Attribute
     {
-        $this->forceFill(['role' => $role])->save();
+        return Attribute::make(
+            get: fn (): ?UserRole => $this->panelRole(),
+        );
     }
 
     /**

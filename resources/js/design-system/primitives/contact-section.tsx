@@ -220,7 +220,7 @@ export function ContactSection({
             ref={successRef}
             role="status"
             tabIndex={-1}
-            className="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         >
             {success}
         </div>

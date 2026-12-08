@@ -44,5 +44,5 @@ test('the command rejects an unknown e-mail address', function () {
         ->expectsOutputToContain('No user found')
         ->assertFailed();
 
-    expect(User::query()->whereNotNull('role')->exists())->toBeFalse();
+    expect(User::query()->has('roles')->exists())->toBeFalse();
 });

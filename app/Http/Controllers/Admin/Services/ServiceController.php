@@ -12,6 +12,7 @@ use App\Data\Admin\Services\ServiceListFiltersData;
 use App\Data\Admin\Services\ServiceListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Services\DestroyServicesRequest;
 use App\Http\Requests\Admin\Services\ListServicesRequest;
@@ -153,7 +154,7 @@ class ServiceController extends Controller
             create: $user?->can('create', Service::class) ?? false,
             delete: $service !== null
                 ? ($user?->can('delete', $service) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::ServicesDelete) ?? false),
         );
     }
 }

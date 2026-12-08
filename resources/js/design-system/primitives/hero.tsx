@@ -72,21 +72,21 @@ export function Hero({
         return (
             <section
                 data-tone="inverted"
-                className="bg-surface-emphasis text-surface-emphasis-foreground relative isolate flex min-h-[85svh] w-full items-end overflow-hidden"
+                className="relative isolate flex min-h-[85svh] w-full items-end overflow-hidden bg-surface-emphasis text-surface-emphasis-foreground"
             >
                 <div className="absolute inset-0 -z-20 [&_img]:size-full [&_img]:object-cover [&_picture]:block [&_picture]:size-full">
                     {media}
                 </div>
                 <span
                     aria-hidden="true"
-                    className="from-surface-emphasis/85 via-surface-emphasis/30 absolute inset-0 -z-10 bg-gradient-to-t to-transparent"
+                    className="absolute inset-0 -z-10 bg-gradient-to-t from-surface-emphasis/85 via-surface-emphasis/30 to-transparent"
                 />
                 <span
                     aria-hidden="true"
-                    className="from-surface-emphasis/60 absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b to-transparent"
+                    className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-surface-emphasis/60 to-transparent"
                 />
                 <Container width="wide">
-                    <div className="motion-safe:animate-in motion-safe:slide-in-from-bottom-6 max-w-4xl py-[calc(4rem*var(--section-scale,1))] motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]">
+                    <div className="max-w-4xl py-[calc(4rem*var(--section-scale,1))] motion-safe:animate-in motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:slide-in-from-bottom-6">
                         <Stack gap="default">
                             {eyebrow && (
                                 <Text variant="label" tone="inverted">
@@ -153,7 +153,7 @@ export function Hero({
         <Section spacing="relaxed">
             {media ? (
                 <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-                    <div className="motion-safe:animate-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]">
+                    <div className="motion-safe:animate-in motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:slide-in-from-bottom-6">
                         {copy}
                     </div>
                     {mediaDepth ? (
@@ -164,9 +164,9 @@ export function Hero({
                         >
                             <span
                                 aria-hidden="true"
-                                className="bg-brand-glow motion-safe:animate-in motion-safe:fade-in absolute -inset-6 -z-10 rounded-[3rem] opacity-90 blur-3xl motion-safe:duration-1000 sm:-inset-10 [[data-direction=industrial]_&]:hidden [[data-direction=professional]_&]:hidden"
+                                className="absolute -inset-6 -z-10 rounded-[3rem] bg-brand-glow opacity-90 blur-3xl motion-safe:animate-in motion-safe:duration-1000 motion-safe:fade-in sm:-inset-10 [[data-direction=industrial]_&]:hidden [[data-direction=professional]_&]:hidden"
                             />
-                            <div className="motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:slide-in-from-bottom-4 motion-safe:duration-1000 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]">
+                            <div className="motion-safe:animate-in motion-safe:duration-1000 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:zoom-in-95 motion-safe:slide-in-from-bottom-4">
                                 <div className="transition-transform duration-300 ease-out motion-safe:[transform:rotateX(var(--tilt-y,0deg))_rotateY(var(--tilt-x,0deg))]">
                                     {media}
                                 </div>

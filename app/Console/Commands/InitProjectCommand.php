@@ -276,7 +276,7 @@ class InitProjectCommand extends Command
     private function existingAdministrator(): ?User
     {
         return User::query()
-            ->where('role', UserRole::Admin->value)
+            ->role(UserRole::Admin->value)
             ->whereNotIn('email', [DemoContent::USER_EMAIL, ...array_keys(DemoUserSeeder::USERS)])
             ->orderBy('id')
             ->first();

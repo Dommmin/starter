@@ -62,7 +62,7 @@ export function SelectField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -83,8 +83,8 @@ export function SelectField({
                     aria-describedby={describedBy}
                     aria-invalid={error ? true : undefined}
                     className={cn(
-                        'border-input data-[placeholder]:text-muted-foreground flex h-11 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none',
-                        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                        'flex h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none data-[placeholder]:text-muted-foreground',
+                        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         'disabled:pointer-events-none disabled:opacity-50',
                         error &&
                             'border-destructive focus-visible:ring-destructive/20',
@@ -95,7 +95,7 @@ export function SelectField({
                     </span>
                     <SelectPrimitive.Icon asChild>
                         <ChevronDown
-                            className="text-muted-foreground size-4 shrink-0"
+                            className="size-4 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                         />
                     </SelectPrimitive.Icon>
@@ -104,7 +104,7 @@ export function SelectField({
                     <SelectPrimitive.Content
                         position="popper"
                         sideOffset={4}
-                        className="bg-popover text-popover-foreground border-border-subtle relative z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border shadow-md"
+                        className="relative z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border-subtle bg-popover text-popover-foreground shadow-md"
                     >
                         <SelectPrimitive.Viewport className="p-1">
                             {options.map((option) => (
@@ -113,7 +113,7 @@ export function SelectField({
                                     value={option.value}
                                     disabled={option.disabled}
                                     className={cn(
-                                        'focus:bg-surface-subtle focus-visible:ring-ring relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-inset',
+                                        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none focus:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                                         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
                                     )}
                                 >
@@ -133,7 +133,7 @@ export function SelectField({
                 </SelectPrimitive.Portal>
             </SelectPrimitive.Root>
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -141,7 +141,7 @@ export function SelectField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

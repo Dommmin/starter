@@ -24,12 +24,12 @@ export function BookingEmbed({
                 <iframe
                     src={url}
                     title={t('booking.frameTitle')}
-                    className="border-border-subtle bg-background h-[46rem] w-full rounded-lg border"
+                    className="h-[46rem] w-full rounded-lg border border-border-subtle bg-background"
                     referrerPolicy="strict-origin-when-cross-origin"
                 />
             ) : (
-                <div className="border-border-subtle bg-surface-subtle flex flex-col items-start gap-3 rounded-lg border p-6">
-                    <p className="text-foreground text-sm">
+                <div className="flex flex-col items-start gap-3 rounded-lg border border-border-subtle bg-surface-subtle p-6">
+                    <p className="text-sm text-foreground">
                         {t('booking.notice', { provider: providerHost })}
                     </p>
                     <Button onClick={() => setIsLoaded(true)}>

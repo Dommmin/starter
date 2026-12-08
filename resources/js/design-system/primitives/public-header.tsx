@@ -95,7 +95,7 @@ function DesktopSubmenu({ item }: { item: NavItem }) {
                         ref={triggerRef}
                         aria-label={submenuLabel}
                         data-current={hasCurrent ? 'true' : undefined}
-                        className="text-muted-foreground hover:text-foreground data-[current=true]:text-foreground hover:bg-surface-subtle focus-visible:ring-ring inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&[data-state=open]>svg]:rotate-180"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground hover:bg-surface-subtle hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none data-[current=true]:text-foreground [&[data-state=open]>svg]:rotate-180"
                     >
                         <ChevronDown
                             className="size-4 shrink-0 transition-transform"
@@ -107,16 +107,16 @@ function DesktopSubmenu({ item }: { item: NavItem }) {
                 <CollapsiblePrimitive.Trigger
                     ref={triggerRef}
                     data-current={hasCurrent ? 'true' : undefined}
-                    className="text-muted-foreground hover:text-foreground data-[current=true]:text-foreground hover:bg-surface-subtle focus-visible:ring-ring inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&[data-state=open]>svg]:rotate-180"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 text-sm font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none data-[current=true]:text-foreground [&[data-state=open]>svg]:rotate-180"
                 >
                     {item.label}
                     <ChevronDown
-                        className="text-muted-foreground size-4 shrink-0 transition-transform"
+                        className="size-4 shrink-0 text-muted-foreground transition-transform"
                         aria-hidden="true"
                     />
                 </CollapsiblePrimitive.Trigger>
             )}
-            <CollapsiblePrimitive.Content className="bg-background border-border-subtle absolute top-full left-0 z-20 mt-2 min-w-48 rounded-lg border p-2 shadow-lg">
+            <CollapsiblePrimitive.Content className="absolute top-full left-0 z-20 mt-2 min-w-48 rounded-lg border border-border-subtle bg-background p-2 shadow-lg">
                 <ul aria-label={submenuLabel}>
                     {links.map((link) => (
                         <li key={link.id}>
@@ -148,13 +148,13 @@ function AccountMenuTrigger({ user }: { user: User }) {
     const renderTrigger = (props?: LazyPopupTriggerProps) => (
         <button
             type="button"
-            className="hover:bg-surface-subtle focus-visible:ring-ring flex min-h-[44px] cursor-pointer items-center rounded-full py-1 pr-1.5 pl-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:pr-3.5"
+            className="flex min-h-[44px] cursor-pointer items-center rounded-full py-1 pr-1.5 pl-1.5 transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none sm:pr-3.5"
             aria-label={t('a11y.userMenu')}
             {...props}
         >
-            <Avatar className="border-border-subtle h-8 w-8 overflow-hidden rounded-full border">
+            <Avatar className="h-8 w-8 overflow-hidden rounded-full border border-border-subtle">
                 <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback className="bg-primary text-primary-foreground rounded-full text-xs font-semibold">
+                <AvatarFallback className="rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                     {getInitials(user.name ?? '')}
                 </AvatarFallback>
             </Avatar>

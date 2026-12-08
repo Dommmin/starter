@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Permission;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +18,7 @@ class EnsureCanAccessAdminPanel
     {
         $user = $request->user();
 
-        abort_unless($user?->canAccessAdminPanel(), Response::HTTP_FORBIDDEN);
+        abort_unless($user?->hasPermission(Permission::PanelAccess), Response::HTTP_FORBIDDEN);
 
         if (config('fortify.require_two_factor_for_admin') && $user->two_factor_confirmed_at === null) {
             return to_route('security.edit');

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\MediaAsset;
 use App\Models\User;
 
@@ -19,7 +20,7 @@ class MediaAssetPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::MediaAssetsViewAny);
     }
 
     /**
@@ -27,7 +28,7 @@ class MediaAssetPolicy
      */
     public function view(User $user, MediaAsset $asset): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::MediaAssetsView);
     }
 
     /**
@@ -35,7 +36,7 @@ class MediaAssetPolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::MediaAssetsCreate);
     }
 
     /**
@@ -43,7 +44,7 @@ class MediaAssetPolicy
      */
     public function update(User $user, MediaAsset $asset): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::MediaAssetsUpdate);
     }
 
     /**
@@ -51,6 +52,6 @@ class MediaAssetPolicy
      */
     public function delete(User $user, MediaAsset $asset): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::MediaAssetsDelete);
     }
 }

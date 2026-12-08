@@ -19,6 +19,7 @@ use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Listing\RecordOptionData;
 use App\Enums\AssistantFeature;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Articles\ArticleInputRules;
 use App\Http\Requests\Admin\Articles\ListArticlesRequest;
@@ -206,7 +207,7 @@ class ArticleController extends Controller
             publish: $user?->can('publish', Article::class) ?? false,
             delete: $article !== null
                 ? ($user?->can('delete', $article) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::ArticlesDelete) ?? false),
             suggestSeo: AssistantFeature::SeoMeta->isAvailable()
                 && ($user?->can('create', Article::class) ?? false),
             suggestTranslation: AssistantFeature::Translation->isAvailable()
@@ -216,6 +217,7 @@ class ArticleController extends Controller
             duplicate: $article !== null
                 ? ($user?->can('duplicate', $article) ?? false)
                 : ($user?->can('create', Article::class) ?? false),
+
         );
     }
 }

@@ -32,7 +32,7 @@ export function ItemList({ items }: ItemListProps) {
                 <li
                     key={item.id}
                     className={cn(
-                        'border-border-subtle grid items-center gap-x-3 border-t py-2.5 text-sm first:border-t-0 first:pt-0 last:pb-0',
+                        'grid items-center gap-x-3 border-t border-border-subtle py-2.5 text-sm first:border-t-0 first:pt-0 last:pb-0',
                         hasLead
                             ? 'grid-cols-[2.5rem_minmax(0,1fr)] sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]'
                             : 'grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_auto]',
@@ -41,12 +41,12 @@ export function ItemList({ items }: ItemListProps) {
                     {hasLead && (
                         <span className="flex justify-center">{item.lead}</span>
                     )}
-                    <span className="text-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-foreground">
                         {item.content}
                     </span>
                     <span
                         className={cn(
-                            'text-muted-foreground text-xs whitespace-nowrap tabular-nums',
+                            'text-xs whitespace-nowrap text-muted-foreground tabular-nums',
                             // Phones: under the text, so the text keeps the width.
                             hasLead && 'col-start-2 sm:col-start-auto',
                             'max-sm:mt-1',

@@ -33,7 +33,7 @@ export function AppearancePreview({
             role="img"
             aria-label={label}
             inert
-            className="bg-background text-foreground border-border-subtle rounded-lg border p-6"
+            className="rounded-lg border border-border-subtle bg-background p-6 text-foreground"
         >
             {children}
         </div>

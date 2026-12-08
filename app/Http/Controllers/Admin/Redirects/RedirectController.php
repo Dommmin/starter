@@ -11,6 +11,7 @@ use App\Data\Admin\Redirects\RedirectIndexData;
 use App\Data\Admin\Redirects\RedirectListFiltersData;
 use App\Data\Admin\Redirects\RedirectListItemData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Redirects\DestroyRedirectsRequest;
 use App\Http\Requests\Admin\Redirects\ListRedirectsRequest;
@@ -161,7 +162,7 @@ class RedirectController extends Controller
             import: $user?->can('import', Redirect::class) ?? false,
             delete: $redirect !== null
                 ? ($user?->can('delete', $redirect) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::RedirectsDelete) ?? false),
         );
     }
 }

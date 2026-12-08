@@ -21,16 +21,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(RolePermissionSeeder::class);
+
         if (DemoContent::samplesEnabled()) {
             if (! User::query()->where('email', DemoContent::USER_EMAIL)->exists()) {
                 // No factory: the public demo runs without dev dependencies (Faker).
-                (new User)->forceFill([
+                $administrator = new User;
+                $administrator->forceFill([
                     'name' => DemoContent::USER_NAME,
                     'email' => DemoContent::USER_EMAIL,
                     'email_verified_at' => now(),
                     'password' => Str::password(32),
-                    'role' => UserRole::Admin,
-                ])->save();
+                ]);
+                $administrator->save();
+                $administrator->assignRole(UserRole::Admin->value);
             }
 
             $this->call([

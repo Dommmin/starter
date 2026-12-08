@@ -51,7 +51,7 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
     return (
         <section
             aria-labelledby="newsletter-title"
-            className="border-border-subtle bg-surface-subtle border-t py-10"
+            className="border-t border-border-subtle bg-surface-subtle py-10"
         >
             <Container>
                 <form
@@ -61,7 +61,7 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
                 >
                     <h2
                         id="newsletter-title"
-                        className="text-foreground text-lg font-semibold"
+                        className="text-lg font-semibold text-foreground"
                     >
                         {t('newsletter.title')}
                     </h2>
@@ -110,7 +110,7 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
                             {t('newsletter.submit')}
                         </Button>
                     </div>
-                    <p role="status" className="text-muted-foreground text-sm">
+                    <p role="status" className="text-sm text-muted-foreground">
                         {isDone ? t('newsletter.done') : ''}
                     </p>
                 </form>

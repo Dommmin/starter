@@ -52,7 +52,7 @@ export function ThemeSwitcher({ variant = 'icon' }: ThemeSwitcherProps) {
                 type="button"
                 aria-label={triggerLabel}
                 title={triggerLabel}
-                className="focus-visible:ring-ring text-text-subtle hover:bg-surface-subtle hover:text-foreground inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full p-2 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full p-2 text-text-subtle transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                 {...props}
             >
                 <ActiveIcon className="h-4 w-4 shrink-0" aria-hidden="true" />

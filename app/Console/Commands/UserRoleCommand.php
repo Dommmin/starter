@@ -25,7 +25,7 @@ class UserRoleCommand extends Command
     {
         $emailArgument = $this->argument('email');
         $roleArgument = $this->argument('role');
-        $email = is_string($emailArgument) ? $emailArgument : '';
+        $email = $emailArgument;
         $roleInput = strtolower(is_string($roleArgument) ? $roleArgument : self::NO_ROLE);
 
         $allowedRoles = [...array_column(UserRole::cases(), 'value'), self::NO_ROLE];

@@ -84,7 +84,7 @@ Stan na 2026-09-27. „Gotowe w repo” oznacza kod, konfigurację i testy lokal
 ### Kolejka i Horizon
 
 - `config/horizon.php`: jeden supervisor `supervisor-default` na kolejce `default` (wszystkie joby: `ScanMediaAsset`, `GenerateImageVariants`, `SendContactMessage`). Łańcuch limitów: najdłuższy job 80 s < timeout supervisora 85 s < `REDIS_QUEUE_RETRY_AFTER` 90 s < stop 100 s (Compose `stop_grace_period`, systemd `TimeoutStopSec`); test `tests/ai` pilnuje kolejności. Procesy: local 2, staging 2, production `HORIZON_MAX_PROCESSES` (domyślnie 4 — do pomiaru na VM).
-- Dashboard `/horizon`: middleware panelu (`auth`, `verified`, `EnsureCanAccessAdminPanel` z wymogiem MFA admina) i gate `viewHorizon` → `User::isAdmin()` we wszystkich środowiskach (lokalnie, jak reszta panelu, każdy zalogowany jest administratorem; gość nie ma dostępu także lokalnie). `X-Robots-Tag: noindex, nofollow`. Testy odmowy: gość, editor, użytkownik bez roli.
+- Dashboard `/horizon`: middleware panelu (`auth`, `verified`, `EnsureCanAccessAdminPanel` z wymogiem MFA admina) i gate `viewHorizon` → uprawnienie `horizon.view` sprawdzane przez `User::hasPermission()` (lokalnie, jak reszta panelu, każdy zalogowany ma wszystkie uprawnienia; gość nie ma dostępu także lokalnie). `X-Robots-Tag: noindex, nofollow`. Testy odmowy: gość, editor, użytkownik bez roli.
 - Scheduler: `horizon:snapshot` co 5 min, `ops:heartbeat` co minutę, `ops:check-backup` co godzinę (wszystkie `onOneServer`).
 
 ### Readiness `/health/ready`
@@ -126,7 +126,7 @@ Decyzja właściciela 2026-11-10: `shared/.env` powstaje przy deployu z GitHub E
 - Baza: `deploy/env/production.env.example` (ten sam szablon co `provision.sh`). Wartość z placeholderem `__NAZWA__` jest wymagana z GitHuba; pozostałe są domyślne i można je nadpisać zmienną lub sekretem o tej samej nazwie.
 - Dodatkowe klucze tylko z listy `deploy/env/optional.keys`; inne zmienne i sekrety Environment (np. `DEPLOY_*`) są pomijane. Nowy klucz na liście przechodzi przez PR.
 - Nazwy kończące się na `_KEY`, `_PASSWORD`, `_SECRET`, `_TOKEN` muszą być **secrets**; ten sam klucz jako zmienna i sekret blokuje deploy. Wartość z apostrofem lub znakiem nowej linii jest odrzucana; plik jest sprawdzany przez parser `phpdotenv` (round trip), zanim opuści runner.
-- Sekrety trafiają wyłącznie do kroku renderowania; skrypt nie wypisuje wartości, a raport na serwerze zawiera tylko nazwy kluczy.
+- Do kroku renderowania trafiają wyłącznie nazwane sekrety (`MANAGED_ENV_SECRET_<NAZWA>` we workflow, jeden wpis na klucz z szablonu lub `optional.keys`); cały kontekst `secrets` nigdy nie jest przekazywany. Skrypt nie wypisuje wartości, a raport na serwerze zawiera tylko nazwy kluczy.
 
 Migracja istniejącego serwera (operator): przenieś `APP_KEY` dokładnie w obecnej wartości (szyfruje sesje i klucz AI z panelu), `DB_PASSWORD` (ta sama wartość zostaje w `/etc/starter/backup.env`), `HEALTH_TOKEN` i pozostałe sekrety do secrets; `APP_NAME`, `APP_URL`, `MAIL_EHLO_DOMAIN`, `MAIL_FROM_ADDRESS`, `OPS_ALERT_EMAIL` i każdą wartość różną od szablonu do variables. Deploy z `check`, poprawki do pustego raportu (poza zamierzonymi zmianami), potem `apply`. Zmiana konfiguracji wymaga deployu i zatwierdzenia Environment. Klucz dostawcy AI można zamiast tego ustawić w panelu (System → AI).
 

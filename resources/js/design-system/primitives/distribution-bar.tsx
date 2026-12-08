@@ -43,13 +43,13 @@ export function DistributionBar({
     return (
         <div className="flex min-w-0 flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-foreground font-medium">{label}</span>
+                <span className="font-medium text-foreground">{label}</span>
                 <span className="text-muted-foreground tabular-nums">
                     {formatValue(total)}
                 </span>
             </div>
             {total === 0 ? (
-                <p className="text-muted-foreground text-sm">{emptyLabel}</p>
+                <p className="text-sm text-muted-foreground">{emptyLabel}</p>
             ) : (
                 <div
                     aria-hidden="true"
@@ -69,7 +69,7 @@ export function DistributionBar({
                         ))}
                 </div>
             )}
-            <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {segments.map((segment) => (
                     <li
                         key={segment.id}
@@ -83,7 +83,7 @@ export function DistributionBar({
                             )}
                         />
                         {segment.label}
-                        <span className="text-foreground font-medium tabular-nums">
+                        <span className="font-medium text-foreground tabular-nums">
                             {formatValue(segment.value)}
                         </span>
                     </li>

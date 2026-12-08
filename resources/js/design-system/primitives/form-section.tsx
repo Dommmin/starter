@@ -21,7 +21,7 @@ export function FormSection({
     return (
         <section
             aria-labelledby={headingId}
-            className="border-border-subtle border-b pb-6 last:border-b-0 last:pb-0"
+            className="border-b border-border-subtle pb-6 last:border-b-0 last:pb-0"
         >
             <Stack gap="default">
                 <Stack gap="tight">

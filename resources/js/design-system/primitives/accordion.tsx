@@ -76,7 +76,7 @@ export function Accordion({
 
                         handleToggle(item.id, element.open);
                     }}
-                    className="group border-border-subtle rounded-lg border"
+                    className="group rounded-lg border border-border-subtle"
                 >
                     <summary
                         aria-disabled={item.disabled ? true : undefined}
@@ -85,17 +85,17 @@ export function Accordion({
                         }
                         className={cn(
                             'flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-left text-sm font-medium [&::-webkit-details-marker]:hidden',
-                            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+                            'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                             item.disabled && 'cursor-not-allowed opacity-50',
                         )}
                     >
                         {item.trigger}
                         <ChevronDown
-                            className="text-muted-foreground size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                            className="size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform"
                             aria-hidden="true"
                         />
                     </summary>
-                    <div className="text-muted-foreground px-4 pb-4 text-sm">
+                    <div className="px-4 pb-4 text-sm text-muted-foreground">
                         {item.content}
                     </div>
                 </details>

@@ -16,7 +16,7 @@ export function Separator({ orientation = 'horizontal' }: SeparatorProps) {
             decorative
             orientation={orientation}
             className={cn(
-                'bg-border shrink-0',
+                'shrink-0 bg-border',
                 orientation === 'horizontal'
                     ? 'h-px w-full'
                     : 'w-px self-stretch',

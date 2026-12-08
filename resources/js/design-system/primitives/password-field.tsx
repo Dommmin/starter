@@ -69,7 +69,7 @@ export function PasswordField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -92,8 +92,8 @@ export function PasswordField({
                     aria-describedby={describedBy}
                     aria-invalid={error ? true : undefined}
                     className={cn(
-                        'border-input flex h-11 w-full min-w-0 rounded-md border bg-transparent py-2 pr-11 pl-3 text-sm shadow-xs transition-[color,box-shadow] outline-none',
-                        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                        'flex h-11 w-full min-w-0 rounded-md border border-input bg-transparent py-2 pr-11 pl-3 text-sm shadow-xs transition-[color,box-shadow] outline-none',
+                        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         'disabled:pointer-events-none disabled:opacity-50',
                         error &&
                             'border-destructive focus-visible:ring-destructive/20',
@@ -105,7 +105,7 @@ export function PasswordField({
                     disabled={disabled}
                     aria-label={visible ? hidePasswordLabel : showPasswordLabel}
                     aria-pressed={visible}
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 focus-visible:ring-2 focus-visible:outline-none"
+                    className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {visible ? (
                         <EyeOff className="size-4" aria-hidden="true" />
@@ -115,7 +115,7 @@ export function PasswordField({
                 </button>
             </div>
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -123,7 +123,7 @@ export function PasswordField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

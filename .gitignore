@@ -7,6 +7,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/bundle-stats.html
 /resources/js/actions
 /resources/js/routes
 /resources/js/wayfinder
@@ -34,3 +35,4 @@ yarn-error.log
 /blob-report
 /playwright/.auth
 .vitest/
+.playwright-mcp

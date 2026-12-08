@@ -17,7 +17,8 @@ type NewsletterSignupProps = {
 
 /**
  * Newsletter sign-up above the public footer, rendered only when the server
- * enables it. The provider sends the confirmation e-mail.
+ * enables it. The confirmation e-mail comes from the application (newsletter
+ * module) or from the provider (forwarding only).
  */
 export function NewsletterSignup(props: NewsletterSignupProps) {
     const { newsletter } = usePage().props;

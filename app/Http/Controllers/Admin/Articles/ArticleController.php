@@ -27,6 +27,8 @@ use App\Http\Requests\Admin\Articles\StoreArticleRequest;
 use App\Http\Requests\Admin\Articles\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\ArticleSeries;
+use App\Models\ArticleTranslation;
+use App\Models\NewsletterSubscriber;
 use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
@@ -136,6 +138,17 @@ class ArticleController extends Controller
         $shareLinks->handle($request->user(), $article);
 
         $article = $this->articles->forEditor($article);
+
+        if ($request->user()?->can('send', NewsletterSubscriber::class)) {
+            Inertia::share('newsletterSend', $article->translations
+                ->filter(fn (ArticleTranslation $translation): bool => $translation->isPublished() && $translation->published_at?->isPast() === true)
+                ->map(fn (ArticleTranslation $translation): array => [
+                    'locale' => $translation->locale,
+                    'sentAt' => $translation->newsletter_sent_at?->toIso8601String(),
+                ])
+                ->values()
+                ->all());
+        }
 
         return Inertia::render('admin/articles/edit', new ArticleEditorData(
             article: ArticleFormData::fromArticle($article, $this->localization->getPublicLocales()),

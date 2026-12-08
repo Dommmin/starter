@@ -193,6 +193,11 @@ Import komentarzy z bloga należy do fazy 2.
 
 ### 1.5 Moduł newslettera (z bloga)
 
+**Status: zrealizowana 2026-12-08** (gałąź `feat/newsletter`, bez review człowieka). Zakres według
+[projektu](../superpowers/specs/2026-12-08-newsletter-module-design.md) i ADR-028. Odstępstwa od
+listy niżej: bez SDK (klient HTTP Laravela), bez tagów, ustawienia w osobnej tabeli
+`newsletter_settings` zamiast `SiteSetting`.
+
 - MailerLite SDK: double opt-in (lokalny subskrybent + sync), token
   potwierdzenia, podpisany unsubscribe, webhook MailerLite (weryfikacja
   podpisu), broadcast nowego posta (joby + maile), lead magnet.
@@ -204,6 +209,12 @@ Import komentarzy z bloga należy do fazy 2.
 
 - Historia zmian treści, widok diff (line-diff), przywracanie rewizji.
 - Integracja z istniejącym wykrywaniem konfliktów (optimistic locking).
+
+**Wdrożone (2026-12-08):** historia i przywracanie były już w starterze (strony
+i artykuły, 20 ostatnich wersji). Dodany widok „Pokaż zmiany”: porównuje
+wybraną wersję z zapisaną treścią (tytuł, zajawka, opis meta, treść, sekcje,
+układ); sama zmiana formatowania jest nazwana, nie pokazywana wiersz po
+wierszu. Odczyt wymaga `update` na rekordzie. Bez migracji i zależności.
 
 ### 1.7 Wyszukiwanie / autocomplete (z bloga, opcjonalnie)
 
@@ -217,6 +228,16 @@ Import komentarzy z bloga należy do fazy 2.
 - Generowanie obrazów 1200×630 dla artykułów; blog używa Imagick —
   starter ma Intervention Image 4 (preferowane, bez ext-imagick w runtime).
 - Job + komenda, storage w DAM.
+
+**Wdrożone (2026-12-08):** obraz 1200×630 (nazwa strony i tytuł) dla
+opublikowanych artykułów **bez okładki**; wybrana okładka wygrywa. Rysuje GD
+z FreeType (bez Imagick i nowych pakietów), font Instrument Sans (OFL) leży w
+`resources/fonts/og`. Odstępstwo od planu (decyzja właściciela 2026-12-08):
+pliki trafiają na dysk publiczny `og/articles`, nie do DAM. Powstają jobem po
+publikacji i zmianie tytułu, a `og:generate` (też codziennie z harmonogramu)
+uzupełnia brakujące, np. po zmianie nazwy strony. Wyłącznik `SEO_OG_IMAGES`.
+Serwer: `php -r "var_dump(function_exists('imagettftext'));"` musi dać `true`,
+inaczej zostaje domyślny obrazek strony.
 
 ### 1.9 Rozszerzenia artykułów (z bloga)
 

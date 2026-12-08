@@ -42,6 +42,18 @@ return [
         'privacy' => 'Datenschutzerklärung',
         'submit' => 'Anmelden',
         'done' => 'Vielen Dank. Prüfen Sie Ihr Postfach auf eine Bestätigungsbitte.',
+        'confirm' => [
+            'title' => 'Anmeldung bestätigen',
+            'question' => 'Klicken Sie auf die Schaltfläche, um den Newsletter zu erhalten.',
+            'button' => 'Anmeldung bestätigen',
+            'done' => 'Es gibt nichts mehr zu bestätigen.',
+        ],
+        'unsubscribe' => [
+            'title' => 'Newsletter abbestellen',
+            'question' => 'Möchten Sie den Newsletter nicht mehr erhalten?',
+            'button' => 'Abmelden',
+            'done' => 'Sie sind abgemeldet und erhalten keinen Newsletter mehr.',
+        ],
     ],
 
     'booking' => [

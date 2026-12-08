@@ -9,6 +9,7 @@ use App\Models\MediaAsset;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Observers\ArticleOgImageObserver;
 use App\Observers\NavigationCacheObserver;
 use App\Observers\PageMenuAnchorObserver;
 use App\Observers\ReactionTargetObserver;
@@ -112,6 +113,8 @@ class AppServiceProvider extends ServiceProvider
 
         Page::observe(PageMenuAnchorObserver::class);
         Article::observe(ReactionTargetObserver::class);
+        Article::observe(ArticleOgImageObserver::class);
+        ArticleTranslation::observe(ArticleOgImageObserver::class);
         Comment::observe(ReactionTargetObserver::class);
     }
 

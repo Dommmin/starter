@@ -136,6 +136,16 @@ CI dla PR bez sekretów produkcji i write tokena; brak uruchamiania niezaufanego
 
 Production environment musi wymagać człowieka, chronionego ref i ujawniać credentials dopiero po approval. **Sprawdzić plan GitHub:** required reviewers nie są dostępni dla każdego prywatnego repo. Jeśli plan nie wspiera tej kontroli, produkcja pozostaje manualnym wdrożeniem człowieka przez osobną tożsamość hostingu albo niezależną bramką dostawcy. `workflow_dispatch` sam nie jest approval. [Ograniczenia environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 
+### ADR-028: własna lista newslettera, zgoda przez potwierdzenie, MailerLite jako kopia
+
+Status: decyzja właściciela 2026-12-08 (faza 1.5 w [20 — moduły startera](20-starter-modules-and-blog-migration.md), [projekt](../superpowers/specs/2026-12-08-newsletter-module-design.md)); zgoda obejmuje schemat (`newsletter_subscribers`, `newsletter_settings`, `article_translations.newsletter_sent_at`) i uprawnienia `newsletter.view_any|delete|export|update|send` tylko dla administratora.
+
+Decyzja: moduł domyślnie wyłączony (`MODULE_NEWSLETTER`). Wysyłka tylko po potwierdzeniu (double opt-in); odpowiedź zapisu nie zdradza, czy adres jest na liście. Linki z maili są podpisane, a samo otwarcie niczego nie zmienia (skanery poczty). Wyjątek od CSRF obejmuje wyłącznie podpisane wypisanie (one-click z klienta poczty) i webhook MailerLite weryfikowany HMAC-SHA256 surowego body. Klucz API i sekret webhooka są szyfrowane i nie wracają do przeglądarki; audyt nie zawiera adresów subskrybentów. Bez adresów IP i śledzenia otwarć.
+
+Alternatywy: MailerLite jako źródło prawdy (brak listy, importu i panelu).
+
+Konsekwencje: administrator danych ustala treść zgody, politykę prywatności i retencję. Po usunięciu subskrybenta w panelu adres jest w MailerLite oznaczany jako wypisany, nie kasowany. Dowód: `tests/Feature/Newsletter/`, `tests/Feature/Admin/NewsletterTest.php`.
+
 ## Ryzyka
 
 Pozostają phishing TOTP, nadużycie konta admina, podatności nieznane skanerom i ryzyko dostawcy. Automatyczne testy nie oceniają podstaw prawnych, sensu uprawnień ani całego threat modelu. Zmiany migracji, płatności, ról, sekretów i policies bezpieczeństwa wymagają wyraźnej, zapisanej akceptacji zakresu przez człowieka przed zmianą.

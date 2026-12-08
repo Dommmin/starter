@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Newsletter;
 
+use App\Actions\Newsletter\Subscribe;
+use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Newsletter\StoreNewsletterSubscriptionRequest;
+use App\Services\Localization\LocalizationManager;
 use App\Services\Newsletter\NewsletterSignup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -15,12 +18,22 @@ use Inertia\Inertia;
  */
 class NewsletterSubscriptionController extends Controller
 {
-    public function store(StoreNewsletterSubscriptionRequest $request, NewsletterSignup $signup): RedirectResponse
-    {
-        abort_unless(NewsletterSignup::isEnabled(), 404);
+    public function store(
+        StoreNewsletterSubscriptionRequest $request,
+        NewsletterSignup $signup,
+        Subscribe $subscribe,
+        LocalizationManager $localization,
+    ): RedirectResponse {
+        abort_unless(NewsletterSignup::isOffered(), 404);
 
-        if (blank($request->input('website')) && ! $signup->subscribe($request->string('newsletter_email')->trim()->toString())) {
-            throw ValidationException::withMessages(['newsletter_email' => __('public.newsletter.unavailable')]);
+        $email = $request->string('newsletter_email')->trim()->toString();
+
+        if (blank($request->input('website'))) {
+            if (Module::Newsletter->isEnabled()) {
+                $subscribe->handle($email, $localization->getCurrentLocale($request), 'footer');
+            } elseif (! $signup->subscribe($email)) {
+                throw ValidationException::withMessages(['newsletter_email' => __('public.newsletter.unavailable')]);
+            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('public.newsletter.success')]);

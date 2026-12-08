@@ -1,10 +1,14 @@
 <?php
 
 /*
-| Newsletter sign-up in the public footer, forwarded to MailerLite. The
-| application stores no addresses. Turn on double opt-in "for API and
-| integrations" in the MailerLite account: the API cannot enforce it.
-| The form is hidden while no API key is set.
+| Two modes of the footer sign-up:
+|
+| - MODULE_NEWSLETTER=false: forwarded to MailerLite, no address stored. Turn
+|   on double opt-in "for API and integrations" in the MailerLite account,
+|   the API cannot enforce it. The form is hidden while no API key is set.
+| - MODULE_NEWSLETTER=true: the application keeps the list and sends the
+|   confirmation itself; MailerLite is an optional copy of it (key set here
+|   or in the panel).
 */
 
 return [

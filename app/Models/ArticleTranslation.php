@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $body_markdown
  * @property PublicationStatus $status
  * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $newsletter_sent_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Article $article
@@ -68,6 +69,7 @@ class ArticleTranslation extends Model
             'body_markdown' => 'string',
             'status' => PublicationStatus::class,
             'published_at' => 'datetime',
+            'newsletter_sent_at' => 'datetime',
         ];
     }
 

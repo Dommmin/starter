@@ -23,6 +23,9 @@ use App\Http\Controllers\Admin\HomeSections\HomeSectionController;
 use App\Http\Controllers\Admin\Import\ImportController;
 use App\Http\Controllers\Admin\Media\MediaAssetController;
 use App\Http\Controllers\Admin\Navigation\MenuItemController;
+use App\Http\Controllers\Admin\Newsletter\ArticleNewsletterController;
+use App\Http\Controllers\Admin\Newsletter\NewsletterSettingsController;
+use App\Http\Controllers\Admin\Newsletter\SubscriberController;
 use App\Http\Controllers\Admin\Pages\ContentBlockController;
 use App\Http\Controllers\Admin\Pages\PageController;
 use App\Http\Controllers\Admin\Pages\PageSectionController;
@@ -55,6 +58,7 @@ use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
+use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Redirect;
@@ -198,6 +202,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->whereNumber('pageSection')
             ->name('pages.sections.destroy')
             ->can('update', 'page');
+        Route::get('/pages/{page}/revisions/{revision}', [ContentRevisionController::class, 'pageChanges'])
+            ->whereNumber('revision')
+            ->name('pages.revisions.show')
+            ->can('update', 'page');
         Route::post('/pages/{page}/revisions/{revision}/restore', [ContentRevisionController::class, 'page'])
             ->whereNumber('revision')
             ->name('pages.revisions.restore')
@@ -251,6 +259,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/articles/{article}', [ArticleController::class, 'destroy'])
             ->name('articles.destroy')
             ->can('delete', 'article');
+        Route::get('/articles/{article}/revisions/{revision}', [ContentRevisionController::class, 'articleChanges'])
+            ->whereNumber('revision')
+            ->name('articles.revisions.show')
+            ->can('update', 'article');
         Route::post('/articles/{article}/revisions/{revision}/restore', [ContentRevisionController::class, 'article'])
             ->whereNumber('revision')
             ->name('articles.revisions.restore')
@@ -354,6 +366,29 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/tags/{tag}', [TagController::class, 'destroy'])
             ->name('tags.destroy')
             ->can('delete', 'tag');
+
+        Route::middleware('module:newsletter')->group(function () {
+            Route::get('/newsletter', [SubscriberController::class, 'index'])
+                ->name('newsletter.index')
+                ->can('viewAny', NewsletterSubscriber::class);
+            Route::get('/newsletter/export', [SubscriberController::class, 'export'])
+                ->name('newsletter.export')
+                ->can('export', NewsletterSubscriber::class)
+                ->middleware(['password.confirm', 'throttle:5,1']);
+            Route::delete('/newsletter/subscribers/{subscriber}', [SubscriberController::class, 'destroy'])
+                ->name('newsletter.destroy')
+                ->can('delete', 'subscriber');
+            Route::get('/newsletter/settings', [NewsletterSettingsController::class, 'edit'])
+                ->name('newsletter.settings.edit')
+                ->can('updateSettings', NewsletterSubscriber::class);
+            Route::put('/newsletter/settings', [NewsletterSettingsController::class, 'update'])
+                ->name('newsletter.settings.update')
+                ->can('updateSettings', NewsletterSubscriber::class)
+                ->middleware('password.confirm');
+            Route::post('/articles/{article}/newsletter', [ArticleNewsletterController::class, 'store'])
+                ->name('articles.newsletter.store')
+                ->can('send', NewsletterSubscriber::class);
+        });
 
         Route::middleware('module:comments')->group(function () {
             Route::get('/comments', [CommentModerationController::class, 'index'])

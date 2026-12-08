@@ -7,7 +7,7 @@ import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { index as pagesIndex } from '@/routes/admin/pages';
 import { destroy, store } from '@/routes/admin/pages/preview-links';
-import { restore } from '@/routes/admin/pages/revisions';
+import { restore, show } from '@/routes/admin/pages/revisions';
 import { PageForm } from './page-form';
 
 export default function AdminPagesEdit() {
@@ -30,6 +30,9 @@ export default function AdminPagesEdit() {
                     }
                 />
                 <ContentRevisions
+                    changesUrl={(revision) =>
+                        show.url({ page: Number(editor.page.id), revision })
+                    }
                     restoreUrl={(revision) =>
                         restore.url({ page: Number(editor.page.id), revision })
                     }

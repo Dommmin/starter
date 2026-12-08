@@ -1180,6 +1180,26 @@ return [
         'confirm' => 'Version wiederherstellen',
         'restored' => 'Die frühere Version wurde wiederhergestellt.',
         'limit' => 'Die :limit neuesten Versionen werden aufbewahrt.',
+        'diff' => [
+            'show' => 'Änderungen anzeigen',
+            'hide' => 'Änderungen ausblenden',
+            'loading' => 'Änderungen werden geladen…',
+            'failed' => 'Die Änderungen konnten nicht geladen werden. Versuchen Sie es erneut.',
+            'none' => 'Keine Unterschiede: Diese Version entspricht dem gespeicherten Inhalt.',
+            'legend' => '„Entfernt“-Zeilen standen in dieser Version, „Neu“-Zeilen stehen jetzt im gespeicherten Inhalt. Nicht gespeicherte Änderungen im Formular sind nicht enthalten.',
+            'added' => 'Neu',
+            'removed' => 'Entfernt',
+            'formatting' => 'Nur die Formatierung wurde geändert.',
+            'hidden' => 'ausgeblendet',
+            'fields' => [
+                'title' => 'Titel',
+                'excerpt' => 'Anriss',
+                'meta_description' => 'Meta-Beschreibung',
+                'body' => 'Inhalt',
+                'sections' => 'Abschnitte',
+                'layout_mode' => 'Layout',
+            ],
+        ],
     ],
 
     'history' => [

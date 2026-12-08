@@ -196,6 +196,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->whereNumber('pageSection')
             ->name('pages.sections.destroy')
             ->can('update', 'page');
+        Route::get('/pages/{page}/revisions/{revision}', [ContentRevisionController::class, 'pageChanges'])
+            ->whereNumber('revision')
+            ->name('pages.revisions.show')
+            ->can('update', 'page');
         Route::post('/pages/{page}/revisions/{revision}/restore', [ContentRevisionController::class, 'page'])
             ->whereNumber('revision')
             ->name('pages.revisions.restore')
@@ -249,6 +253,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/articles/{article}', [ArticleController::class, 'destroy'])
             ->name('articles.destroy')
             ->can('delete', 'article');
+        Route::get('/articles/{article}/revisions/{revision}', [ContentRevisionController::class, 'articleChanges'])
+            ->whereNumber('revision')
+            ->name('articles.revisions.show')
+            ->can('update', 'article');
         Route::post('/articles/{article}/revisions/{revision}/restore', [ContentRevisionController::class, 'article'])
             ->whereNumber('revision')
             ->name('articles.revisions.restore')

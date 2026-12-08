@@ -166,5 +166,6 @@ jobs:
           chmod 600 ~/.ssh/known_hosts
       - name: Deploy artifact
         run: |
-          export DEPLOY_ARTIFACT_SHA256="$(cut -d ' ' -f 1 .release/starter.tar.gz.sha256)"
+          DEPLOY_ARTIFACT_SHA256="$(cut -d ' ' -f 1 .release/starter.tar.gz.sha256)"
+          export DEPLOY_ARTIFACT_SHA256
           vendor/bin/dep deploy "$DEPLOY_ENVIRONMENT" --file=deploy.php --revision="$GITHUB_SHA" --ansi

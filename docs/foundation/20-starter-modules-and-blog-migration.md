@@ -120,6 +120,31 @@ HEAD `build/deps-update-2026-12`; niewypchnięta, bez commita). Decyzja:
 
 ### 1.2 Konwencja markdown (z bloga) — treść artykułów i stron
 
+**Status: zrealizowana 2026-12-08** (gałąź `feat/markdown-content`; niewypchnięta,
+bez commita na `main`/`develop`). Kierunek zatwierdzony przez właściciela:
+**podejście A** — markdown jest formatem docelowym, a Tiptap zostaje jako widok
+nad tym samym stringiem. Kolumna `body_markdown` jest addytywna, istniejący JSON
+zostaje bez konwersji, a render publiczny wybiera format po zapisanym tłumaczeniu.
+Decyzje: [ADR-025](02-security-and-access.md#adr-025-treści-markdown--referencje-sprawdzane-przy-zapisie-sanityzacja-przy-renderze),
+prymitywy: [ADR-019](05-design-system-and-frontend.md#prymitywy-markdown--2026-12-08),
+paczki: [07](07-package-decision-record.md#uzupełnienie-2026-12-08-renderowanie-i-edycja-markdown).
+
+- Kolumna `body_markdown` w tłumaczeniach stron i artykułów; snapshoty, duplikacja,
+  eksport, dane demo, podgląd admina i dane publiczne uwzględniają markdown.
+- Render publiczny: `ContentBody` → `MarkdownContent` (react-markdown, remark-gfm,
+  rehype: slug, autolink, highlight, sanitize) w SSR i po hydratacji.
+- Edytor: `MarkdownField` z trybem źródła i wizualnym (Tiptap + `@tiptap/markdown`)
+  oraz strażnikiem round-tripu; `ResourceForm` i generator `app:make-resource` mają
+  typ pola `markdown`.
+- Asystenci: tłumaczenie po segmentach markdown, SEO z surowego markdownu; raport
+  jakości zgłasza brakujące referencje `media:`.
+- Testy: Pest (reguła, usługi, ekrany publiczne, generator), testy prymitywów,
+  e2e artykułu z markdown i hydratacji; `make generator-smoke` obejmuje pole markdown.
+- Świadomie poza zakresem 1.2: konwersja istniejących dokumentów Tiptap do markdown
+  (wymaga osobnej decyzji właściciela i migracji danych).
+
+Plan z 2026-12-07 (zrealizowany w wariancie A):
+
 - Body artykułów/stron: **markdown w DB** zamiast Tiptap JSON.
 - Rendering: pipeline bloga jako prymityw DS (`article-body` / `markdown`):
   react-markdown + remark-gfm + rehype (shiki/highlight.js, slug nagłówków,

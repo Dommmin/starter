@@ -114,6 +114,19 @@ Szczegółowy zestaw przypadków opisuje [strategia testów](03-testing-and-qual
 
 To kontrakt inżynierski, nie zabezpieczenie przed dowolnym złośliwym JS. Zakaz nieanalizowalnych konstrukcji, zamknięte props, przegląd dependencies oraz kontrola zmian konfiguracji uzupełniają linter. W P0 wdrożyć go dla małego zestawu realnie używanych prymitywów, zamiast projektować własny język UI.
 
+### Prymitywy markdown — 2026-12-08
+
+Status: zrealizowane w fazie 1.2 ([20 — moduły startera](20-starter-modules-and-blog-migration.md)); czeka na przegląd właściciela DS. Prymitywy są zamkniętymi API zgodnie z ADR-019: `className?: never`, `style?: never`, brak hex i `dark:`, typografia treści przez tokeny. Bramka `ui-contract` obejmuje je razem z ekranami (PASS).
+
+| Prymityw                                                                | Rola                                                                                                                                                  | Użycia                                                        |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `MarkdownContent`                                                       | Renderuje markdown na serwerze i kliencie tym samym potokiem; surowy HTML ignorowany, linki tylko http(s)/mailto, obrazy wyłącznie z mapy DAM           | `ContentBody`, podgląd w `MarkdownField`                      |
+| `ContentBody`                                                           | Jedyne miejsce wyboru formatu publicznego: markdown albo Tiptap JSON                                                                                 | `pages/show`, `articles/show`, wygenerowane ekrany publiczne  |
+| `MarkdownField`                                                         | Pole formularza z trybem źródła i wizualnym nad jednym stringiem; przełącznik `role="group"` z `aria-pressed`, powód blokady w `aria-describedby`      | formularze stron i artykułów, `ResourceForm` (typ `markdown`) |
+| `MarkdownEditor`, `TiptapToolbar`, `MarkdownMediaImage`, `MarkdownCodeBlock` | Wewnętrzne elementy `MarkdownField` i `MarkdownContent`; edytor i pasek narzędzi ładowane leniwie, więc Tiptap nie wchodzi do bundla początkowego | —                                                             |
+
+Wspólne elementy edytora rich text i markdown (węzeł obrazu DAM, allowlista linków, fabryka rozszerzeń Tiptap) mieszkają w `resources/js/lib/tiptap` i `resources/js/lib/markdown`, żeby strażnik, edytor markdown i edytor rich text korzystały z jednego schematu. Katalog `resources/js/lib/**` nie jest objęty bramką `ui-contract`; obejmują ją prymitywy i ekrany.
+
 ## Komponenty P0 i warianty
 
 Rozszerzenie wymagań 2026-09-10: [11 — katalog komponentów](11-component-catalog.md) obejmuje docelowe odpowiedniki rodzin funkcji Filament, dodatki marketplace, typowe elementy aplikacji i gotowe kompozycje frontendowe, również płatne. Poniższy zestaw P0 pozostaje pierwszym podzbiorem do implementacji; pełna lista jest backlogiem etapów P0/P1/P2. Źródła zewnętrzne wymagają kwalifikacji i adaptacji do tego kontraktu.

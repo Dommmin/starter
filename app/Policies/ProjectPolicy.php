@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Project;
 use App\Models\User;
 
@@ -16,7 +17,7 @@ class ProjectPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::ProjectsViewAny);
     }
 
     /**
@@ -24,7 +25,7 @@ class ProjectPolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ProjectsCreate);
     }
 
     /**
@@ -32,7 +33,7 @@ class ProjectPolicy
      */
     public function update(User $user, Project $project): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::ProjectsUpdate);
     }
 
     /**
@@ -40,6 +41,6 @@ class ProjectPolicy
      */
     public function delete(User $user, Project $project): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ProjectsDelete);
     }
 }

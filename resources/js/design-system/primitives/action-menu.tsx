@@ -55,8 +55,8 @@ export function ActionMenu({
                         action?.();
                     }}
                     className={cn(
-                        'bg-popover text-popover-foreground border-border-subtle z-50 min-w-40 overflow-hidden rounded-md border p-1 shadow-md',
-                        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+                        'z-50 min-w-40 overflow-hidden rounded-md border border-border-subtle bg-popover p-1 text-popover-foreground shadow-md',
+                        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
                     )}
                 >
                     {items.map((item) => {
@@ -70,7 +70,7 @@ export function ActionMenu({
                                     pendingAction.current = item.onSelect;
                                 }}
                                 className={cn(
-                                    'focus:bg-surface-subtle focus-visible:ring-ring relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-inset',
+                                    'relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none focus:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                                     'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
                                     item.tone === 'destructive' &&
                                         'text-destructive focus:text-destructive',

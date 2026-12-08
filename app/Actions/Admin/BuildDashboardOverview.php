@@ -105,7 +105,7 @@ class BuildDashboardOverview
                 ? $this->articles->staleDrafts($locale, $now, self::STALE_DRAFT_DAYS)
                 : null,
             adminsWithoutTwoFactor: $user->can('viewAny', User::class)
-                ? User::query()->where('role', UserRole::Admin->value)->whereNull('two_factor_confirmed_at')->count()
+                ? User::query()->role(UserRole::Admin->value)->whereNull('two_factor_confirmed_at')->count()
                 : null,
             soonHours: self::SCHEDULED_SOON_HOURS,
             staleDays: self::STALE_DRAFT_DAYS,

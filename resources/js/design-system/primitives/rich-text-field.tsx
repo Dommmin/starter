@@ -84,7 +84,7 @@ export function RichTextField({
 
     const fallback = (
         <div className={richTextFrame({ invalid: Boolean(error), disabled })}>
-            <div className="bg-surface-subtle border-input h-13 border-b" />
+            <div className="h-13 border-b border-input bg-surface-subtle" />
             <div className="min-h-40 px-3 py-2">
                 <Skeleton shape="text" lines={3} />
             </div>
@@ -97,7 +97,7 @@ export function RichTextField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -125,7 +125,7 @@ export function RichTextField({
             )}
             <input type="hidden" name={name} value={JSON.stringify(value)} />
             {hint && (
-                <p id={hintId} className="text-muted-foreground text-xs">
+                <p id={hintId} className="text-xs text-muted-foreground">
                     {hint}
                 </p>
             )}
@@ -133,7 +133,7 @@ export function RichTextField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

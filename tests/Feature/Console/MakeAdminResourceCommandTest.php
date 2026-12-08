@@ -22,6 +22,9 @@ beforeEach(function () {
     $this->files->makeDirectory($this->sandbox.'/resources/js/layouts', 0755, true);
     $this->files->copy(base_path('resources/js/layouts/admin-layout.tsx'), $this->sandbox.'/resources/js/layouts/admin-layout.tsx');
 
+    $this->files->makeDirectory($this->sandbox.'/config', 0755, true);
+    $this->files->copy(base_path('config/permissions.php'), $this->sandbox.'/config/permissions.php');
+
     foreach (ResourceGenerator::LOCALES as $locale) {
         $this->files->makeDirectory($this->sandbox."/lang/{$locale}", 0755, true);
         $this->files->copy(lang_path("{$locale}/admin.php"), $this->sandbox."/lang/{$locale}/admin.php");
@@ -603,13 +606,13 @@ test('an owned resource stores its owner server-side and lets only the owner rea
         ->and($read('database/factories/ProductFactory.php'))->toContain("'user_id' => User::factory(),")
         ->and($read('app/Http/Requests/Admin/Products/StoreProductRequest.php'))->not->toContain('user_id');
 
-    expect($policy)->toContain('return $user->canEditContent() && $user->id === $product->user_id;')
+    expect($policy)->toContain("return \$user->hasPermission('products.update') && \$user->id === \$product->user_id;")
         ->not->toContain('isAdmin()');
 
     expect($controller)
         ->toContain("Product::query()->where('user_id', \$request->user()?->id)")
         ->toContain('$product->user()->associate($request->user());')
-        ->toContain(': ($user?->canEditContent() ?? false),');
+        ->toContain(": (\$user?->hasPermission('products.delete') ?? false),");
 
     expect($read('tests/Feature/Admin/ProductCrudTest.php'))
         ->toContain("test('another user cannot open, change or delete a product, administrators included'")
@@ -661,7 +664,7 @@ test('a date filter becomes an inclusive range filter of the list', function () 
 test('a resource without --owned keeps the panel-wide policy', function () {
     $this->artisan('app:make-resource', $this->productArguments)->assertSuccessful();
 
-    expect($this->files->get("{$this->sandbox}/app/Policies/ProductPolicy.php"))->toContain('return $user->isAdmin();')
+    expect($this->files->get("{$this->sandbox}/app/Policies/ProductPolicy.php"))->toContain("return \$user->hasPermission('products.delete');")
         ->and($this->files->get("{$this->sandbox}/app/Models/Product.php"))->not->toContain('user_id');
 });
 
@@ -871,7 +874,7 @@ test('the clone operation copies many-to-many links but not hasMany records and 
         ->not->toContain('variants');
 
     expect($read('app/Policies/ProductPolicy.php'))
-        ->toContain("public function duplicate(User \$user, Product \$product): bool\n    {\n        return \$user->canEditContent();");
+        ->toContain("public function duplicate(User \$user, Product \$product): bool\n    {\n        return \$user->hasPermission('products.update');");
 
     expect($read('routes/admin.php'))
         ->toContain("Route::post('/products/{product}/duplicate', [ProductController::class, 'duplicate'])")
@@ -919,7 +922,7 @@ test('a public clone is an unpublished copy with a free copy slug and an owned c
         ->toContain('private function copySlug(string $slug): string');
 
     expect($read('app/Policies/ProductPolicy.php'))
-        ->toContain("public function duplicate(User \$user, Product \$product): bool\n    {\n        return \$user->canEditContent() && \$user->id === \$product->user_id;");
+        ->toContain("public function duplicate(User \$user, Product \$product): bool\n    {\n        return \$user->hasPermission('products.update') && \$user->id === \$product->user_id;");
 
     expect($read('tests/Feature/Admin/ProductDuplicateTest.php'))
         ->toContain("test('every copy takes the next free copy slug, also when a copy is copied'")

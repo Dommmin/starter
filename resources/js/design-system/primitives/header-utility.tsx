@@ -51,12 +51,12 @@ export function HeaderUtility({
                 overlay
                     ? // Tokens re-declared for the bar only: light text over the photo.
                       'z-20 -mb-[65px] border-transparent bg-transparent [--foreground:var(--surface-emphasis-foreground)] [--muted-foreground:var(--surface-emphasis-foreground)] [--surface-subtle:oklch(1_0_0/0.14)] [--text-subtle:var(--surface-emphasis-foreground)] sm:-mb-[81px]'
-                    : 'border-border-subtle bg-background/90 [[data-direction=industrial]_&]:border-foreground z-10 backdrop-blur-md [[data-direction=editorial]_&]:border-transparent [[data-direction=industrial]_&]:border-b-2',
+                    : 'z-10 border-border-subtle bg-background/90 backdrop-blur-md [[data-direction=editorial]_&]:border-transparent [[data-direction=industrial]_&]:border-b-2 [[data-direction=industrial]_&]:border-foreground',
             )}
         >
             <a
                 href="#main-content"
-                className="focus:bg-primary focus:text-primary-foreground focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 focus:shadow-md focus:ring-2 focus:outline-none"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-md focus:ring-2 focus:ring-ring focus:outline-none"
             >
                 {t('a11y.skipToContent')}
             </a>

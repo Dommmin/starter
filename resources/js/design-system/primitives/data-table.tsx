@@ -217,7 +217,7 @@ function SortIcon({
     if (!isSorted) {
         return (
             <ChevronsUpDown
-                className="text-muted-foreground/50 size-3.5"
+                className="size-3.5 text-muted-foreground/50"
                 aria-hidden="true"
             />
         );
@@ -241,14 +241,14 @@ function ErrorMessage({
 }) {
     return (
         <>
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-sm text-destructive">
                 {error}
             </p>
             {onRetry && retryLabel && (
                 <button
                     type="button"
                     onClick={onRetry}
-                    className="text-primary focus-visible:ring-ring mt-2 text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                    className="mt-2 text-sm text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {retryLabel}
                 </button>
@@ -474,7 +474,7 @@ function DataTableGrid<Row>({
                     />
                 </div>
             )}
-            <div className="border-border-subtle w-full overflow-x-auto rounded-lg border">
+            <div className="w-full overflow-x-auto rounded-lg border border-border-subtle">
                 <table
                     className="w-full text-left text-sm"
                     aria-busy={isLoading}
@@ -510,7 +510,7 @@ function DataTableGrid<Row>({
                                         scope="col"
                                         aria-sort={ariaSort}
                                         className={cn(
-                                            'text-muted-foreground px-4 py-3 font-medium whitespace-nowrap',
+                                            'px-4 py-3 font-medium whitespace-nowrap text-muted-foreground',
                                             column.align === 'end' &&
                                                 'text-right',
                                             isHiddenInNarrowTable(
@@ -526,7 +526,7 @@ function DataTableGrid<Row>({
                                                     onSortChange(column.key)
                                                 }
                                                 className={cn(
-                                                    'focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm focus-visible:ring-2 focus-visible:outline-none',
+                                                    'inline-flex items-center gap-1 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                                                     column.align === 'end' &&
                                                         'flex-row-reverse',
                                                 )}
@@ -545,7 +545,7 @@ function DataTableGrid<Row>({
                             })}
                         </tr>
                     </thead>
-                    <tbody className="divide-border-subtle divide-y">
+                    <tbody className="divide-y divide-border-subtle">
                         {isLoading &&
                             Array.from({ length: 5 }, (_, rowIndex) => (
                                 <tr key={`skeleton-${rowIndex}`}>
@@ -619,7 +619,7 @@ function DataTableGrid<Row>({
                                             <td
                                                 key={column.key}
                                                 className={cn(
-                                                    'text-foreground px-4 py-3',
+                                                    'px-4 py-3 text-foreground',
                                                     column.align === 'end' &&
                                                         'text-right',
                                                     cellVisibility(column),
@@ -686,7 +686,7 @@ function DataTableCards<Row>({
             )}
 
             {!isLoading && error && (
-                <div className="border-border-subtle rounded-lg border px-4 py-6 text-center">
+                <div className="rounded-lg border border-border-subtle px-4 py-6 text-center">
                     <ErrorMessage
                         error={error}
                         retryLabel={retryLabel}
@@ -696,7 +696,7 @@ function DataTableCards<Row>({
             )}
 
             {showEmpty && (
-                <div className="border-border-subtle rounded-lg border px-4 py-6">
+                <div className="rounded-lg border border-border-subtle px-4 py-6">
                     {emptyState}
                 </div>
             )}
@@ -714,7 +714,7 @@ function DataTableCards<Row>({
                         />
                         <label
                             htmlFor={selectAllId}
-                            className="text-muted-foreground text-sm"
+                            className="text-sm text-muted-foreground"
                         >
                             {selection.selectAllLabel}
                         </label>
@@ -725,7 +725,7 @@ function DataTableCards<Row>({
                 <ul
                     aria-label={caption}
                     aria-busy={isLoading}
-                    className="border-border-subtle divide-border-subtle divide-y rounded-lg border"
+                    className="divide-y divide-border-subtle rounded-lg border border-border-subtle"
                 >
                     {isLoading
                         ? Array.from({ length: 5 }, (_, index) => (
@@ -772,7 +772,7 @@ function DataTableCards<Row>({
                                               )}
                                               <div
                                                   id={titleId}
-                                                  className="text-foreground min-w-0 flex-1 font-medium break-words"
+                                                  className="min-w-0 flex-1 font-medium break-words text-foreground"
                                               >
                                                   {primary?.render(row)}
                                               </div>
@@ -804,7 +804,7 @@ function DataTableCards<Row>({
                                                           <dt className="text-muted-foreground">
                                                               {column.header}
                                                           </dt>
-                                                          <dd className="text-foreground wrap-anywhere">
+                                                          <dd className="wrap-anywhere text-foreground">
                                                               {column.render(
                                                                   row,
                                                               )}

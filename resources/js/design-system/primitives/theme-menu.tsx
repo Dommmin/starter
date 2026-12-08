@@ -45,7 +45,7 @@ export function ThemeMenuGroup() {
 
     return (
         <>
-            <DropdownMenuLabel className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+            <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                 {t('theme.label')}
             </DropdownMenuLabel>
             <ThemeRadioItems />

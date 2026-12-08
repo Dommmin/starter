@@ -73,7 +73,7 @@ export function OtpField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -107,16 +107,16 @@ export function OtpField({
                             <div
                                 key={index}
                                 className={cn(
-                                    'border-input bg-background relative flex h-11 w-10 items-center justify-center rounded-md border text-lg font-medium shadow-xs transition-[color,box-shadow]',
+                                    'relative flex h-11 w-10 items-center justify-center rounded-md border border-input bg-background text-lg font-medium shadow-xs transition-[color,box-shadow]',
                                     slot.isActive &&
-                                        'border-ring ring-ring/50 z-10 ring-[3px]',
+                                        'z-10 border-ring ring-[3px] ring-ring/50',
                                     error && 'border-destructive',
                                 )}
                             >
                                 {slot.char}
                                 {slot.hasFakeCaret && (
                                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                        <div className="bg-foreground h-5 w-px" />
+                                        <div className="h-5 w-px bg-foreground" />
                                     </div>
                                 )}
                             </div>
@@ -125,7 +125,7 @@ export function OtpField({
                 )}
             />
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -133,7 +133,7 @@ export function OtpField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

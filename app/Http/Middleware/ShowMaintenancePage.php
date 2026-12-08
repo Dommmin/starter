@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Data\Content\MaintenancePageData;
+use App\Enums\Permission;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationManager;
 use Closure;
@@ -60,7 +61,7 @@ class ShowMaintenancePage
             return false;
         }
 
-        if ($request->user()?->canAccessAdminPanel() ?? false) {
+        if ($request->user()?->hasPermission(Permission::PanelAccess) ?? false) {
             return false;
         }
 

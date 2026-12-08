@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Page;
 use App\Models\User;
 
@@ -18,7 +19,7 @@ class PagePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::PagesViewAny);
     }
 
     /**
@@ -27,7 +28,7 @@ class PagePolicy
      */
     public function view(User $user, Page $page): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::PagesView);
     }
 
     /**
@@ -35,7 +36,7 @@ class PagePolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::PagesCreate);
     }
 
     /**
@@ -43,7 +44,7 @@ class PagePolicy
      */
     public function update(User $user, Page $page): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::PagesUpdate);
     }
 
     /**
@@ -51,7 +52,7 @@ class PagePolicy
      */
     public function duplicate(User $user, Page $page): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::PagesCreate);
     }
 
     /**
@@ -60,7 +61,7 @@ class PagePolicy
      */
     public function preview(User $user, Page $page): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::PagesPreview);
     }
 
     /**
@@ -68,7 +69,7 @@ class PagePolicy
      */
     public function publish(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::PagesPublish);
     }
 
     /**
@@ -76,7 +77,7 @@ class PagePolicy
      */
     public function delete(User $user, Page $page): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::PagesDelete);
     }
 
     /**
@@ -84,7 +85,7 @@ class PagePolicy
      */
     public function viewTrashed(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::PagesViewTrashed);
     }
 
     /**
@@ -92,7 +93,7 @@ class PagePolicy
      */
     public function restore(User $user, Page $page): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::PagesRestore);
     }
 
     /**
@@ -100,6 +101,6 @@ class PagePolicy
      */
     public function forceDelete(User $user, Page $page): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::PagesForceDelete);
     }
 }

@@ -6,6 +6,7 @@ use App\Data\Home\HomeActionData;
 use App\Data\Home\HomeLinkData;
 use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionAnchor;
+use App\Enums\Permission;
 use App\Models\PageTranslation;
 use App\Models\User;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -59,7 +60,7 @@ class HomeLinkResolver
         }
 
         if ($viewer !== null && in_array($action->target, [HomeLinkTarget::Login, HomeLinkTarget::Register], true)) {
-            return $action->target === HomeLinkTarget::Login && $viewer->canAccessAdminPanel()
+            return $action->target === HomeLinkTarget::Login && $viewer->hasPermission(Permission::PanelAccess)
                 ? new HomeLinkData(label: __('common.nav.openAdmin', [], $locale), url: route('admin.index'))
                 : null;
         }

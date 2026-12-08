@@ -24,6 +24,7 @@ use Dotenv\Dotenv;
 require __DIR__.'/../../vendor/autoload.php';
 
 const SECRET_KEY_PATTERN = '/(_KEY|_PASSWORD|_SECRET|_TOKEN)\z/';
+const SECRET_ENV_PREFIX = 'MANAGED_ENV_SECRET_';
 const PLACEHOLDER_PATTERN = '/__[A-Z0-9_]+__/';
 const KEY_PATTERN = '/\A[A-Z][A-Z0-9_]*\z/';
 
@@ -152,12 +153,31 @@ function assignment(string $key, string $value): string
     return $key."='".$value."'";
 }
 
+/**
+ * Secrets as MANAGED_ENV_SECRET_<NAME> environment variables; an unset
+ * GitHub secret arrives as an empty string and counts as not provided.
+ *
+ * @return array<string, string>
+ */
+function providedSecrets(): array
+{
+    $values = [];
+
+    foreach (getenv() as $name => $value) {
+        if (str_starts_with($name, SECRET_ENV_PREFIX) && $value !== '') {
+            $values[substr($name, strlen(SECRET_ENV_PREFIX))] = $value;
+        }
+    }
+
+    return $values;
+}
+
 function render(string $templatePath, string $optionalKeysPath): int
 {
     $template = templateLines(readFileOrFail($templatePath));
     $optional = optionalKeys(readFileOrFail($optionalKeysPath));
     $variables = environmentJson('MANAGED_ENV_VARS');
-    $secrets = environmentJson('MANAGED_ENV_SECRETS');
+    $secrets = providedSecrets();
     $allowed = array_merge(array_keys($template), $optional);
 
     $provided = [];

@@ -99,7 +99,7 @@ class MakeAdminResourceCommand extends Command
         $this->info("{$resource->model} resource generated.");
         $this->line('Next steps:');
         $this->line('  1. Review the generated files and the English/Polish/German texts in lang/*/admin.php.');
-        $this->line("  2. make artisan ARGS='migrate --no-interaction'");
+        $this->line("  2. make artisan ARGS='migrate --no-interaction' and make artisan ARGS='db:seed --class=RolePermissionSeeder --no-interaction' (the permissions of the resource were registered in config/permissions.php)");
         $this->line("  3. make composer ARGS='types:generate'");
         $this->line("  4. make artisan ARGS='wayfinder:generate --with-form --no-interaction'");
         $this->line('  5. A sidebar entry was added to the Content group in resources/js/layouts/admin-layout.tsx; move it or change its icon if needed.');

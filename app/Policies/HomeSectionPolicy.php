@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\HomeSection;
 use App\Models\User;
 
@@ -18,7 +19,7 @@ class HomeSectionPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::HomeSectionsViewAny);
     }
 
     /**
@@ -27,7 +28,7 @@ class HomeSectionPolicy
      */
     public function view(User $user, HomeSection $homeSection): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::HomeSectionsView);
     }
 
     /**
@@ -35,7 +36,7 @@ class HomeSectionPolicy
      */
     public function update(User $user, HomeSection $homeSection): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::HomeSectionsUpdate);
     }
 
     /**
@@ -43,6 +44,6 @@ class HomeSectionPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::HomeSectionsReorder);
     }
 }

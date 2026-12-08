@@ -73,7 +73,7 @@ function IconButtonImpl({
 }: IconButtonProps & ComposedTriggerProps) {
     const baseClasses = cn(
         'inline-flex items-center justify-center rounded-(--control-radius) transition-all duration-150',
-        'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
         'disabled:pointer-events-none disabled:opacity-50',
         variantMap[variant],
         sizeMap[size],

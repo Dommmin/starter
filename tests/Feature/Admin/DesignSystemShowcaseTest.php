@@ -101,7 +101,7 @@ test('unverified accounts are sent to email verification', function () {
 });
 
 /*
-| In `local`, User::canAccessAdminPanel() grants the panel to every account,
+| In `local`, User::hasPermission() grants every permission to every account,
 | so the panel guard is exercised with the route loaded outside `local`.
 */
 test('accounts without panel access are forbidden by the panel guard', function () {

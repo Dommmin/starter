@@ -533,14 +533,14 @@ export function RichTextEditor({
                     aria-label={labels.toolbar}
                     aria-controls={id}
                     onKeyDown={handleToolbarKeyDown}
-                    className="border-input bg-surface-subtle flex flex-wrap items-center gap-1 border-b p-1"
+                    className="flex flex-wrap items-center gap-1 border-b border-input bg-surface-subtle p-1"
                 >
                     {items.map((group, groupIndex) => (
                         <div key={groupIndex} className="flex items-center">
                             {groupIndex > 0 && (
                                 <span
                                     aria-hidden="true"
-                                    className="bg-border mr-1 h-6 w-px"
+                                    className="mr-1 h-6 w-px bg-border"
                                 />
                             )}
                             {group.map((item) => {
@@ -579,9 +579,9 @@ export function RichTextEditor({
                                             }
                                         }}
                                         className={cn(
-                                            'text-foreground inline-flex size-11 items-center justify-center rounded-md transition-colors',
+                                            'inline-flex size-11 items-center justify-center rounded-md text-foreground transition-colors',
                                             'hover:bg-accent hover:text-accent-foreground',
-                                            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+                                            'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                                             'disabled:pointer-events-none disabled:opacity-50',
                                             'aria-pressed:bg-accent aria-pressed:text-accent-foreground',
                                         )}

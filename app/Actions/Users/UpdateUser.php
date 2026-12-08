@@ -41,14 +41,16 @@ class UpdateUser
                 ]);
             }
 
-            if ($locked->role !== $role) {
+            $previousRole = $locked->panelRole();
+
+            if ($previousRole !== $role) {
                 if ($locked->is($actor)) {
                     throw ValidationException::withMessages([
                         'role' => __('admin.users.cannotChangeOwnRole'),
                     ]);
                 }
 
-                if ($locked->role === UserRole::Admin) {
+                if ($previousRole === UserRole::Admin) {
                     $this->guardLastAdministrator->handle($locked, 'role');
                 }
             }

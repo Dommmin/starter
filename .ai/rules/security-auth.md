@@ -12,7 +12,9 @@ Glob: `app/Http/Middleware/**`, `app/Policies/**`, `app/Actions/Fortify/**`, `ap
 - Default deny. Policies na backendzie dla każdej operacji. UI otrzymuje flagi `can`, ale backend zawsze sprawdza dostęp.
 - Minimalne pola payloadu. Identyfikatory nie stanowią zabezpieczenia przed IDOR — stosuj scope zapytań.
 - FormRequest nie zastępuje policy. Policy nie zastępuje walidacji.
-- Role statyczne P0: admin i editor. Dynamiczny RBAC (Spatie Permission) dopiero przy potwierdzonej potrzebie.
+- Role `admin`, `editor`, `viewer` i uprawnienia `{resource}.{ability}` są w bazie (`spatie/laravel-permission`, ADR-024 w `docs/foundation/02-security-and-access.md`). Polityki sprawdzają `User::hasPermission(Permission::…)`; własne metody ról (`isAdmin()`, `canEditContent()`) są zakazane.
+- Zestaw uprawnień jest zamknięty w `App\Enums\Permission`; zasoby z `app:make-resource` rejestrują się w `config/permissions.php`. Po zmianie któregokolwiek z tych miejsc uruchom `RolePermissionSeeder`.
+- Nie dodawaj edytora ról ani dowolnych uprawnień w panelu bez osobnej decyzji właściciela.
 
 ## Auth i sesje
 

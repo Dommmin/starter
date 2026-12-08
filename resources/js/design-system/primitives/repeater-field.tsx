@@ -257,7 +257,7 @@ export function RepeaterField({
                 {label}
             </legend>
             {hint && (
-                <p id={hintId} className="text-muted-foreground text-xs">
+                <p id={hintId} className="text-xs text-muted-foreground">
                     {hint}
                 </p>
             )}
@@ -265,7 +265,7 @@ export function RepeaterField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>
@@ -278,14 +278,14 @@ export function RepeaterField({
                     return (
                         <li
                             key={itemKeys[index]}
-                            className="border-border-subtle rounded-lg border p-4"
+                            className="rounded-lg border border-border-subtle p-4"
                         >
                             <fieldset className="flex min-w-0 flex-col gap-4">
                                 <legend className="sr-only">{itemLabel}</legend>
                                 <div className="flex items-center justify-between gap-2">
                                     <span
                                         aria-hidden="true"
-                                        className="text-muted-foreground text-xs font-medium"
+                                        className="text-xs font-medium text-muted-foreground"
                                     >
                                         {itemLabel}
                                     </span>
@@ -432,7 +432,7 @@ export function RepeaterField({
                     <Plus aria-hidden="true" />
                     <span>{labels.add}</span>
                 </Button>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-xs text-muted-foreground">
                     {t('repeater.limit', {
                         count: items.length,
                         max: maxItems,

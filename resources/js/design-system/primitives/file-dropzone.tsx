@@ -76,13 +76,13 @@ export function FileDropzone({
             )}
         >
             <Icon icon={Upload} size="lg" tone="muted" />
-            <p id={labelId} className="text-foreground text-sm font-medium">
+            <p id={labelId} className="text-sm font-medium text-foreground">
                 {label}
             </p>
             {hint && (
                 <p
                     id={hintId}
-                    className="text-muted-foreground max-w-prose text-xs"
+                    className="max-w-prose text-xs text-muted-foreground"
                 >
                     {hint}
                 </p>
@@ -160,7 +160,7 @@ export function UploadQueue({
     return (
         <ul
             aria-label={label}
-            className="border-border-subtle divide-border-subtle flex flex-col divide-y rounded-lg border"
+            className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle"
         >
             {items.map((item) => (
                 <li
@@ -180,7 +180,7 @@ export function UploadQueue({
                         )}
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="text-foreground truncate text-sm font-medium">
+                        <span className="truncate text-sm font-medium text-foreground">
                             {item.name}
                         </span>
                         {item.status === 'uploading' && (

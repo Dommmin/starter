@@ -52,8 +52,8 @@ export function FormDialog({
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay
                     className={cn(
-                        'bg-overlay fixed inset-0 z-50',
-                        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
+                        'fixed inset-0 z-50 bg-overlay',
+                        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
                     )}
                 />
                 <DialogPrimitive.Content
@@ -75,8 +75,8 @@ export function FormDialog({
                         }
                     }}
                     className={cn(
-                        'bg-background border-border-subtle fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border p-6 shadow-lg',
-                        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95',
+                        'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border-subtle bg-background p-6 shadow-lg',
+                        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
                     )}
                 >
                     <form
@@ -94,11 +94,11 @@ export function FormDialog({
                         className="flex flex-col gap-4"
                     >
                         <div>
-                            <DialogPrimitive.Title className="text-foreground pr-8 text-lg font-semibold">
+                            <DialogPrimitive.Title className="pr-8 text-lg font-semibold text-foreground">
                                 {title}
                             </DialogPrimitive.Title>
                             {description && (
-                                <DialogPrimitive.Description className="text-muted-foreground mt-2 text-sm">
+                                <DialogPrimitive.Description className="mt-2 text-sm text-muted-foreground">
                                     {description}
                                 </DialogPrimitive.Description>
                             )}
@@ -107,7 +107,7 @@ export function FormDialog({
                         {error && (
                             <p
                                 role="alert"
-                                className="text-destructive text-sm"
+                                className="text-sm text-destructive"
                             >
                                 {error}
                             </p>
@@ -136,7 +136,7 @@ export function FormDialog({
                             type="button"
                             aria-label={closeLabel}
                             disabled={isPending}
-                            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-4 right-4 rounded-full p-1 focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                            className="absolute top-4 right-4 rounded-full p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                         >
                             <X className="size-4" aria-hidden="true" />
                         </button>

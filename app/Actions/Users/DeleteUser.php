@@ -32,7 +32,7 @@ class DeleteUser
             $this->guardLastAdministrator->handle($locked, 'user');
 
             $this->audit->handle(AuditAction::UserDeleted, $locked, $actor, [
-                'role' => RecordAuditEvent::change($locked->role?->value, null),
+                'role' => RecordAuditEvent::change($locked->panelRole()?->value, null),
             ]);
 
             $locked->delete();

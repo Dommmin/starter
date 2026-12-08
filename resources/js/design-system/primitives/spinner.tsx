@@ -20,7 +20,7 @@ export function Spinner({ label, size = 'default' }: SpinnerProps) {
         <span role="status" className="inline-flex items-center">
             <Loader2
                 className={cn(
-                    'text-muted-foreground animate-spin',
+                    'animate-spin text-muted-foreground',
                     sizeMap[size],
                 )}
                 aria-hidden="true"

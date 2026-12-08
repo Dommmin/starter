@@ -24,7 +24,7 @@ class DevLoginController extends Controller
         abort_unless(app()->environment('local'), 404);
 
         $administrator = User::query()
-            ->where('role', UserRole::Admin)
+            ->role(UserRole::Admin->value)
             ->orderBy('id')
             ->first();
 

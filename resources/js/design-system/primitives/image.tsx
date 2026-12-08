@@ -77,7 +77,7 @@ export function Image({
         return (
             <span
                 className={cn(
-                    'bg-surface-subtle block w-full overflow-hidden rounded-lg',
+                    'block w-full overflow-hidden rounded-lg bg-surface-subtle',
                     frameMap[frame],
                 )}
             >

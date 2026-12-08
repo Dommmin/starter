@@ -30,7 +30,7 @@ final class ImportSorter
             }
         }
 
-        if ($first === null || $last === null) {
+        if ($first === null) {
             return $php;
         }
 

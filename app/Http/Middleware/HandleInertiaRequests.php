@@ -7,6 +7,7 @@ use App\Data\Navigation\NavigationData;
 use App\Data\Seo\SeoDefaultsData;
 use App\Data\Seo\SeoOrganizationData;
 use App\Enums\Module;
+use App\Enums\Permission;
 use App\Enums\VisualDirection;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
@@ -81,7 +82,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'registerUrl' => Route::has('register') ? $this->urlGenerator->url('register') : null,
                 'can' => [
-                    'accessAdminPanel' => $request->user()?->canAccessAdminPanel() ?? false,
+                    'accessAdminPanel' => $request->user()?->hasPermission(Permission::PanelAccess) ?? false,
                     'manageUsers' => $request->user()?->can('viewAny', User::class) ?? false,
                     'viewAudit' => $request->user()?->can('viewAny', AuditLog::class) ?? false,
                     'manageSiteSettings' => $request->user()?->can('update', SiteSetting::class) ?? false,

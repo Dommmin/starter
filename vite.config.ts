@@ -1,10 +1,10 @@
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
-import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
-import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
+import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 // Vitest boots a Vite server only to transform modules, not to serve HMR, so
@@ -78,14 +78,25 @@ export default defineConfig({
             ...(process.env.VITEST ? {} : { fonts }),
         }),
         inertia(),
-        react(),
-        babel({
-            presets: [reactCompilerPreset()],
-        }),
+        react({ compiler: true }),
         tailwindcss(),
         wayfinder({
             formVariants: true,
         }),
+        // Manual bundle analysis only (`npm run analyze`); never active in
+        // normal builds, so the budget gate and the release artifact stay
+        // untouched. The report lands in the gitignored project root (the
+        // storage/ volume is not visible on the host; git-archive artifacts
+        // only carry tracked files).
+        ...(process.env.ANALYZE === '1'
+            ? [
+                  visualizer({
+                      filename: 'bundle-stats.html',
+                      gzipSize: true,
+                      brotliSize: true,
+                  }),
+              ]
+            : []),
     ]),
     build: {
         rolldownOptions: {
@@ -172,7 +183,7 @@ export default defineConfig({
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],
-            entryPoint: 'resources/css/app.css',
+            stylesheet: 'resources/css/app.css',
         },
     },
 });

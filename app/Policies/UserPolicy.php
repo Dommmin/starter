@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\User;
 
 /**
@@ -17,7 +18,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::UsersViewAny);
     }
 
     /**
@@ -25,7 +26,7 @@ class UserPolicy
      */
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::UsersCreate);
     }
 
     /**
@@ -33,7 +34,7 @@ class UserPolicy
      */
     public function update(User $user, User $target): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::UsersUpdate);
     }
 
     /**
@@ -41,6 +42,6 @@ class UserPolicy
      */
     public function delete(User $user, User $target): bool
     {
-        return $user->isAdmin() && $user->isNot($target);
+        return $user->hasPermission(Permission::UsersDelete) && $user->isNot($target);
     }
 }

@@ -12,6 +12,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strony](#strony)
 - [Artykuły](#artykuły)
 - [Komentarze](#komentarze)
+- [Ramki wezwań do działania](#ramki-wezwań-do-działania)
 - [Serie artykułów](#serie-artykułów)
 - [Tagi](#tagi)
 - [FAQ](#faq)
@@ -148,6 +149,10 @@ Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Kom
 - Akcje wiersza: **Zatwierdź** (publikuje i wysyła maile o odpowiedzi i wzmiankach), **Ukryj** (komentarz znika ze strony, można go przywrócić), **Otwórz artykuł**, **Usuń** (bez możliwości cofnięcia).
 - W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
 - Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.
+
+## Ramki wezwań do działania
+
+**Ramki CTA → Dodaj ramkę:** tytuł, tekst, napis i adres przycisku (ścieżka, np. `/kontakt`, albo `https://…`). Język domyślny jest wymagany; pozostałe wypełnij w całości albo zostaw puste, wtedy czytelnicy w tym języku ramki nie zobaczą. Pod artykułem pojawia się włączona ramka pasująca do jego tagów (przy kilku — z najniższą liczbą w „Kolejność”), a gdy żadna nie pasuje, ramka domyślna.
 
 ## Serie artykułów
 

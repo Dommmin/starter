@@ -9,6 +9,7 @@ import {
     ListChecks,
     Images,
     ListOrdered,
+    Megaphone,
     LayoutGrid,
     LayoutTemplate,
     ListTree,
@@ -50,6 +51,7 @@ import { index as redirectsIndex } from '@/routes/admin/redirects';
 import { edit as siteSettingsEdit } from '@/routes/admin/site-settings';
 import { index as systemIndex } from '@/routes/admin/system';
 import { index as tagsIndex } from '@/routes/admin/tags';
+import { index as articleCtasIndex } from '@/routes/admin/article-ctas';
 import { index as articleSeriesIndex } from '@/routes/admin/article-series';
 import { index as trashIndex } from '@/routes/admin/trash';
 import { index as usersIndex } from '@/routes/admin/users';
@@ -120,6 +122,12 @@ export default function AdminLayout({
                     t('admin.articleSeries.navLabel'),
                     articleSeriesIndex(),
                     ListOrdered,
+                ),
+                section(
+                    'article-ctas',
+                    t('admin.articleCtas.navLabel'),
+                    articleCtasIndex(),
+                    Megaphone,
                 ),
                 section('tags', t('admin.tags.navLabel'), tagsIndex(), Tags),
                 section(

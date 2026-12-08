@@ -2,10 +2,12 @@
 
 namespace App\Actions\Content;
 
+use App\Data\Content\ArticleCtaData;
 use App\Data\Content\ArticleExtrasData;
 use App\Data\Content\ArticleLinkData;
 use App\Data\Content\ArticleSeriesData;
 use App\Data\Content\ArticleSeriesPartData;
+use App\Models\ArticleCta;
 use App\Models\ArticleTranslation;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Settings\SiteSettingsRepository;
@@ -15,8 +17,9 @@ use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizedUrlGenerator;
 
 /**
- * Reading time, series, related and neighbouring articles of one article
- * translation. Only articles visible in the same language are listed.
+ * Reading time, contents, series, related and neighbouring articles and the
+ * call to action of one article translation. Only articles visible in the
+ * same language are listed.
  */
 class BuildArticleExtras
 {
@@ -63,7 +66,31 @@ class BuildArticleExtras
             previous: $previous === null ? null : $this->link($previous),
             next: $next === null ? null : $this->link($next),
             headings: $headings,
+            cta: $this->cta($translation),
         );
+    }
+
+    /**
+     * The first enabled box in the reader's language that shares a tag with
+     * the article, otherwise the default one.
+     */
+    private function cta(ArticleTranslation $translation): ?ArticleCtaData
+    {
+        $locale = $translation->locale;
+        $boxes = ArticleCta::query()->where('enabled', true)->with('tags')->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (ArticleCta $cta): bool => isset($cta->content[$locale]));
+        $tagIds = $translation->article->tags->modelKeys();
+
+        $chosen = $boxes->first(fn (ArticleCta $cta): bool => array_intersect($cta->tags->modelKeys(), $tagIds) !== [])
+            ?? $boxes->first(fn (ArticleCta $cta): bool => $cta->is_default);
+
+        if ($chosen === null) {
+            return null;
+        }
+
+        $content = $chosen->content[$locale];
+
+        return new ArticleCtaData($content['title'], $content['text'], $content['button_label'], $content['url']);
     }
 
     private function series(ArticleTranslation $translation): ?ArticleSeriesData

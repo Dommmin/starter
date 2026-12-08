@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleCtas\ArticleCtaController;
 use App\Http\Controllers\Admin\Articles\ArticleController;
 use App\Http\Controllers\Admin\ArticleSeries\ArticleSeriesController;
 use App\Http\Controllers\Admin\Assistant\ContactReplySuggestionController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Admin\UserIndexController;
 use App\Http\Controllers\Admin\Users\UserController;
 use App\Http\Middleware\EnsureCanAccessAdminPanel;
 use App\Models\Article;
+use App\Models\ArticleCta;
 use App\Models\ArticleSeries;
 use App\Models\AuditLog;
 use App\Models\Comment;
@@ -288,6 +290,25 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->whereIn('type', ['pages', 'articles'])
             ->whereNumber('id')
             ->name('trash.destroy');
+
+        Route::get('/article-ctas', [ArticleCtaController::class, 'index'])
+            ->name('article-ctas.index')
+            ->can('viewAny', ArticleCta::class);
+        Route::get('/article-ctas/create', [ArticleCtaController::class, 'create'])
+            ->name('article-ctas.create')
+            ->can('create', ArticleCta::class);
+        Route::post('/article-ctas', [ArticleCtaController::class, 'store'])
+            ->name('article-ctas.store')
+            ->can('create', ArticleCta::class);
+        Route::get('/article-ctas/{cta}/edit', [ArticleCtaController::class, 'edit'])
+            ->name('article-ctas.edit')
+            ->can('view', 'cta');
+        Route::put('/article-ctas/{cta}', [ArticleCtaController::class, 'update'])
+            ->name('article-ctas.update')
+            ->can('update', 'cta');
+        Route::delete('/article-ctas/{cta}', [ArticleCtaController::class, 'destroy'])
+            ->name('article-ctas.destroy')
+            ->can('delete', 'cta');
 
         Route::get('/article-series', [ArticleSeriesController::class, 'index'])
             ->name('article-series.index')

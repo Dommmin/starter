@@ -1,5 +1,6 @@
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import {
+    ArticleCta,
     ArticleNeighbours,
     ArticleSeriesBox,
     CommentSection,
@@ -156,6 +157,7 @@ export default function ArticleShow({
                             </div>
                         </Stack>
                     </article>
+                    {extras.cta && <ArticleCta {...extras.cta} />}
                     {(extras.related.length > 0 ||
                         extras.previous ||
                         extras.next) && (

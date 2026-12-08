@@ -23,5 +23,6 @@ class ArticleExtrasData extends Data
         public ?ArticleLinkData $previous = null,
         public ?ArticleLinkData $next = null,
         public array $headings = [],
+        public ?ArticleCtaData $cta = null,
     ) {}
 }

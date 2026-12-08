@@ -6,6 +6,7 @@ export * from './admin-shell';
 export * from './alert';
 export * from './announcement-bar';
 export * from './appearance-preview';
+export * from './article-cta';
 export * from './article-neighbours';
 export * from './article-series-box';
 export * from './auth-heading';

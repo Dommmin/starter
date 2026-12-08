@@ -1,6 +1,44 @@
 declare namespace App {
     namespace Data {
         namespace Admin {
+            namespace ArticleCtas {
+                export type ArticleCtaEditorData = {
+                    cta: App.Data.Admin.ArticleCtas.ArticleCtaFormData;
+                    locales: App.Data.Content.ContentLocalesData;
+                    tagOptions: App.Data.Listing.RecordOptionData[];
+                    canDelete: boolean;
+                    canUpdate: boolean;
+                };
+                export type ArticleCtaFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    content: Record<
+                        string,
+                        {
+                            title: string;
+                            text: string;
+                            button_label: string;
+                            url: string;
+                        }
+                    >;
+                    tagIds: number[];
+                    enabled: boolean;
+                    isDefault: boolean;
+                    sortOrder: number;
+                };
+                export type ArticleCtaIndexData = {
+                    items: App.Data.Admin.ArticleCtas.ArticleCtaListItemData[];
+                    canCreate: boolean;
+                };
+                export type ArticleCtaListItemData = {
+                    id: number;
+                    title: string;
+                    tags: string[];
+                    enabled: boolean;
+                    isDefault: boolean;
+                    sortOrder: number;
+                };
+            }
             namespace ArticleSeries {
                 export type ArticleSeriesEditorData = {
                     series: App.Data.Admin.ArticleSeries.ArticleSeriesFormData;
@@ -1129,6 +1167,12 @@ declare namespace App {
             };
         }
         namespace Content {
+            export type ArticleCtaData = {
+                title: string;
+                text: string;
+                buttonLabel: string;
+                url: string;
+            };
             export type ArticleExtrasData = {
                 readingMinutes: number | null;
                 series: App.Data.Content.ArticleSeriesData | null;
@@ -1136,6 +1180,7 @@ declare namespace App {
                 previous: App.Data.Content.ArticleLinkData | null;
                 next: App.Data.Content.ArticleLinkData | null;
                 headings: string[];
+                cta: App.Data.Content.ArticleCtaData | null;
             };
             export type ArticleLinkData = {
                 title: string;
@@ -1694,6 +1739,9 @@ declare namespace App {
             | 'article_series.created'
             | 'article_series.updated'
             | 'article_series.deleted'
+            | 'article_cta.created'
+            | 'article_cta.updated'
+            | 'article_cta.deleted'
             | 'tag.created'
             | 'tag.updated'
             | 'tag.deleted'

@@ -612,6 +612,9 @@ export function PageForm({ editor }: PageFormProps) {
                         locale: code,
                         title: values.title,
                         body: values.body,
+                        bodyMarkdown: usesMarkdown(page.translations[code])
+                            ? values.body_markdown
+                            : undefined,
                     });
 
                     return {

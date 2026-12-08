@@ -632,6 +632,9 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                         locale: code,
                         title: values.title,
                         body: values.body,
+                        bodyMarkdown: usesMarkdown(article.translations[code])
+                            ? values.body_markdown
+                            : undefined,
                     });
 
                     return {

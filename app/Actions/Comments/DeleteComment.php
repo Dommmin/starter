@@ -34,11 +34,13 @@ class DeleteComment
                 return;
             }
 
-            Comment::query()
-                ->whereKey($parentId)
-                ->whereNotNull('deleted_at')
-                ->whereDoesntHave('replies')
-                ->delete();
+            // Two statements: MySQL refuses a delete whose subquery reads the
+            // same table.
+            $parent = Comment::query()->whereKey($parentId)->whereNotNull('deleted_at')->lockForUpdate()->first();
+
+            if ($parent !== null && ! $parent->replies()->exists()) {
+                $parent->delete();
+            }
         });
     }
 }

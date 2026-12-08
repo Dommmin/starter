@@ -12,4 +12,5 @@ enum ContentIssueType: string
     case MissingDescription = 'missing_description';
     case DuplicateTitle = 'duplicate_title';
     case MissingAltText = 'missing_alt_text';
+    case MissingMedia = 'missing_media';
 }

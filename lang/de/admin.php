@@ -997,6 +997,7 @@ return [
             'missing_description' => 'Keine Beschreibung für Suchmaschinen',
             'duplicate_title' => 'Doppelter Titel',
             'missing_alt_text' => 'Bild ohne Alternativtext',
+            'missing_media' => 'Fehlendes Bild',
         ],
     ],
 

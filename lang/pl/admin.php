@@ -997,6 +997,7 @@ return [
             'missing_description' => 'Brak opisu dla wyszukiwarek',
             'duplicate_title' => 'Powtórzony tytuł',
             'missing_alt_text' => 'Obraz bez tekstu alternatywnego',
+            'missing_media' => 'Brakujący obraz',
         ],
     ],
 

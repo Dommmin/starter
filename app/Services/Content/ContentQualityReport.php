@@ -4,12 +4,14 @@ namespace App\Services\Content;
 
 use App\Data\Admin\Quality\ContentIssueData;
 use App\Data\Admin\Quality\ContentQualityData;
+use App\Enums\ContentFormat;
 use App\Enums\ContentIssueType;
 use App\Enums\MediaStatus;
 use App\Models\ArticleTranslation;
 use App\Models\MediaAsset;
 use App\Models\PageSection;
 use App\Models\PageTranslation;
+use App\Repositories\Media\MediaAssetRepository;
 use Illuminate\Support\Str;
 
 /**
@@ -21,7 +23,11 @@ class ContentQualityReport
 {
     public const int LIMIT = 200;
 
-    public function __construct(private readonly InternalLinkChecker $links) {}
+    public function __construct(
+        private readonly InternalLinkChecker $links,
+        private readonly MarkdownText $markdown,
+        private readonly MediaAssetRepository $media,
+    ) {}
 
     public function build(): ContentQualityData
     {
@@ -72,10 +78,14 @@ class ContentQualityReport
                 $add(ContentIssueType::EmptyContent);
             }
 
-            foreach (array_unique($this->hrefs($translation->body ?? [])) as $href) {
+            foreach (array_unique($this->hrefs($translation)) as $href) {
                 if ($this->links->isBroken($href)) {
                     $add(ContentIssueType::BrokenLink, Str::limit($href, 200));
                 }
+            }
+
+            foreach ($this->missingMedia($translation) as $id) {
+                $add(ContentIssueType::MissingMedia, 'media:'.$id);
             }
 
             $key = $translation->locale.'|'.Str::lower(trim($translation->title));
@@ -96,14 +106,56 @@ class ContentQualityReport
                 ->exists();
         }
 
+        if ($translation->contentFormat() === ContentFormat::Markdown) {
+            return $this->markdown->summary((string) $translation->body_markdown) === null;
+        }
+
         return RichTextRenderer::summary($translation->body) === null;
+    }
+
+    /**
+     * Addresses the content links to. Markdown bodies carry their links as
+     * markdown, Tiptap bodies as link marks of the document.
+     *
+     * @return list<string>
+     */
+    private function hrefs(PageTranslation|ArticleTranslation $translation): array
+    {
+        if ($translation->contentFormat() === ContentFormat::Markdown) {
+            return $this->markdown->links((string) $translation->body_markdown);
+        }
+
+        return $this->documentHrefs($translation->body ?? []);
+    }
+
+    /**
+     * Ids of the images the markdown body references without a clean image
+     * in the media library: the reference cannot be rendered.
+     *
+     * @return list<int>
+     */
+    private function missingMedia(PageTranslation|ArticleTranslation $translation): array
+    {
+        if ($translation->contentFormat() !== ContentFormat::Markdown) {
+            return [];
+        }
+
+        $ids = array_values(array_unique($this->markdown->mediaIds((string) $translation->body_markdown)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $usable = $this->media->usableImagesByIds($ids);
+
+        return array_values(array_filter($ids, fn (int $id): bool => ! $usable->has($id)));
     }
 
     /**
      * @param  array<array-key, mixed>  $node  Tiptap document or one of its nodes.
      * @return list<string>
      */
-    private function hrefs(array $node): array
+    private function documentHrefs(array $node): array
     {
         $found = [];
 
@@ -111,7 +163,7 @@ class ContentQualityReport
             if ($key === 'href' && is_string($value)) {
                 $found[] = $value;
             } elseif (is_array($value)) {
-                array_push($found, ...$this->hrefs($value));
+                array_push($found, ...$this->documentHrefs($value));
             }
         }
 

@@ -4,12 +4,15 @@ import {
     FileDropzone,
     Image,
     ImagePickerField,
+    MarkdownField,
     MediaGrid,
     MediaThumbnail,
     RichTextField,
     Stack,
     Text,
     UploadQueue,
+    type MarkdownFieldLabels,
+    type MarkdownFieldProps,
     type MediaGridItem,
     type RichTextDocument,
     type RichTextFieldLabels,
@@ -53,6 +56,35 @@ const richTextLabelKeys = [
     'linkInvalid',
 ] as const satisfies readonly (keyof RichTextFieldLabels)[];
 
+const markdownLabelKeys = [
+    'mode',
+    'visual',
+    'source',
+    'preview',
+    'copy',
+    'copied',
+] as const satisfies readonly (keyof MarkdownFieldLabels)[];
+
+const markdownBlockedKeys = [
+    'table',
+    'html',
+    'footnote',
+    'link',
+    'image',
+    'roundtrip',
+] as const satisfies readonly (keyof MarkdownFieldLabels['blocked'])[];
+
+/** The synthetic DAM asset the markdown demos reference as `media:1`. */
+const markdownMedia: NonNullable<MarkdownFieldProps['media']> = {
+    '1': {
+        src: demoImageSrc,
+        srcset: `${demoImageSrc} 180w`,
+        sources: [],
+        width: 180,
+        height: 180,
+    },
+};
+
 function paragraph(text: string): RichTextDocument {
     return {
         type: 'doc',
@@ -69,6 +101,19 @@ function ContentMediaSection() {
     const richTextLabels = Object.fromEntries(
         richTextLabelKeys.map((key) => [key, t(`admin.richText.${key}`)]),
     ) as RichTextFieldLabels;
+
+    const markdownLabels = {
+        ...richTextLabels,
+        ...Object.fromEntries(
+            markdownLabelKeys.map((key) => [key, t(`admin.markdown.${key}`)]),
+        ),
+        blocked: Object.fromEntries(
+            markdownBlockedKeys.map((key) => [
+                key,
+                t(`admin.markdown.blocked.${key}`),
+            ]),
+        ),
+    } as MarkdownFieldLabels;
 
     const { demoImages, pickers, pickerLabels } = useDemoImagePicker();
 
@@ -92,6 +137,14 @@ function ContentMediaSection() {
             })),
         ],
     }));
+    const [markdown, setMarkdown] = useState(() => demo('markdownValue'));
+    const [emptyMarkdown, setEmptyMarkdown] = useState('');
+    const [longMarkdown, setLongMarkdown] = useState(() =>
+        demo('markdownLongValue'),
+    );
+    const [blockedMarkdown, setBlockedMarkdown] = useState(() =>
+        demo('markdownBlockedValue'),
+    );
     const [coverId, setCoverId] = useState('');
     const [chosenCoverId, setChosenCoverId] = useState('1');
     const [selectedMediaId, setSelectedMediaId] = useState<number | null>(1);
@@ -219,6 +272,99 @@ function ContentMediaSection() {
                         value={longRichText}
                         onChange={setLongRichText}
                         labels={richTextLabels}
+                    />
+                </ShowcaseState>
+            </ShowcaseComponent>
+
+            <ShowcaseComponent
+                name="MarkdownField"
+                layout="wide"
+                notApplicable={['pending', 'success', 'noMedia']}
+            >
+                <ShowcaseState state="default" fill>
+                    <MarkdownField
+                        id="design-system-markdown"
+                        name="demo_body_markdown"
+                        label={demo('markdownLabel')}
+                        hint={demo('markdownHint')}
+                        value={markdown}
+                        onChange={setMarkdown}
+                        labels={markdownLabels}
+                        media={markdownMedia}
+                    />
+                </ShowcaseState>
+                <ShowcaseState
+                    state="withMedia"
+                    detail={demo('pickerDetail')}
+                    fill
+                >
+                    <MarkdownField
+                        id="design-system-markdown-images"
+                        name="demo_body_markdown_images"
+                        label={demo('markdownLabel')}
+                        value={markdown}
+                        onChange={setMarkdown}
+                        labels={markdownLabels}
+                        imagePicker={pickers.ready}
+                        media={markdownMedia}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="empty" fill>
+                    <MarkdownField
+                        id="design-system-markdown-empty"
+                        name="demo_body_markdown_empty"
+                        label={demo('markdownLabel')}
+                        required
+                        value={emptyMarkdown}
+                        onChange={setEmptyMarkdown}
+                        labels={markdownLabels}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="error" fill>
+                    <MarkdownField
+                        id="design-system-markdown-error"
+                        name="demo_body_markdown_error"
+                        label={demo('markdownLabel')}
+                        error={demo('markdownError')}
+                        required
+                        value={emptyMarkdown}
+                        onChange={setEmptyMarkdown}
+                        labels={markdownLabels}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="disabled" fill>
+                    <MarkdownField
+                        id="design-system-markdown-disabled"
+                        name="demo_body_markdown_disabled"
+                        label={demo('markdownLabel')}
+                        disabled
+                        value={markdown}
+                        onChange={noop}
+                        labels={markdownLabels}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="longContent" fill>
+                    <MarkdownField
+                        id="design-system-markdown-long"
+                        name="demo_body_markdown_long"
+                        label={demo('longTitle')}
+                        value={longMarkdown}
+                        onChange={setLongMarkdown}
+                        labels={markdownLabels}
+                    />
+                </ShowcaseState>
+                <ShowcaseState
+                    state="variants"
+                    detail={demo('markdownBlockedDetail')}
+                    fill
+                >
+                    <MarkdownField
+                        id="design-system-markdown-blocked"
+                        name="demo_body_markdown_blocked"
+                        label={demo('markdownLabel')}
+                        value={blockedMarkdown}
+                        onChange={setBlockedMarkdown}
+                        labels={markdownLabels}
                     />
                 </ShowcaseState>
             </ShowcaseComponent>

@@ -6,12 +6,13 @@
     ],
     "publicPages": [
         "resources/js/pages/welcome.tsx",
-        "resources/js/pages/pages/show.tsx"
+        "resources/js/pages/pages/show.tsx",
+        "resources/js/pages/articles/show.tsx"
     ],
     "forbiddenSourcePattern": "\\.test\\.[jt]sx?$",
     "limits": {
         "cssGzipKb": 22,
-        "publicPageTotalJsGzipKb": 250
+        "publicPageTotalJsGzipKb": 400
     },
     "warnings": {
         "entryJsGzipKb": 158,
@@ -25,6 +26,7 @@
         "2026-09-28: blokują tylko łączny JS strony publicznej i krytyczny CSS; entry, chunk strony i największy chunk przeniesione do `warnings` (trzy wcześniejsze podniesienia wynikały z atrybucji, nie ze wzrostu). Zapas ~10% nad pomiarem (czysty build, bez skompilowanych widoków w storage): łączny JS welcome 216,02 KB → limit 238 (było 225), CSS 19,92 KB → 22 (bez zmian); ostrzeżenia: entry 152,04 → 167, chunk welcome 63,98 → 70, największy chunk 104,24 → 115. Tailwind nie skanuje już storage/ (skompilowane widoki błędów zawyżały lokalny CSS o ~2,6 KB). Zatwierdził właściciel.",
         "2026-10-01: własny translator (`resources/js/i18n/translator.ts`, ~1 KB) zamiast `i18next` + `react-i18next` (~15 KB gzip na każdej stronie). Pomiar (czysty build develop ee01f2d → po zmianie): entry 159,06→143,81 KB, łączny JS welcome 228,14→212,98 KB, pages/show 217,75→202,6 KB, największy chunk 120,57→105,32 KB (ostrzeżenie znika). Zapadka w dół: publicPageTotalJsGzipKb 238→234, entryJsGzipKb 167→158 (pomiar +~10%). Zatwierdził właściciel.",
         "2026-12-08: aktualizacje zależności w PR #173 (@inertiajs/react i @inertiajs/vite 3.0→3.11, vite-plus 1.3.0→1.8.0, @vitejs/plugin-react 6.1.1→6.2.0 z kompilatorem React przez oxc zamiast babela) podniosły łączny JS stron publicznych: welcome 224,73→242,98 KB, pages/show 226,53→244,78 KB (pomiar: run 47310151669 na develop vs run 48007297908 na PR, odtworzone lokalnie przez `make npm ARGS='run build'`). Limit 234→250 (pomiar +~2%, poniżej zwykłego zapasu 10%); źródło wzrostu w bundlu nie zostało jeszcze ustalone. Zatwierdził właściciel (decyzja z 2026-12-08).",
+        "2026-12-08: render markdown (react-markdown, remark-gfm, rehype z highlight.js i sanitize) w bundlu stron z treścią. Pomiar (feat/markdown-content, `make assets`): łączny JS welcome 242,97 KB, pages/show 368,04 KB (chunk strony 216,41 KB). Limit 250→400 (pages/show +~9%). Skutek: limit jest wspólny, więc welcome ma teraz ok. 157 KB zapasu i bramka nie wykryje tam mniejszego wzrostu; ostrzeżenia chunków bez zmian. Zatwierdził właściciel („Podnieś limit do 400 KB”).",
         "2026-10-18: menu Radix publicznego nagłówka i stopki (LocaleSwitcher, ThemeSwitcher w wariantach icon/labelled/inline, menu konta) oraz panel MobileNav (Radix Dialog) ładowane leniwie przy pierwszym otwarciu (`lazy-popup.ts`, lazyModules; przeniesione z perf/welcome-lazy-popups z 2026-10-06). Wyzwalacze renderują ten sam zamknięty markup ARIA. Pomiar (develop 6753db4 → po zmianie): entry 142,89 KB, chunk welcome 83,16→54,55 KB, łączny JS welcome 226,22→197,44 KB, chunk pages/show 64,98→36,4 KB, łączny JS pages/show →179,29 KB; największy chunk 131,98→133,56 KB (ostrzeżenie bez zmian). Progi bez zmian."
     ],
     "lazyModules": [
@@ -36,6 +38,7 @@
         "resources/js/design-system/primitives/account-menu.tsx",
         "resources/js/design-system/primitives/locale-menu.tsx",
         "resources/js/design-system/primitives/mobile-nav-panel.tsx",
-        "resources/js/design-system/primitives/theme-menu.tsx"
+        "resources/js/design-system/primitives/theme-menu.tsx",
+        "resources/js/design-system/primitives/mention-suggestions.tsx"
     ]
 }

@@ -60,6 +60,32 @@ test('the report lists problems of published content and images', function () {
         ->and($found[0])->toBe('broken_link complete');
 });
 
+test('markdown bodies are checked for links, missing text and media references', function () {
+    $image = MediaAsset::factory()->withVariants()->create(['alt' => 'A loaf']);
+    $quarantined = MediaAsset::factory()->create(['alt' => 'Not clean']);
+
+    qualityPage('markdown', [
+        'meta_description' => 'Fine',
+        'body' => null,
+        'body_markdown' => "See [our offer](https://site.test/nowhere) and [the bakery](https://example.com/bakery).\n\n![A loaf](media:{$image->id})\n\n![Gone](media:9999)\n\n![Not clean](media:{$quarantined->id})",
+    ]);
+    qualityPage('markdown-code-only', [
+        'meta_description' => 'Fine',
+        'body' => null,
+        'body_markdown' => "```php\necho 'Fresh bread';\n```",
+    ]);
+
+    $report = app(ContentQualityReport::class)->build();
+    $found = array_map(fn ($issue): string => $issue->type->value.' '.$issue->label, $report->issues);
+    $details = array_map(fn ($issue): string => $issue->type->value.' '.$issue->detail, $report->issues);
+
+    expect($found)->toContain('broken_link markdown', 'missing_media markdown')
+        ->and(array_values(array_filter($found, fn (string $line): bool => str_starts_with($line, 'empty_content'))))->toBe(['empty_content markdown-code-only'])
+        ->and(array_filter($found, fn (string $line): bool => str_starts_with($line, 'missing_media')))->toHaveCount(2)
+        ->and($details)->toContain('missing_media media:9999', 'missing_media media:'.$quarantined->id)
+        ->and(implode(' ', $found))->not->toContain('example.com');
+});
+
 test('every panel user can open the report and others cannot', function () {
     $this->actingAs(User::factory()->viewer()->create())->get(route('admin.quality.index'))
         ->assertInertia(fn (Assert $assert) => $assert->component('admin/quality/index')->where('total', 0));

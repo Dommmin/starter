@@ -24,6 +24,7 @@ class PageTranslationFormData extends Data
         public ?string $metaDescription,
         #[LiteralTypeScriptType('{ [key: string]: unknown } | null')]
         public ?array $body,
+        public ?string $bodyMarkdown,
         public PublicationStatus $status,
         public ?string $publishedAt,
     ) {}
@@ -35,6 +36,7 @@ class PageTranslationFormData extends Data
             slug: '',
             metaDescription: null,
             body: null,
+            bodyMarkdown: null,
             status: PublicationStatus::Draft,
             publishedAt: null,
         );
@@ -47,6 +49,7 @@ class PageTranslationFormData extends Data
             slug: $translation->slug,
             metaDescription: $translation->meta_description,
             body: $translation->body,
+            bodyMarkdown: $translation->body_markdown,
             status: $translation->status,
             publishedAt: $translation->published_at?->toIso8601String(),
         );

@@ -46,7 +46,11 @@ class RestoreContentRevision
                     continue;
                 }
 
-                $translation->fill($stored[$translation->locale])->save();
+                $values = $stored[$translation->locale];
+
+                // Revisions stored before markdown existed have no such key;
+                // restoring them must not leave a markdown body behind.
+                $translation->fill([...$values, 'body_markdown' => $values['body_markdown'] ?? null])->save();
                 $restored[] = $translation->locale;
             }
 

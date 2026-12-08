@@ -15,6 +15,8 @@ import {
     ImagePickerField,
     type ImagePickerFieldLabels,
 } from './image-picker-field';
+import { MarkdownField, type MarkdownFieldLabels } from './markdown-field';
+import type { MarkdownMedia } from './markdown-media-image';
 import { NumberField } from './number-field';
 import {
     RepeaterField,
@@ -150,6 +152,20 @@ export type ResourceFormField<Values extends ResourceFormValues> =
                   labels: RichTextFieldLabels;
                   /** Enables inserting images from the DAM picker. */
                   imagePicker?: RichTextImagePicker;
+              }
+            | {
+                  /**
+                   * Markdown body with a source and a visual mode; the value
+                   * is the markdown source.
+                   */
+                  type: 'markdown';
+                  name: KeysOfType<Values, string>;
+                  /** Translated toolbar, mode and preview labels. */
+                  labels: MarkdownFieldLabels;
+                  /** Enables inserting images from the DAM picker. */
+                  imagePicker?: RichTextImagePicker;
+                  /** DAM images of the body for the source preview. */
+                  media?: Record<string, MarkdownMedia>;
               }
             | {
                   /** One DAM image; the value is the asset id as a string (`''` = none). */
@@ -502,6 +518,29 @@ export function ResourceForm<Values extends ResourceFormValues>({
                     />
                 );
             }
+            case 'markdown':
+                return (
+                    <MarkdownField
+                        key={field.name}
+                        id={common.id}
+                        name={common.name}
+                        label={common.label}
+                        hint={common.description}
+                        error={common.error}
+                        disabled={common.disabled}
+                        required={field.required}
+                        labels={field.labels}
+                        imagePicker={field.imagePicker}
+                        media={field.media}
+                        value={stringValue(values[field.name])}
+                        onChange={(value) =>
+                            onChange(
+                                field.name,
+                                value as Values[typeof field.name],
+                            )
+                        }
+                    />
+                );
             case 'richText':
                 return (
                     <RichTextField

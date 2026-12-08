@@ -13,6 +13,7 @@ import {
     Stack,
     Tabs,
     Text,
+    type MarkdownFieldLabels,
     type RichTextDocument,
     type RichTextFieldLabels,
 } from '@/design-system/primitives';
@@ -46,6 +47,7 @@ type TranslationValues = {
     slug: string;
     meta_description: string;
     body: RichTextDocument;
+    body_markdown: string;
     status: App.Enums.PublicationStatus;
 };
 
@@ -69,6 +71,7 @@ const TRANSLATION_FIELDS = [
     'slug',
     'meta_description',
     'body',
+    'body_markdown',
     'status',
 ] as const;
 
@@ -93,6 +96,16 @@ function isEmptyDocument(document: RichTextDocument): boolean {
     );
 }
 
+/**
+ * A translation without a rich text body is edited as markdown: new content
+ * is written in markdown, a saved Tiptap body keeps the rich text field. The
+ * format follows the saved translation, never the edited state, so a tab
+ * cannot switch editor while it is being edited.
+ */
+function usesMarkdown(translation: TranslationFormData | undefined): boolean {
+    return translation?.body === null || translation?.body === undefined;
+}
+
 function toState(
     translation: TranslationFormData | undefined,
 ): TranslationState {
@@ -101,6 +114,7 @@ function toState(
         slug: translation?.slug ?? '',
         meta_description: translation?.metaDescription ?? '',
         body: JSON.stringify(translation?.body ?? EMPTY_DOCUMENT),
+        body_markdown: translation?.bodyMarkdown ?? '',
         status: translation?.status ?? 'draft',
     };
 }
@@ -241,6 +255,20 @@ export function PageForm({ editor }: PageFormProps) {
         form.transform((data) => ({
             translations: Object.fromEntries(
                 Object.entries(data.translations).map(([code, state]) => {
+                    if (usesMarkdown(page.translations[code])) {
+                        return [
+                            code,
+                            {
+                                ...state,
+                                body: null,
+                                body_markdown:
+                                    state.body_markdown.trim() === ''
+                                        ? null
+                                        : state.body_markdown,
+                            },
+                        ];
+                    }
+
                     const body: FormDataConvertible = JSON.parse(state.body);
 
                     return [
@@ -250,6 +278,7 @@ export function PageForm({ editor }: PageFormProps) {
                             body: isEmptyDocument(parseDocument(state.body))
                                 ? null
                                 : body,
+                            body_markdown: null,
                         },
                     ];
                 }),
@@ -345,7 +374,9 @@ export function PageForm({ editor }: PageFormProps) {
         const changes: Partial<TranslationState> = {
             title: draft.title,
             meta_description: draft.metaDescription,
-            body: JSON.stringify(draft.body),
+            ...(typeof draft.body === 'string'
+                ? { body_markdown: draft.body }
+                : { body: JSON.stringify(draft.body) }),
             ...(manualSlugs[code] ? {} : { slug: slugify(draft.title) }),
         };
 
@@ -363,10 +394,21 @@ export function PageForm({ editor }: PageFormProps) {
             return null;
         }
 
+        // The draft keeps the format of the source body; a tab edited in
+        // the other editor cannot take it without a conversion.
+        if (
+            usesMarkdown(page.translations[code]) !==
+            usesMarkdown(page.translations[locales.default])
+        ) {
+            return t('admin.pages.bodyFormatMismatch');
+        }
+
         const result = await translationAssist(code, {
             title: sourceTranslation.title,
             metaDescription: sourceTranslation.meta_description,
-            body: parseDocument(sourceTranslation.body),
+            body: usesMarkdown(page.translations[locales.default])
+                ? sourceTranslation.body_markdown
+                : parseDocument(sourceTranslation.body),
         });
 
         if ('error' in result) {
@@ -400,6 +442,24 @@ export function PageForm({ editor }: PageFormProps) {
         linkCancel: t('admin.richText.linkCancel'),
         linkClose: t('admin.richText.linkClose'),
         linkInvalid: t('admin.richText.linkInvalid'),
+    };
+
+    const markdownLabels: MarkdownFieldLabels = {
+        ...richTextLabels,
+        mode: t('admin.markdown.mode'),
+        visual: t('admin.markdown.visual'),
+        source: t('admin.markdown.source'),
+        preview: t('admin.markdown.preview'),
+        blocked: {
+            table: t('admin.markdown.blocked.table'),
+            html: t('admin.markdown.blocked.html'),
+            footnote: t('admin.markdown.blocked.footnote'),
+            link: t('admin.markdown.blocked.link'),
+            image: t('admin.markdown.blocked.image'),
+            roundtrip: t('admin.markdown.blocked.roundtrip'),
+        },
+        copy: t('admin.markdown.copy'),
+        copied: t('admin.markdown.copied'),
     };
 
     function localeState(code: string): string {
@@ -552,6 +612,9 @@ export function PageForm({ editor }: PageFormProps) {
                         locale: code,
                         title: values.title,
                         body: values.body,
+                        bodyMarkdown: usesMarkdown(page.translations[code])
+                            ? values.body_markdown
+                            : undefined,
                     });
 
                     return {
@@ -574,7 +637,12 @@ export function PageForm({ editor }: PageFormProps) {
                                             values.title.trim() !== '' ||
                                             values.meta_description.trim() !==
                                                 '' ||
-                                            !isEmptyDocument(values.body)
+                                            (usesMarkdown(
+                                                page.translations[code],
+                                            )
+                                                ? values.body_markdown.trim() !==
+                                                  ''
+                                                : !isEmptyDocument(values.body))
                                         }
                                         onTranslate={() => translateInto(code)}
                                     />
@@ -658,15 +726,27 @@ export function PageForm({ editor }: PageFormProps) {
                                                         }),
                                                     ),
                                                 },
-                                                {
-                                                    type: 'richText',
-                                                    name: 'body',
-                                                    label: t(
-                                                        'admin.pages.fields.body',
-                                                    ),
-                                                    labels: richTextLabels,
-                                                    imagePicker,
-                                                },
+                                                usesMarkdown(
+                                                    page.translations[code],
+                                                )
+                                                    ? {
+                                                          type: 'markdown' as const,
+                                                          name: 'body_markdown' as const,
+                                                          label: t(
+                                                              'admin.pages.fields.body',
+                                                          ),
+                                                          labels: markdownLabels,
+                                                          imagePicker,
+                                                      }
+                                                    : {
+                                                          type: 'richText' as const,
+                                                          name: 'body' as const,
+                                                          label: t(
+                                                              'admin.pages.fields.body',
+                                                          ),
+                                                          labels: richTextLabels,
+                                                          imagePicker,
+                                                      },
                                                 {
                                                     type: 'select',
                                                     name: 'status',

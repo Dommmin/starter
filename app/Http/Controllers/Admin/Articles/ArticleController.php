@@ -99,7 +99,7 @@ class ArticleController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $article = $createArticle->handle($user, $request->coverMediaId(), $request->translations(), $request->tagIds());
+        $article = $createArticle->handle($user, $request->coverMediaId(), $request->translations(), $request->tagIds(), $request->commentsEnabled());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.articles.created')]);
 
@@ -144,6 +144,7 @@ class ArticleController extends Controller
             $this->localization->getPublicLocales(),
             $request->expectedUpdatedAt(),
             $request->tagIds(),
+            $request->commentsEnabled(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.articles.updated')]);

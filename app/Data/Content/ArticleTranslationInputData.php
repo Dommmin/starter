@@ -17,6 +17,7 @@ class ArticleTranslationInputData extends Data
 {
     /**
      * @param  array<string, mixed>|null  $body  Tiptap JSON document.
+     * @param  string|null  $bodyMarkdown  Markdown body; at most one of the two bodies holds content.
      * @param  CarbonImmutable|null  $publishedOn  Requested publication day (start of day, app timezone); null keeps the current date or publishes now.
      */
     public function __construct(
@@ -25,6 +26,7 @@ class ArticleTranslationInputData extends Data
         public ?string $excerpt,
         public ?string $metaDescription,
         public ?array $body,
+        public ?string $bodyMarkdown,
         public PublicationStatus $status,
         public ?CarbonImmutable $publishedOn,
     ) {}

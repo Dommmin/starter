@@ -77,11 +77,12 @@ class Public{{ Model }}Controller extends Controller
             ->where('published', true)
             ->where('slug', (string) $request->route('slug'))
             ->firstOrFail();
-
+{{ bodyPreparation }}
         return Inertia::render('public/{{ kebabPlural }}/show', new Public{{ Model }}Data(
             title: ${{ variable }}->{{ titleColumn }},
             summary: {{ summaryValue }},
             bodyHtml: {{ bodyValue }},
+{{ bodyArguments }}
             canonical: $this->urls->url('{{ kebabPlural }}.show', ['slug' => ${{ variable }}->slug], $this->config->getPublicDefault()),
             listUrl: $this->urls->url('{{ kebabPlural }}.index', [], $locale),
             locale: $locale,

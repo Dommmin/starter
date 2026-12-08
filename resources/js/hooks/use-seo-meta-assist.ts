@@ -54,6 +54,12 @@ export type SeoMetaAssistSource = {
     locale: string;
     title: string;
     body: RichTextDocument;
+    /**
+     * Markdown source of a translation stored as markdown. It is sent as it
+     * is, so the model reads the structure the editor will get back; without
+     * it the plain text of the rich text body is sent.
+     */
+    bodyMarkdown?: string;
 };
 
 /**
@@ -88,12 +94,15 @@ export function useSeoMetaAssist({
         locale,
         title,
         body,
+        bodyMarkdown,
     }: SeoMetaAssistSource): Promise<Suggestion> {
         const input: SeoMetaInput = {
             subject,
             locale,
             title: title.trim(),
-            text: richTextToPlainText(body).slice(0, TEXT_MAX),
+            text: (bodyMarkdown ?? richTextToPlainText(body))
+                .trim()
+                .slice(0, TEXT_MAX),
         };
         const key = JSON.stringify(input);
 

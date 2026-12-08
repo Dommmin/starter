@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ContentPreviewRenderer
 {
     public function __construct(
-        private readonly RichTextRenderer $richText,
+        private readonly ContentBodyPayload $body,
         private readonly LocalizationConfig $config,
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
@@ -72,9 +72,14 @@ class ContentPreviewRenderer
             );
         }
 
+        $body = $this->body->forTranslation($translation);
+
         return $this->privateResponse($request, Inertia::render('pages/show', PublicPageData::fromTranslation(
             $translation,
-            $this->richText->toHtml($translation->body),
+            $body['bodyHtml'],
+            $body['bodyMarkdown'],
+            $body['bodyMedia'],
+            $body['summary'],
             [],
             $preview,
             $layoutMode,
@@ -90,9 +95,14 @@ class ContentPreviewRenderer
 
         $listUrl = $this->urls->url('articles.index', [], $locale);
 
+        $body = $this->body->forTranslation($translation);
+
         return $this->privateResponse($request, Inertia::render('articles/show', PublicArticleData::fromTranslation(
             $translation,
-            $this->richText->toHtml($translation->body),
+            $body['bodyHtml'],
+            $body['bodyMarkdown'],
+            $body['bodyMedia'],
+            $body['summary'],
             $listUrl,
             [],
             $preview,

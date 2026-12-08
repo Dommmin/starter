@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\JsonArray;
+use App\Enums\ContentFormat;
 use App\Enums\PublicationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\PageTranslationFactory;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  * @property string|null $meta_description
  * @property array<string, mixed>|null $body
+ * @property string|null $body_markdown
  * @property PublicationStatus $status
  * @property CarbonImmutable|null $published_at
  * @property CarbonImmutable|null $created_at
@@ -31,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Page $page
  * @property-read Collection<int, PageSlugRedirect> $slugRedirects
  */
-#[Fillable(['locale', 'title', 'slug', 'meta_description', 'body', 'status', 'published_at'])]
+#[Fillable(['locale', 'title', 'slug', 'meta_description', 'body', 'body_markdown', 'status', 'published_at'])]
 class PageTranslation extends Model
 {
     /** @use HasFactory<PageTranslationFactory> */
@@ -53,6 +55,7 @@ class PageTranslation extends Model
     {
         return [
             'body' => JsonArray::class,
+            'body_markdown' => 'string',
             'status' => PublicationStatus::class,
             'published_at' => 'datetime',
         ];
@@ -104,5 +107,14 @@ class PageTranslation extends Model
     public function isPublished(): bool
     {
         return $this->status === PublicationStatus::Published;
+    }
+
+    /**
+     * Format of the stored content: markdown when `body_markdown` holds
+     * text, otherwise the Tiptap JSON document in `body`.
+     */
+    public function contentFormat(): ContentFormat
+    {
+        return filled($this->body_markdown) ? ContentFormat::Markdown : ContentFormat::Tiptap;
     }
 }

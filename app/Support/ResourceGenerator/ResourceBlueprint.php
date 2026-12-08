@@ -252,7 +252,7 @@ final readonly class ResourceBlueprint
         }
 
         foreach ($parts as $part) {
-            if (preg_match('/^(?<name>[^:]+):(?<type>string|text|integer|decimal|boolean|date|image|richtext|enum\((?<enum>[^)]*)\)|belongsToMany\((?<many>[^)]*)\)|hasMany\((?<hasmany>[^)]*)\)|belongsTo\((?<target>[^)]*)\))(?::(?<presence>required|nullable))?$/', $part, $matches) !== 1) {
+            if (preg_match('/^(?<name>[^:]+):(?<type>string|text|integer|decimal|boolean|date|image|richtext|markdown|enum\((?<enum>[^)]*)\)|belongsToMany\((?<many>[^)]*)\)|hasMany\((?<hasmany>[^)]*)\)|belongsTo\((?<target>[^)]*)\))(?::(?<presence>required|nullable))?$/', $part, $matches) !== 1) {
                 $errors[] = "Field [{$part}] must look like name:type[:required]; types: ".implode(', ', ResourceField::TYPES).' (enum as enum(a|b:success), belongsTo as belongsTo(Model.label_column), belongsToMany as belongsToMany(Model.label_column), hasMany as hasMany(Model.label_column)).';
 
                 continue;
@@ -286,7 +286,7 @@ final readonly class ResourceBlueprint
                 continue;
             }
 
-            if (in_array($type, ['image', 'richtext'], true) && $required) {
+            if (in_array($type, ['image', 'richtext', 'markdown'], true) && $required) {
                 $errors[] = "Field [{$name}] of type {$type} is always optional; remove :required.";
 
                 continue;

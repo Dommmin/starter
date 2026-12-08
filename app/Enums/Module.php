@@ -8,6 +8,7 @@ namespace App\Enums;
 enum Module: string
 {
     case Faq = 'faq';
+    case Comments = 'comments';
 
     public function isEnabled(): bool
     {

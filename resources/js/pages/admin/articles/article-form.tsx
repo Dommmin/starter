@@ -1,5 +1,5 @@
 import type { FormDataConvertible } from '@inertiajs/core';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -12,6 +12,7 @@ import {
     Stack,
     Tabs,
     Text,
+    type MarkdownFieldLabels,
     type RichTextDocument,
     type RichTextFieldLabels,
 } from '@/design-system/primitives';
@@ -46,6 +47,7 @@ type TranslationValues = {
     excerpt: string;
     meta_description: string;
     body: RichTextDocument;
+    body_markdown: string;
     status: App.Enums.PublicationStatus;
     published_on: string;
 };
@@ -54,6 +56,7 @@ type TranslationValues = {
 type TabValues = TranslationValues & {
     cover_media_id: string;
     tag_ids: string[];
+    comments_enabled: boolean;
 };
 
 /**
@@ -66,6 +69,7 @@ type TranslationState = Omit<TranslationValues, 'body'> & { body: string };
 type ArticleFormState = {
     cover_media_id: string;
     tag_ids: string[];
+    comments_enabled: boolean;
     translations: Record<string, TranslationState>;
 };
 
@@ -81,6 +85,7 @@ const TRANSLATION_FIELDS = [
     'excerpt',
     'meta_description',
     'body',
+    'body_markdown',
     'status',
     'published_on',
 ] as const;
@@ -106,6 +111,16 @@ function isEmptyDocument(document: RichTextDocument): boolean {
     );
 }
 
+/**
+ * A translation without a rich text body is edited as markdown: new content
+ * is written in markdown, a saved Tiptap body keeps the rich text field. The
+ * format follows the saved translation, never the edited state, so a tab
+ * cannot switch editor while it is being edited.
+ */
+function usesMarkdown(translation: TranslationFormData | undefined): boolean {
+    return translation?.body === null || translation?.body === undefined;
+}
+
 function toState(
     translation: TranslationFormData | undefined,
 ): TranslationState {
@@ -115,6 +130,7 @@ function toState(
         excerpt: translation?.excerpt ?? '',
         meta_description: translation?.metaDescription ?? '',
         body: JSON.stringify(translation?.body ?? EMPTY_DOCUMENT),
+        body_markdown: translation?.bodyMarkdown ?? '',
         status: translation?.status ?? 'draft',
         published_on: translation?.publishedOn ?? '',
     };
@@ -137,11 +153,13 @@ export function ArticleForm({ editor }: ArticleFormProps) {
     const { article, locales, can } = editor;
     const articleId = article.id;
     const { t } = useTranslation();
+    const hasComments = !usePage().props.disabledModules?.includes('comments');
 
     const form = useForm<ArticleFormState>({
         cover_media_id:
             article.coverMediaId === null ? '' : String(article.coverMediaId),
         tag_ids: article.tagIds.map(String),
+        comments_enabled: article.commentsEnabled,
         translations: Object.fromEntries(
             locales.available.map((locale) => [
                 locale.code,
@@ -239,6 +257,12 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             return;
         }
 
+        if (name === 'comments_enabled') {
+            form.setData('comments_enabled', value as boolean);
+
+            return;
+        }
+
         if (name === 'tag_ids') {
             form.setData('tag_ids', value as string[]);
 
@@ -274,8 +298,24 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             cover_media_id:
                 data.cover_media_id === '' ? null : Number(data.cover_media_id),
             tag_ids: data.tag_ids.map(Number),
+            // Not sent while the module is off, so the stored value stays.
+            ...(hasComments ? { comments_enabled: data.comments_enabled } : {}),
             translations: Object.fromEntries(
                 Object.entries(data.translations).map(([code, state]) => {
+                    if (usesMarkdown(article.translations[code])) {
+                        return [
+                            code,
+                            {
+                                ...state,
+                                body: null,
+                                body_markdown:
+                                    state.body_markdown.trim() === ''
+                                        ? null
+                                        : state.body_markdown,
+                            },
+                        ];
+                    }
+
                     const body: FormDataConvertible = JSON.parse(state.body);
 
                     return [
@@ -285,6 +325,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                             body: isEmptyDocument(parseDocument(state.body))
                                 ? null
                                 : body,
+                            body_markdown: null,
                         },
                     ];
                 }),
@@ -394,7 +435,9 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             title: draft.title,
             excerpt: draft.excerpt,
             meta_description: draft.metaDescription,
-            body: JSON.stringify(draft.body),
+            ...(typeof draft.body === 'string'
+                ? { body_markdown: draft.body }
+                : { body: JSON.stringify(draft.body) }),
             ...(manualSlugs[code] ? {} : { slug: slugify(draft.title) }),
         };
 
@@ -412,11 +455,22 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             return null;
         }
 
+        // The draft keeps the format of the source body; a tab edited in
+        // the other editor cannot take it without a conversion.
+        if (
+            usesMarkdown(article.translations[code]) !==
+            usesMarkdown(article.translations[locales.default])
+        ) {
+            return t('admin.articles.bodyFormatMismatch');
+        }
+
         const result = await translationAssist(code, {
             title: sourceTranslation.title,
             excerpt: sourceTranslation.excerpt,
             metaDescription: sourceTranslation.meta_description,
-            body: parseDocument(sourceTranslation.body),
+            body: usesMarkdown(article.translations[locales.default])
+                ? sourceTranslation.body_markdown
+                : parseDocument(sourceTranslation.body),
         });
 
         if ('error' in result) {
@@ -450,6 +504,24 @@ export function ArticleForm({ editor }: ArticleFormProps) {
         linkCancel: t('admin.richText.linkCancel'),
         linkClose: t('admin.richText.linkClose'),
         linkInvalid: t('admin.richText.linkInvalid'),
+    };
+
+    const markdownLabels: MarkdownFieldLabels = {
+        ...richTextLabels,
+        mode: t('admin.markdown.mode'),
+        visual: t('admin.markdown.visual'),
+        source: t('admin.markdown.source'),
+        preview: t('admin.markdown.preview'),
+        blocked: {
+            table: t('admin.markdown.blocked.table'),
+            html: t('admin.markdown.blocked.html'),
+            footnote: t('admin.markdown.blocked.footnote'),
+            link: t('admin.markdown.blocked.link'),
+            image: t('admin.markdown.blocked.image'),
+            roundtrip: t('admin.markdown.blocked.roundtrip'),
+        },
+        copy: t('admin.markdown.copy'),
+        copied: t('admin.markdown.copied'),
     };
 
     function localeState(code: string): string {
@@ -565,6 +637,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                         body: parseDocument(state.body),
                         cover_media_id: form.data.cover_media_id,
                         tag_ids: form.data.tag_ids,
+                        comments_enabled: form.data.comments_enabled,
                     };
                     const isDefault = code === locales.default;
                     const prefix = errorPrefix(code);
@@ -572,6 +645,9 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                         locale: code,
                         title: values.title,
                         body: values.body,
+                        bodyMarkdown: usesMarkdown(article.translations[code])
+                            ? values.body_markdown
+                            : undefined,
                     });
 
                     return {
@@ -595,7 +671,12 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                             values.excerpt.trim() !== '' ||
                                             values.meta_description.trim() !==
                                                 '' ||
-                                            !isEmptyDocument(values.body)
+                                            (usesMarkdown(
+                                                article.translations[code],
+                                            )
+                                                ? values.body_markdown.trim() !==
+                                                  ''
+                                                : !isEmptyDocument(values.body))
                                         }
                                         onTranslate={() => translateInto(code)}
                                     />
@@ -707,15 +788,27 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                                         }),
                                                     ),
                                                 },
-                                                {
-                                                    type: 'richText',
-                                                    name: 'body',
-                                                    label: t(
-                                                        'admin.articles.fields.body',
-                                                    ),
-                                                    labels: richTextLabels,
-                                                    imagePicker,
-                                                },
+                                                usesMarkdown(
+                                                    article.translations[code],
+                                                )
+                                                    ? {
+                                                          type: 'markdown' as const,
+                                                          name: 'body_markdown' as const,
+                                                          label: t(
+                                                              'admin.articles.fields.body',
+                                                          ),
+                                                          labels: markdownLabels,
+                                                          imagePicker,
+                                                      }
+                                                    : {
+                                                          type: 'richText' as const,
+                                                          name: 'body' as const,
+                                                          label: t(
+                                                              'admin.articles.fields.body',
+                                                          ),
+                                                          labels: richTextLabels,
+                                                          imagePicker,
+                                                      },
                                                 {
                                                     type: 'select',
                                                     name: 'status',
@@ -826,6 +919,17 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                                     ),
                                                     max: editor.maxTags,
                                                 },
+                                                ...(hasComments
+                                                    ? [
+                                                          {
+                                                              type: 'switch' as const,
+                                                              name: 'comments_enabled' as const,
+                                                              label: t(
+                                                                  'admin.articles.fields.commentsEnabled',
+                                                              ),
+                                                          },
+                                                      ]
+                                                    : []),
                                             ],
                                         },
                                     ]}

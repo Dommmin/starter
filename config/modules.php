@@ -14,4 +14,7 @@ return [
 
     'faq' => (bool) env('MODULE_FAQ', true),
 
+    // Off by default: readers need accounts, so it is a per-project decision.
+    'comments' => (bool) env('MODULE_COMMENTS', false),
+
 ];

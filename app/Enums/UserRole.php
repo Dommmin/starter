@@ -27,6 +27,9 @@ enum UserRole: string
             self::Admin => Permission::cases(),
             self::Editor => [
                 Permission::PanelAccess,
+                Permission::CommentsViewAny,
+                Permission::CommentsModerate,
+                Permission::CommentsDelete,
                 Permission::PagesViewAny,
                 Permission::PagesView,
                 Permission::PagesCreate,
@@ -73,6 +76,7 @@ enum UserRole: string
             ],
             self::Viewer => [
                 Permission::PanelAccess,
+                Permission::CommentsViewAny,
                 Permission::PagesViewAny,
                 Permission::PagesView,
                 Permission::PagesPreview,

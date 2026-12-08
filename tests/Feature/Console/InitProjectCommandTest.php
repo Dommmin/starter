@@ -574,3 +574,20 @@ test('--remove-demo deletes the sample tags with an audit entry and keeps a rena
         ->and(Tag::query()->pluck('slug')->all())->toBe(['news'])
         ->and(AuditLog::query()->where('action', AuditAction::TagDeleted)->count())->toBe(count(TagSeeder::TAGS) - 1);
 });
+
+test('--remove-demo keeps sample media referenced from a markdown body', function () {
+    Queue::fake();
+    Storage::fake('media');
+    Storage::fake((string) config('media.public_disk'));
+    test()->seed(DemoMediaSeeder::class);
+    $inMarkdown = DemoMediaSeeder::assetId('portrait');
+    PageTranslation::factory()->published()->create([
+        'body' => null,
+        'body_markdown' => "![A photo](media:{$inMarkdown})",
+    ]);
+
+    [$exitCode] = runInit(['--remove-demo' => true]);
+
+    expect($exitCode)->toBe(0)
+        ->and(MediaAsset::query()->pluck('id')->all())->toBe([$inMarkdown]);
+});

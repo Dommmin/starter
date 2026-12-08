@@ -1,8 +1,8 @@
 import {
+{{ contentImport }}
     Heading,
     Link,
     PublicChrome,
-    RichTextContent,
     Section,
     Seo,
     Stack,
@@ -19,6 +19,7 @@ export default function Public{{ Model }}Show({
     title,
     summary,
     bodyHtml,
+{{ contentProps }}
     canonical,
     listUrl,
     locale,
@@ -69,7 +70,7 @@ export default function Public{{ Model }}Show({
                                     </Text>
                                 )}
                             </Stack>
-                            {bodyHtml && <RichTextContent html={bodyHtml} />}
+{{ contentBlock }}
                         </Stack>
                     </article>
                 </Section>

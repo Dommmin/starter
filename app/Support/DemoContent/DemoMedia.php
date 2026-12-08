@@ -10,6 +10,7 @@ use App\Models\MediaAsset;
 use App\Models\PageTranslation;
 use App\Models\SiteSetting;
 use App\Models\User;
+use App\Services\Content\MarkdownText;
 use Database\Seeders\DemoMediaSeeder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -19,7 +20,7 @@ use InvalidArgumentException;
  * Only the alt text is editable, so an asset counts as edited when its alt
  * text differs from the seeded one (variant generation and the scan also
  * touch `updated_at`). An asset still in use is kept as well, because its
- * references (`nullOnDelete` foreign keys, rich text `mediaId`) would lose it
+ * references (`nullOnDelete` foreign keys, rich text `mediaId`, markdown `media:<id>`) would lose it
  * silently: a cover or an image in the body of any article or page that
  * `--remove-demo` keeps, or the logo / sharing image in the site settings.
  * References from unedited sample articles and pages do not count; those
@@ -38,6 +39,7 @@ class DemoMedia implements DemoContentProvider
         private readonly DeleteMediaAsset $deleteMediaAsset,
         private readonly DemoArticles $demoArticles,
         private readonly DemoPages $demoPages,
+        private readonly MarkdownText $markdown,
     ) {}
 
     public function label(): string
@@ -115,6 +117,19 @@ class DemoMedia implements DemoContentProvider
             foreach ($collection as $body) {
                 if (is_array($body)) {
                     self::collectImageIds($body, $ids);
+                }
+            }
+        }
+
+        $markdowns = [
+            ArticleTranslation::query()->whereNotIn('article_id', $removedArticleIds)->pluck('body_markdown'),
+            PageTranslation::query()->whereNotIn('page_id', $removedPageIds)->pluck('body_markdown'),
+        ];
+
+        foreach ($markdowns as $collection) {
+            foreach ($collection as $markdown) {
+                if (is_string($markdown)) {
+                    array_push($ids, ...$this->markdown->mediaIds($markdown));
                 }
             }
         }

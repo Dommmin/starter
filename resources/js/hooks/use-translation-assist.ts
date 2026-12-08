@@ -7,6 +7,11 @@ import { translation } from '@/routes/admin/assistant';
 
 type Suggestion = App.Data.Admin.Assistant.TranslationSuggestionData;
 
+/**
+ * Fields of the request. The body travels as the rich text document or as
+ * the markdown source; the form data type accepts plain values only, so the
+ * document is declared as the text it carries.
+ */
 type TranslationInput = {
     subject: 'article' | 'page';
     source_locale: string;
@@ -14,7 +19,8 @@ type TranslationInput = {
     title: string;
     excerpt: string;
     meta_description: string;
-    body: string;
+    body: string | null;
+    body_markdown: string | null;
 };
 
 /** Source language version sent for translation (the default locale tab). */
@@ -22,7 +28,8 @@ export type TranslationAssistSource = {
     title: string;
     excerpt?: string;
     metaDescription: string;
-    body: RichTextDocument;
+    /** The source body: a rich text document, or markdown as plain text. */
+    body: RichTextDocument | string;
 };
 
 /** Draft of the target tab; fields empty in the source are empty here. */
@@ -30,7 +37,8 @@ export type TranslationDraft = {
     title: string;
     excerpt: string;
     metaDescription: string;
-    body: RichTextDocument;
+    /** The translated body: a rich text document, or markdown as plain text. */
+    body: RichTextDocument | string;
 };
 
 export type TranslationAssistResult =
@@ -46,6 +54,18 @@ function isDocument(value: unknown): value is RichTextDocument {
         'type' in value &&
         value.type === 'doc'
     );
+}
+
+/**
+ * The translated body of the draft: markdown stays the text it is, a rich
+ * text document stays a document.
+ */
+function draftBody(body: Suggestion['body']): RichTextDocument | string {
+    if (typeof body === 'string') {
+        return body;
+    }
+
+    return isDocument(body) ? body : EMPTY_DOCUMENT;
 }
 
 /** First validation message of a 422 answer (e.g. text too long). */
@@ -104,7 +124,8 @@ export function useTranslationAssist({
         title: '',
         excerpt: '',
         meta_description: '',
-        body: '',
+        body: null,
+        body_markdown: null,
     });
 
     if (!enabled) {
@@ -119,7 +140,9 @@ export function useTranslationAssist({
             title: source.title.trim(),
             ...(subject === 'article' ? { excerpt: source.excerpt ?? '' } : {}),
             meta_description: source.metaDescription,
-            body: source.body,
+            ...(typeof source.body === 'string'
+                ? { body_markdown: source.body }
+                : { body: source.body }),
         }));
 
         try {
@@ -130,9 +153,7 @@ export function useTranslationAssist({
                     title: suggestion.title,
                     excerpt: suggestion.excerpt ?? '',
                     metaDescription: suggestion.metaDescription,
-                    body: isDocument(suggestion.body)
-                        ? suggestion.body
-                        : EMPTY_DOCUMENT,
+                    body: draftBody(suggestion.body),
                 },
             };
         } catch (error) {

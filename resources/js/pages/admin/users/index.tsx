@@ -122,6 +122,23 @@ export default function AdminUsersIndex() {
                 }}
                 filterFields={[
                     {
+                        name: 'role',
+                        label: t('admin.users.filterRoleLabel'),
+                        defaultValue: 'all',
+                        options: [
+                            {
+                                value: 'all',
+                                label: t('admin.users.filterRoleAll'),
+                            },
+                            ...(
+                                ['none', 'admin', 'editor', 'viewer'] as const
+                            ).map((value) => ({
+                                value,
+                                label: t(`admin.users.role.${value}`),
+                            })),
+                        ],
+                    },
+                    {
                         name: 'verified',
                         label: t('admin.users.filterVerifiedLabel'),
                         defaultValue: 'all',

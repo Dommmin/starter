@@ -2,9 +2,9 @@ import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import { HomeSections } from '@/components/home/home-sections';
 import {
     BackToTop,
+    ContentBody,
     Heading,
     PublicChrome,
-    RichTextContent,
     Section,
     Seo,
     Stack,
@@ -16,6 +16,8 @@ export default function PageShow({
     title,
     metaDescription,
     bodyHtml,
+    bodyMarkdown,
+    bodyMedia,
     locale,
     publishedAt,
     alternates,
@@ -80,7 +82,15 @@ export default function PageShow({
                                     </Text>
                                 ) : null}
                             </Stack>
-                            <RichTextContent html={bodyHtml} />
+                            <ContentBody
+                                bodyHtml={bodyHtml}
+                                bodyMarkdown={bodyMarkdown}
+                                bodyMedia={bodyMedia}
+                                labels={{
+                                    copy: t('markdown.copy'),
+                                    copied: t('markdown.copied'),
+                                }}
+                            />
                         </Stack>
                     </Section>
                 )}

@@ -175,3 +175,22 @@ test('the article editor offers copying only to roles that may copy', function (
     'editor' => ['editor', true],
     'viewer' => ['viewer', false],
 ]);
+
+test('an article copy keeps the markdown body of every translation', function () {
+    $editor = User::factory()->editor()->create();
+    $source = Article::factory()->create();
+    ArticleTranslation::factory()->for($source)->locale('en')->published()->create([
+        'title' => 'Launch notes', 'slug' => 'launch-notes', 'body' => null, 'body_markdown' => '# Launch',
+    ]);
+    ArticleTranslation::factory()->for($source)->locale('pl')->draft()->create([
+        'title' => 'Notatki', 'slug' => 'notatki', 'body' => null, 'body_markdown' => '# Notatki',
+    ]);
+
+    $this->actingAs($editor)->post(route('admin.articles.duplicate', $source))->assertRedirect();
+
+    $copy = Article::query()->latest('id')->firstOrFail();
+
+    expect($copy->translations()->pluck('body_markdown', 'locale')->sortKeys()->all())
+        ->toBe(['en' => '# Launch', 'pl' => '# Notatki'])
+        ->and($copy->translations()->whereNotNull('body')->exists())->toBeFalse();
+});

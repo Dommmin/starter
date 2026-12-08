@@ -15,12 +15,12 @@ class TranslationSuggestionData extends Data
 {
     /**
      * @param  string|null  $excerpt  Null for content types without an excerpt (pages).
-     * @param  array<string, mixed>|null  $body  The source Tiptap document with only its text nodes translated; null without a source body.
+     * @param  array<string, mixed>|string|null  $body  The source body with only its texts translated: the Tiptap document or the markdown source; null without a source body.
      */
     public function __construct(
         public string $title,
         public ?string $excerpt,
         public string $metaDescription,
-        public ?array $body,
+        public array|string|null $body,
     ) {}
 }

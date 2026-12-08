@@ -1,10 +1,11 @@
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import {
+    CommentSection,
+    ContentBody,
     Heading,
     Image,
     Link,
     PublicChrome,
-    RichTextContent,
     Section,
     Seo,
     Stack,
@@ -18,6 +19,8 @@ export default function ArticleShow({
     excerpt,
     metaDescription,
     bodyHtml,
+    bodyMarkdown,
+    bodyMedia,
     locale,
     publishedAt,
     updatedAt,
@@ -27,6 +30,7 @@ export default function ArticleShow({
     alternates,
     preview,
     tags,
+    comments,
 }: App.Data.Content.PublicArticleData) {
     const { t, formatDate } = useTranslation();
     const canonical = alternates[locale];
@@ -105,9 +109,18 @@ export default function ArticleShow({
                                     frame="wide"
                                 />
                             )}
-                            <RichTextContent html={bodyHtml} />
+                            <ContentBody
+                                bodyHtml={bodyHtml}
+                                bodyMarkdown={bodyMarkdown}
+                                bodyMedia={bodyMedia}
+                                labels={{
+                                    copy: t('markdown.copy'),
+                                    copied: t('markdown.copied'),
+                                }}
+                            />
                         </Stack>
                     </article>
+                    {comments && <CommentSection comments={comments} />}
                 </Section>
             </PublicChrome>
         </>

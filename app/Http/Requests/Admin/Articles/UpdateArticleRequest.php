@@ -57,6 +57,12 @@ class UpdateArticleRequest extends FormRequest
         return $this->has('tag_ids') ? $this->inputRules()->tagIds($this->validated()) : null;
     }
 
+    /** Null when the form does not send the switch (module off). */
+    public function commentsEnabled(): ?bool
+    {
+        return $this->has('comments_enabled') ? $this->boolean('comments_enabled') : null;
+    }
+
     /**
      * @return array<string, ArticleTranslationInputData>
      */

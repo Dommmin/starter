@@ -6,6 +6,9 @@ export const accounts = {
     editor: 'e2e-editor@example.test',
 } as const;
 
+/** Verified account without a panel role (comments journey). */
+export const readerEmail = 'e2e-reader@example.test';
+
 export function e2ePassword(): string {
     const password = process.env.E2E_PASSWORD;
 

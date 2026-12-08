@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\UserRole;
 use App\Support\Listing\ListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,6 +32,13 @@ class ListAdminUsersRequest extends FormRequest
                     'verified' => $query->whereNotNull('email_verified_at'),
                     'unverified' => $query->whereNull('email_verified_at'),
                     default => null,
+                };
+            })
+            ->filter('role', ['all', 'none', ...array_column(UserRole::cases(), 'value')], default: 'all', apply: function (Builder $query, string $value): void {
+                match ($value) {
+                    'all' => null,
+                    'none' => $query->doesntHave('roles'),
+                    default => $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', $value)),
                 };
             })
             ->perPage(10);

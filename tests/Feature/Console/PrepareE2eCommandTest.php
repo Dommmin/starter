@@ -4,6 +4,7 @@ use App\Enums\HomeSectionType;
 use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
+use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\HomeSection;
 use App\Models\Page;
@@ -130,3 +131,17 @@ test('the command refuses a missing or short password and required admin 2FA', f
     'short password' => [['e2e.password' => 'short'], 'Set E2E_PASSWORD'],
     'admin 2FA required' => [['fortify.require_two_factor_for_admin' => true], 'ADMIN_REQUIRE_TWO_FACTOR=false'],
 ]);
+
+test('the command prepares a verified reader without a role and without earlier comments', function () {
+    $this->artisan('app:e2e-prepare')->assertSuccessful();
+    $reader = User::query()->where('email', 'e2e-reader@example.test')->sole();
+    Comment::factory()->for($reader, 'author')->create();
+    $other = Comment::factory()->create();
+
+    $this->artisan('app:e2e-prepare')->assertSuccessful();
+
+    expect($reader->fresh()->role)->toBeNull()
+        ->and($reader->email_verified_at)->not->toBeNull()
+        ->and(Hash::check('synthetic-e2e-password', $reader->password))->toBeTrue()
+        ->and(Comment::query()->pluck('id')->all())->toBe([$other->id]);
+});

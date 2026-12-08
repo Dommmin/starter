@@ -24,6 +24,7 @@ class ArticleFormData extends Data
         public ?int $coverMediaId,
         public array $translations,
         public array $tagIds = [],
+        public bool $commentsEnabled = true,
     ) {}
 
     /**
@@ -63,6 +64,7 @@ class ArticleFormData extends Data
             coverMediaId: $article->cover_media_id,
             translations: $translations,
             tagIds: array_values($article->tags->modelKeys()),
+            commentsEnabled: $article->comments_enabled,
         );
     }
 }

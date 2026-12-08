@@ -4,6 +4,7 @@ return [
     'title' => 'Ustawienia',
     'description' => 'Zarządzaj swoim profilem i preferencjami konta',
     'profile' => [
+        'commentNotifications' => 'Wysyłaj e-maile o odpowiedziach, wzmiankach i komentarzach do moderacji',
         'title' => 'Profil',
         'heading' => 'Informacje profilu',
         'subheading' => 'Zaktualizuj swoje imię, nazwisko i adres e-mail.',

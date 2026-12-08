@@ -442,6 +442,85 @@ test('relation, image, rich text, badge tones and export generate the expected f
     expect($keys['pl'])->toBe($keys['en'])->and($keys['de'])->toBe($keys['en']);
 })->with('full feature arguments');
 
+test('a markdown field generates the markdown body contract', function () {
+    copyPublicTargetsIntoSandbox($this->files, $this->sandbox);
+
+    $this->artisan('app:make-resource', [
+        'name' => 'Product',
+        '--fields' => 'name:string:required,body:markdown',
+        '--public' => true,
+        '--no-format' => true,
+    ])->assertSuccessful();
+
+    $read = fn (string $path): string => $this->files->get("{$this->sandbox}/{$path}");
+
+    foreach ($this->files->allFiles($this->sandbox) as $file) {
+        expect($file->getContents())->not->toContain('{{ ', "{$file->getRelativePathname()} has an unreplaced placeholder");
+
+        if ($file->getExtension() === 'php') {
+            expect(fn () => token_get_all($file->getContents(), TOKEN_PARSE))->not->toThrow(ParseError::class);
+        }
+    }
+
+    $migration = $this->files->get($this->files->glob("{$this->sandbox}/database/migrations/*_create_products_table.php")[0]);
+
+    expect($migration)->toContain("\$table->text('body_markdown')->nullable();");
+
+    expect($read('app/Models/Product.php'))
+        ->toContain("#[Fillable(['name', 'body_markdown', 'slug', 'published'])]")
+        ->toContain('@property string|null $body_markdown')
+        ->not->toContain("'body_markdown' => 'array',");
+
+    expect($read('database/factories/ProductFactory.php'))
+        ->toContain('\'body_markdown\' => "# Example\n\nExample body.",');
+
+    expect($read('app/Http/Requests/Admin/Products/StoreProductRequest.php'))
+        ->toContain('use App\Repositories\Media\MediaAssetRepository;')
+        ->toContain('use App\Rules\MarkdownDocument;')
+        ->toContain('use App\Services\Content\MarkdownText;')
+        ->toContain("'body_markdown' => ['nullable', 'string', new MarkdownDocument(app(MarkdownText::class), app(MediaAssetRepository::class))],");
+
+    expect($read('app/Data/Admin/Products/ProductFormData.php'))
+        ->toContain('public ?string $bodyMarkdown,')
+        ->toContain('bodyMarkdown: $product->body_markdown,');
+
+    expect($read('resources/js/pages/admin/products/form.tsx'))
+        ->toContain("type: 'markdown',")
+        ->toContain("name: 'body_markdown',")
+        ->toContain('labels: markdownLabels,')
+        ->toContain('imagePicker,')
+        ->toContain('const markdownLabels: MarkdownFieldLabels = {')
+        ->toContain("mode: t('admin.markdown.mode'),")
+        ->toContain("roundtrip: t('admin.markdown.blocked.roundtrip'),")
+        ->toContain('    type MarkdownFieldLabels,')
+        ->toContain("import { useMediaImagePicker } from '@/hooks/use-media-image-picker';");
+
+    expect($read('app/Http/Controllers/Content/PublicProductController.php'))
+        ->toContain('use App\Data\Media\MediaImageData;')
+        ->toContain('private readonly MarkdownText $markdown,')
+        ->toContain('private readonly MediaAssetRepository $media,')
+        ->toContain('$bodyMarkdown = $product->body_markdown;')
+        ->toContain('$bodyMedia = [];')
+        ->toContain('bodyMarkdown: $bodyMarkdown,')
+        ->toContain('bodyMedia: $bodyMedia,');
+
+    expect($read('app/Data/Content/PublicProductData.php'))
+        ->toContain('public ?string $bodyMarkdown,')
+        ->toContain('public array $bodyMedia,')
+        ->toContain('@param  array<int|string, MediaImageData>  $bodyMedia');
+
+    expect($read('resources/js/pages/public/products/show.tsx'))
+        ->toContain('<ContentBody')
+        ->toContain('bodyMarkdown={bodyMarkdown}')
+        ->toContain('bodyMedia={bodyMedia}')
+        ->toContain("copy: t('markdown.copy'),")
+        ->toContain("copied: t('markdown.copied'),");
+
+    // A markdown body is neither a list column nor a CSV export column.
+    expect($read('resources/js/pages/admin/products/index.tsx'))->not->toContain("key: 'body',")
+        ->and($read('app/Http/Controllers/Admin/Products/ProductController.php'))->not->toContain('body_markdown');
+});
+
 test('a dry run with the export writes nothing', function (array $arguments) {
     copyModelIntoSandbox($this->files, $this->sandbox, 'Faq');
     $before = sandboxSnapshot($this->files, $this->sandbox);
@@ -492,6 +571,9 @@ test('relations, rich text and badge tones are validated before planning', funct
     'required image' => [['--fields' => 'name:string,cover:image:required'], 'Field [cover] of type image is always optional'],
     'rich text searchable' => [['--fields' => 'name:string,body:richtext', '--searchable' => 'body'], 'Searchable column [body] must be a string or text field.'],
     'rich text sortable' => [['--fields' => 'name:string,body:richtext', '--sortable' => 'body'], 'Sortable column [body] must be a non-text field'],
+    'markdown searchable' => [['--fields' => 'name:string,body:markdown', '--searchable' => 'body'], 'Searchable column [body] must be a string or text field.'],
+    'markdown sortable' => [['--fields' => 'name:string,body:markdown', '--sortable' => 'body'], 'Sortable column [body] must be a non-text field'],
+    'required markdown' => [['--fields' => 'name:string,body:markdown:required'], 'Field [body] of type markdown is always optional'],
     'relation sortable' => [['--fields' => 'name:string,faq:belongsTo(Faq.question)', '--sortable' => 'faq'], 'Sortable column [faq] must be a non-text field'],
     'image filter' => [['--fields' => 'name:string,cover:image', '--filters' => 'cover'], 'Filter [cover] must be a boolean or enum field. A belongsTo relation or a date (range filter) is accepted as well.'],
     'unknown badge tone' => [['--fields' => 'status:enum(draft|published:rainbow)'], 'Enum tone [rainbow] of value [published] of field [status] must be one of: neutral, primary, success, danger, outline.'],
@@ -562,7 +644,9 @@ test('a public resource gets SSR list and detail pages, public routes, catalog t
         ->toContain('$this->config->getPublicDefault()');
 
     expect($read('resources/js/pages/public/products/index.tsx'))->toContain('<PublicChrome>')->toContain("robots={pagination.page > 1 ? 'noindex,follow' : undefined}")
-        ->and($read('resources/js/pages/public/products/show.tsx'))->toContain('canonical={canonical}');
+        ->and($read('resources/js/pages/public/products/show.tsx'))->toContain('canonical={canonical}')
+        ->toContain('<ContentBody')
+        ->toContain('bodyMarkdown={bodyMarkdown}');
 
     foreach (ResourceGenerator::LOCALES as $locale) {
         $catalog = require "{$this->sandbox}/lang/{$locale}/public.php";

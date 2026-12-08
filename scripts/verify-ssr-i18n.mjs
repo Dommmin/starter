@@ -340,6 +340,8 @@ async function runSsrVerification() {
             title: 'O nas & zespół',
             metaDescription: 'Opis strony o nas',
             bodyHtml: '<p>Treść strony</p>',
+            bodyMarkdown: null,
+            bodyMedia: {},
             locale: 'pl',
             publishedAt: '2026-09-01T10:00:00+00:00',
             preview: null,

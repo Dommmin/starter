@@ -4,9 +4,13 @@ namespace App\Http\Requests\Admin\Pages;
 
 use App\Data\Content\PageTranslationInputData;
 use App\Enums\PublicationStatus;
+use App\Repositories\Media\MediaAssetRepository;
+use App\Rules\MarkdownDocument;
 use App\Rules\RichTextDocument;
+use App\Services\Content\MarkdownText;
 use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +42,8 @@ final class PageTranslationRules
     public function __construct(
         private readonly LocalizationConfig $config,
         private readonly RichTextRenderer $renderer,
+        private readonly MarkdownText $markdown,
+        private readonly MediaAssetRepository $media,
     ) {}
 
     /**
@@ -75,7 +81,20 @@ final class PageTranslationRules
                 $unique,
             ];
             $rules["{$prefix}.meta_description"] = [$skip, 'nullable', 'string', 'max:320'];
-            $rules["{$prefix}.body"] = [$skip, 'nullable', 'array', new RichTextDocument($this->renderer)];
+            $rules["{$prefix}.body"] = [
+                $skip,
+                'nullable',
+                'array',
+                new RichTextDocument($this->renderer),
+                $this->onlyOneFormat($request, $prefix, 'body_markdown'),
+            ];
+            $rules["{$prefix}.body_markdown"] = [
+                $skip,
+                'nullable',
+                'string',
+                new MarkdownDocument($this->markdown, $this->media),
+                $this->onlyOneFormat($request, $prefix, 'body'),
+            ];
             $rules["{$prefix}.status"] = [$skip, 'required', Rule::enum(PublicationStatus::class)];
         }
 
@@ -110,11 +129,35 @@ final class PageTranslationRules
                 slug: (string) $translation['slug'],
                 metaDescription: isset($translation['meta_description']) ? (string) $translation['meta_description'] : null,
                 body: $body,
+                bodyMarkdown: $this->markdownBody($translation),
                 status: PublicationStatus::from((string) $translation['status']),
             );
         }
 
         return $input;
+    }
+
+    /**
+     * A translation stores at most one body format: markdown or the Tiptap
+     * JSON document, never both.
+     */
+    private function onlyOneFormat(FormRequest $request, string $prefix, string $other): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($request, $prefix, $other): void {
+            if (filled($value) && filled($request->input("{$prefix}.{$other}"))) {
+                $fail(__('admin.pages.validation.bodyBothFormats'));
+            }
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $translation
+     */
+    private function markdownBody(array $translation): ?string
+    {
+        $markdown = $translation['body_markdown'] ?? null;
+
+        return is_string($markdown) ? $this->markdown->normalize($markdown) : null;
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditAction;
+use App\Enums\ContentFormat;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
 use App\Models\ArticleSlugRedirect;
@@ -35,6 +36,52 @@ function articleTranslationInput(string $title, string $slug, string $status = '
         ...$overrides,
     ];
 }
+
+test('an editor creates an article with a markdown body', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.articles.store'), [
+        'translations' => [
+            'en' => articleTranslationInput('Hello', 'hello', overrides: [
+                'body' => null,
+                'body_markdown' => "# Title\r\n\r\nSome **text**.",
+            ]),
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $translation = ArticleTranslation::query()->sole();
+
+    expect($translation->body)->toBeNull()
+        ->and($translation->body_markdown)->toBe("# Title\n\nSome **text**.")
+        ->and($translation->contentFormat())->toBe(ContentFormat::Markdown);
+});
+
+test('an article translation with both body formats is refused', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.articles.store'), [
+        'translations' => [
+            'en' => articleTranslationInput('Hello', 'hello', overrides: ['body_markdown' => '# Title']),
+        ],
+    ])->assertSessionHasErrors(['translations.en.body', 'translations.en.body_markdown']);
+
+    expect(Article::query()->count())->toBe(0);
+});
+
+test('an article markdown body with an image address is refused', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.articles.store'), [
+        'translations' => [
+            'en' => articleTranslationInput('Hello', 'hello', overrides: [
+                'body' => null,
+                'body_markdown' => '![alt](https://cdn.example.com/x.png)',
+            ]),
+        ],
+    ])->assertSessionHasErrors('translations.en.body_markdown');
+
+    expect(Article::query()->count())->toBe(0);
+});
 
 test('panel users without a panel role cannot reach any article route and change nothing', function () {
     $user = User::factory()->create();

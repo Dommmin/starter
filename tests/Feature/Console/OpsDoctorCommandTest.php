@@ -7,6 +7,7 @@ use App\Services\Health\ReadinessReport;
 use App\Services\Media\ImageFormatSupport;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Fortify\Features;
 
 beforeEach(function () {
     Storage::fake('media');
@@ -74,3 +75,21 @@ test('blocking problems fail the check', function (Closure $breakHost) {
     'missing vite manifest' => [fn () => File::delete(public_path('build/manifest.json'))],
     'critical readiness check failed' => [fn () => ($this->readiness)(['database' => HealthCheckStatus::Fail])],
 ]);
+
+test('comments without registration are a warning that fails only in strict mode', function () {
+    formatSupport([]);
+    config(['modules.comments' => true, 'fortify.features' => []]);
+
+    $this->artisan('ops:doctor')
+        ->expectsOutputToContain('readers cannot sign up')
+        ->assertSuccessful();
+
+    $this->artisan('ops:doctor', ['--strict' => true])->assertFailed();
+});
+
+test('comments with registration pass the strict check', function () {
+    formatSupport([]);
+    config(['modules.comments' => true, 'fortify.features' => [Features::registration()]]);
+
+    $this->artisan('ops:doctor', ['--strict' => true])->assertSuccessful();
+});

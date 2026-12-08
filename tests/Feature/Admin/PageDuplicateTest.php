@@ -193,3 +193,22 @@ it('copies the layout mode and every section of a page built from sections', fun
         ->and($section->enabled)->toBeFalse()
         ->and($section->content->toArray())->toBe($page->sections()->sole()->content->toArray());
 });
+
+test('a copy keeps the markdown body of every translation', function () {
+    $editor = User::factory()->editor()->create();
+    $source = Page::factory()->create();
+    PageTranslation::factory()->for($source)->locale('en')->published()->create([
+        'title' => 'About us', 'slug' => 'about-us', 'body' => null, 'body_markdown' => '# About',
+    ]);
+    PageTranslation::factory()->for($source)->locale('pl')->published()->create([
+        'title' => 'O nas', 'slug' => 'o-nas', 'body' => null, 'body_markdown' => '# O nas',
+    ]);
+
+    $this->actingAs($editor)->post(route('admin.pages.duplicate', $source))->assertRedirect();
+
+    $copy = Page::query()->latest('id')->firstOrFail();
+
+    expect($copy->translations()->pluck('body_markdown', 'locale')->sortKeys()->all())
+        ->toBe(['en' => '# About', 'pl' => '# O nas'])
+        ->and($copy->translations()->whereNotNull('body')->exists())->toBeFalse();
+});

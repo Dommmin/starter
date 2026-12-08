@@ -30,6 +30,7 @@ declare namespace App {
                         App.Data.Admin.Articles.ArticleTranslationFormData
                     >;
                     tagIds: number[];
+                    commentsEnabled: boolean;
                 };
                 export type ArticleIndexData = {
                     items: App.Data.Admin.Articles.ArticleListItemData[];
@@ -62,6 +63,7 @@ declare namespace App {
                     excerpt: string | null;
                     metaDescription: string | null;
                     body: { [key: string]: unknown } | null;
+                    bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedOn: string | null;
                 };
@@ -88,7 +90,7 @@ declare namespace App {
                     title: string;
                     excerpt: string | null;
                     metaDescription: string;
-                    body: Record<string, any> | null;
+                    body: Record<string, any> | string | null;
                 };
             }
             namespace Audit {
@@ -645,6 +647,7 @@ declare namespace App {
                     slug: string;
                     metaDescription: string | null;
                     body: { [key: string]: unknown } | null;
+                    bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedAt: string | null;
                 };
@@ -1025,6 +1028,30 @@ declare namespace App {
                 providerHost: string;
             };
         }
+        namespace Comments {
+            export type ArticleCommentsData = {
+                items: App.Data.Comments.CommentData[];
+                total: number;
+                batches: number;
+                hasMore: boolean;
+                open: boolean;
+                canPost: boolean;
+                loginUrl: string | null;
+                registerUrl: string | null;
+                verifyUrl: string | null;
+                storeUrl: string | null;
+                participantsUrl: string | null;
+            };
+            export type CommentData = {
+                id: number;
+                authorName: string | null;
+                body: string | null;
+                createdAt: string;
+                state: 'visible' | 'pending' | 'hidden' | 'deleted';
+                deleteUrl: string | null;
+                replies: App.Data.Comments.CommentData[];
+            };
+        }
         namespace Consent {
             export type ConsentData = {
                 version: number;
@@ -1106,7 +1133,12 @@ declare namespace App {
                 title: string;
                 excerpt: string | null;
                 metaDescription: string | null;
-                bodyHtml: string;
+                bodyHtml: string | null;
+                bodyMarkdown: string | null;
+                bodyMedia: Record<
+                    number | string,
+                    App.Data.Media.MediaImageData
+                >;
                 locale: string;
                 publishedAt: string | null;
                 updatedAt: string | null;
@@ -1116,6 +1148,7 @@ declare namespace App {
                 alternates: Record<string, string>;
                 preview: App.Data.Content.ContentPreviewData | null;
                 tags: App.Data.Content.PublicTagData[];
+                comments: App.Data.Comments.ArticleCommentsData | null;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];
@@ -1128,7 +1161,12 @@ declare namespace App {
             export type PublicPageData = {
                 title: string;
                 metaDescription: string | null;
-                bodyHtml: string;
+                bodyHtml: string | null;
+                bodyMarkdown: string | null;
+                bodyMedia: Record<
+                    number | string,
+                    App.Data.Media.MediaImageData
+                >;
                 locale: string;
                 publishedAt: string | null;
                 alternates: Record<string, string>;
@@ -1610,7 +1648,11 @@ declare namespace App {
             | 'ai_settings.updated'
             | 'content_block.created'
             | 'content_block.updated'
-            | 'content_block.deleted';
+            | 'content_block.deleted'
+            | 'comment.approved'
+            | 'comment.hidden'
+            | 'comment.deleted';
+        export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =
             | 'text'
@@ -1624,12 +1666,14 @@ declare namespace App {
             | 'other';
         export type ContactMessageStatus = 'pending' | 'sent' | 'failed';
         export type ContactWebhookStatus = 'pending' | 'delivered' | 'failed';
+        export type ContentFormat = 'tiptap' | 'markdown';
         export type ContentIssueType =
             | 'broken_link'
             | 'empty_content'
             | 'missing_description'
             | 'duplicate_title'
-            | 'missing_alt_text';
+            | 'missing_alt_text'
+            | 'missing_media';
         export type ContentPreviewState = 'draft' | 'scheduled' | 'published';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';
@@ -1695,7 +1739,7 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
-        export type Module = 'faq';
+        export type Module = 'faq' | 'comments';
         export type Permission =
             | 'panel.access'
             | 'horizon.view'
@@ -1771,6 +1815,9 @@ declare namespace App {
             | 'redirects.update'
             | 'redirects.delete'
             | 'redirects.import'
+            | 'comments.view_any'
+            | 'comments.moderate'
+            | 'comments.delete'
             | 'audit_logs.view_any'
             | 'users.view_any'
             | 'users.create'

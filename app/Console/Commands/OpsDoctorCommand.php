@@ -3,12 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Enums\HealthCheckStatus;
+use App\Enums\Module;
 use App\Services\Health\ReadinessProbe;
 use App\Services\Media\ImageFormatSupport;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Fortify\Features;
 
 /**
  * Host check after provisioning or a deploy: what the readiness probe does
@@ -67,6 +69,9 @@ class OpsDoctorCommand extends Command
             'mail' => $production && in_array($mailer, ['log', 'array'], true)
                 ? [self::WARN, "MAIL_MAILER={$mailer}: invitations, password resets and alerts are not delivered"]
                 : [self::OK, $mailer],
+            'comment accounts' => Module::Comments->isEnabled() && ! Features::enabled(Features::registration())
+                ? [self::WARN, 'MODULE_COMMENTS is on but registration is off: readers cannot sign up']
+                : [self::OK, ''],
         ];
     }
 

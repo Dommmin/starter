@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers\Content;
 
+use App\Actions\Comments\BuildArticleComments;
 use App\Data\Content\ArticleSummaryData;
 use App\Data\Content\PublicArticleData;
 use App\Data\Content\PublicArticleListData;
 use App\Data\Content\PublicTagData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\TagRepository;
-use App\Services\Content\RichTextRenderer;
+use App\Services\Content\ContentBodyPayload;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -26,10 +28,11 @@ class PublicArticleController extends Controller
     public function __construct(
         private readonly ArticleRepository $articles,
         private readonly TagRepository $tags,
-        private readonly RichTextRenderer $richText,
+        private readonly ContentBodyPayload $body,
         private readonly LocalizationConfig $config,
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
+        private readonly BuildArticleComments $comments,
     ) {}
 
     /**
@@ -120,12 +123,22 @@ class PublicArticleController extends Controller
 
         $listUrl = $this->urls->url('articles.index', [], $locale);
 
+        $body = $this->body->forTranslation($translation);
+
+        $comments = Module::Comments->isEnabled()
+            ? $this->comments->handle($translation, $request->user(), $request->integer('comments', 1))
+            : null;
+
         return Inertia::render('articles/show', PublicArticleData::fromTranslation(
             $translation,
-            $this->richText->toHtml($translation->body),
+            $body['bodyHtml'],
+            $body['bodyMarkdown'],
+            $body['bodyMedia'],
+            $body['summary'],
             $listUrl,
             $alternates,
             tags: PublicTagData::listOf($translation->article->tags, $locale, $this->config->getPublicFallback(), $listUrl),
+            comments: $comments,
         ));
     }
 }

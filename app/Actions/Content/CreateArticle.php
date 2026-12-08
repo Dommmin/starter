@@ -30,13 +30,14 @@ class CreateArticle
      * @param  array<string, ArticleTranslationInputData>  $translations  Keyed by locale.
      * @param  list<int>  $tagIds
      */
-    public function handle(User $actor, ?int $coverMediaId, array $translations, array $tagIds = []): Article
+    public function handle(User $actor, ?int $coverMediaId, array $translations, array $tagIds = [], ?bool $commentsEnabled = null): Article
     {
-        return DB::transaction(function () use ($actor, $coverMediaId, $translations, $tagIds): Article {
+        return DB::transaction(function () use ($actor, $coverMediaId, $translations, $tagIds, $commentsEnabled): Article {
             $article = Article::query()->create([
                 'cover_media_id' => $coverMediaId,
                 'created_by' => $actor->id,
                 'updated_by' => $actor->id,
+                'comments_enabled' => $commentsEnabled ?? true,
             ]);
 
             $changes = [];
@@ -63,6 +64,7 @@ class CreateArticle
                     'excerpt' => $input->excerpt,
                     'meta_description' => $input->metaDescription,
                     'body' => $input->body === null ? null : $this->richText->sanitize($input->body),
+                    'body_markdown' => $input->bodyMarkdown,
                     'status' => $input->status,
                     'published_at' => $publishedAt,
                 ]);
@@ -77,6 +79,10 @@ class CreateArticle
 
                 if ($input->body !== null) {
                     $changes["{$locale}.body"] = RecordAuditEvent::redacted();
+                }
+
+                if ($input->bodyMarkdown !== null) {
+                    $changes["{$locale}.body_markdown"] = RecordAuditEvent::redacted();
                 }
 
                 if ($input->status === PublicationStatus::Published) {

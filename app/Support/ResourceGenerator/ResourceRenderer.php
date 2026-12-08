@@ -17,6 +17,11 @@ use RuntimeException;
 final class ResourceRenderer
 {
     /**
+     * Example markdown body of the generated factory and tests.
+     */
+    private const string MARKDOWN_SAMPLE = "# Example\n\nExample body.";
+
+    /**
      * Rich text labels shared with the article and page editors (`admin.richText.*`).
      */
     private const array RICH_TEXT_LABELS = [
@@ -24,6 +29,16 @@ final class ResourceRenderer
         'orderedList', 'blockquote', 'horizontalRule', 'link', 'unlink', 'linkDialogTitle', 'linkUrlLabel',
         'linkUrlHint', 'linkSubmit', 'linkCancel', 'linkClose', 'linkInvalid',
     ];
+
+    /**
+     * Markdown field labels on top of the rich text ones (`admin.markdown.*`).
+     */
+    private const array MARKDOWN_LABELS = ['mode', 'visual', 'source', 'preview', 'copy', 'copied'];
+
+    /**
+     * Reasons the visual mode of the markdown field can be refused.
+     */
+    private const array MARKDOWN_BLOCKED = ['table', 'html', 'footnote', 'link', 'image', 'roundtrip'];
 
     /**
      * Module texts added only for the features a resource uses, per locale.
@@ -283,6 +298,7 @@ final class ResourceRenderer
         $title = $resource->titleField();
         $summary = $resource->fieldsOfType('text')[0] ?? null;
         $body = $resource->fieldsOfType('richtext')[0] ?? null;
+        $markdown = $resource->fieldsOfType('markdown')[0] ?? null;
         $pages = 'resources/js/pages/public/'.$resource->kebabPlural();
 
         $shared = [
@@ -293,19 +309,154 @@ final class ResourceRenderer
         return [
             "app/Http/Controllers/Content/Public{$model}Controller.php" => $this->php('public.controller', $resource, [
                 ...$shared,
-                'imports' => $body === null ? null : 'use App\Services\Content\RichTextRenderer;',
-                'dependencies' => $body === null ? null : '        private readonly RichTextRenderer $richText,',
+                'imports' => $this->publicImports($body, $markdown),
+                'dependencies' => $this->publicDependencies($body, $markdown),
                 'bodyValue' => $body === null
                     ? 'null'
                     : "{$variable}->{$body->column()} === null ? null : \$this->richText->toHtml({$variable}->{$body->column()})",
+                'bodyPreparation' => $this->publicBodyPreparation($resource, $markdown),
+                'bodyArguments' => $this->publicBodyArguments(),
             ]),
             "app/Data/Content/Public{$model}SummaryData.php" => $this->php('public.data.summary', $resource, $shared),
             "app/Data/Content/Public{$model}ListData.php" => $this->php('public.data.list', $resource),
-            "app/Data/Content/Public{$model}Data.php" => $this->php('public.data', $resource),
+            "app/Data/Content/Public{$model}Data.php" => $this->php('public.data', $resource, $this->publicDataFragments()),
             "app/Actions/Seo/{$resource->plural()}SitemapSource.php" => $this->php('public.sitemap', $resource),
             "{$pages}/index.tsx" => $this->render('react.public-index', $resource),
-            "{$pages}/show.tsx" => $this->render('react.public-show', $resource),
+            "{$pages}/show.tsx" => $this->render('react.public-show', $resource, $this->publicShowFragments()),
             "tests/Feature/Content/Public{$model}Test.php" => $this->php('test.public', $resource, $shared),
+        ];
+    }
+
+    /**
+     * Imports of the public controller: the rich text renderer for a Tiptap
+     * body, the markdown parser and the media repository for a markdown body.
+     */
+    private function publicImports(?ResourceField $body, ?ResourceField $markdown): ?string
+    {
+        $classes = [];
+
+        if ($body !== null) {
+            $classes[] = 'App\Services\Content\RichTextRenderer';
+        }
+
+        if ($markdown !== null) {
+            $classes[] = 'App\Data\Media\MediaImageData';
+            $classes[] = 'App\Repositories\Media\MediaAssetRepository';
+            $classes[] = 'App\Services\Content\MarkdownText';
+        }
+
+        return $this->imports($classes);
+    }
+
+    /**
+     * Constructor dependencies of the public controller.
+     */
+    private function publicDependencies(?ResourceField $body, ?ResourceField $markdown): ?string
+    {
+        $lines = [];
+
+        if ($body !== null) {
+            $lines[] = '        private readonly RichTextRenderer $richText,';
+        }
+
+        if ($markdown !== null) {
+            $lines[] = '        private readonly MarkdownText $markdown,';
+            $lines[] = '        private readonly MediaAssetRepository $media,';
+        }
+
+        return $lines === [] ? null : implode(PHP_EOL, $lines);
+    }
+
+    /**
+     * The markdown body and the images it references, ready for the public
+     * data class. A resource without a markdown body has neither.
+     */
+    private function publicBodyPreparation(ResourceBlueprint $resource, ?ResourceField $markdown): string
+    {
+        if ($markdown === null) {
+            return PHP_EOL.implode(PHP_EOL, [
+                '        $bodyMarkdown = null;',
+                '        $bodyMedia = [];',
+            ]).PHP_EOL;
+        }
+
+        $variable = '$'.$resource->variable();
+
+        return PHP_EOL.<<<PHP
+                \$bodyMarkdown = {$variable}->{$markdown->column()};
+                \$bodyMedia = [];
+                foreach (\$this->media->usableImagesByIds(\$this->markdown->mediaIds((string) \$bodyMarkdown)) as \$id => \$asset) {
+                    \$image = MediaImageData::fromAsset(\$asset);
+                    if (\$image !== null) {
+                        \$bodyMedia[(string) \$id] = \$image;
+                    }
+                }
+        PHP.PHP_EOL;
+    }
+
+    /**
+     * Body arguments of the public data class.
+     */
+    private function publicBodyArguments(): string
+    {
+        return implode(PHP_EOL, [
+            '            bodyMarkdown: $bodyMarkdown,',
+            '            bodyMedia: $bodyMedia,',
+        ]);
+    }
+
+    /**
+     * Props of the public data class: the markdown body and the images it
+     * references. The same contract as the pages and articles of the
+     * starter, so one renderer serves every public screen.
+     *
+     * @return array<string, string|null>
+     */
+    private function publicDataFragments(): array
+    {
+        return [
+            'imports' => 'use App\Data\Media\MediaImageData;',
+            'classDoc' => ' * `bodyMarkdown` is the raw markdown source; `bodyMedia` holds the images it references.',
+            'constructorDoc' => implode(PHP_EOL, [
+                '    /**',
+                '     * @param  array<int|string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id (JSON turns a numeric key into a string).',
+                '     */',
+            ]),
+            'properties' => implode(PHP_EOL, [
+                '        public ?string $bodyMarkdown,',
+                '        public array $bodyMedia,',
+            ]),
+        ];
+    }
+
+    /**
+     * Fragments of the public detail page: the body is rendered by
+     * `ContentBody`, which picks the format of the stored content, exactly
+     * as the pages and articles of the starter do.
+     *
+     * @return array<string, string|null>
+     */
+    private function publicShowFragments(): array
+    {
+        return [
+            'contentImport' => '    ContentBody,',
+            'contentProps' => implode(PHP_EOL, [
+                '    bodyMarkdown,',
+                '    bodyMedia,',
+            ]),
+            'contentBlock' => implode(PHP_EOL, [
+                '                            {(bodyHtml || bodyMarkdown) && (',
+                '                                <ContentBody',
+                '                                    bodyHtml={bodyHtml}',
+                '                                    bodyMarkdown={bodyMarkdown}',
+                '                                    bodyMedia={bodyMedia}',
+                '                                    labels={{',
+                "                                        copy: t('markdown.copy'),",
+                "                                        copied: t('markdown.copied'),",
+                '                                    }}',
+                '                                />',
+                '                            )}',
+            ]),
         ];
     }
 
@@ -630,6 +781,12 @@ final class ResourceRenderer
             $classes[] = 'App\Services\Content\RichTextRenderer';
         }
 
+        if ($resource->hasType('markdown')) {
+            $classes[] = 'App\Repositories\Media\MediaAssetRepository';
+            $classes[] = 'App\Rules\MarkdownDocument';
+            $classes[] = 'App\Services\Content\MarkdownText';
+        }
+
         return $this->imports($classes);
     }
 
@@ -799,6 +956,7 @@ final class ResourceRenderer
                 'slug' => "\$table->string('{$field->name}')->unique()",
                 'date' => "\$table->date('{$field->name}')",
                 'richtext' => "\$table->json('{$field->name}')",
+                'markdown' => "\$table->text('{$field->column()}')",
                 default => "\$table->string('{$field->name}', 32)->default('{$field->enumValues[0]}')",
             };
 
@@ -1077,6 +1235,7 @@ final class ResourceRenderer
                 'belongsTo' => $field->relatedClass().'::factory()',
                 'image' => 'null',
                 'richtext' => "['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => fake()->sentence()]]]]]",
+                'markdown' => $this->markdownSample(),
                 'slug' => 'fake()->unique()->slug(3)',
                 default => 'fake()->randomElement('.$field->enumClass($resource->model).'::cases())',
             };
@@ -1795,13 +1954,17 @@ final class ResourceRenderer
     private function formConstructorDoc(ResourceBlueprint $resource): ?string
     {
         $fields = $resource->fieldsOfType('richtext');
-        if ($fields === [] && $resource->manyRelations === []) {
+        $markdown = $resource->fieldsOfType('markdown');
+        if ($fields === [] && $markdown === [] && $resource->manyRelations === []) {
             return null;
         }
 
         $docs = ['    /**'];
         foreach ($fields as $field) {
             $docs[] = "     * @param  array<string, mixed>|null  \${$field->property()}  Tiptap JSON document (`{ type: 'doc', content: [...] }`).";
+        }
+        foreach ($markdown as $field) {
+            $docs[] = "     * @param  string|null  \${$field->property()}  Markdown source of the body.";
         }
         foreach ($resource->manyRelations as $field) {
             $docs[] = "     * @param  list<int>  \${$field->property()}  Ids of the linked {$field->name}.";
@@ -1919,6 +2082,7 @@ final class ResourceRenderer
                 'belongsTo' => "{$presence}, 'integer', Rule::exists({$field->relatedClass()}::class, 'id')",
                 'image' => "{$presence}, 'integer', new DamImage",
                 'richtext' => "{$presence}, 'array', new RichTextDocument(app(RichTextRenderer::class))",
+                'markdown' => "{$presence}, 'string', new MarkdownDocument(app(MarkdownText::class), app(MediaAssetRepository::class))",
                 'slug' => "{$presence}, 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique({$resource->model}::class, 'slug')->ignore(\${$resource->variable()})",
                 default => "{$presence}, Rule::enum(".$field->enumClass($resource->model).'::class)',
             };
@@ -2288,7 +2452,7 @@ final class ResourceRenderer
     private function formFragments(ResourceBlueprint $resource): array
     {
         $richText = $resource->fieldsOfType('richtext');
-        $needsPicker = $richText !== [] || $resource->hasType('image');
+        $needsPicker = $richText !== [] || $resource->hasType('image') || $resource->hasType('markdown');
         $optionalRelations = array_filter($resource->fieldsOfType('belongsTo'), fn (ResourceField $field): bool => ! $field->isRequired());
 
         $transform = [];
@@ -2302,7 +2466,7 @@ final class ResourceRenderer
 
         return [
             'coreImport' => $richText === [] ? null : "import type { FormDataConvertible } from '@inertiajs/core';",
-            'typeImports' => $richText === [] ? null : '    type RichTextDocument,'.PHP_EOL.'    type RichTextFieldLabels,',
+            'typeImports' => $this->formTypeImports($resource),
             'pickerImport' => $needsPicker ? "import { useMediaImagePicker } from '@/hooks/use-media-image-picker';" : null,
             'valueTypes' => $this->formValueTypes($resource),
             'stateType' => $this->formStateType($resource),
@@ -2317,6 +2481,25 @@ final class ResourceRenderer
             'formFields' => $this->formFields($resource),
             ...$this->formDuplicateFragments($resource),
         ];
+    }
+
+    /**
+     * Design-system types the generated form imports for its fields.
+     */
+    private function formTypeImports(ResourceBlueprint $resource): ?string
+    {
+        $imports = [];
+
+        if ($resource->hasType('markdown')) {
+            $imports[] = '    type MarkdownFieldLabels,';
+        }
+
+        if ($resource->hasType('richtext')) {
+            $imports[] = '    type RichTextDocument,';
+            $imports[] = '    type RichTextFieldLabels,';
+        }
+
+        return $imports === [] ? null : implode(PHP_EOL, $imports);
     }
 
     private function formValueTypes(ResourceBlueprint $resource): string
@@ -2428,7 +2611,7 @@ final class ResourceRenderer
         $keys = 'admin.'.$resource->camelPlural();
         $lines = [];
 
-        if ($resource->hasType('image') || $resource->hasType('richtext')) {
+        if ($resource->hasType('image') || $resource->hasType('richtext') || $resource->hasType('markdown')) {
             $lines[] = '    const imagePicker = useMediaImagePicker();';
         }
 
@@ -2448,6 +2631,22 @@ final class ResourceRenderer
             foreach (self::RICH_TEXT_LABELS as $label) {
                 $lines[] = "        {$label}: t('admin.richText.{$label}'),";
             }
+            $lines[] = '    };';
+        }
+
+        if ($resource->hasType('markdown')) {
+            $lines[] = '    const markdownLabels: MarkdownFieldLabels = {';
+            foreach (self::RICH_TEXT_LABELS as $label) {
+                $lines[] = "        {$label}: t('admin.richText.{$label}'),";
+            }
+            foreach (self::MARKDOWN_LABELS as $label) {
+                $lines[] = "        {$label}: t('admin.markdown.{$label}'),";
+            }
+            $lines[] = '        blocked: {';
+            foreach (self::MARKDOWN_BLOCKED as $reason) {
+                $lines[] = "            {$reason}: t('admin.markdown.blocked.{$reason}'),";
+            }
+            $lines[] = '        },';
             $lines[] = '    };';
         }
 
@@ -2471,6 +2670,7 @@ final class ResourceRenderer
                 'belongsToMany' => "'multiSelect'",
                 'image' => "'image'",
                 'richtext' => "'richText'",
+                'markdown' => "'markdown'",
                 default => "'text'",
             }.',';
             $lines[] = $indent."name: '{$field->column()}',";
@@ -2546,6 +2746,11 @@ final class ResourceRenderer
 
             if ($field->type === 'richtext') {
                 $lines[] = $indent.'labels: richTextLabels,';
+                $lines[] = $indent.'imagePicker,';
+            }
+
+            if ($field->type === 'markdown') {
+                $lines[] = $indent.'labels: markdownLabels,';
                 $lines[] = $indent.'imagePicker,';
             }
 
@@ -2890,6 +3095,16 @@ final class ResourceRenderer
         return $tests === [] ? null : implode(PHP_EOL, $tests);
     }
 
+    /**
+     * PHP literal of the example markdown body (a double-quoted string).
+     */
+    private function markdownSample(): string
+    {
+        $escaped = str_replace(['\\', "\n"], ['\\\\', '\n'], self::MARKDOWN_SAMPLE);
+
+        return '"'.$escaped.'"';
+    }
+
     private function samplePhpValue(ResourceBlueprint $resource, ResourceField $field, bool $raw): string
     {
         return match ($field->type) {
@@ -2902,6 +3117,7 @@ final class ResourceRenderer
             'belongsTo' => $field->relatedClass().'::factory()->create()->id',
             'image' => 'MediaAsset::factory()->withVariants()->create()->id',
             'richtext' => "['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Example ".Str::lower($field->label())."']]]]]",
+            'markdown' => $this->markdownSample(),
             default => $raw
                 ? "'".$field->enumValues[count($field->enumValues) - 1]."'"
                 : $field->enumClass($resource->model).'::'.ResourceField::enumCase($field->enumValues[count($field->enumValues) - 1]),
@@ -2921,6 +3137,7 @@ final class ResourceRenderer
                 'boolean' => 'toBeTrue()',
                 'belongsTo', 'image' => 'toBeInt()',
                 'richtext' => "toBe('Example ".Str::lower($field->label())."')",
+                'markdown' => 'toBe('.$this->markdownSample().')',
                 default => 'toBe('.$this->samplePhpValue($resource, $field, raw: false).')',
             };
 
@@ -3218,6 +3435,7 @@ final class ResourceRenderer
                 'belongsTo' => '999999',
                 'image' => 'MediaAsset::factory()->create()->id',
                 'richtext' => "['type' => 'doc', 'content' => [['type' => 'iframe', 'attrs' => ['src' => 'https://example.com']]]]",
+                'markdown' => "'![x](https://example.com/image.png)'",
                 default => null,
             };
 
@@ -3228,6 +3446,7 @@ final class ResourceRenderer
             $label = match ($field->type) {
                 'belongsTo' => "missing {$field->name}",
                 'image' => "{$field->name} not a clean image",
+                'markdown' => "{$field->name} with an image from an URL",
                 default => "{$field->name} with a disallowed node",
             };
 
@@ -3452,6 +3671,7 @@ final class ResourceRenderer
             'date' => "'15.01.2026'",
             'belongsTo', 'image' => "'not-an-id'",
             'richtext' => "'not a document'",
+            'markdown' => "'![x](https://example.com/image.png)'",
             'slug' => "'Not A Slug'",
             default => "'not_a_value'",
         };

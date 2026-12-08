@@ -11,6 +11,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strona główna](#strona-główna)
 - [Strony](#strony)
 - [Artykuły](#artykuły)
+- [Komentarze](#komentarze)
 - [Tagi](#tagi)
 - [FAQ](#faq)
 - [Import CSV](#import-csv)
@@ -49,6 +50,7 @@ Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytk
 | Strona główna — edycja sekcji, widoczność, kolejność | ✓ | ✓ | podgląd |
 | Strony, artykuły — tworzenie, edycja, publikacja | ✓ | ✓ | podgląd |
 | Strony, artykuły — usuwanie, kosz | ✓ | — | — |
+| Komentarze (moduł `comments`) — moderacja, usuwanie | ✓ | ✓ | podgląd |
 | Tagi, FAQ — tworzenie i edycja | ✓ | ✓ | podgląd |
 | FAQ — kolejność | ✓ | ✓ | podgląd |
 | Strony, artykuły, FAQ — duplikowanie | ✓ | ✓ | — |
@@ -107,7 +109,7 @@ Strony treści serwisu (np. „O nas”, „Usługi”, polityka prywatności) p
 
 1. **Strony → Nowa strona** (albo kliknij istniejącą).
 2. Zakładki u góry to języki. Język domyślny jest wymagany, pozostałe opcjonalne — pusty tytuł oznacza brak tej wersji językowej.
-3. Wypełnij **Tytuł**, **Slug** (małe litery, cyfry i myślniki, np. `polityka-prywatnosci`), **Opis meta** (dla wyszukiwarek, do 320 znaków) i **Treść** w edytorze (nagłówki, listy, cytaty, linki, obrazy z biblioteki mediów).
+3. Wypełnij **Tytuł**, **Slug** (małe litery, cyfry i myślniki, np. `polityka-prywatnosci`), **Opis meta** (dla wyszukiwarek, do 320 znaków) i **Treść**. Treść nowej wersji językowej jest markdownem, a przełącznik **Wizualny / Źródło** nad polem zmienia tylko sposób edycji, nie zapisany format. W trybie źródła piszesz surowy markdown i pod polem widzisz podgląd; w trybie wizualnym edytujesz ten sam tekst w edytorze z paskiem narzędzi (nagłówki, listy, cytaty, linki, kod, obrazy z biblioteki mediów). Gdy treść zawiera element, którego edytor wizualny nie obsłuży (np. tabelę, surowy HTML albo przypis), przycisk **Wizualny** jest wyłączony, a pod polem pojawia się powód — taką treść edytuj w trybie źródła. Wersja zapisana wcześniej jako dokument Tiptap zachowuje swój edytor; formaty nie są ze sobą konwertowane.
 4. Ustaw **Status**: *Szkic* (niewidoczny publicznie) albo *Opublikowana*.
 5. **Zapisz zmiany**. Przy edycji **Podgląd: <język>** otwiera ostatnio zapisaną wersję w nowej karcie, także szkic (podgląd nie trafia do wyszukiwarek).
 
@@ -123,7 +125,7 @@ Zmiana sluga opublikowanej strony tworzy automatyczne przekierowanie 301 ze star
 Blog / aktualności pod `/articles`. Formularz jak przy stronach, z dodatkami:
 
 1. **Artykuły → Nowy artykuł**.
-2. Dla każdego języka: **Tytuł**, **Slug**, **Zajawka** (na liście artykułów, do 500 znaków), **Opis meta** (gdy pusty — używana jest zajawka), **Treść**, **Status**.
+2. Dla każdego języka: **Tytuł**, **Slug**, **Zajawka** (na liście artykułów, do 500 znaków), **Opis meta** (gdy pusty — używana jest zajawka), **Treść**, **Status**. **Treść** działa jak przy stronach: przełącznik **Wizualny / Źródło**, podgląd w trybie źródła i powód, gdy tryb wizualny jest niedostępny.
 3. **Data publikacji:** puste pole = publikacja od razu; przyszła data **planuje** publikację (artykuł pojawi się sam o tej dacie, a do tego czasu ma status „Zaplanowany”).
 4. **Okładka** i **Tagi** są wspólne dla wszystkich języków.
 5. **Zapisz zmiany**, sprawdź **Podgląd**.
@@ -134,6 +136,17 @@ Lista ma filtr statusu (opublikowane / zaplanowane / szkice) i języka treści.
 
 ![Lista artykułów](img/06-artykuly.jpg)
 ![Edycja artykułu](img/07-artykul-edycja.jpg)
+
+## Komentarze
+
+Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Komentują tylko zalogowani czytelnicy z potwierdzonym adresem e-mail, więc serwis potrzebuje włączonej rejestracji.
+
+- Pierwszy komentarz konta czeka na akceptację. Po zaakceptowaniu kolejne publikują się od razu; ukrycie któregoś komentarza cofa konto do kolejki.
+- **Komentarze** pokazują domyślnie kolejkę oczekujących. Filtr **Status** przełącza na zaakceptowane, ukryte lub wszystkie.
+- Komentarze artykułu przeniesionego do kosza znikają z listy i wracają po jego przywróceniu.
+- Akcje wiersza: **Zatwierdź** (publikuje i wysyła maile o odpowiedzi i wzmiankach), **Ukryj** (komentarz znika ze strony, można go przywrócić), **Otwórz artykuł**, **Usuń** (bez możliwości cofnięcia).
+- W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
+- Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.
 
 ## Tagi
 

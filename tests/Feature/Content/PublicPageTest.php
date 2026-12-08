@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -31,6 +32,28 @@ test('a published page renders sanitized html with alternates of published trans
                 'pl' => url('/pl/polityka-prywatnosci'),
                 'x-default' => url('/privacy-policy'),
             ])
+        );
+});
+
+test('a published page with a markdown body sends the markdown and its images', function () {
+    $asset = MediaAsset::factory()->withVariants()->create();
+    $markdown = "# Who we are\n\nA small studio.\n\n![A photo](media:{$asset->id})";
+    PageTranslation::factory()->published()->create([
+        'title' => 'About us',
+        'slug' => 'about',
+        'meta_description' => null,
+        'body' => null,
+        'body_markdown' => $markdown,
+    ]);
+
+    $this->get('/about')
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('pages/show', false)
+            ->where('bodyHtml', null)
+            ->where('bodyMarkdown', $markdown)
+            ->has('bodyMedia.'.$asset->id)
+            ->where('metaDescription', 'A small studio.')
         );
 });
 

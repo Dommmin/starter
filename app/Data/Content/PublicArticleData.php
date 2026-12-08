@@ -2,21 +2,24 @@
 
 namespace App\Data\Content;
 
+use App\Data\Comments\ArticleCommentsData;
 use App\Data\Media\MediaImageData;
 use App\Models\ArticleTranslation;
-use App\Services\Content\RichTextRenderer;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * Props of the public `articles/show` screen. `bodyHtml` is produced by
- * RichTextRenderer from the closed schema and is safe to inject. `preview`
- * is set only by the signed admin preview.
+ * Props of the public `articles/show` screen. A Tiptap body arrives as
+ * `bodyHtml`, produced by RichTextRenderer from the closed schema and safe to
+ * inject; a markdown body arrives as `bodyMarkdown` with the DAM images it
+ * references in `bodyMedia`. `preview` is set only by the signed admin
+ * preview.
  */
 #[TypeScript]
 class PublicArticleData extends Data
 {
     /**
+     * @param  array<int|string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id (JSON turns a numeric key into a string).
      * @param  array<string, string>  $alternates  Locale (and `x-default`) => canonical URL of each visible translation.
      * @param  list<PublicTagData>  $tags
      */
@@ -24,7 +27,9 @@ class PublicArticleData extends Data
         public string $title,
         public ?string $excerpt,
         public ?string $metaDescription,
-        public string $bodyHtml,
+        public ?string $bodyHtml,
+        public ?string $bodyMarkdown,
+        public array $bodyMedia,
         public string $locale,
         public ?string $publishedAt,
         public ?string $updatedAt,
@@ -34,31 +39,38 @@ class PublicArticleData extends Data
         public array $alternates,
         public ?ContentPreviewData $preview = null,
         public array $tags = [],
+        public ?ArticleCommentsData $comments = null,
     ) {}
 
     /**
      * Requires the `article.cover` relation to be eager loaded.
      *
+     * @param  array<int|string, MediaImageData>  $bodyMedia
+     * @param  string|null  $bodySummary  First paragraph of the body in its own format, used when the translation has neither meta description nor excerpt.
      * @param  array<string, string>  $alternates
      * @param  list<PublicTagData>  $tags
      */
     public static function fromTranslation(
         ArticleTranslation $translation,
-        string $bodyHtml,
+        ?string $bodyHtml,
+        ?string $bodyMarkdown,
+        array $bodyMedia,
+        ?string $bodySummary,
         string $listUrl,
         array $alternates,
         ?ContentPreviewData $preview = null,
         array $tags = [],
+        ?ArticleCommentsData $comments = null,
     ): self {
         $cover = $translation->article->cover;
 
         return new self(
             title: $translation->title,
             excerpt: $translation->excerpt,
-            metaDescription: $translation->meta_description
-                ?? $translation->excerpt
-                ?? RichTextRenderer::summary($translation->body),
+            metaDescription: $translation->meta_description ?? $translation->excerpt ?? $bodySummary,
             bodyHtml: $bodyHtml,
+            bodyMarkdown: $bodyMarkdown,
+            bodyMedia: $bodyMedia,
             locale: $translation->locale,
             publishedAt: $translation->published_at?->toIso8601String(),
             updatedAt: $translation->updated_at?->toIso8601String(),
@@ -68,6 +80,7 @@ class PublicArticleData extends Data
             alternates: $alternates,
             preview: $preview,
             tags: $tags,
+            comments: $comments,
         );
     }
 }

@@ -209,4 +209,82 @@ test.describe('articles', () => {
         ).toBeVisible();
         await expect(page).toHaveURL(/\/admin\/articles$/);
     });
+
+    test('a markdown body written in the source mode renders its structure for visitors', async ({
+        browser,
+    }) => {
+        const id = uniqueId();
+        const title = `E2E markdown ${id}`;
+        const slug = `e2e-markdown-${id}`;
+        const markdown = [
+            '## Markdown heading',
+            '',
+            'A paragraph with **bold text** and a [link](https://example.com).',
+            '',
+            '- first item',
+            '- second item',
+            '',
+            '```php',
+            'echo 1;',
+            '```',
+        ].join('\n');
+
+        await openNewArticleForm(page);
+        const panel = page.getByRole('tabpanel');
+        await panel.getByLabel('Title').fill(title);
+        await expect(panel.getByLabel('Slug')).toHaveValue(slug);
+
+        // The source mode edits the raw markdown; the visual mode is offered
+        // only for a body the editor would store unchanged.
+        const mode = panel.getByRole('group', { name: 'Editing mode' });
+        await mode.getByRole('button', { name: 'Source' }).click();
+        await panel.getByRole('textbox', { name: 'Content' }).fill(markdown);
+        await expect(
+            mode.getByRole('button', { name: 'Visual' }),
+        ).toBeEnabled();
+
+        await panel.getByRole('combobox', { name: 'Status' }).click();
+        await page.getByRole('option', { name: 'Published' }).click();
+        await saveNewArticle(page);
+
+        const visitor = await browser.newPage();
+        const response = await visitor.goto(`/articles/${slug}`);
+        expect(response?.status()).toBe(200);
+        // The structure is in the first HTML, before hydration.
+        expect(await response?.text()).toContain('Markdown heading');
+        await expect(
+            visitor.getByRole('heading', {
+                name: 'Markdown heading',
+                level: 2,
+            }),
+        ).toBeVisible();
+        await expect(
+            visitor.getByRole('listitem').filter({ hasText: 'first item' }),
+        ).toBeVisible();
+        await expect(
+            visitor.getByRole('link', { name: 'link' }),
+        ).toHaveAttribute('href', 'https://example.com');
+        await expect(visitor.locator('pre code')).toContainText('echo 1;');
+        await visitor.close();
+
+        // A table has no node in the visual schema: the mode stays closed
+        // and the reason is shown next to the switch.
+        await mode.getByRole('button', { name: 'Source' }).click();
+        await panel
+            .getByRole('textbox', { name: 'Content' })
+            .fill('| Service | Price |\n| --- | --- |\n| Audit | 1000 |');
+        await expect(
+            mode.getByRole('button', { name: 'Visual' }),
+        ).toBeDisabled();
+        await expect(panel.getByText(/contains a table/)).toBeVisible();
+
+        await page.getByRole('button', { name: 'Delete article' }).click();
+        await page
+            .getByRole('dialog', { name: 'Delete this article?' })
+            .getByRole('button', { name: 'Move to trash' })
+            .click();
+        await expect(
+            page.getByText('Article moved to the trash.'),
+        ).toBeVisible();
+    });
 });

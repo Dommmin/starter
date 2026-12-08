@@ -49,13 +49,13 @@ export default function LocaleMenu({
                             className="flex w-full items-center justify-between px-2.5 py-1.5 text-sm"
                         >
                             <span>
-                                <span className="text-muted-foreground mr-2 font-medium">
+                                <span className="mr-2 font-medium text-muted-foreground">
                                     {option.code.toUpperCase()}
                                 </span>
                                 {option.native}
                             </span>
                             {option.isCurrent && (
-                                <span className="text-primary ml-2 font-semibold">
+                                <span className="ml-2 font-semibold text-primary">
                                     ✓
                                 </span>
                             )}

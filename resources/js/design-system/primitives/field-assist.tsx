@@ -72,7 +72,7 @@ function FieldAssistModeTrigger({
             type="button"
             disabled={disabled || isPending}
             aria-busy={isPending}
-            className="focus-visible:ring-ring text-foreground hover:bg-surface-subtle inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-(--control-radius) px-3.5 py-1.5 text-xs font-medium transition-all duration-150 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-(--control-radius) px-3.5 py-1.5 text-xs font-medium text-foreground transition-all duration-150 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
             {...props}
         >
             {isPending ? (
@@ -204,8 +204,8 @@ export function useFieldAssist({
     const panel = (
         <div id={panelId} aria-live="polite">
             {state.status === 'preview' && labels && (
-                <div className="border-border-subtle bg-surface-subtle flex flex-col gap-2 rounded-md border p-3">
-                    <p className="text-muted-foreground text-xs font-medium">
+                <div className="flex flex-col gap-2 rounded-md border border-border-subtle bg-surface-subtle p-3">
+                    <p className="text-xs font-medium text-muted-foreground">
                         {labels.preview}
                     </p>
                     <p className="text-sm break-words whitespace-pre-wrap">
@@ -226,7 +226,7 @@ export function useFieldAssist({
                 </div>
             )}
             {state.status === 'error' && (
-                <p role="alert" className="text-status-danger text-xs">
+                <p role="alert" className="text-xs text-status-danger">
                     {state.message}
                 </p>
             )}

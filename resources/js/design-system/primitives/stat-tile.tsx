@@ -66,10 +66,10 @@ export function StatTile({
 }: StatTileProps) {
     const body = (
         <>
-            <span className="text-muted-foreground text-sm font-medium">
+            <span className="text-sm font-medium text-muted-foreground">
                 {label}
             </span>
-            <span className="text-foreground text-3xl font-semibold tracking-tight">
+            <span className="text-3xl font-semibold tracking-tight text-foreground">
                 {value}
             </span>
             {delta && (
@@ -91,13 +91,13 @@ export function StatTile({
                         tone={iconTones[deltaTone(delta)]}
                     />
                     {delta.value > 0 ? `+${delta.value}` : delta.value}{' '}
-                    <span className="text-muted-foreground font-normal">
+                    <span className="font-normal text-muted-foreground">
                         {delta.label}
                     </span>
                 </span>
             )}
             {hint && (
-                <span className="text-muted-foreground text-xs">{hint}</span>
+                <span className="text-xs text-muted-foreground">{hint}</span>
             )}
         </>
     );
@@ -111,7 +111,7 @@ export function StatTile({
                 aria-label={linkLabel}
                 className={cn(
                     classes,
-                    'hover:border-primary/40 focus-visible:ring-ring transition-colors duration-150 hover:shadow-sm focus-visible:ring-2 focus-visible:outline-none',
+                    'transition-colors duration-150 hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 )}
             >
                 {body}

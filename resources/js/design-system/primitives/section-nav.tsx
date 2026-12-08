@@ -32,10 +32,10 @@ export function SectionNav({ items, ariaLabel }: SectionNavProps) {
                     aria-current={item.current ? 'page' : undefined}
                     className={cn(
                         'flex min-h-[44px] items-center rounded-lg px-3.5 py-2 text-sm transition-colors',
-                        'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+                        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         item.current
-                            ? 'bg-surface-subtle text-foreground font-semibold'
-                            : 'text-text-subtle hover:bg-surface-subtle/50 hover:text-foreground font-medium',
+                            ? 'bg-surface-subtle font-semibold text-foreground'
+                            : 'font-medium text-text-subtle hover:bg-surface-subtle/50 hover:text-foreground',
                     )}
                 >
                     {item.label}

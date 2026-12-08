@@ -41,7 +41,7 @@ class CreateUser
             }
 
             if ($role !== null) {
-                $user->assignRole($role);
+                $user->assignRole($role->value);
             }
 
             $this->audit->handle(AuditAction::UserCreated, $user, $actor, [

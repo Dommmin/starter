@@ -49,7 +49,7 @@ class BuildSiteLaunchChecklist
 
     private function adminsHaveTwoFactor(): bool
     {
-        $admins = User::query()->where('role', UserRole::Admin->value);
+        $admins = User::query()->role(UserRole::Admin->value);
 
         return $admins->exists()
             && ! (clone $admins)->whereNull('two_factor_confirmed_at')->exists();

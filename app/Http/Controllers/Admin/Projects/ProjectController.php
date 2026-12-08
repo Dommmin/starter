@@ -13,6 +13,7 @@ use App\Data\Admin\Projects\ProjectListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Listing\RecordOptionData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Projects\DestroyProjectsRequest;
 use App\Http\Requests\Admin\Projects\ListProjectsRequest;
@@ -161,7 +162,7 @@ class ProjectController extends Controller
             create: $user?->can('create', Project::class) ?? false,
             delete: $project !== null
                 ? ($user?->can('delete', $project) ?? false)
-                : ($user?->isAdmin() ?? false),
+                : ($user?->hasPermission(Permission::ProjectsDelete) ?? false),
         );
     }
 

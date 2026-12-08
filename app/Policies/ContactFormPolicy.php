@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\ContactForm;
 use App\Models\User;
 
@@ -14,21 +15,22 @@ class ContactFormPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ContactFormsViewAny);
     }
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ContactFormsCreate);
     }
 
     public function update(User $user, ContactForm $contactForm): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::ContactFormsUpdate);
     }
 
     public function delete(User $user, ContactForm $contactForm): bool
     {
-        return $user->isAdmin() && $contactForm->key !== ContactForm::DEFAULT_KEY;
+        return $user->hasPermission(Permission::ContactFormsDelete)
+            && $contactForm->key !== ContactForm::DEFAULT_KEY;
     }
 }

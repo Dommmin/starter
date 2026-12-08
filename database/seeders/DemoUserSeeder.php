@@ -82,13 +82,16 @@ class DemoUserSeeder extends Seeder
                     'email' => $email,
                     'password' => 'password',
                     'email_verified_at' => $definition['verified'] ? now() : null,
-                    'role' => $definition['role'],
                     ...(($definition['two_factor'] ?? false) ? [
                         'two_factor_secret' => encrypt(self::TWO_FACTOR_SECRET),
                         'two_factor_recovery_codes' => encrypt((string) json_encode(self::TWO_FACTOR_RECOVERY_CODES)),
                         'two_factor_confirmed_at' => now(),
                     ] : []),
                 ])->save();
+
+                if ($definition['role'] !== null) {
+                    $user->assignRole($definition['role']->value);
+                }
 
                 $audit->handle(AuditAction::UserCreated, $user, $administrator, [
                     'name' => RecordAuditEvent::redacted(),

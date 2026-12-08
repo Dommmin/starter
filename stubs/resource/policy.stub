@@ -8,6 +8,8 @@ use App\Models\User;
 /**
  * {{ pluralLabel }} are managed by admins and editors; a viewer lists them.
  * Only administrators may delete them.
+ *
+ * The permissions are registered in config/permissions.php by the generator.
  */
 class {{ Model }}Policy
 {
@@ -16,7 +18,15 @@ class {{ Model }}Policy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission('{{ kebabPlural }}.view_any');
+    }
+
+    /**
+     * Determine whether the user can open the {{ singularLower }} editor (read-only without `update`).
+     */
+    public function view(User $user, {{ Model }} ${{ variable }}): bool
+    {
+        return $user->hasPermission('{{ kebabPlural }}.view');
     }
 
     /**
@@ -24,7 +34,7 @@ class {{ Model }}Policy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission('{{ kebabPlural }}.create');
     }
 
     /**
@@ -32,7 +42,7 @@ class {{ Model }}Policy
      */
     public function update(User $user, {{ Model }} ${{ variable }}): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission('{{ kebabPlural }}.update');
     }
 
     /**
@@ -40,7 +50,7 @@ class {{ Model }}Policy
      */
     public function delete(User $user, {{ Model }} ${{ variable }}): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('{{ kebabPlural }}.delete');
     }
 {{ duplicateMethod }}
 {{ exportMethod }}

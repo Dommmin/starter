@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Redirect;
 use App\Models\User;
 
@@ -16,7 +17,7 @@ class RedirectPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::RedirectsViewAny);
     }
 
     /**
@@ -24,7 +25,7 @@ class RedirectPolicy
      */
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::RedirectsCreate);
     }
 
     /**
@@ -32,7 +33,7 @@ class RedirectPolicy
      */
     public function update(User $user, Redirect $redirect): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::RedirectsUpdate);
     }
 
     /**
@@ -40,7 +41,7 @@ class RedirectPolicy
      */
     public function delete(User $user, Redirect $redirect): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::RedirectsDelete);
     }
 
     /**
@@ -48,6 +49,6 @@ class RedirectPolicy
      */
     public function import(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::RedirectsImport);
     }
 }

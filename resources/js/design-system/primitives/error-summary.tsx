@@ -48,20 +48,20 @@ export function ErrorSummary({
     return (
         <div
             role="alert"
-            className="border-destructive/30 bg-destructive/10 flex flex-col gap-2 rounded-lg border p-4"
+            className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-4"
         >
             <div className="flex items-center gap-2">
                 <AlertTriangle
-                    className="text-destructive size-4 shrink-0"
+                    className="size-4 shrink-0 text-destructive"
                     aria-hidden="true"
                 />
-                <p className="text-foreground font-medium">{title}</p>
+                <p className="font-medium text-foreground">{title}</p>
             </div>
             <ul className="flex flex-col gap-1 pl-6 text-sm">
                 {items.map((item) => (
                     <li
                         key={item.fieldId}
-                        className="text-foreground list-disc"
+                        className="list-disc text-foreground"
                     >
                         <a
                             href={`#${item.fieldId}`}

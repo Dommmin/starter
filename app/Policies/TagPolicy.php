@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Tag;
 use App\Models\User;
 
@@ -17,7 +18,7 @@ class TagPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::TagsViewAny);
     }
 
     /**
@@ -26,7 +27,7 @@ class TagPolicy
      */
     public function view(User $user, Tag $tag): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission(Permission::TagsView);
     }
 
     /**
@@ -34,7 +35,7 @@ class TagPolicy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::TagsCreate);
     }
 
     /**
@@ -42,7 +43,7 @@ class TagPolicy
      */
     public function update(User $user, Tag $tag): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission(Permission::TagsUpdate);
     }
 
     /**
@@ -50,7 +51,7 @@ class TagPolicy
      */
     public function delete(User $user, Tag $tag): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::TagsDelete);
     }
 
     /**
@@ -59,6 +60,6 @@ class TagPolicy
      */
     public function import(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::TagsImport);
     }
 }

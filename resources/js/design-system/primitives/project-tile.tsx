@@ -47,7 +47,7 @@ export function ProjectTile({
                 {media && (
                     <span
                         className={cn(
-                            'bg-surface-subtle block aspect-video w-full overflow-hidden rounded-lg',
+                            'block aspect-video w-full overflow-hidden rounded-lg bg-surface-subtle',
                             '[&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:group-hover/spotlight:[&_img]:scale-105',
                             wide && 'lg:aspect-auto lg:h-full lg:min-h-64',
                         )}

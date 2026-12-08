@@ -35,7 +35,6 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'admin_locale' => null,
-            'role' => null,
         ];
     }
 
@@ -66,9 +65,7 @@ class UserFactory extends Factory
      */
     public function admin(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => UserRole::Admin,
-        ]);
+        return $this->withRole(UserRole::Admin);
     }
 
     /**
@@ -76,9 +73,7 @@ class UserFactory extends Factory
      */
     public function editor(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => UserRole::Editor,
-        ]);
+        return $this->withRole(UserRole::Editor);
     }
 
     /**
@@ -86,8 +81,15 @@ class UserFactory extends Factory
      */
     public function viewer(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => UserRole::Viewer,
-        ]);
+        return $this->withRole(UserRole::Viewer);
+    }
+
+    /**
+     * Give the created account the panel role. The roles live in the database
+     * (seeded by the migration), so the role is assigned after the insert.
+     */
+    private function withRole(UserRole $role): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole($role->value));
     }
 }

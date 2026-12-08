@@ -56,7 +56,7 @@ export function NumberedList({
                             ? 'grid-cols-[3.5rem_minmax(0,1fr)_auto] sm:grid-cols-[6rem_minmax(0,1fr)_auto]'
                             : 'grid-cols-[2.25rem_minmax(0,1fr)_auto]',
                         !compact &&
-                            'border-border-subtle border-t first:border-t-0 first:pt-0 last:pb-0',
+                            'border-t border-border-subtle first:border-t-0 first:pt-0 last:pb-0',
                         !compact && (feature ? 'py-10 sm:py-14' : 'py-6'),
                     )}
                 >

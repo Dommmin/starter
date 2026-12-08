@@ -97,7 +97,7 @@ export function OrderableList({
             <ol
                 ref={listRef}
                 aria-label={label}
-                className="border-border-subtle divide-border-subtle divide-y rounded-lg border"
+                className="divide-y divide-border-subtle rounded-lg border border-border-subtle"
             >
                 {items.map((item, index) => (
                     <li
@@ -105,11 +105,11 @@ export function OrderableList({
                         className="flex items-center justify-between gap-3 px-4 py-2"
                     >
                         <div className="flex min-w-0 flex-col">
-                            <span className="text-foreground truncate text-sm font-medium">
+                            <span className="truncate text-sm font-medium text-foreground">
                                 {item.label}
                             </span>
                             {item.meta && (
-                                <span className="text-muted-foreground truncate text-xs">
+                                <span className="truncate text-xs text-muted-foreground">
                                     {item.meta}
                                 </span>
                             )}

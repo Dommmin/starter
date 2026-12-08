@@ -1099,7 +1099,7 @@ final class ResourceRenderer
              */
             public function export(User \$user): bool
             {
-                return \$user->isAdmin();
+                return \$user->hasPermission('{$resource->kebabPlural()}.export');
             }
         PHP;
     }
@@ -1195,7 +1195,7 @@ final class ResourceRenderer
                  */
                 public function duplicate(User \$user, {$resource->model} \${$variable}): bool
                 {
-                    return \$user->canEditContent() && \$user->id === \${$variable}->user_id;
+                    return \$user->hasPermission('{$resource->kebabPlural()}.update') && \$user->id === \${$variable}->user_id;
                 }
             PHP;
         }
@@ -1207,7 +1207,7 @@ final class ResourceRenderer
              */
             public function duplicate(User \$user, {$resource->model} \${$variable}): bool
             {
-                return \$user->canEditContent();
+                return \$user->hasPermission('{$resource->kebabPlural()}.update');
             }
         PHP;
     }
@@ -1483,7 +1483,7 @@ final class ResourceRenderer
             'imports' => $this->imports($classes),
             'storeStatement' => $storeStatement,
             'ownerScope' => $this->ownerScope($resource),
-            'listDeleteAbility' => $resource->owned ? '$user?->canEditContent() ?? false' : '$user?->isAdmin() ?? false',
+            'listDeleteAbility' => "\$user?->hasPermission('{$resource->kebabPlural()}.delete') ?? false",
             'updateRelationArgument' => $resource->manyRelations === [] ? '' : ', $request->relationIds()',
             'constants' => ! $resource->export ? null : implode(PHP_EOL, [
                 '    /**',

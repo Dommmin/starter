@@ -41,7 +41,7 @@ export function Tabs({
         >
             <TabsPrimitive.List
                 aria-label={ariaLabel}
-                className="border-border-subtle flex flex-wrap gap-x-1 border-b"
+                className="flex flex-wrap gap-x-1 border-b border-border-subtle"
             >
                 {items.map((item) => (
                     <TabsPrimitive.Trigger
@@ -49,8 +49,8 @@ export function Tabs({
                         value={item.value}
                         disabled={item.disabled}
                         className={cn(
-                            'text-muted-foreground data-[state=active]:text-foreground data-[state=active]:border-primary -mb-px min-h-11 shrink-0 border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap',
-                            'focus-visible:ring-ring rounded-t-sm focus-visible:ring-2 focus-visible:outline-none',
+                            '-mb-px min-h-11 shrink-0 border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-foreground',
+                            'rounded-t-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                             'disabled:pointer-events-none disabled:opacity-50',
                         )}
                     >
@@ -62,7 +62,7 @@ export function Tabs({
                 <TabsPrimitive.Content
                     key={item.value}
                     value={item.value}
-                    className="focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:outline-none"
+                    className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {item.content}
                 </TabsPrimitive.Content>

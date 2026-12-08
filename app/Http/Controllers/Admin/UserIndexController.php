@@ -19,7 +19,7 @@ class UserIndexController extends Controller
         $listQuery = $request->listQuery();
         $validated = $request->validated();
 
-        $paginator = $listQuery->paginate(User::query(), $validated);
+        $paginator = $listQuery->paginate(User::query()->with('roles'), $validated);
 
         /** @var User $actor */
         $actor = $request->user();
@@ -31,7 +31,7 @@ class UserIndexController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->role?->value,
+                    'role' => $user->panelRole()?->value,
                     'verified' => $user->email_verified_at !== null,
                     'isSelf' => $actor->is($user),
                     'createdAt' => $user->created_at?->toIso8601String(),

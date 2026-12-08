@@ -28,7 +28,7 @@ export function Paginator({
             aria-label={summary}
             className="flex items-center justify-between gap-4 py-2"
         >
-            <p className="text-muted-foreground text-sm">{summary}</p>
+            <p className="text-sm text-muted-foreground">{summary}</p>
             <div className="flex items-center gap-2">
                 <IconButton
                     icon={ChevronLeft}

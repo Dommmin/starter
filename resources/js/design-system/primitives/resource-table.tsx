@@ -463,12 +463,12 @@ export function ResourceTable<Row>({
                                 <div
                                     role="toolbar"
                                     aria-label={bulkActions.label}
-                                    className="bg-popover text-popover-foreground border-border-subtle motion-safe:animate-in motion-safe:slide-in-from-bottom-4 motion-safe:fade-in fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-xl items-center gap-2 rounded-xl border px-4 py-2 shadow-xl"
+                                    className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-xl items-center gap-2 rounded-xl border border-border-subtle bg-popover px-4 py-2 text-popover-foreground shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4"
                                 >
                                     <Inline gap="tight" align="center" wrap>
                                         <span
                                             aria-hidden="true"
-                                            className="text-foreground me-auto text-sm font-medium"
+                                            className="me-auto text-sm font-medium text-foreground"
                                         >
                                             {bulkActions.selectedSummary(
                                                 selection.size,

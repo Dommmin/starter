@@ -45,7 +45,7 @@ function Copy({
         <Stack gap="tight">
             <span
                 aria-hidden="true"
-                className="font-heading text-primary text-3xl [font-weight:var(--heading-display-weight,300)] tabular-nums sm:text-5xl"
+                className="font-heading text-3xl [font-weight:var(--heading-display-weight,300)] text-primary tabular-nums sm:text-5xl"
             >
                 {String(index + 1).padStart(2, '0')}
             </span>

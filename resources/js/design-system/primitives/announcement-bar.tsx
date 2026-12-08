@@ -55,7 +55,7 @@ export function AnnouncementBar({
         <section
             aria-label={regionLabel}
             className={cn(
-                'text-foreground border-b text-sm',
+                'border-b text-sm text-foreground',
                 toneMap[tone].container,
             )}
         >

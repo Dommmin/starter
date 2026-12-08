@@ -50,7 +50,7 @@ class CreateUserCommand extends Command
         $emailArgument = $this->argument('email');
         $nameOption = $this->option('name');
         $input = [
-            'email' => is_string($emailArgument) ? trim($emailArgument) : '',
+            'email' => trim($emailArgument),
             'name' => is_string($nameOption) ? trim($nameOption) : trim((string) $this->ask('Name')),
         ];
         $rules = $this->profileRules();

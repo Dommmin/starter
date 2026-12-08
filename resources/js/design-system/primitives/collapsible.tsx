@@ -28,25 +28,25 @@ export function Collapsible({
             defaultOpen={defaultOpen}
             onOpenChange={onOpenChange}
             disabled={disabled}
-            className="border-border-subtle rounded-lg border"
+            className="rounded-lg border border-border-subtle"
         >
             <CollapsiblePrimitive.Trigger
                 className={cn(
-                    'focus-visible:ring-ring flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium',
+                    'flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium focus-visible:ring-ring',
                     'focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
                     '[&[data-state=open]>svg]:rotate-180',
                 )}
             >
                 {trigger}
                 <ChevronDown
-                    className="text-muted-foreground size-4 shrink-0 transition-transform"
+                    className="size-4 shrink-0 text-muted-foreground transition-transform"
                     aria-hidden="true"
                 />
             </CollapsiblePrimitive.Trigger>
             <CollapsiblePrimitive.Content
                 className={cn(
-                    'data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 overflow-hidden',
-                    'text-muted-foreground px-4 pb-4 text-sm',
+                    'overflow-hidden data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    'px-4 pb-4 text-sm text-muted-foreground',
                 )}
             >
                 {children}

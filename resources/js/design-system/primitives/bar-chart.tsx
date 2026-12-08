@@ -131,14 +131,14 @@ export function BarChart({
                         onClick={() => setShowTable((value) => !value)}
                         aria-expanded={showTable}
                         aria-controls={`${id}-table`}
-                        className="text-foreground hover:bg-surface-subtle focus-visible:ring-ring border-border-subtle aria-expanded:bg-surface-subtle inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+                        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-border-subtle px-3 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-expanded:bg-surface-subtle"
                     >
                         <Icon icon={Table2} size="sm" tone="muted" />
                         {showTable ? labels.hideTable : labels.showTable}
                     </button>
                 </div>
                 {series.length > 1 && (
-                    <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         {series.map((item) => (
                             <li
                                 key={item.id}
@@ -160,14 +160,14 @@ export function BarChart({
             </div>
 
             {isEmpty && empty ? (
-                <div className="text-muted-foreground border-border-subtle rounded-lg border border-dashed p-6 text-sm">
+                <div className="rounded-lg border border-dashed border-border-subtle p-6 text-sm text-muted-foreground">
                     {empty}
                 </div>
             ) : (
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
                     <div
                         aria-hidden="true"
-                        className="text-muted-foreground flex h-44 flex-col justify-between text-right text-xs tabular-nums"
+                        className="flex h-44 flex-col justify-between text-right text-xs text-muted-foreground tabular-nums"
                     >
                         {ticks.map((tick) => (
                             <span
@@ -185,13 +185,13 @@ export function BarChart({
                         onKeyDown={onKeyDown}
                         onBlur={() => setActive(null)}
                         onPointerLeave={() => setActive(null)}
-                        className="focus-visible:ring-ring relative h-44 rounded-sm focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none"
+                        className="relative h-44 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:outline-none"
                     >
                         {ticks.map((tick) => (
                             <span
                                 key={tick}
                                 aria-hidden="true"
-                                className="border-border-subtle absolute inset-x-0 border-t"
+                                className="absolute inset-x-0 border-t border-border-subtle"
                                 style={{ top: `${100 - (tick / max) * 100}%` }}
                             />
                         ))}
@@ -256,7 +256,7 @@ export function BarChart({
                         {active !== null && data[active] && (
                             <div
                                 aria-hidden="true"
-                                className="bg-popover text-popover-foreground border-border-subtle pointer-events-none absolute top-0 z-10 flex min-w-36 -translate-x-1/2 flex-col gap-1 rounded-md border px-3 py-2 text-xs shadow-md"
+                                className="pointer-events-none absolute top-0 z-10 flex min-w-36 -translate-x-1/2 flex-col gap-1 rounded-md border border-border-subtle bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
                                 style={{
                                     left: `clamp(4.5rem, ${((active + 0.5) / data.length) * 100}%, calc(100% - 4.5rem))`,
                                 }}
@@ -292,7 +292,7 @@ export function BarChart({
                     <span />
                     <div
                         aria-hidden="true"
-                        className="text-muted-foreground mt-2 flex gap-[2px] text-xs"
+                        className="mt-2 flex gap-[2px] text-xs text-muted-foreground"
                     >
                         {data.map((datum, index) => {
                             const fromEnd = data.length - 1 - index;
@@ -317,7 +317,7 @@ export function BarChart({
             <div id={`${id}-table`} hidden={!showTable}>
                 <table className="w-full text-left text-sm">
                     <caption className="sr-only">{title}</caption>
-                    <thead className="text-muted-foreground text-xs">
+                    <thead className="text-xs text-muted-foreground">
                         <tr>
                             <th scope="col" className="py-1.5 font-medium">
                                 {labels.category}
@@ -343,7 +343,7 @@ export function BarChart({
                         {data.map((datum, index) => (
                             <tr
                                 key={datum.key}
-                                className="border-border-subtle border-t"
+                                className="border-t border-border-subtle"
                             >
                                 <th scope="row" className="py-1.5 font-normal">
                                     {datum.fullLabel}

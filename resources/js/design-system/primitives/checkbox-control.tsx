@@ -43,9 +43,9 @@ export function CheckboxControl({
             aria-describedby={describedBy}
             aria-invalid={invalid ? true : undefined}
             className={cn(
-                'border-input data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary',
-                'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground data-[state=indeterminate]:border-primary',
-                'focus-visible:ring-ring/50 mt-0.5 size-5 shrink-0 rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px]',
+                'border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
+                'data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground',
+                'mt-0.5 size-5 shrink-0 rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                 // Unlabelled row checkboxes: a 28 px hit area around the 20 px box (WCAG 2.5.8).
                 "relative after:absolute after:-inset-1 after:content-['']",
                 'disabled:cursor-not-allowed disabled:opacity-50',

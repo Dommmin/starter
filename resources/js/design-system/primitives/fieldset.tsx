@@ -20,9 +20,9 @@ export function Fieldset({
     return (
         <fieldset
             disabled={disabled}
-            className="border-border-subtle rounded-lg border p-4 disabled:opacity-60 sm:p-6"
+            className="rounded-lg border border-border-subtle p-4 disabled:opacity-60 sm:p-6"
         >
-            <legend className="text-foreground px-1 text-sm font-semibold">
+            <legend className="px-1 text-sm font-semibold text-foreground">
                 {legend}
             </legend>
             <Stack gap="default">

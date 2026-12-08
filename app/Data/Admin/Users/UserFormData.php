@@ -44,7 +44,7 @@ class UserFormData extends Data
             updatedAt: $user->updated_at?->toIso8601String(),
             name: $user->name,
             email: $user->email,
-            role: $user->role,
+            role: $user->panelRole(),
             emailVerified: $user->email_verified_at !== null,
             twoFactorEnabled: $user->two_factor_confirmed_at !== null,
         );

@@ -80,7 +80,7 @@ export function CheckboxGroupField({
                 {label}
                 {required && (
                     <span
-                        className="text-status-danger ml-0.5"
+                        className="ml-0.5 text-status-danger"
                         aria-hidden="true"
                     >
                         *
@@ -122,7 +122,7 @@ export function CheckboxGroupField({
                                     {option.label}
                                 </span>
                                 {option.description && (
-                                    <span className="text-muted-foreground text-xs">
+                                    <span className="text-xs text-muted-foreground">
                                         {option.description}
                                     </span>
                                 )}
@@ -132,7 +132,7 @@ export function CheckboxGroupField({
                 })}
             </div>
             {description && (
-                <p id={descriptionId} className="text-muted-foreground text-xs">
+                <p id={descriptionId} className="text-xs text-muted-foreground">
                     {description}
                 </p>
             )}
@@ -140,7 +140,7 @@ export function CheckboxGroupField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-status-danger text-xs"
+                    className="text-xs text-status-danger"
                 >
                     {error}
                 </p>

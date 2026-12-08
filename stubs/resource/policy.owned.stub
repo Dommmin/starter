@@ -9,6 +9,8 @@ use App\Models\User;
  * {{ pluralLabel }} belong to the user who created them: admins and editors
  * create records, every panel role lists its own, and only the owner (admin
  * or editor) may open, change or delete one. Administrators are not exempt.
+ *
+ * The permissions are registered in config/permissions.php by the generator.
  */
 class {{ Model }}Policy
 {
@@ -17,7 +19,7 @@ class {{ Model }}Policy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->hasPermission('{{ kebabPlural }}.view_any');
     }
 
     /**
@@ -25,7 +27,7 @@ class {{ Model }}Policy
      */
     public function create(User $user): bool
     {
-        return $user->canEditContent();
+        return $user->hasPermission('{{ kebabPlural }}.create');
     }
 
     /**
@@ -33,7 +35,7 @@ class {{ Model }}Policy
      */
     public function update(User $user, {{ Model }} ${{ variable }}): bool
     {
-        return $user->canEditContent() && $user->id === ${{ variable }}->user_id;
+        return $user->hasPermission('{{ kebabPlural }}.update') && $user->id === ${{ variable }}->user_id;
     }
 
     /**
@@ -41,7 +43,7 @@ class {{ Model }}Policy
      */
     public function delete(User $user, {{ Model }} ${{ variable }}): bool
     {
-        return $user->canEditContent() && $user->id === ${{ variable }}->user_id;
+        return $user->hasPermission('{{ kebabPlural }}.delete') && $user->id === ${{ variable }}->user_id;
     }
 {{ duplicateMethod }}
 {{ exportMethod }}

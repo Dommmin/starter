@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Content;
 
 use App\Actions\Comments\BuildArticleComments;
+use App\Actions\Content\BuildArticleExtras;
 use App\Data\Content\ArticleSummaryData;
 use App\Data\Content\PublicArticleData;
 use App\Data\Content\PublicArticleListData;
@@ -33,6 +34,7 @@ class PublicArticleController extends Controller
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
         private readonly BuildArticleComments $comments,
+        private readonly BuildArticleExtras $extras,
     ) {}
 
     /**
@@ -139,6 +141,7 @@ class PublicArticleController extends Controller
             $alternates,
             tags: PublicTagData::listOf($translation->article->tags, $locale, $this->config->getPublicFallback(), $listUrl),
             comments: $comments,
+            extras: $this->extras->handle($translation, $body['bodyHtml'], $body['bodyMarkdown']),
         ));
     }
 }

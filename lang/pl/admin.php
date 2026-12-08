@@ -1423,6 +1423,10 @@ return [
         'localeMissing' => 'Brak tłumaczenia',
         'localeHasErrors' => 'Zawiera błędy',
         'sections' => [
+            'article' => [
+                'title' => 'Strona artykułu',
+                'description' => 'Co pojawia się wokół treści artykułu.',
+            ],
             'general' => [
                 'title' => 'Ogólne',
                 'description' => 'Nazwa i logo widoczne w nagłówku, stopce i wynikach wyszukiwania.',
@@ -1461,6 +1465,12 @@ return [
             ],
         ],
         'fields' => [
+            'articleReadingTime' => 'Czas czytania',
+            'articleToc' => 'Spis treści',
+            'articleTocHelp' => 'Pokazywany, gdy treść ma co najmniej trzy nagłówki.',
+            'articleRelated' => 'Powiązane artykuły',
+            'articleRelatedHelp' => 'Dobierane po wspólnych tagach.',
+            'articleNeighbours' => 'Poprzedni i następny artykuł',
             'siteName' => 'Nazwa strony',
             'siteNameHelp' => 'Nie jest tłumaczona. Do 120 znaków.',
             'logo' => 'Logo',

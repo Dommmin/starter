@@ -1421,6 +1421,10 @@ return [
         'localeMissing' => 'Nicht übersetzt',
         'localeHasErrors' => 'Enthält Fehler',
         'sections' => [
+            'article' => [
+                'title' => 'Artikelseite',
+                'description' => 'Was rund um den Text eines Artikels angezeigt wird.',
+            ],
             'general' => [
                 'title' => 'Allgemein',
                 'description' => 'Name und Logo in Kopfzeile, Fußzeile und Suchergebnissen.',
@@ -1459,6 +1463,12 @@ return [
             ],
         ],
         'fields' => [
+            'articleReadingTime' => 'Lesezeit',
+            'articleToc' => 'Inhaltsverzeichnis',
+            'articleTocHelp' => 'Wird ab drei Überschriften im Text angezeigt.',
+            'articleRelated' => 'Ähnliche Artikel',
+            'articleRelatedHelp' => 'Nach gemeinsamen Schlagwörtern ausgewählt.',
+            'articleNeighbours' => 'Vorheriger und nächster Artikel',
             'siteName' => 'Name der Website',
             'siteNameHelp' => 'Wird nicht übersetzt. Bis zu 120 Zeichen.',
             'logo' => 'Logo',

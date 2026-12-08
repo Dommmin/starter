@@ -80,6 +80,7 @@ class UpdateSiteSettings
         'announcement_link_url',
         'announcement_starts_at',
         'announcement_ends_at',
+        'article_display',
     ];
 
     private const array TRANSLATION_FIELDS = [
@@ -153,6 +154,10 @@ class UpdateSiteSettings
                 'announcement_starts_at' => $input->announcementStartsAt,
                 'announcement_ends_at' => $input->announcementEndsAt,
             ]);
+
+            if ($input->articleDisplay !== null) {
+                $settings->article_display = $input->articleDisplay;
+            }
 
             return [
                 ...$this->settingChanges($settings),

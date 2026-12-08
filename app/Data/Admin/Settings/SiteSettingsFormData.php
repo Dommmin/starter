@@ -33,6 +33,7 @@ class SiteSettingsFormData extends Data
      * @param  array<string, SiteSettingTranslationFormData>  $translations
      * @param  array<string, array{opens: string, closes: string}>  $openingHours
      * @param  list<string>  $contactRecipients
+     * @param  array{reading_time: bool, toc: bool, related: bool, neighbours: bool}  $articleDisplay
      */
     public function __construct(
         public ?string $updatedAt,
@@ -62,6 +63,7 @@ class SiteSettingsFormData extends Data
         public array $contactRecipients,
         public bool $contactAutoReply,
         public bool $announcementEnabled,
+        public array $articleDisplay,
         public AnnouncementTone $announcementTone,
         public AnnouncementDisplay $announcementDisplay,
         public ?string $announcementLinkUrl,
@@ -114,6 +116,7 @@ class SiteSettingsFormData extends Data
             contactRecipients: [],
             contactAutoReply: false,
             announcementEnabled: false,
+            articleDisplay: (new SiteSetting)->articleDisplay(),
             announcementTone: AnnouncementTone::Info,
             announcementDisplay: AnnouncementDisplay::Bar,
             announcementLinkUrl: null,
@@ -167,6 +170,7 @@ class SiteSettingsFormData extends Data
                 ?? ($settings->contact_recipient_email === null ? [] : [$settings->contact_recipient_email]),
             contactAutoReply: $settings->contact_auto_reply,
             announcementEnabled: $settings->announcement_enabled,
+            articleDisplay: $settings->articleDisplay(),
             announcementTone: $settings->announcement_tone,
             announcementDisplay: $settings->announcement_display,
             announcementLinkUrl: $settings->announcement_link_url,

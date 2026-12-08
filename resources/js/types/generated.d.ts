@@ -940,6 +940,12 @@ declare namespace App {
                     contactRecipients: string[];
                     contactAutoReply: boolean;
                     announcementEnabled: boolean;
+                    articleDisplay: {
+                        reading_time: boolean;
+                        toc: boolean;
+                        related: boolean;
+                        neighbours: boolean;
+                    };
                     announcementTone: App.Enums.AnnouncementTone;
                     announcementDisplay: App.Enums.AnnouncementDisplay;
                     announcementLinkUrl: string | null;
@@ -1123,6 +1129,28 @@ declare namespace App {
             };
         }
         namespace Content {
+            export type ArticleExtrasData = {
+                readingMinutes: number | null;
+                series: App.Data.Content.ArticleSeriesData | null;
+                related: App.Data.Content.ArticleLinkData[];
+                previous: App.Data.Content.ArticleLinkData | null;
+                next: App.Data.Content.ArticleLinkData | null;
+            };
+            export type ArticleLinkData = {
+                title: string;
+                url: string;
+                publishedAt: string | null;
+            };
+            export type ArticleSeriesData = {
+                name: string;
+                parts: App.Data.Content.ArticleSeriesPartData[];
+            };
+            export type ArticleSeriesPartData = {
+                part: number;
+                title: string;
+                url: string;
+                isCurrent: boolean;
+            };
             export type ArticleSummaryData = {
                 title: string;
                 url: string;
@@ -1174,6 +1202,7 @@ declare namespace App {
                 preview: App.Data.Content.ContentPreviewData | null;
                 tags: App.Data.Content.PublicTagData[];
                 comments: App.Data.Comments.ArticleCommentsData | null;
+                extras: App.Data.Content.ArticleExtrasData;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];

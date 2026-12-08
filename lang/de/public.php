@@ -126,6 +126,13 @@ return [
         'backToEdit' => 'Zurück zur Bearbeitung',
     ],
     'articles' => [
+        'readingTime' => ':minutes Min. Lesezeit',
+        'series' => 'Serie: :name',
+        'seriesPart' => 'Teil :part',
+        'related' => 'Ähnliche Artikel',
+        'neighboursLabel' => 'Weitere Artikel',
+        'previous' => 'Vorheriger Artikel',
+        'next' => 'Nächster Artikel',
         'title' => 'Artikel',
         'description' => 'Neuigkeiten und Artikel unseres Teams.',
         'listLabel' => 'Artikelliste',

@@ -1,11 +1,14 @@
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import {
+    ArticleNeighbours,
+    ArticleSeriesBox,
     CommentSection,
     ContentBody,
     Heading,
     Image,
     Link,
     PublicChrome,
+    RelatedArticles,
     Section,
     Seo,
     Stack,
@@ -31,6 +34,7 @@ export default function ArticleShow({
     preview,
     tags,
     comments,
+    extras,
 }: App.Data.Content.PublicArticleData) {
     const { t, formatDate } = useTranslation();
     const canonical = alternates[locale];
@@ -73,13 +77,24 @@ export default function ArticleShow({
                                 <Heading level={1} variant="page">
                                     {title}
                                 </Heading>
-                                {publishedAt && (
+                                {(publishedAt || extras.readingMinutes) && (
                                     <Text variant="caption" tone="muted">
-                                        {t('articles.publishedOn', {
-                                            date: formatDate(publishedAt, {
-                                                dateStyle: 'long',
-                                            }),
-                                        })}
+                                        {[
+                                            publishedAt &&
+                                                t('articles.publishedOn', {
+                                                    date: formatDate(
+                                                        publishedAt,
+                                                        { dateStyle: 'long' },
+                                                    ),
+                                                }),
+                                            extras.readingMinutes &&
+                                                t('articles.readingTime', {
+                                                    minutes:
+                                                        extras.readingMinutes,
+                                                }),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </Text>
                                 )}
                                 <TagList
@@ -109,6 +124,19 @@ export default function ArticleShow({
                                     frame="wide"
                                 />
                             )}
+                            {extras.series && (
+                                <ArticleSeriesBox
+                                    title={t('articles.series', {
+                                        name: extras.series.name,
+                                    })}
+                                    parts={extras.series.parts.map((part) => ({
+                                        ...part,
+                                        partLabel: t('articles.seriesPart', {
+                                            part: part.part,
+                                        }),
+                                    }))}
+                                />
+                            )}
                             <ContentBody
                                 bodyHtml={bodyHtml}
                                 bodyMarkdown={bodyMarkdown}
@@ -120,6 +148,45 @@ export default function ArticleShow({
                             />
                         </Stack>
                     </article>
+                    {(extras.related.length > 0 ||
+                        extras.previous ||
+                        extras.next) && (
+                        <Stack gap="default">
+                            <RelatedArticles
+                                title={t('articles.related')}
+                                items={extras.related.map((item) => ({
+                                    title: item.title,
+                                    url: item.url,
+                                    meta: item.publishedAt
+                                        ? formatDate(item.publishedAt, {
+                                              dateStyle: 'medium',
+                                          })
+                                        : undefined,
+                                }))}
+                            />
+                            <ArticleNeighbours
+                                label={t('articles.neighboursLabel')}
+                                previous={
+                                    extras.previous
+                                        ? {
+                                              label: t('articles.previous'),
+                                              title: extras.previous.title,
+                                              url: extras.previous.url,
+                                          }
+                                        : undefined
+                                }
+                                next={
+                                    extras.next
+                                        ? {
+                                              label: t('articles.next'),
+                                              title: extras.next.title,
+                                              url: extras.next.url,
+                                          }
+                                        : undefined
+                                }
+                            />
+                        </Stack>
+                    )}
                     {comments && <CommentSection comments={comments} />}
                 </Section>
             </PublicChrome>

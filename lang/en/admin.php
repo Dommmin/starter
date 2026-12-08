@@ -1421,6 +1421,10 @@ return [
         'localeMissing' => 'Not translated',
         'localeHasErrors' => 'Has errors',
         'sections' => [
+            'article' => [
+                'title' => 'Article page',
+                'description' => 'What is shown around the text of an article.',
+            ],
             'general' => [
                 'title' => 'General',
                 'description' => 'Name and logo shown in the header, footer and search results.',
@@ -1459,6 +1463,12 @@ return [
             ],
         ],
         'fields' => [
+            'articleReadingTime' => 'Reading time',
+            'articleToc' => 'Table of contents',
+            'articleTocHelp' => 'Shown when the text has at least three headings.',
+            'articleRelated' => 'Related articles',
+            'articleRelatedHelp' => 'Chosen by shared tags.',
+            'articleNeighbours' => 'Previous and next article',
             'siteName' => 'Site name',
             'siteNameHelp' => 'Not translated. Up to 120 characters.',
             'logo' => 'Logo',

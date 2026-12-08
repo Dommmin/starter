@@ -104,7 +104,20 @@ type SiteSettingsFormState = Record<SharedField, string> & {
     contact_recipients: ResourceFormRepeaterItem[];
     contact_auto_reply: boolean;
     announcement_enabled: boolean;
-};
+} & Record<ArticleSwitch, boolean>;
+
+/** Switches of the public article page, sent as `article_display`. */
+const ARTICLE_SWITCHES = [
+    'article_reading_time',
+    'article_toc',
+    'article_related',
+    'article_neighbours',
+] as const;
+type ArticleSwitch = (typeof ARTICLE_SWITCHES)[number];
+
+function isArticleSwitch(name: string): name is ArticleSwitch {
+    return (ARTICLE_SWITCHES as readonly string[]).includes(name);
+}
 
 /** Contact form recipients the settings accept (UpdateSiteSettingsRequest). */
 const MAX_RECIPIENTS = 5;
@@ -119,11 +132,12 @@ type TextKey =
     | `social_links.${SocialNetwork}`
     | `opening_hours.${Weekday}.${'opens' | 'closes'}`;
 
-type TabValues = Record<TextKey, string> & {
-    contact_recipients: ResourceFormRepeaterItem[];
-    contact_auto_reply: boolean;
-    announcement_enabled: boolean;
-};
+type TabValues = Record<TextKey, string> &
+    Record<ArticleSwitch, boolean> & {
+        contact_recipients: ResourceFormRepeaterItem[];
+        contact_auto_reply: boolean;
+        announcement_enabled: boolean;
+    };
 
 function socialField(network: SocialNetwork): `social_links.${SocialNetwork}` {
     return `social_links.${network}`;
@@ -220,6 +234,10 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         announcement_link_url: settings.announcementLinkUrl ?? '',
         announcement_starts_on: settings.announcementStartsOn ?? '',
         announcement_ends_on: settings.announcementEndsOn ?? '',
+        article_reading_time: settings.articleDisplay.reading_time,
+        article_toc: settings.articleDisplay.toc,
+        article_related: settings.articleDisplay.related,
+        article_neighbours: settings.articleDisplay.neighbours,
         social_links: { ...settings.socialLinks },
         translations: Object.fromEntries(
             locales.available.map((locale) => [
@@ -320,6 +338,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             return;
         }
 
+        if (isArticleSwitch(name) && typeof value === 'boolean') {
+            form.setData(name, value);
+
+            return;
+        }
+
         if (typeof value !== 'string') {
             return;
         }
@@ -368,6 +392,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
     function submit() {
         form.transform((data) => ({
             updated_at: settings.updatedAt,
+            article_display: {
+                reading_time: data.article_reading_time,
+                toc: data.article_toc,
+                related: data.article_related,
+                neighbours: data.article_neighbours,
+            },
             site_name: data.site_name,
             logo_media_id:
                 data.logo_media_id === '' ? null : Number(data.logo_media_id),
@@ -796,6 +826,39 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 ],
             },
             {
+                id: 'article',
+                title: t('admin.siteSettings.sections.article.title'),
+                description: t(
+                    'admin.siteSettings.sections.article.description',
+                ),
+                fields: [
+                    {
+                        type: 'switch',
+                        name: 'article_reading_time',
+                        label: t(
+                            'admin.siteSettings.fields.articleReadingTime',
+                        ),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'article_toc',
+                        label: t('admin.siteSettings.fields.articleToc'),
+                        hint: t('admin.siteSettings.fields.articleTocHelp'),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'article_related',
+                        label: t('admin.siteSettings.fields.articleRelated'),
+                        hint: t('admin.siteSettings.fields.articleRelatedHelp'),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'article_neighbours',
+                        label: t('admin.siteSettings.fields.articleNeighbours'),
+                    },
+                ],
+            },
+            {
                 id: 'announcement',
                 title: t('admin.siteSettings.sections.announcement.title'),
                 description: t(
@@ -1045,6 +1108,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         contact_recipients: form.data.contact_recipients,
                         contact_auto_reply: form.data.contact_auto_reply,
                         announcement_enabled: form.data.announcement_enabled,
+                        ...Object.fromEntries(
+                            ARTICLE_SWITCHES.map((name) => [
+                                name,
+                                form.data[name],
+                            ]),
+                        ),
                     } as TabValues;
 
                     return {

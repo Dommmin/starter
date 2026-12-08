@@ -2,6 +2,7 @@
 
 namespace App\Services\Content;
 
+use App\Actions\Content\BuildArticleExtras;
 use App\Actions\Home\BuildHomeSections;
 use App\Data\Contact\ContactFormData;
 use App\Data\Content\ContentPreviewData;
@@ -38,6 +39,7 @@ class ContentPreviewRenderer
         private readonly PublicNavigation $navigation,
         private readonly BuildHomeSections $buildSections,
         private readonly ContactFormRepository $contactForms,
+        private readonly BuildArticleExtras $extras,
     ) {}
 
     /**
@@ -107,6 +109,7 @@ class ContentPreviewRenderer
             [],
             $preview,
             PublicTagData::listOf($translation->article->tags, $locale, $this->config->getPublicFallback(), $listUrl),
+            extras: $this->extras->handle($translation, $body['bodyHtml'], $body['bodyMarkdown'], preview: true),
         )));
     }
 

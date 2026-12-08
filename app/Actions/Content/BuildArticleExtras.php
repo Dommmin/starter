@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Actions\Content;
+
+use App\Data\Content\ArticleExtrasData;
+use App\Data\Content\ArticleLinkData;
+use App\Data\Content\ArticleSeriesData;
+use App\Data\Content\ArticleSeriesPartData;
+use App\Models\ArticleTranslation;
+use App\Repositories\Content\ArticleRepository;
+use App\Repositories\Settings\SiteSettingsRepository;
+use App\Services\Content\ReadingTime;
+use App\Services\Localization\LocalizationConfig;
+use App\Services\Localization\LocalizedUrlGenerator;
+
+/**
+ * Reading time, series, related and neighbouring articles of one article
+ * translation. Only articles visible in the same language are listed.
+ */
+class BuildArticleExtras
+{
+    private const int RELATED = 3;
+
+    public function __construct(
+        private readonly ArticleRepository $articles,
+        private readonly SiteSettingsRepository $settings,
+        private readonly ReadingTime $readingTime,
+        private readonly LocalizationConfig $config,
+        private readonly LocalizedUrlGenerator $urls,
+    ) {}
+
+    /**
+     * A preview shows nothing that links elsewhere: the previewed article
+     * may not be public.
+     */
+    public function handle(ArticleTranslation $translation, ?string $bodyHtml, ?string $bodyMarkdown, bool $preview = false): ArticleExtrasData
+    {
+        $display = $this->settings->articleDisplay();
+        $minutes = $display['reading_time'] ? $this->readingTime->minutes($bodyHtml, $bodyMarkdown) : null;
+
+        if ($preview) {
+            return new ArticleExtrasData(readingMinutes: $minutes);
+        }
+
+        $related = [];
+        if ($display['related']) {
+            foreach ($this->articles->related($translation, self::RELATED) as $other) {
+                $related[] = $this->link($other);
+            }
+        }
+
+        $previous = $display['neighbours'] ? $this->articles->neighbour($translation, newer: false) : null;
+        $next = $display['neighbours'] ? $this->articles->neighbour($translation, newer: true) : null;
+
+        return new ArticleExtrasData(
+            readingMinutes: $minutes,
+            series: $this->series($translation),
+            related: $related,
+            previous: $previous === null ? null : $this->link($previous),
+            next: $next === null ? null : $this->link($next),
+        );
+    }
+
+    private function series(ArticleTranslation $translation): ?ArticleSeriesData
+    {
+        $series = $translation->article->series;
+
+        if ($series === null) {
+            return null;
+        }
+
+        $parts = [];
+        foreach ($this->articles->seriesParts($series, $translation->locale) as $part) {
+            $parts[] = new ArticleSeriesPartData(
+                part: (int) $part->article->series_part,
+                title: $part->title,
+                url: $this->url($part),
+                isCurrent: $part->id === $translation->id,
+            );
+        }
+
+        return count($parts) < 2
+            ? null
+            : new ArticleSeriesData($series->nameIn($translation->locale, $this->config->getPublicDefault()), $parts);
+    }
+
+    private function link(ArticleTranslation $translation): ArticleLinkData
+    {
+        return new ArticleLinkData(
+            title: $translation->title,
+            url: $this->url($translation),
+            publishedAt: $translation->published_at?->toIso8601String(),
+        );
+    }
+
+    private function url(ArticleTranslation $translation): string
+    {
+        return $this->urls->url('articles.show', ['slug' => $translation->slug], $translation->locale);
+    }
+}

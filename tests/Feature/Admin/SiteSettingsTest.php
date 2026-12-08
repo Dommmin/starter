@@ -427,3 +427,25 @@ test('the announcement can be shown as a popup', function () {
 
     expect($announcement?->display)->toBe(AnnouncementDisplay::Popup);
 });
+
+test('the article page switches are saved and kept when the form omits them', function () {
+    $this->actingAs(User::factory()->admin()->create());
+
+    $this->put(route('admin.site-settings.update'), siteSettingsPayload([
+        'article_display' => ['reading_time' => false, 'toc' => true, 'related' => false, 'neighbours' => true],
+    ]))->assertSessionHasNoErrors();
+
+    $settings = SiteSetting::query()->sole();
+    expect($settings->articleDisplay())->toBe(['reading_time' => false, 'toc' => true, 'related' => false, 'neighbours' => true]);
+
+    $this->put(route('admin.site-settings.update'), siteSettingsPayload([
+        'updated_at' => $settings->updated_at->toIso8601String(),
+    ]))->assertSessionHasNoErrors();
+
+    expect($settings->fresh()->articleDisplay()['related'])->toBeFalse();
+
+    $this->put(route('admin.site-settings.update'), siteSettingsPayload([
+        'updated_at' => $settings->fresh()->updated_at->toIso8601String(),
+        'article_display' => ['popups' => true],
+    ]))->assertSessionHasErrors('article_display');
+});

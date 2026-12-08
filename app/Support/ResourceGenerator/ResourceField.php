@@ -9,11 +9,11 @@ use Illuminate\Support\Str;
  *
  * Booleans and enums are always required (a boolean defaults to false, an
  * enum to its first value), so the form never sends an "empty" value for them.
- * Images and rich text are always optional.
+ * Images, rich text and markdown are always optional.
  */
 final readonly class ResourceField
 {
-    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'enum', 'belongsTo', 'belongsToMany', 'hasMany', 'image', 'richtext'];
+    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'enum', 'belongsTo', 'belongsToMany', 'hasMany', 'image', 'richtext', 'markdown'];
 
     /**
      * Tones of the `Badge` primitive (`BadgeProps['tone']` in
@@ -44,9 +44,9 @@ final readonly class ResourceField
 
     /**
      * Database column and request key, e.g. `category` (belongsTo) -> `category_id`,
-     * `cover` (image) -> `cover_media_id`. A belongsToMany field has no column
-     * on the resource table; its request key lists the related ids, e.g.
-     * `tags` -> `tag_ids`.
+     * `cover` (image) -> `cover_media_id`, `body` (markdown) ->
+     * `body_markdown`. A belongsToMany field has no column on the resource
+     * table; its request key lists the related ids, e.g. `tags` -> `tag_ids`.
      */
     public function column(): string
     {
@@ -54,6 +54,7 @@ final readonly class ResourceField
             'belongsTo' => $this->name.'_id',
             'belongsToMany' => Str::singular($this->name).'_ids',
             'image' => $this->name.'_media_id',
+            'markdown' => $this->name.'_markdown',
             default => $this->name,
         };
     }
@@ -159,11 +160,11 @@ final readonly class ResourceField
 
     /**
      * Whether the field is shown as a column of the list (long text, rich
-     * text and images are not; a belongsTo shows the related label).
+     * text, markdown and images are not; a belongsTo shows the related label).
      */
     public function isListed(): bool
     {
-        return ! in_array($this->type, ['text', 'richtext', 'image'], true);
+        return ! in_array($this->type, ['text', 'richtext', 'markdown', 'image'], true);
     }
 
     /**
@@ -176,10 +177,10 @@ final readonly class ResourceField
 
     /**
      * Whether the field is a column of the CSV export (everything but rich
-     * text and images; a belongsTo exports the related label).
+     * text, markdown and images; a belongsTo exports the related label).
      */
     public function isExported(): bool
     {
-        return ! in_array($this->type, ['richtext', 'image'], true);
+        return ! in_array($this->type, ['richtext', 'markdown', 'image'], true);
     }
 }

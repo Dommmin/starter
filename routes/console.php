@@ -29,6 +29,12 @@ Schedule::command('content:purge-trash')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Catches scheduled articles published outside the editor and a renamed site.
+Schedule::command('og:generate')
+    ->daily()
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Schedule::command('ops:heartbeat')
     ->everyMinute()
     ->onOneServer();

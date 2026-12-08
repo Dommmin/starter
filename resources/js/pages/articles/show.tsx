@@ -39,6 +39,7 @@ export default function ArticleShow({
     comments,
     extras,
     reactions,
+    generatedImage,
 }: App.Data.Content.PublicArticleData) {
     const { t, formatDate } = useTranslation();
     const canonical = alternates[locale];
@@ -51,7 +52,7 @@ export default function ArticleShow({
                 canonical={canonical}
                 alternates={alternates}
                 robots={preview ? 'noindex,nofollow' : undefined}
-                image={cover?.src}
+                image={cover?.src ?? generatedImage}
                 type="article"
                 publishedAt={publishedAt}
                 jsonLd={{
@@ -62,7 +63,9 @@ export default function ArticleShow({
                         ? { description: metaDescription }
                         : {}),
                     ...(canonical ? { url: canonical } : {}),
-                    ...(cover ? { image: cover.src } : {}),
+                    ...(cover || generatedImage
+                        ? { image: cover?.src ?? generatedImage }
+                        : {}),
                     inLanguage: locale,
                     ...(publishedAt ? { datePublished: publishedAt } : {}),
                     ...(updatedAt ? { dateModified: updatedAt } : {}),

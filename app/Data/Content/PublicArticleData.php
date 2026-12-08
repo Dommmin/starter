@@ -14,7 +14,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * `bodyHtml`, produced by RichTextRenderer from the closed schema and safe to
  * inject; a markdown body arrives as `bodyMarkdown` with the DAM images it
  * references in `bodyMedia`. `preview` is set only by the signed admin
- * preview.
+ * preview. `generatedImage` is the sharing image drawn for an article without
+ * a cover.
  */
 #[TypeScript]
 class PublicArticleData extends Data
@@ -43,6 +44,7 @@ class PublicArticleData extends Data
         public ?ArticleCommentsData $comments = null,
         public ArticleExtrasData $extras = new ArticleExtrasData,
         public ?ReactionData $reactions = null,
+        public ?string $generatedImage = null,
     ) {}
 
     /**
@@ -66,6 +68,7 @@ class PublicArticleData extends Data
         ?ArticleCommentsData $comments = null,
         ArticleExtrasData $extras = new ArticleExtrasData,
         ?ReactionData $reactions = null,
+        ?string $generatedImage = null,
     ): self {
         $cover = $translation->article->cover;
 
@@ -88,6 +91,7 @@ class PublicArticleData extends Data
             comments: $comments,
             extras: $extras,
             reactions: $reactions,
+            generatedImage: $generatedImage,
         );
     }
 }

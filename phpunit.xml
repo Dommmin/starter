@@ -19,5 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Image drawing is switched on only by its own tests. -->
+        <env name="SEO_OG_IMAGES" value="false"/>
     </php>
 </phpunit>

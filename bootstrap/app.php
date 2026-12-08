@@ -34,6 +34,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // hreflang and sitemap URLs always use the configured APP_URL host.
         $middleware->trustHosts();
 
+        // Calls with their own proof instead of a session token: the signed
+        // MailerLite webhook and the signed one-click unsubscribe of mails.
+        $middleware->preventRequestForgery(except: [
+            'webhooks/mailerlite',
+            'newsletter-subscriptions/*/unsubscribe',
+            '*/newsletter-subscriptions/*/unsubscribe',
+        ]);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', CookieConsent::COOKIE]);
 
         // Rich text documents keep the spaces at the edges of text nodes:

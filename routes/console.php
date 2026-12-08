@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\NewsletterSubscriber;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -46,3 +47,6 @@ Schedule::command('demo:reset')
     ->onOneServer()
     ->withoutOverlapping()
     ->when(fn (): bool => (bool) config('demo.enabled'));
+
+Schedule::command('model:prune', ['--model' => [NewsletterSubscriber::class]])
+    ->daily();

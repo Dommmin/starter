@@ -62,6 +62,25 @@ return [
     'newsletter' => [
         'success' => 'Vielen Dank. Prüfen Sie Ihr Postfach.',
         'unavailable' => 'Die Anmeldung hat gerade nicht geklappt. Bitte versuchen Sie es später erneut.',
+        'mail' => [
+            'unsubscribe' => 'Sie können sich jederzeit abmelden: :url',
+            'confirm' => [
+                'subject' => 'Bitte bestätigen Sie Ihre Newsletter-Anmeldung',
+                'line' => 'Jemand, hoffentlich Sie, möchte unseren Newsletter an diese Adresse erhalten.',
+                'action' => 'Anmeldung bestätigen',
+                'ignore' => 'Wenn Sie das nicht waren, ignorieren Sie diese Nachricht. Es passiert nichts.',
+            ],
+            'confirmed' => [
+                'subject' => 'Ihre Anmeldung ist bestätigt',
+                'line' => 'Vielen Dank, Sie stehen auf der Liste.',
+                'download' => 'Datei herunterladen',
+            ],
+            'article' => [
+                'subject' => 'Neuer Artikel: :title',
+                'line' => 'Wir haben einen neuen Artikel veröffentlicht: :title.',
+                'action' => 'Artikel lesen',
+            ],
+        ],
     ],
 
     'landing' => [

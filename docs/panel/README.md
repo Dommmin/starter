@@ -12,6 +12,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strony](#strony)
 - [Artykuły](#artykuły)
 - [Komentarze](#komentarze)
+- [Newsletter](#newsletter)
 - [Ramki wezwań do działania](#ramki-wezwań-do-działania)
 - [Serie artykułów](#serie-artykułów)
 - [Tagi](#tagi)
@@ -53,6 +54,7 @@ Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytk
 | Strony, artykuły — tworzenie, edycja, publikacja | ✓ | ✓ | podgląd |
 | Strony, artykuły — usuwanie, kosz | ✓ | — | — |
 | Komentarze (moduł `comments`) — moderacja, usuwanie | ✓ | ✓ | podgląd |
+| Newsletter (moduł `newsletter`) — lista, eksport, wysyłka, ustawienia | ✓ | — | — |
 | Tagi, FAQ — tworzenie i edycja | ✓ | ✓ | podgląd |
 | FAQ — kolejność | ✓ | ✓ | podgląd |
 | Strony, artykuły, FAQ — duplikowanie | ✓ | ✓ | — |
@@ -149,6 +151,15 @@ Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Kom
 - Akcje wiersza: **Zatwierdź** (publikuje i wysyła maile o odpowiedzi i wzmiankach), **Ukryj** (komentarz znika ze strony, można go przywrócić), **Otwórz artykuł**, **Usuń** (bez możliwości cofnięcia).
 - W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
 - Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.
+
+## Newsletter
+
+Moduł opcjonalny, domyślnie wyłączony (`MODULE_NEWSLETTER=true` w `.env`). Potrzebuje działającej poczty i kolejki. Widzą go tylko administratorzy.
+
+- Zapis w stopce wymaga potwierdzenia linkiem z maila. Niepotwierdzone adresy znikają po 30 dniach.
+- Lista: filtr **Status**, wyszukiwanie po adresie, **Eksportuj CSV** (pyta o hasło), **Usuń** w menu wiersza.
+- Nowy artykuł: w edycji artykułu panel **Wyślij subskrybentom**. Każdą wersję językową wyślesz raz, tylko po publikacji, do subskrybentów tego języka.
+- **Ustawienia:** klucz API i ID grupy MailerLite (opcjonalna kopia listy), sekret webhooka oraz **plik powitalny** z biblioteki mediów. W MailerLite dodaj webhook na pokazany adres dla zdarzeń `subscriber.unsubscribed`, `subscriber.bounced` i `subscriber.spam_reported`.
 
 ## Ramki wezwań do działania
 

@@ -9,6 +9,7 @@ enum Module: string
 {
     case Faq = 'faq';
     case Comments = 'comments';
+    case Newsletter = 'newsletter';
 
     public function isEnabled(): bool
     {

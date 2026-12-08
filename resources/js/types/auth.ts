@@ -21,6 +21,7 @@ export type AuthAbilities = {
     viewContactMessages: boolean;
     manageTrash: boolean;
     manageRedirects: boolean;
+    manageNewsletter: boolean;
 };
 
 export type Auth = {

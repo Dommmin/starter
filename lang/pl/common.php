@@ -42,6 +42,18 @@ return [
         'privacy' => 'Polityka prywatności',
         'submit' => 'Zapisz mnie',
         'done' => 'Dziękujemy. Sprawdź skrzynkę, jeśli czeka tam prośba o potwierdzenie.',
+        'confirm' => [
+            'title' => 'Potwierdź zapis',
+            'question' => 'Kliknij przycisk, aby zacząć otrzymywać newsletter.',
+            'button' => 'Potwierdzam zapis',
+            'done' => 'Nie ma już nic do potwierdzenia.',
+        ],
+        'unsubscribe' => [
+            'title' => 'Rezygnacja z newslettera',
+            'question' => 'Czy chcesz przestać otrzymywać newsletter?',
+            'button' => 'Wypisz mnie',
+            'done' => 'Adres jest wypisany i nie będzie otrzymywać newslettera.',
+        ],
     ],
 
     'booking' => [

@@ -62,6 +62,25 @@ return [
     'newsletter' => [
         'success' => 'Thank you. Check your inbox.',
         'unavailable' => 'The sign-up did not work right now. Please try again later.',
+        'mail' => [
+            'unsubscribe' => 'You can unsubscribe at any time: :url',
+            'confirm' => [
+                'subject' => 'Confirm your newsletter subscription',
+                'line' => 'Someone, hopefully you, asked to receive our newsletter at this address.',
+                'action' => 'Confirm subscription',
+                'ignore' => 'If it was not you, ignore this message and nothing will happen.',
+            ],
+            'confirmed' => [
+                'subject' => 'Your subscription is confirmed',
+                'line' => 'Thank you, you are on the list.',
+                'download' => 'Download your file',
+            ],
+            'article' => [
+                'subject' => 'New article: :title',
+                'line' => 'We have published a new article: :title.',
+                'action' => 'Read the article',
+            ],
+        ],
     ],
 
     'landing' => [

@@ -1752,6 +1752,9 @@ declare namespace App {
             | 'faq.reordered'
             | 'assistant.suggested'
             | 'ai_settings.updated'
+            | 'newsletter.settings_updated'
+            | 'newsletter.subscriber_deleted'
+            | 'newsletter.sent'
             | 'content_block.created'
             | 'content_block.updated'
             | 'content_block.deleted'
@@ -1845,7 +1848,8 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
-        export type Module = 'faq' | 'comments';
+        export type Module = 'faq' | 'comments' | 'newsletter';
+        export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
         export type Permission =
             | 'panel.access'
             | 'horizon.view'
@@ -1924,6 +1928,11 @@ declare namespace App {
             | 'comments.view_any'
             | 'comments.moderate'
             | 'comments.delete'
+            | 'newsletter.view_any'
+            | 'newsletter.delete'
+            | 'newsletter.export'
+            | 'newsletter.update'
+            | 'newsletter.send'
             | 'audit_logs.view_any'
             | 'users.view_any'
             | 'users.create'

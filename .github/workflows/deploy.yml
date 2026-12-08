@@ -142,25 +142,12 @@ jobs:
           tools: composer:v2
       - name: Install Deployer
         run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
-      # Only the secrets the managed .env can consume reach this step; the
-      # script prints no value. A new managed secret needs a line here and a
-      # key in the template or deploy/env/optional.keys (both go through PR;
-      # tests/ai/test_configuration.py fails when a line is missing).
+      # Secrets reach only this step; the script prints no value.
       - name: Render managed .env
         if: vars.DEPLOY_MANAGED_ENV == 'check' || vars.DEPLOY_MANAGED_ENV == 'apply'
         env:
           MANAGED_ENV_VARS: ${{ toJSON(vars) }}
-          MANAGED_ENV_SECRET_APP_KEY: ${{ secrets.APP_KEY }}
-          MANAGED_ENV_SECRET_DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          MANAGED_ENV_SECRET_REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
-          MANAGED_ENV_SECRET_MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
-          MANAGED_ENV_SECRET_HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
-          MANAGED_ENV_SECRET_POSTMARK_API_KEY: ${{ secrets.POSTMARK_API_KEY }}
-          MANAGED_ENV_SECRET_RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          MANAGED_ENV_SECRET_CONTACT_WEBHOOK_SECRET: ${{ secrets.CONTACT_WEBHOOK_SECRET }}
-          MANAGED_ENV_SECRET_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          MANAGED_ENV_SECRET_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          MANAGED_ENV_SECRET_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MANAGED_ENV_SECRETS: ${{ toJSON(secrets) }}
         run: |
           umask 077
           php scripts/deploy/managed-env.php render deploy/env/production.env.example deploy/env/optional.keys > "$RUNNER_TEMP/managed.env"

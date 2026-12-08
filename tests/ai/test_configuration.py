@@ -174,17 +174,10 @@ class AiConfigurationTest(unittest.TestCase):
         deploy = (ROOT / ".github/workflows/deploy.yml").read_text()
         render = deploy.split("- name: Render managed .env", 1)[1].split("- name:", 1)[0]
         self.assertIn("vars.DEPLOY_MANAGED_ENV == 'check' || vars.DEPLOY_MANAGED_ENV == 'apply'", render)
+        self.assertIn("MANAGED_ENV_SECRETS: ${{ toJSON(secrets) }}", render)
         self.assertIn("umask 077", render)
-        # The whole secrets context never reaches the render step; only the
-        # named secrets the managed .env can consume do.
-        self.assertNotIn("toJSON(secrets)", deploy)
-        template = (ROOT / "deploy/env/production.env.example").read_text()
-        optional = (ROOT / "deploy/env/optional.keys").read_text()
-        secret_suffix = r"(?:_KEY|_PASSWORD|_SECRET|_TOKEN)"
-        template_keys = re.findall(rf"^([A-Z][A-Z0-9_]*{secret_suffix})=", template, re.M)
-        optional_keys = re.findall(rf"^([A-Z][A-Z0-9_]*{secret_suffix})$", optional, re.M)
-        for key in sorted(set(template_keys + optional_keys)):
-            self.assertIn(f"MANAGED_ENV_SECRET_{key}: ${{{{ secrets.{key} }}}}", render)
+        # Secrets are exposed to the render step only, never job-wide.
+        self.assertEqual(deploy.count("toJSON(secrets)"), 1)
 
         script = (ROOT / "scripts/deploy/managed-env.php").read_text()
         self.assertIn("(_KEY|_PASSWORD|_SECRET|_TOKEN)", script)

@@ -126,7 +126,7 @@ Decyzja właściciela 2026-11-10: `shared/.env` powstaje przy deployu z GitHub E
 - Baza: `deploy/env/production.env.example` (ten sam szablon co `provision.sh`). Wartość z placeholderem `__NAZWA__` jest wymagana z GitHuba; pozostałe są domyślne i można je nadpisać zmienną lub sekretem o tej samej nazwie.
 - Dodatkowe klucze tylko z listy `deploy/env/optional.keys`; inne zmienne i sekrety Environment (np. `DEPLOY_*`) są pomijane. Nowy klucz na liście przechodzi przez PR.
 - Nazwy kończące się na `_KEY`, `_PASSWORD`, `_SECRET`, `_TOKEN` muszą być **secrets**; ten sam klucz jako zmienna i sekret blokuje deploy. Wartość z apostrofem lub znakiem nowej linii jest odrzucana; plik jest sprawdzany przez parser `phpdotenv` (round trip), zanim opuści runner.
-- Do kroku renderowania trafiają wyłącznie nazwane sekrety (`MANAGED_ENV_SECRET_<NAZWA>` we workflow, jeden wpis na klucz z szablonu lub `optional.keys`); cały kontekst `secrets` nigdy nie jest przekazywany. Skrypt nie wypisuje wartości, a raport na serwerze zawiera tylko nazwy kluczy.
+- Sekrety trafiają wyłącznie do kroku renderowania; skrypt nie wypisuje wartości, a raport na serwerze zawiera tylko nazwy kluczy.
 
 Migracja istniejącego serwera (operator): przenieś `APP_KEY` dokładnie w obecnej wartości (szyfruje sesje i klucz AI z panelu), `DB_PASSWORD` (ta sama wartość zostaje w `/etc/starter/backup.env`), `HEALTH_TOKEN` i pozostałe sekrety do secrets; `APP_NAME`, `APP_URL`, `MAIL_EHLO_DOMAIN`, `MAIL_FROM_ADDRESS`, `OPS_ALERT_EMAIL` i każdą wartość różną od szablonu do variables. Deploy z `check`, poprawki do pustego raportu (poza zamierzonymi zmianami), potem `apply`. Zmiana konfiguracji wymaga deployu i zatwierdzenia Environment. Klucz dostawcy AI można zamiast tego ustawić w panelu (System → AI).
 

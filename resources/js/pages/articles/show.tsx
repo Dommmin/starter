@@ -1,10 +1,10 @@
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import {
+    ContentBody,
     Heading,
     Image,
     Link,
     PublicChrome,
-    RichTextContent,
     Section,
     Seo,
     Stack,
@@ -18,6 +18,8 @@ export default function ArticleShow({
     excerpt,
     metaDescription,
     bodyHtml,
+    bodyMarkdown,
+    bodyMedia,
     locale,
     publishedAt,
     updatedAt,
@@ -105,7 +107,15 @@ export default function ArticleShow({
                                     frame="wide"
                                 />
                             )}
-                            <RichTextContent html={bodyHtml} />
+                            <ContentBody
+                                bodyHtml={bodyHtml}
+                                bodyMarkdown={bodyMarkdown}
+                                bodyMedia={bodyMedia}
+                                labels={{
+                                    copy: t('markdown.copy'),
+                                    copied: t('markdown.copied'),
+                                }}
+                            />
                         </Stack>
                     </article>
                 </Section>

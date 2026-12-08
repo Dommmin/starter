@@ -1,12 +1,9 @@
 import {
     EditorContent,
-    mergeAttributes,
-    Node,
     useEditor,
     useEditorState,
     type Editor,
 } from '@tiptap/react';
-import { StarterKit } from '@tiptap/starter-kit';
 import {
     Bold,
     Code,
@@ -33,6 +30,7 @@ import {
     useState,
     type KeyboardEvent,
 } from 'react';
+import { createRichTextExtensions } from '@/lib/tiptap/extensions';
 import { cn } from '@/lib/utils';
 import { FormDialog } from './form-dialog';
 import {
@@ -50,101 +48,6 @@ const RichTextImageDialog = lazy(() =>
         default: module.RichTextImageDialog,
     })),
 );
-
-type MediaImageOptions = {
-    /** Resolves the editor-only preview URL of a media id. */
-    previewUrl: (mediaId: number) => string;
-};
-
-/**
- * Block image referencing a DAM asset. Only `mediaId` and `alt` are stored;
- * the preview `src` exists in the editor DOM only. HTML is parsed back only
- * from `img[data-media-id]` (copy/paste inside the editor); the server
- * accepts ids of clean DAM images only.
- */
-const MediaImage = Node.create<MediaImageOptions>({
-    name: 'image',
-    group: 'block',
-    atom: true,
-    draggable: true,
-    selectable: true,
-
-    addOptions() {
-        return { previewUrl: () => '' };
-    },
-
-    addAttributes() {
-        return {
-            mediaId: {
-                default: null,
-                parseHTML: (element) => {
-                    const id = Number(element.getAttribute('data-media-id'));
-                    return Number.isInteger(id) && id > 0 ? id : null;
-                },
-                renderHTML: (attributes) => ({
-                    'data-media-id': String(attributes.mediaId),
-                }),
-            },
-            alt: {
-                default: '',
-                parseHTML: (element) => element.getAttribute('alt') ?? '',
-                renderHTML: (attributes) => ({
-                    alt:
-                        typeof attributes.alt === 'string'
-                            ? attributes.alt
-                            : '',
-                }),
-            },
-        };
-    },
-
-    parseHTML() {
-        return [{ tag: 'img[data-media-id]' }];
-    },
-
-    renderHTML({ node, HTMLAttributes }) {
-        const mediaId = node.attrs.mediaId as number | null;
-
-        return [
-            'img',
-            mergeAttributes(HTMLAttributes, {
-                src: mediaId ? this.options.previewUrl(mediaId) : '',
-                loading: 'lazy',
-                decoding: 'async',
-                draggable: 'false',
-            }),
-        ];
-    },
-});
-
-/**
- * Closed schema: paragraph, heading (2–4), bold, italic, strike, code,
- * bulletList, orderedList, listItem, blockquote, hardBreak, horizontalRule,
- * link and block `image` (DAM reference). Code blocks and underline are
- * disabled; anything else pasted into the editor is dropped by the schema.
- */
-function createExtensions(previewUrl: (mediaId: number) => string) {
-    return [
-        StarterKit.configure({
-            codeBlock: false,
-            underline: false,
-            heading: { levels: [2, 3, 4] },
-            link: {
-                openOnClick: false,
-                autolink: true,
-                linkOnPaste: true,
-                defaultProtocol: 'https',
-                protocols: ['mailto'],
-                isAllowedUri: (url) => isAllowedRichTextHref(url),
-                HTMLAttributes: {
-                    rel: 'noopener noreferrer nofollow',
-                    target: null,
-                },
-            },
-        }),
-        MediaImage.configure({ previewUrl }),
-    ];
-}
 
 const EMPTY_DOCUMENT: RichTextDocument = {
     type: 'doc',
@@ -251,7 +154,7 @@ export function RichTextEditor({
 
     const extensions = useMemo(
         () =>
-            createExtensions(
+            createRichTextExtensions(
                 (mediaId) => previewUrlRef.current?.(mediaId) ?? '',
             ),
         [],

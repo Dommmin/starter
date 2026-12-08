@@ -1,3 +1,5 @@
+import { isAllowedHref } from '@/lib/markdown/allowed-href';
+
 /**
  * Shared rich text contract (types and link allowlist) used by `RichTextField`,
  * its lazily loaded editor and `ResourceForm`. Free of Tiptap imports so it
@@ -56,15 +58,9 @@ export type RichTextFieldLabels = {
     linkInvalid: string;
 };
 
-const ALLOWED_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
-
 /** Only absolute http(s) and mailto links are accepted (mirrors the backend allowlist). */
 export function isAllowedRichTextHref(href: string): boolean {
-    try {
-        return ALLOWED_LINK_PROTOCOLS.has(new URL(href.trim()).protocol);
-    } catch {
-        return false;
-    }
+    return isAllowedHref(href);
 }
 
 /** Clean DAM image offered by the rich text image picker. */

@@ -2,6 +2,7 @@
 
 use App\Actions\Newsletter\SendArticleNewsletter;
 use App\Enums\NewsletterStatus;
+use App\Jobs\FanOutArticleNewsletter;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\NewsletterSetting;
@@ -10,6 +11,7 @@ use App\Notifications\Newsletter\NewArticle;
 use App\Services\Newsletter\NewsletterLinks;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -46,6 +48,23 @@ test('a broadcast reaches active readers of that language once', function () {
     expect(fn () => app(SendArticleNewsletter::class)->handle($this->translation))
         ->toThrow(ValidationException::class);
     Notification::assertCount(1);
+});
+
+test('a long list is mailed in batches, each reader once', function () {
+    Notification::fake();
+    Queue::fake();
+    NewsletterSubscriber::factory()->active()->count(FanOutArticleNewsletter::BATCH + 1)->create(['locale' => 'en']);
+
+    app()->call([new FanOutArticleNewsletter($this->translation->id), 'handle']);
+
+    Notification::assertCount(FanOutArticleNewsletter::BATCH);
+    Queue::assertPushed(FanOutArticleNewsletter::class, 1);
+    $next = Queue::pushed(FanOutArticleNewsletter::class)->first();
+
+    app()->call([$next, 'handle']);
+
+    Notification::assertCount(FanOutArticleNewsletter::BATCH + 1);
+    Queue::assertPushed(FanOutArticleNewsletter::class, 1);
 });
 
 test('an unpublished article is not sent', function () {

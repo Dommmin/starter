@@ -12,8 +12,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Queues one mail per active reader of the article's language. A single try:
- * a repeat after a partial run would mail the same people twice.
+ * Queues one mail per active reader of the article's language, a batch per
+ * job; each full batch queues the next, so the job stays under the worker
+ * timeout however long the list is. A single try: a repeat after a partial
+ * run would mail the same people twice.
  */
 class FanOutArticleNewsletter implements ShouldQueue
 {
@@ -21,9 +23,11 @@ class FanOutArticleNewsletter implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 300;
+    public int $timeout = 60;
 
-    public function __construct(public readonly int $translationId)
+    public const int BATCH = 200;
+
+    public function __construct(public readonly int $translationId, public readonly int $afterId = 0)
     {
         $this->afterCommit();
     }
@@ -38,13 +42,20 @@ class FanOutArticleNewsletter implements ShouldQueue
 
         $url = $urls->url('articles.show', ['slug' => $translation->slug], $translation->locale);
 
-        NewsletterSubscriber::query()
+        $subscribers = NewsletterSubscriber::query()
             ->where('status', NewsletterStatus::Active)
             ->where('locale', $translation->locale)
-            ->chunkById(200, function ($subscribers) use ($translation, $url, $links): void {
-                foreach ($subscribers as $subscriber) {
-                    $subscriber->notify(new NewArticle($translation, $url, $links->unsubscribe($subscriber)));
-                }
-            });
+            ->where('id', '>', $this->afterId)
+            ->orderBy('id')
+            ->limit(self::BATCH)
+            ->get();
+
+        foreach ($subscribers as $subscriber) {
+            $subscriber->notify(new NewArticle($translation, $url, $links->unsubscribe($subscriber)));
+        }
+
+        if ($subscribers->count() === self::BATCH) {
+            self::dispatch($this->translationId, $subscribers->last()->id);
+        }
     }
 }

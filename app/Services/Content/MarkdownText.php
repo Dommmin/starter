@@ -31,6 +31,15 @@ final class MarkdownText
     /** @var list<string> */
     private const array ALLOWED_SCHEMES = ['http', 'https', 'mailto'];
 
+    /**
+     * Line endings of the body normalised to LF, so snapshots, exports and
+     * segment replacement see the same text on every platform.
+     */
+    public function normalize(string $markdown): string
+    {
+        return str_replace(["\r\n", "\r"], "\n", $markdown);
+    }
+
     public function plainText(string $markdown): string
     {
         $text = html_entity_decode(

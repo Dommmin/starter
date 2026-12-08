@@ -464,6 +464,7 @@ return [
             'bodyInvalid' => 'The content contains unsupported elements.',
             'bodyInvalidLink' => 'Links must use http, https or mailto addresses.',
             'bodyTooLarge' => 'The content is too large.',
+            'bodyBothFormats' => 'A translation can use either markdown or the rich text editor, not both.',
         ],
     ],
 

@@ -62,6 +62,7 @@ declare namespace App {
                     excerpt: string | null;
                     metaDescription: string | null;
                     body: { [key: string]: unknown } | null;
+                    bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedOn: string | null;
                 };
@@ -645,6 +646,7 @@ declare namespace App {
                     slug: string;
                     metaDescription: string | null;
                     body: { [key: string]: unknown } | null;
+                    bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedAt: string | null;
                 };
@@ -1624,6 +1626,7 @@ declare namespace App {
             | 'other';
         export type ContactMessageStatus = 'pending' | 'sent' | 'failed';
         export type ContactWebhookStatus = 'pending' | 'delivered' | 'failed';
+        export type ContentFormat = 'tiptap' | 'markdown';
         export type ContentIssueType =
             | 'broken_link'
             | 'empty_content'

@@ -26,6 +26,7 @@ class ArticleTranslationFormData extends Data
         public ?string $metaDescription,
         #[LiteralTypeScriptType('{ [key: string]: unknown } | null')]
         public ?array $body,
+        public ?string $bodyMarkdown,
         public PublicationStatus $status,
         public ?string $publishedOn,
     ) {}
@@ -38,6 +39,7 @@ class ArticleTranslationFormData extends Data
             excerpt: null,
             metaDescription: null,
             body: null,
+            bodyMarkdown: null,
             status: PublicationStatus::Draft,
             publishedOn: null,
         );
@@ -51,6 +53,7 @@ class ArticleTranslationFormData extends Data
             excerpt: $translation->excerpt,
             metaDescription: $translation->meta_description,
             body: $translation->body,
+            bodyMarkdown: $translation->body_markdown,
             status: $translation->status,
             publishedOn: $translation->published_at?->format('Y-m-d'),
         );

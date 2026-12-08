@@ -13,6 +13,10 @@ test('plain text keeps the words of every block', function () {
     expect($text)->toBe('Title Some bold text. one two echo 1;');
 });
 
+test('line endings are normalised to lf', function () {
+    expect(markdown()->normalize("a\r\nb\rc"))->toBe("a\nb\nc");
+});
+
 test('plain text drops raw html', function () {
     expect(markdown()->plainText("<div>raw</div>\n\nHello"))->toBe('Hello');
 });

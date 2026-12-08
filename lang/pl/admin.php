@@ -464,6 +464,7 @@ return [
             'bodyInvalid' => 'Treść zawiera nieobsługiwane elementy.',
             'bodyInvalidLink' => 'Linki muszą używać adresów http, https lub mailto.',
             'bodyTooLarge' => 'Treść jest zbyt duża.',
+            'bodyBothFormats' => 'Tłumaczenie może używać albo markdown, albo edytora tekstu sformatowanego, nie obu naraz.',
         ],
     ],
 

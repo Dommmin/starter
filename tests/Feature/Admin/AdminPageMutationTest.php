@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\ContentFormat;
 use App\Enums\PublicationStatus;
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\User;
@@ -30,6 +32,87 @@ function translationInput(string $title, string $slug, string $status = 'draft',
     ];
 }
 
+test('an editor creates a page with a markdown body', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.pages.store'), [
+        'translations' => [
+            'en' => translationInput('About us', 'about-us', overrides: [
+                'body' => null,
+                'body_markdown' => "# Title\r\n\r\nSome **text**.",
+            ]),
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $translation = PageTranslation::query()->sole();
+
+    expect($translation->body)->toBeNull()
+        ->and($translation->body_markdown)->toBe("# Title\n\nSome **text**.")
+        ->and($translation->contentFormat())->toBe(ContentFormat::Markdown);
+});
+
+test('a translation with both body formats is refused', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.pages.store'), [
+        'translations' => [
+            'en' => translationInput('About us', 'about-us', overrides: ['body_markdown' => '# Title']),
+        ],
+    ])->assertSessionHasErrors(['translations.en.body', 'translations.en.body_markdown']);
+
+    expect(Page::query()->count())->toBe(0);
+});
+
+test('a markdown body with an image address is refused', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.pages.store'), [
+        'translations' => [
+            'en' => translationInput('About us', 'about-us', overrides: [
+                'body' => null,
+                'body_markdown' => '![alt](https://cdn.example.com/x.png)',
+            ]),
+        ],
+    ])->assertSessionHasErrors('translations.en.body_markdown');
+
+    expect(Page::query()->count())->toBe(0);
+});
+
+test('a markdown body with a clean dam image is stored', function () {
+    $editor = User::factory()->editor()->create();
+    $asset = MediaAsset::factory()->withVariants()->create();
+
+    $this->actingAs($editor)->post(route('admin.pages.store'), [
+        'translations' => [
+            'en' => translationInput('About us', 'about-us', overrides: [
+                'body' => null,
+                'body_markdown' => "![A photo](media:{$asset->id})",
+            ]),
+        ],
+    ])->assertSessionHasNoErrors();
+
+    expect(PageTranslation::query()->sole()->body_markdown)->toBe("![A photo](media:{$asset->id})");
+});
+
+test('the edit screen returns the markdown body of a translation', function () {
+    $editor = User::factory()->editor()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->create([
+        'locale' => 'en',
+        'title' => 'About us',
+        'slug' => 'about-us',
+        'body' => null,
+        'body_markdown' => '# Title',
+    ]);
+
+    $this->actingAs($editor)->get(route('admin.pages.edit', $page))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('admin/pages/edit', false)
+            ->where('page.translations.en.bodyMarkdown', '# Title')
+        );
+});
+
 test('the create screen receives an empty translation for every public locale', function () {
     $editor = User::factory()->editor()->create();
 
@@ -44,6 +127,7 @@ test('the create screen receives an empty translation for every public locale', 
                 'slug' => '',
                 'metaDescription' => null,
                 'body' => null,
+                'bodyMarkdown' => null,
                 'status' => 'draft',
                 'publishedAt' => null,
             ])

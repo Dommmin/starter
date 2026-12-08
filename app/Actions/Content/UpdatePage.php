@@ -99,6 +99,7 @@ class UpdatePage
                     'slug' => $input->slug,
                     'meta_description' => $input->metaDescription,
                     'body' => $input->body === null ? null : $this->richText->sanitize($input->body),
+                    'body_markdown' => $input->bodyMarkdown,
                     'status' => $input->status,
                 ]);
 
@@ -117,6 +118,10 @@ class UpdatePage
 
                 if ($translation->isDirty('body') && ($translation->exists || $translation->body !== null)) {
                     $changes["{$locale}.body"] = RecordAuditEvent::redacted();
+                }
+
+                if ($translation->isDirty('body_markdown') && ($translation->exists || $translation->body_markdown !== null)) {
+                    $changes["{$locale}.body_markdown"] = RecordAuditEvent::redacted();
                 }
 
                 $isPublished = $input->status === PublicationStatus::Published;

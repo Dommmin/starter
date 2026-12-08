@@ -130,6 +130,7 @@ class UpdateArticle
                     'excerpt' => $input->excerpt,
                     'meta_description' => $input->metaDescription,
                     'body' => $input->body === null ? null : $this->richText->sanitize($input->body),
+                    'body_markdown' => $input->bodyMarkdown,
                     'status' => $input->status,
                     'published_at' => $input->resolvePublishedAt($formerPublishedAt),
                 ]);
@@ -152,6 +153,10 @@ class UpdateArticle
 
                 if ($translation->isDirty('body') && ($translation->exists || $translation->body !== null)) {
                     $changes["{$locale}.body"] = RecordAuditEvent::redacted();
+                }
+
+                if ($translation->isDirty('body_markdown') && ($translation->exists || $translation->body_markdown !== null)) {
+                    $changes["{$locale}.body_markdown"] = RecordAuditEvent::redacted();
                 }
 
                 $isPublished = $input->status === PublicationStatus::Published;

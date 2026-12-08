@@ -7,10 +7,14 @@ use App\Enums\MediaStatus;
 use App\Enums\PublicationStatus;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use App\Models\MediaAsset;
+use App\Repositories\Media\MediaAssetRepository;
+use App\Rules\MarkdownDocument;
 use App\Rules\RichTextDocument;
+use App\Services\Content\MarkdownText;
 use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +36,8 @@ final class ArticleInputRules
     public function __construct(
         private readonly LocalizationConfig $config,
         private readonly RichTextRenderer $renderer,
+        private readonly MarkdownText $markdown,
+        private readonly MediaAssetRepository $media,
     ) {}
 
     /**
@@ -79,7 +85,20 @@ final class ArticleInputRules
             ];
             $rules["{$prefix}.excerpt"] = [$skip, 'nullable', 'string', 'max:500'];
             $rules["{$prefix}.meta_description"] = [$skip, 'nullable', 'string', 'max:320'];
-            $rules["{$prefix}.body"] = [$skip, 'nullable', 'array', new RichTextDocument($this->renderer)];
+            $rules["{$prefix}.body"] = [
+                $skip,
+                'nullable',
+                'array',
+                new RichTextDocument($this->renderer),
+                $this->onlyOneFormat($request, $prefix, 'body_markdown'),
+            ];
+            $rules["{$prefix}.body_markdown"] = [
+                $skip,
+                'nullable',
+                'string',
+                new MarkdownDocument($this->markdown, $this->media),
+                $this->onlyOneFormat($request, $prefix, 'body'),
+            ];
             $rules["{$prefix}.status"] = [$skip, 'required', Rule::enum(PublicationStatus::class)];
             $rules["{$prefix}.published_on"] = [$skip, 'nullable', 'date_format:Y-m-d'];
         }
@@ -141,12 +160,36 @@ final class ArticleInputRules
                 excerpt: isset($translation['excerpt']) ? (string) $translation['excerpt'] : null,
                 metaDescription: isset($translation['meta_description']) ? (string) $translation['meta_description'] : null,
                 body: $body,
+                bodyMarkdown: $this->markdownBody($translation),
                 status: PublicationStatus::from((string) $translation['status']),
                 publishedOn: is_string($publishedOn) ? CarbonImmutable::createFromFormat('!Y-m-d', $publishedOn) ?: null : null,
             );
         }
 
         return $input;
+    }
+
+    /**
+     * A translation stores at most one body format: markdown or the Tiptap
+     * JSON document, never both.
+     */
+    private function onlyOneFormat(FormRequest $request, string $prefix, string $other): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($request, $prefix, $other): void {
+            if (filled($value) && filled($request->input("{$prefix}.{$other}"))) {
+                $fail(__('admin.pages.validation.bodyBothFormats'));
+            }
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $translation
+     */
+    private function markdownBody(array $translation): ?string
+    {
+        $markdown = $translation['body_markdown'] ?? null;
+
+        return is_string($markdown) ? $this->markdown->normalize($markdown) : null;
     }
 
     /**

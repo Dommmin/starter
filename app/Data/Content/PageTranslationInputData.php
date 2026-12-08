@@ -15,12 +15,14 @@ class PageTranslationInputData extends Data
 {
     /**
      * @param  array<string, mixed>|null  $body  Tiptap JSON document.
+     * @param  string|null  $bodyMarkdown  Markdown body; at most one of the two bodies holds content.
      */
     public function __construct(
         public string $title,
         public string $slug,
         public ?string $metaDescription,
         public ?array $body,
+        public ?string $bodyMarkdown,
         public PublicationStatus $status,
     ) {}
 }

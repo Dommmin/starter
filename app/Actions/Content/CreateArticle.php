@@ -63,6 +63,7 @@ class CreateArticle
                     'excerpt' => $input->excerpt,
                     'meta_description' => $input->metaDescription,
                     'body' => $input->body === null ? null : $this->richText->sanitize($input->body),
+                    'body_markdown' => $input->bodyMarkdown,
                     'status' => $input->status,
                     'published_at' => $publishedAt,
                 ]);
@@ -77,6 +78,10 @@ class CreateArticle
 
                 if ($input->body !== null) {
                     $changes["{$locale}.body"] = RecordAuditEvent::redacted();
+                }
+
+                if ($input->bodyMarkdown !== null) {
+                    $changes["{$locale}.body_markdown"] = RecordAuditEvent::redacted();
                 }
 
                 if ($input->status === PublicationStatus::Published) {

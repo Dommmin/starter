@@ -14,8 +14,8 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 
 1. Nowe repo klienta z kopii startera (propagacja aktualizacji: sekcja „Aktualizacje startera” niżej).
 2. `make setup`, `make doctor`.
-3. `make init-project ARGS='--name="Firma" --locales=pl,en --default-locale=pl --accent=blue --admin-email=… --admin-name=… --write-env --dry-run'`, po przejrzeniu planu bez `--dry-run`. Dane demo usuń później opcją `--remove-demo`.
-4. Panel → Ustawienia strony: nazwa, logo i favicon z biblioteki mediów, akcent, typografia, domyślny motyw, dane firmy, godziny, social media, SEO.
+3. `make init-project ARGS='--name="Firma" --locales=pl,en --default-locale=pl --theme=ocean --admin-email=… --admin-name=… --write-env --dry-run'`, po przejrzeniu planu bez `--dry-run`. Dane demo usuń później opcją `--remove-demo`.
+4. Panel → Ustawienia strony: nazwa, logo i favicon z biblioteki mediów, motyw (z podglądem), domyślny tryb jasny/ciemny, dane firmy, godziny, social media, SEO.
 5. `make test` i `make npm ARGS='run check'` — punkt odniesienia przed zmianami.
 
 ## Dzień 2 — treści

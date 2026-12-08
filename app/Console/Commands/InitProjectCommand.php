@@ -7,10 +7,11 @@ use App\Actions\Users\CreateUser;
 use App\Actions\Users\DeleteUser;
 use App\Contracts\DemoContent\DemoContentProvider;
 use App\Contracts\Settings\UpdatesSiteName;
-use App\Enums\AccentColor;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\Env\EnvFileEditor;
+use App\Themes\StudioTheme;
+use App\Themes\ThemeRegistry;
 use Database\Seeders\DemoContent;
 use Database\Seeders\DemoUserSeeder;
 use Illuminate\Console\Attributes\Description;
@@ -27,14 +28,14 @@ use Illuminate\Validation\ValidationException;
     {--locales= : Comma-separated public languages, e.g. en,pl}
     {--default-locale= : Default public language (one of --locales)}
     {--enable-registration : Keep self-service sign-up on (it is turned off by default)}
-    {--accent= : Accent colour: default, blue, violet, rose or green}
+    {--theme= : Public theme, e.g. studio, ocean, purple or holiday}
     {--admin-email= : E-mail address of the first administrator}
     {--admin-name= : Name of the first administrator}
     {--remove-demo : Remove unedited sample content and the sample account}
     {--write-env : Write the language keys to .env (local only, after a backup)}
     {--dry-run : Show the plan without changing anything}
     {--force : Write .env without asking for confirmation}')]
-#[Description('Initialise a new project: brand, languages, accent, first administrator and sample content (local/testing only)')]
+#[Description('Initialise a new project: brand, languages, theme, first administrator and sample content (local/testing only)')]
 class InitProjectCommand extends Command
 {
     private const string SKIP = 'skip';
@@ -42,7 +43,7 @@ class InitProjectCommand extends Command
     /**
      * @var list<string>
      */
-    private const array LOCALE_KEYS = ['APP_PUBLIC_LOCALES', 'APP_PUBLIC_DEFAULT', 'APP_PUBLIC_FALLBACK', 'APP_REGISTRATION_ENABLED', 'APP_ACCENT'];
+    private const array LOCALE_KEYS = ['APP_PUBLIC_LOCALES', 'APP_PUBLIC_DEFAULT', 'APP_PUBLIC_FALLBACK', 'APP_REGISTRATION_ENABLED', 'APP_THEME'];
 
     /**
      * Execute the console command.
@@ -61,7 +62,7 @@ class InitProjectCommand extends Command
 
         $manifest = $this->option('manifest');
         if (is_string($manifest)) {
-            foreach (['name', 'locales', 'default-locale', 'accent', 'admin-email', 'admin-name', 'enable-registration', 'remove-demo', 'write-env', 'force'] as $option) {
+            foreach (['name', 'locales', 'default-locale', 'theme', 'admin-email', 'admin-name', 'enable-registration', 'remove-demo', 'write-env', 'force'] as $option) {
                 if ($this->option($option)) {
                     $this->error('Manifest mode accepts only --manifest and --dry-run project options.');
 
@@ -94,7 +95,7 @@ class InitProjectCommand extends Command
             'APP_PUBLIC_DEFAULT' => $input['default_locale'],
             'APP_PUBLIC_FALLBACK' => $input['default_locale'],
             'APP_REGISTRATION_ENABLED' => $this->option('enable-registration') ? 'true' : 'false',
-            'APP_ACCENT' => $input['accent']->value,
+            'APP_THEME' => $input['theme'],
         ];
 
         $emailOwner = $existingAdministrator === null
@@ -117,7 +118,7 @@ class InitProjectCommand extends Command
         $this->table(['Step', 'State', 'Planned change', 'Action'], [
             $this->brandRow($siteName, $input['name']),
             $this->localeRow($envChanges),
-            ['accent', $input['accent']->value, 'APP_ACCENT (with the other .env lines)', self::SKIP],
+            ['theme', $input['theme'], 'APP_THEME (with the other .env lines)', self::SKIP],
             $existingAdministrator !== null
                 ? ['admin', 'an administrator exists', 'none', self::SKIP]
                 : ['admin', 'no administrator', 'create '.$input['admin_email'].' (admin) + invitation', 'create 1'],
@@ -132,7 +133,7 @@ class InitProjectCommand extends Command
 
         $this->applyBrand($siteName, $input['name']);
         $this->applyLocales($envFile, $envValues, $envChanges);
-        $this->line('Accent: '.$input['accent']->value.' (APP_ACCENT, written with the other .env lines).');
+        $this->line('Theme: '.$input['theme'].' (APP_THEME, written with the other .env lines).');
 
         $administrator = $existingAdministrator;
 
@@ -156,7 +157,7 @@ class InitProjectCommand extends Command
      * administrator step will create an account; given values are validated
      * either way.
      *
-     * @return array{name: string, locales: list<string>, default_locale: string, accent: AccentColor, admin_email: string|null, admin_name: string|null}|null
+     * @return array{name: string, locales: list<string>, default_locale: string, theme: string, admin_email: string|null, admin_name: string|null}|null
      */
     private function collectInput(bool $adminRequired): ?array
     {
@@ -184,7 +185,7 @@ class InitProjectCommand extends Command
             $defaultLocale = is_string($chosenDefault) ? $chosenDefault : null;
         }
 
-        $accent = $this->stringOption('accent') ?? AccentColor::Default->value;
+        $theme = $this->stringOption('theme') ?? StudioTheme::SLUG;
 
         $adminEmail = $this->stringOption('admin-email');
         if ($adminEmail === null && $adminRequired && $interactive) {
@@ -218,7 +219,7 @@ class InitProjectCommand extends Command
             'name' => $name,
             'locales' => $locales,
             'default_locale' => $defaultLocale,
-            'accent' => $accent,
+            'theme' => $theme,
             'admin_email' => $adminEmail,
             'admin_name' => $adminName,
         ], [
@@ -226,7 +227,7 @@ class InitProjectCommand extends Command
             'locales' => ['required', 'array', 'min:1'],
             'locales.*' => ['string', Rule::in($registry)],
             'default_locale' => ['required', 'string', Rule::in((array) $locales)],
-            'accent' => ['required', Rule::enum(AccentColor::class)],
+            'theme' => ['required', Rule::in(array_keys(app(ThemeRegistry::class)->all()))],
             'admin_email' => [$adminRequired ? 'required' : 'nullable', 'string', 'email:rfc', 'max:255', Rule::notIn([DemoContent::USER_EMAIL])],
             'admin_name' => [$adminRequired ? 'required' : 'nullable', 'string', 'max:255'],
         ], [
@@ -249,7 +250,7 @@ class InitProjectCommand extends Command
             'name' => (string) $name,
             'locales' => $locales,
             'default_locale' => (string) $defaultLocale,
-            'accent' => AccentColor::from($accent),
+            'theme' => (string) $theme,
             'admin_email' => $adminEmail !== '' ? $adminEmail : null,
             'admin_name' => $adminName !== '' ? $adminName : null,
         ];

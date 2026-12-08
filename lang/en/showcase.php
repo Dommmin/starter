@@ -91,12 +91,6 @@ return [
             'address' => "Demo Street 1\n00-001 Warsaw",
         ],
         'landing' => [
-            'typography' => [
-                'default' => 'Default — sans-serif headings',
-                'classic' => 'Classic — Fraunces headings',
-                'heading' => 'Fresh bread every morning',
-                'body' => 'Body text stays in Instrument Sans in both presets.',
-            ],
             'title' => 'WEB-02 — Landing',
             'description' => 'Hero, FeatureGrid, CTA and the home page sections with and without data.',
             'primaryAction' => 'Get in touch',

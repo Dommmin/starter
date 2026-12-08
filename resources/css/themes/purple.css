@@ -1,0 +1,462 @@
+/*
+ * Purple theme decoration.
+ *
+ * Token values live in App\Themes\PurpleTheme. This file adds the lavender
+ * wash, the aurora veils, the gradient hairlines, the gradient-border cards
+ * and the star field. Scoped to the theme; structural rules stay inside the
+ * public layout so the admin panel keeps its plain surfaces.
+ */
+/* Button gradients move away from the text colour, never towards it. */
+html[data-theme='purple']:where(:not([data-surface='admin'])) {
+    --button-shade: black;
+}
+
+html.dark[data-theme='purple']:where(:not([data-surface='admin'])) {
+    --button-shade: white;
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin'])) {
+    --purple-violet: oklch(0.72 0.15 300);
+    --purple-rose: oklch(0.72 0.16 340);
+    --purple-indigo: oklch(0.66 0.14 275);
+    --purple-plum: oklch(0.32 0.08 305);
+    --purple-lilac: oklch(0.94 0.032 315);
+}
+
+/* Lavender paper: a warm lilac glow at the top, plum shade at the edges. */
+html[data-theme='purple']:where(:not([data-surface='admin'])) body {
+    /* Own stacking context: effects at z-index -1 sit behind the content. */
+    isolation: isolate;
+    background-color: var(--background);
+    background-image:
+        radial-gradient(
+            42rem 24rem at 6% -12%,
+            color-mix(in oklab, var(--purple-violet) 14%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+            38rem 22rem at 98% -8%,
+            color-mix(in oklab, var(--purple-rose) 12%, transparent),
+            transparent 72%
+        ),
+        radial-gradient(
+            40rem 24rem at 50% 116%,
+            color-mix(in oklab, var(--purple-plum) 10%, transparent),
+            transparent 72%
+        );
+    background-repeat: no-repeat;
+}
+
+/* Sections paint the lavender from the body instead of covering it. */
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    section[data-slot='section']:not([data-tone]) {
+    background-color: transparent;
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-header'],
+html[data-theme='purple']:where(:not([data-surface='admin'])) main,
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-footer'] {
+    position: relative;
+    z-index: 1;
+}
+
+/* --- Header ------------------------------------------------------------ */
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-header'] {
+    position: relative;
+    background-image: linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--purple-lilac) 42%, var(--background)),
+        var(--background)
+    );
+    border-bottom-color: color-mix(
+        in oklab,
+        var(--purple-violet) 26%,
+        var(--border)
+    );
+    box-shadow:
+        0 1px 0 color-mix(in oklab, var(--purple-rose) 24%, transparent),
+        0 18px 36px -34px
+            color-mix(in oklab, var(--purple-plum) 70%, transparent);
+}
+
+/* A violet-to-rose hairline across the top of the page. */
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-header']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    background-image: linear-gradient(
+        90deg,
+        transparent,
+        var(--purple-violet) 22%,
+        var(--purple-rose) 72%,
+        transparent
+    );
+    opacity: 0.85;
+}
+
+/* A slow aurora ring and a single glint on the mark. */
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-logo-mark']::before {
+    content: '';
+    position: absolute;
+    inset: -0.2rem;
+    border-radius: 999px;
+    padding: 2px;
+    background-image: conic-gradient(
+        from 210deg,
+        var(--purple-violet),
+        var(--purple-rose),
+        var(--purple-indigo),
+        var(--purple-violet)
+    );
+    -webkit-mask-image: radial-gradient(
+        circle closest-side,
+        transparent calc(100% - 2px),
+        var(--foreground) calc(100% - 2px)
+    );
+    mask-image: radial-gradient(
+        circle closest-side,
+        transparent calc(100% - 2px),
+        var(--foreground) calc(100% - 2px)
+    );
+    animation: logo-aurora 12s linear infinite;
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-logo-mark']::after {
+    content: '';
+    position: absolute;
+    top: -0.38rem;
+    right: -0.32rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    background-color: color-mix(in oklab, var(--purple-rose) 70%, white);
+    clip-path: polygon(
+        50% 0%,
+        61% 35%,
+        98% 35%,
+        68% 57%,
+        79% 91%,
+        50% 70%,
+        21% 91%,
+        32% 57%,
+        2% 35%,
+        39% 35%
+    );
+    filter: drop-shadow(
+        0 0 0.16rem color-mix(in oklab, var(--purple-rose) 75%, transparent)
+    );
+    animation: twinkle 4.6s ease-in-out infinite;
+}
+
+@keyframes logo-aurora {
+    to {
+        rotate: 1turn;
+    }
+}
+
+/* --- Hero -------------------------------------------------------------- */
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='page-hero']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(
+            32rem 16rem at 6% 0%,
+            color-mix(in oklab, var(--purple-violet) 18%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+            26rem 14rem at 92% 8%,
+            color-mix(in oklab, var(--purple-rose) 14%, transparent),
+            transparent 72%
+        );
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='page-hero']
+    h1 {
+    letter-spacing: -0.015em;
+}
+
+/* A violet rule with a rose tip, like the last light of the day. */
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='page-hero']
+    h1::after {
+    content: '';
+    display: block;
+    width: 6.5rem;
+    height: 3px;
+    margin-top: 1.5rem;
+    border-radius: 999px;
+    background-image: linear-gradient(
+        90deg,
+        var(--purple-violet),
+        var(--purple-rose) 72%,
+        transparent
+    );
+    opacity: 0.9;
+}
+
+/* --- Cards ------------------------------------------------------------- */
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    [data-slot='card'] {
+    position: relative;
+    border: 1px solid transparent;
+    background-image:
+        linear-gradient(var(--card), var(--card)),
+        linear-gradient(
+            130deg,
+            color-mix(in oklab, var(--purple-violet) 55%, transparent),
+            color-mix(in oklab, var(--purple-rose) 45%, transparent) 55%,
+            color-mix(in oklab, var(--purple-indigo) 35%, transparent)
+        );
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow: 0 24px 48px -42px
+        color-mix(in oklab, var(--purple-plum) 85%, transparent);
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    [data-slot='card']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: radial-gradient(
+        22rem 10rem at 10% 0%,
+        color-mix(in oklab, var(--purple-rose) 10%, transparent),
+        transparent 70%
+    );
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin'])):not(.dark)
+    main
+    [data-slot='card'] {
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.8),
+        0 24px 48px -42px
+            color-mix(in oklab, var(--purple-plum) 60%, transparent);
+}
+
+/* --- Buttons and badges ------------------------------------------------ */
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='primary'] {
+    border: 1px solid color-mix(in oklab, var(--purple-rose) 35%, transparent);
+    background-image: linear-gradient(
+        140deg,
+        var(--primary),
+        var(--primary) 48%,
+        oklch(from var(--primary) l c 340)
+    );
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.3),
+        0 10px 22px -18px
+            color-mix(in oklab, var(--purple-plum) 85%, transparent);
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='primary']:hover {
+    background-image: linear-gradient(
+        140deg,
+        color-mix(in oklab, var(--primary) 94%, var(--button-shade)),
+        color-mix(in oklab, var(--primary) 88%, var(--button-shade))
+    );
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='outline'] {
+    border-color: color-mix(in oklab, var(--purple-violet) 38%, var(--border));
+    background-color: color-mix(in oklab, var(--card) 70%, transparent);
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    main
+    [data-slot='badge'][data-tone='primary'] {
+    background-image: linear-gradient(
+        140deg,
+        color-mix(in oklab, var(--primary) 80%, white),
+        color-mix(in oklab, var(--purple-rose) 70%, var(--primary))
+    );
+    border: 1px solid color-mix(in oklab, var(--purple-rose) 30%, transparent);
+}
+
+/* --- Footer ------------------------------------------------------------ */
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-footer'] {
+    position: relative;
+    border-top-color: color-mix(
+        in oklab,
+        var(--purple-violet) 30%,
+        var(--border)
+    );
+    background-image:
+        radial-gradient(
+            60rem 24rem at 50% 140%,
+            color-mix(in oklab, var(--purple-plum) 12%, transparent),
+            transparent 70%
+        ),
+        linear-gradient(
+            180deg,
+            color-mix(in oklab, var(--purple-lilac) 22%, var(--background)),
+            color-mix(in oklab, var(--purple-violet) 8%, var(--background))
+        );
+}
+
+html[data-theme='purple']:where(:not([data-surface='admin']))
+    [data-slot='site-footer']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    background-image: linear-gradient(
+        90deg,
+        transparent,
+        var(--purple-violet) 28%,
+        var(--purple-rose) 72%,
+        transparent
+    );
+    opacity: 0.65;
+}
+
+/* --- Aurora ------------------------------------------------------------ */
+
+.fx-aurora {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    --aurora-blend: multiply;
+}
+
+html.dark .fx-aurora {
+    --aurora-blend: screen;
+}
+
+.fx-aurora__band {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.18;
+    filter: blur(64px);
+    mix-blend-mode: var(--aurora-blend);
+    animation: aurora-drift 28s ease-in-out infinite alternate;
+    will-change: translate, scale;
+}
+
+html.dark .fx-aurora__band {
+    opacity: 0.42;
+}
+
+.fx-aurora__band--violet {
+    top: -16rem;
+    left: -12rem;
+    width: 58vw;
+    height: 34rem;
+    rotate: -12deg;
+    background-image: radial-gradient(
+        ellipse at center,
+        var(--purple-violet),
+        transparent 68%
+    );
+}
+
+.fx-aurora__band--rose {
+    top: 4rem;
+    right: -16rem;
+    width: 48vw;
+    height: 30rem;
+    rotate: 8deg;
+    background-image: radial-gradient(
+        ellipse at center,
+        var(--purple-rose),
+        transparent 68%
+    );
+    animation-duration: 34s;
+    animation-delay: -9s;
+}
+
+.fx-aurora__band--indigo {
+    bottom: -18rem;
+    left: 18%;
+    width: 62vw;
+    height: 30rem;
+    rotate: 4deg;
+    background-image: radial-gradient(
+        ellipse at center,
+        var(--purple-indigo),
+        transparent 68%
+    );
+    animation-duration: 40s;
+    animation-delay: -18s;
+}
+
+@keyframes aurora-drift {
+    from {
+        translate: -2% 0;
+        scale: 1;
+    }
+
+    to {
+        translate: 4% -3%;
+        scale: 1.08;
+    }
+}
+
+/* --- Stars ------------------------------------------------------------- */
+
+.fx-aurora__star {
+    position: absolute;
+    display: none;
+    border-radius: 50%;
+    background-color: oklch(0.96 0.03 320);
+    box-shadow: 0 0 0.4rem oklch(0.9 0.06 320 / 0.8);
+    animation: twinkle ease-in-out infinite;
+}
+
+html.dark .fx-aurora__star {
+    display: block;
+}
+
+/* --- Motion ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    .fx-aurora__band,
+    .fx-aurora__star {
+        animation: none;
+    }
+}
+
+@keyframes twinkle {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.55) rotate(0deg);
+    }
+
+    50% {
+        opacity: 0.95;
+        transform: scale(1) rotate(45deg);
+    }
+}

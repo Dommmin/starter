@@ -64,6 +64,11 @@ return [
         'frameTitle' => 'Buchungskalender',
     ],
 
+    'themePreview' => [
+        'message' => 'Design-Vorschau: Nur du siehst sie.',
+        'end' => 'Vorschau beenden',
+    ],
+
     'announcement' => [
         'close' => 'Schließen',
         'label' => 'Ankündigung',

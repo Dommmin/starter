@@ -3,37 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { AppearancePreview } from './appearance-preview';
 
 describe('AppearancePreview', () => {
-    it('scopes both presets and hides the inert sample behind its label', () => {
+    it('scopes the theme and mode and hides the inert sample behind its label', () => {
         const markup = renderToStaticMarkup(
-            <AppearancePreview
-                accent="blue"
-                typography="classic"
-                label="Office skin"
-            >
+            <AppearancePreview theme="ocean" mode="dark" label="Ocean, dark">
                 <button type="button">Write to us</button>
             </AppearancePreview>,
         );
 
         expect(markup).toContain('data-appearance-preview=""');
-        expect(markup).toContain('data-accent="blue"');
-        expect(markup).toContain('data-typography="classic"');
+        expect(markup).toContain('data-theme="ocean"');
+        expect(markup).toContain('data-mode="dark"');
         expect(markup).toContain('role="img"');
-        expect(markup).toContain('aria-label="Office skin"');
+        expect(markup).toContain('aria-label="Ocean, dark"');
         expect(markup).toContain('inert=""');
-    });
-
-    it('always sets the default presets, so they override the page presets', () => {
-        const markup = renderToStaticMarkup(
-            <AppearancePreview
-                accent="default"
-                typography="default"
-                label="Studio"
-            >
-                Sample
-            </AppearancePreview>,
-        );
-
-        expect(markup).toContain('data-accent="default"');
-        expect(markup).toContain('data-typography="default"');
     });
 });

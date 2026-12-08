@@ -46,6 +46,8 @@ export function HeaderUtility({
 
     return (
         <header
+            // Theme decoration hook; the overlay bar stays bare over its photo.
+            data-slot={overlay ? undefined : 'site-header'}
             className={cn(
                 'relative border-b',
                 overlay

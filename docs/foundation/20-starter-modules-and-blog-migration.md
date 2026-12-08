@@ -262,7 +262,7 @@ kluczowych bloga jest ramka CTA zarządzana w panelu. Przy migracji (faza 2): `s
 - **i18n:** `lang/*.json` bloga (~2500 linii) → katalogi PHP startera
   (en/pl/de) z gate'em parytetu; `useTranslations()` → `useTranslation()`.
 - **Design:** mapowanie wyglądu bloga na tokeny/prymitywy DS (bez surowego
-  CSS — ADR-019). Motywy sezonowe/fx bloga: poza kontraktem UI — odłożone.
+  CSS — ADR-019). Motywy i efekty bloga przeniesione 2026-12-08 jako ADR-029.
 - **Deploy:** przejście na Deployer 8 startera (artefakty, smoke, rollback);
   stary deploy.sh + PM2 bloga wycofane.
 - Testy treści bloga (~33) przenoszone jako testy importu/danych, nie jako
@@ -270,8 +270,8 @@ kluczowych bloga jest ramka CTA zarządzana w panelu. Przy migracji (faza 2): `s
 
 ## Poza zakresem / odłożone (świadome decyzje)
 
-- Motywy sezonowe i efekty fx bloga (śnieg, światełka, aurora) — konflikt
-  z kontraktem UI; ewentualnie później jako zatwierdzone prymitywy.
+- Harmonogram motywów sezonowych i edytor motywów w panelu (same motywy i efekty
+  przeniesiono 2026-12-08, ADR-029).
 - PWA (vite-plugin-pwa/workbox) — brak w starterze, odłożone.
 - Socialite (Google/Facebook/GitHub) — kłóci się z Fortify+passkeys; odłożone.
 - Cross-posting Medium/dev.to — odłożone.

@@ -51,6 +51,7 @@ export function Section({
     return (
         <section
             id={id}
+            data-slot="section"
             aria-labelledby={ariaLabelledBy}
             data-tone={tone === 'inverted' ? 'inverted' : undefined}
             className={cn(

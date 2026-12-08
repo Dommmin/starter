@@ -64,6 +64,11 @@ return [
         'frameTitle' => 'Kalendarz rezerwacji',
     ],
 
+    'themePreview' => [
+        'message' => 'Podgląd motywu: widzisz go tylko Ty.',
+        'end' => 'Zakończ podgląd',
+    ],
+
     'announcement' => [
         'close' => 'Zamknij',
         'label' => 'Ogłoszenie',

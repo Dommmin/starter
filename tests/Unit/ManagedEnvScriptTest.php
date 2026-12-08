@@ -33,13 +33,16 @@ function managedEnvInput(): array
  */
 function renderManagedEnv(array $input): Process
 {
+    $environment = ['MANAGED_ENV_VARS' => json_encode($input['vars'], JSON_THROW_ON_ERROR)];
+
+    foreach ($input['secrets'] as $key => $value) {
+        $environment['MANAGED_ENV_SECRET_'.$key] = $value;
+    }
+
     $process = new Process(
         ['php', 'scripts/deploy/managed-env.php', 'render', 'deploy/env/production.env.example', 'deploy/env/optional.keys'],
         dirname(__DIR__, 2),
-        [
-            'MANAGED_ENV_VARS' => json_encode($input['vars'], JSON_THROW_ON_ERROR),
-            'MANAGED_ENV_SECRETS' => json_encode($input['secrets'], JSON_THROW_ON_ERROR),
-        ],
+        $environment,
     );
     $process->run();
 
@@ -76,6 +79,18 @@ test('the rendered env keeps template defaults, fills placeholders and adds only
 test('a missing placeholder value fails without printing any value', function () {
     $input = managedEnvInput();
     unset($input['secrets']['APP_KEY']);
+
+    $process = renderManagedEnv($input);
+
+    expect($process->getExitCode())->toBe(1)
+        ->and($process->getOutput())->toBe('')
+        ->and($process->getErrorOutput())->toContain('APP_KEY is required')
+        ->not->toContain('synthetic');
+});
+
+test('an unset secret arrives as an empty value and counts as not provided', function () {
+    $input = managedEnvInput();
+    $input['secrets']['APP_KEY'] = '';
 
     $process = renderManagedEnv($input);
 

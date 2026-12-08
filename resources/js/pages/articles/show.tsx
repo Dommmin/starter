@@ -9,6 +9,7 @@ import {
     Image,
     Link,
     PublicChrome,
+    ReactionBar,
     RelatedArticles,
     Section,
     Seo,
@@ -37,6 +38,7 @@ export default function ArticleShow({
     tags,
     comments,
     extras,
+    reactions,
 }: App.Data.Content.PublicArticleData) {
     const { t, formatDate } = useTranslation();
     const canonical = alternates[locale];
@@ -166,6 +168,12 @@ export default function ArticleShow({
                                 </div>
                             </Stack>
                         </article>
+                        {reactions && (
+                            <ReactionBar
+                                reactions={reactions}
+                                reload="reactions"
+                            />
+                        )}
                         {extras.cta && <ArticleCta {...extras.cta} />}
                         {(extras.related.length > 0 ||
                             extras.previous ||

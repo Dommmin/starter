@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Content;
 
 use App\Actions\Comments\BuildArticleComments;
 use App\Actions\Content\BuildArticleExtras;
+use App\Actions\Reactions\BuildReactions;
 use App\Data\Content\ArticleSummaryData;
 use App\Data\Content\PublicArticleData;
 use App\Data\Content\PublicArticleListData;
 use App\Data\Content\PublicTagData;
 use App\Data\Listing\ListPaginationData;
 use App\Enums\Module;
+use App\Enums\ReactionTarget;
 use App\Http\Controllers\Controller;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\TagRepository;
@@ -35,6 +37,7 @@ class PublicArticleController extends Controller
         private readonly LocalizedUrlGenerator $urls,
         private readonly BuildArticleComments $comments,
         private readonly BuildArticleExtras $extras,
+        private readonly BuildReactions $reactions,
     ) {}
 
     /**
@@ -131,6 +134,15 @@ class PublicArticleController extends Controller
             ? $this->comments->handle($translation, $request->user(), $request->integer('comments', 1))
             : null;
 
+        $reactions = Module::Reactions->isEnabled()
+            ? $this->reactions->handle(
+                ReactionTarget::Article,
+                [$translation->article_id => ['reactions.article', ['slug' => $translation->slug]]],
+                $request->user(),
+                $locale,
+            )[$translation->article_id]
+            : null;
+
         return Inertia::render('articles/show', PublicArticleData::fromTranslation(
             $translation,
             $body['bodyHtml'],
@@ -141,6 +153,7 @@ class PublicArticleController extends Controller
             $alternates,
             tags: PublicTagData::listOf($translation->article->tags, $locale, $this->config->getPublicFallback(), $listUrl),
             comments: $comments,
+            reactions: $reactions,
             extras: $this->extras->handle($translation, $body['bodyHtml'], $body['bodyMarkdown']),
         ));
     }

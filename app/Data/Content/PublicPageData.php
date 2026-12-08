@@ -20,7 +20,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 class PublicPageData extends Data
 {
     /**
-     * @param  array<string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id.
+     * @param  array<int|string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id (JSON turns a numeric key into a string).
      * @param  array<string, string>  $alternates  Locale (and `x-default`) => canonical URL of each published translation.
      * @param  list<HomeSectionData>|null  $sections
      */
@@ -40,7 +40,7 @@ class PublicPageData extends Data
     ) {}
 
     /**
-     * @param  array<string, MediaImageData>  $bodyMedia
+     * @param  array<int|string, MediaImageData>  $bodyMedia
      * @param  string|null  $bodySummary  First paragraph of the body in its own format, used when the translation has no meta description.
      * @param  array<string, string>  $alternates
      * @param  list<HomeSectionData>|null  $sections

@@ -23,7 +23,7 @@ class ContentBodyPayload
     ) {}
 
     /**
-     * @return array{bodyHtml: string|null, bodyMarkdown: string|null, bodyMedia: array<string, MediaImageData>, summary: string|null}
+     * @return array{bodyHtml: string|null, bodyMarkdown: string|null, bodyMedia: array<int|string, MediaImageData>, summary: string|null}
      */
     public function forTranslation(PageTranslation|ArticleTranslation $translation): array
     {
@@ -51,7 +51,10 @@ class ContentBodyPayload
      * that is gone or no longer usable is left out, so the renderer skips the
      * image instead of printing an empty tag.
      *
-     * @return array<string, MediaImageData>
+     * Keys are asset ids; PHP keeps a numeric id as an integer key, and JSON
+     * turns it back into the string key the screen looks up.
+     *
+     * @return array<int|string, MediaImageData>
      */
     private function images(string $markdown): array
     {

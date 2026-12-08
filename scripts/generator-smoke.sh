@@ -132,10 +132,11 @@ generate SmokeEntry \
     --fields='title:string:required,smoke_shelf:belongsTo(SmokeShelf.name):required' \
     --filters=smoke_shelf
 # A public resource: slug, published flag, SSR list and detail pages with
-# summary and rich text body, public routes, catalog texts, sitemap source and
-# the clone operation (unpublished copy with a -copy-N slug).
+# summary, a rich text body and a markdown body, public routes, catalog
+# texts, sitemap source and the clone operation (unpublished copy with a
+# -copy-N slug).
 generate SmokePost \
-    --fields='headline:string:required,teaser:text,content:richtext' \
+    --fields='headline:string:required,teaser:text,content:richtext,notes:markdown' \
     --searchable=headline \
     --filters=published \
     --public \

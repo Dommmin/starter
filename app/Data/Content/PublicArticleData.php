@@ -18,7 +18,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 class PublicArticleData extends Data
 {
     /**
-     * @param  array<string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id.
+     * @param  array<int|string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id (JSON turns a numeric key into a string).
      * @param  array<string, string>  $alternates  Locale (and `x-default`) => canonical URL of each visible translation.
      * @param  list<PublicTagData>  $tags
      */
@@ -43,7 +43,7 @@ class PublicArticleData extends Data
     /**
      * Requires the `article.cover` relation to be eager loaded.
      *
-     * @param  array<string, MediaImageData>  $bodyMedia
+     * @param  array<int|string, MediaImageData>  $bodyMedia
      * @param  string|null  $bodySummary  First paragraph of the body in its own format, used when the translation has neither meta description nor excerpt.
      * @param  array<string, string>  $alternates
      * @param  list<PublicTagData>  $tags

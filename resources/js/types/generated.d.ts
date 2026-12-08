@@ -1110,7 +1110,10 @@ declare namespace App {
                 metaDescription: string | null;
                 bodyHtml: string | null;
                 bodyMarkdown: string | null;
-                bodyMedia: Record<string, App.Data.Media.MediaImageData>;
+                bodyMedia: Record<
+                    number | string,
+                    App.Data.Media.MediaImageData
+                >;
                 locale: string;
                 publishedAt: string | null;
                 updatedAt: string | null;
@@ -1134,7 +1137,10 @@ declare namespace App {
                 metaDescription: string | null;
                 bodyHtml: string | null;
                 bodyMarkdown: string | null;
-                bodyMedia: Record<string, App.Data.Media.MediaImageData>;
+                bodyMedia: Record<
+                    number | string,
+                    App.Data.Media.MediaImageData
+                >;
                 locale: string;
                 publishedAt: string | null;
                 alternates: Record<string, string>;

@@ -507,7 +507,7 @@ test('a markdown field generates the markdown body contract', function () {
     expect($read('app/Data/Content/PublicProductData.php'))
         ->toContain('public ?string $bodyMarkdown,')
         ->toContain('public array $bodyMedia,')
-        ->toContain('@param  array<string, MediaImageData>  $bodyMedia');
+        ->toContain('@param  array<int|string, MediaImageData>  $bodyMedia');
 
     expect($read('resources/js/pages/public/products/show.tsx'))
         ->toContain('<ContentBody')

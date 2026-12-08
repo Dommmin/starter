@@ -419,7 +419,7 @@ final class ResourceRenderer
             'classDoc' => ' * `bodyMarkdown` is the raw markdown source; `bodyMedia` holds the images it references.',
             'constructorDoc' => implode(PHP_EOL, [
                 '    /**',
-                '     * @param  array<string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id.',
+                '     * @param  array<int|string, MediaImageData>  $bodyMedia  Images of the markdown body, keyed by asset id (JSON turns a numeric key into a string).',
                 '     */',
             ]),
             'properties' => implode(PHP_EOL, [

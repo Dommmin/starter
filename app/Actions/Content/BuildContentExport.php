@@ -30,7 +30,7 @@ class BuildContentExport
 {
     public const int VERSION = 1;
 
-    private const array TRANSLATION = ['locale', 'title', 'slug', 'meta_description', 'body', 'body_markdown', 'status', 'published_at'];
+    private const array TRANSLATION = ['locale', 'title', 'slug', 'meta_description', 'seo_title', 'focus_keyword', 'noindex', 'og_image_media_id', 'body', 'body_markdown', 'status', 'published_at'];
 
     public function __construct(private readonly RecordAuditEvent $audit) {}
 

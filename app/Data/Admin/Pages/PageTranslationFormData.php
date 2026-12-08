@@ -27,6 +27,10 @@ class PageTranslationFormData extends Data
         public ?string $bodyMarkdown,
         public PublicationStatus $status,
         public ?string $publishedAt,
+        public ?string $seoTitle = null,
+        public ?string $focusKeyword = null,
+        public bool $noindex = false,
+        public ?int $ogImageMediaId = null,
     ) {}
 
     public static function blank(): self
@@ -52,6 +56,10 @@ class PageTranslationFormData extends Data
             bodyMarkdown: $translation->body_markdown,
             status: $translation->status,
             publishedAt: $translation->published_at?->toIso8601String(),
+            seoTitle: $translation->seo_title,
+            focusKeyword: $translation->focus_keyword,
+            noindex: $translation->noindex,
+            ogImageMediaId: $translation->og_image_media_id,
         );
     }
 }

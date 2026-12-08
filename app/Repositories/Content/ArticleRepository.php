@@ -228,9 +228,9 @@ class ArticleRepository implements AdminSearchSource
         return Article::query()
             ->whereHas('translations', function (Builder $query): void {
                 /** @var Builder<ArticleTranslation> $query */
-                $query->published();
+                $query->published()->where('noindex', false);
             })
-            ->with(['translations' => fn ($query) => $query->published()->orderBy('locale')])
+            ->with(['translations' => fn ($query) => $query->published()->where('noindex', false)->orderBy('locale')])
             ->orderBy('id')
             ->get();
     }

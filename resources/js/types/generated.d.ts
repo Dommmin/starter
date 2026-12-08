@@ -129,6 +129,10 @@ declare namespace App {
                     bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedOn: string | null;
+                    seoTitle: string | null;
+                    focusKeyword: string | null;
+                    noindex: boolean;
+                    ogImageMediaId: number | null;
                 };
             }
             namespace Assistant {
@@ -713,6 +717,10 @@ declare namespace App {
                     bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedAt: string | null;
+                    seoTitle: string | null;
+                    focusKeyword: string | null;
+                    noindex: boolean;
+                    ogImageMediaId: number | null;
                 };
             }
             namespace PreviewLinks {
@@ -788,6 +796,21 @@ declare namespace App {
                 export type ContentQualityData = {
                     issues: App.Data.Admin.Quality.ContentIssueData[];
                     total: number;
+                    audit: App.Data.Admin.Quality.SeoAuditData | null;
+                    canRunAudit: boolean;
+                };
+                export type SeoAuditData = {
+                    status: App.Enums.SeoAuditStatus;
+                    checkedAt: string;
+                    pages: number;
+                    total: number;
+                    issues: App.Data.Admin.Quality.SeoAuditIssueData[];
+                };
+                export type SeoAuditIssueData = {
+                    severity: string;
+                    check: string;
+                    url: string;
+                    detail: string;
                 };
             }
             namespace Redirects {
@@ -1253,6 +1276,9 @@ declare namespace App {
                 comments: App.Data.Comments.ArticleCommentsData | null;
                 extras: App.Data.Content.ArticleExtrasData;
                 reactions: App.Data.Reactions.ReactionData | null;
+                seoTitle: string | null;
+                noindex: boolean;
+                ogImage: string | null;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];
@@ -1278,6 +1304,9 @@ declare namespace App {
                 layoutMode: string;
                 sections: App.Data.Home.HomeSectionData[] | null;
                 contactForm: App.Data.Contact.ContactFormData | null;
+                seoTitle: string | null;
+                noindex: boolean;
+                ogImage: string | null;
             };
             export type PublicProjectData = {
                 title: string;
@@ -1939,6 +1968,7 @@ declare namespace App {
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
+        export type SeoAuditStatus = 'running' | 'finished' | 'failed';
         export type SocialNetwork =
             | 'facebook'
             | 'instagram'

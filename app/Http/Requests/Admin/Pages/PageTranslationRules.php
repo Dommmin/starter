@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Pages;
 
 use App\Data\Content\PageTranslationInputData;
 use App\Enums\PublicationStatus;
+use App\Http\Requests\Admin\SeoFieldRules;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Rules\MarkdownDocument;
 use App\Rules\RichTextDocument;
@@ -81,6 +82,7 @@ final class PageTranslationRules
                 $unique,
             ];
             $rules["{$prefix}.meta_description"] = [$skip, 'nullable', 'string', 'max:320'];
+            $rules += SeoFieldRules::for($prefix, $skip);
             $rules["{$prefix}.body"] = [
                 $skip,
                 'nullable',
@@ -128,6 +130,10 @@ final class PageTranslationRules
                 title: (string) $translation['title'],
                 slug: (string) $translation['slug'],
                 metaDescription: isset($translation['meta_description']) ? (string) $translation['meta_description'] : null,
+                seoTitle: SeoFieldRules::text($translation['seo_title'] ?? null),
+                focusKeyword: SeoFieldRules::text($translation['focus_keyword'] ?? null),
+                noindex: (bool) ($translation['noindex'] ?? false),
+                ogImageMediaId: isset($translation['og_image_media_id']) ? (int) $translation['og_image_media_id'] : null,
                 body: $body,
                 bodyMarkdown: $this->markdownBody($translation),
                 status: PublicationStatus::from((string) $translation['status']),

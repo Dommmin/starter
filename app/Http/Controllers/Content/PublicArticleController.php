@@ -111,11 +111,16 @@ class PublicArticleController extends Controller
         }
 
         $alternates = [];
+        $hidden = [];
         foreach ($this->config->getPublicLocales() as $alternateLocale) {
             $alternate = $translation->article->translation($alternateLocale);
 
             if ($alternate !== null) {
                 $alternates[$alternateLocale] = $this->urls->url('articles.show', ['slug' => $alternate->slug], $alternateLocale);
+
+                if ($alternate->noindex) {
+                    $hidden[] = $alternateLocale;
+                }
             }
         }
 
@@ -125,6 +130,13 @@ class PublicArticleController extends Controller
         }
 
         Inertia::share('i18n.alternateUrls', $alternates);
+
+        // The language switcher offers every version; search engines are
+        // only pointed at the ones they may index.
+        $indexable = array_diff_key($alternates, array_flip($hidden));
+        if (in_array($default, $hidden, true)) {
+            unset($indexable['x-default']);
+        }
 
         $listUrl = $this->urls->url('articles.index', [], $locale);
 
@@ -150,7 +162,7 @@ class PublicArticleController extends Controller
             $body['bodyMedia'],
             $body['summary'],
             $listUrl,
-            $alternates,
+            $indexable,
             tags: PublicTagData::listOf($translation->article->tags, $locale, $this->config->getPublicFallback(), $listUrl),
             comments: $comments,
             reactions: $reactions,

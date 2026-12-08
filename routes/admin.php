@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\Pages\PageController;
 use App\Http\Controllers\Admin\Pages\PageSectionController;
 use App\Http\Controllers\Admin\Projects\ProjectController;
 use App\Http\Controllers\Admin\Quality\ContentQualityController;
+use App\Http\Controllers\Admin\Quality\SeoAuditController;
 use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
@@ -143,6 +144,11 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('quality.index')
             ->can('viewAny', Page::class)
             ->middleware('throttle:30,1');
+
+        Route::post('/quality/audit', SeoAuditController::class)
+            ->name('quality.audit')
+            ->can('create', Page::class)
+            ->middleware('throttle:6,1');
 
         Route::get('/pages', [PageController::class, 'index'])
             ->name('pages.index')

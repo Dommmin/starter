@@ -14,6 +14,9 @@ import { useTranslation } from '@/i18n';
 
 export default function PageShow({
     title,
+    seoTitle,
+    noindex,
+    ogImage,
     metaDescription,
     bodyHtml,
     bodyMarkdown,
@@ -32,11 +35,18 @@ export default function PageShow({
     return (
         <>
             <Seo
-                title={title}
+                title={seoTitle ?? title}
                 description={metaDescription}
                 canonical={canonical}
+                image={ogImage}
                 alternates={alternates}
-                robots={preview ? 'noindex,nofollow' : undefined}
+                robots={
+                    preview
+                        ? 'noindex,nofollow'
+                        : noindex
+                          ? 'noindex,follow'
+                          : undefined
+                }
                 type="article"
                 publishedAt={publishedAt}
                 jsonLd={{

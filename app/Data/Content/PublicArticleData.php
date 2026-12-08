@@ -43,6 +43,9 @@ class PublicArticleData extends Data
         public ?ArticleCommentsData $comments = null,
         public ArticleExtrasData $extras = new ArticleExtrasData,
         public ?ReactionData $reactions = null,
+        public ?string $seoTitle = null,
+        public bool $noindex = false,
+        public ?string $ogImage = null,
     ) {}
 
     /**
@@ -88,6 +91,9 @@ class PublicArticleData extends Data
             comments: $comments,
             extras: $extras,
             reactions: $reactions,
+            seoTitle: $translation->seo_title,
+            noindex: $translation->noindex,
+            ogImage: $translation->loadMissing('ogImage')->ogImage === null ? null : url(MediaImageData::fromAsset($translation->ogImage)->src),
         );
     }
 }

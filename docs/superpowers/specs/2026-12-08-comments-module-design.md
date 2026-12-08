@@ -128,6 +128,14 @@ Te punkty zastępują to, co wyżej mówi mniej precyzyjnie. Nie dodają schemat
 - **Import:** konta i komentarze z bloga należą do fazy 2 (jednorazowy import do pustych tabel,
   status `approved`, oryginalne daty). Faza 1.3 nie dodaje identyfikatorów źródłowych.
 
+## Po review gałęzi (decyzje wykonawcze do potwierdzenia przez właściciela, 2026-12-08)
+
+- Mail do moderatorów tylko dopóki konto ma najwyżej 3 oczekujące komentarze (zmienia „mail o każdym”).
+- Limit godzinowy 30 komentarzy na konto obok 5 na minutę.
+- Autor nie usuwa własnego ukrytego komentarza; usunięcie cudzego zawsze jest audytowane.
+- Komentarze artykułu w koszu znikają z panelu i wracają po przywróceniu.
+- Własne oczekujące i świeże (5 min) wątki są dołączane poza pierwszą porcją.
+
 ## Zostawione do planu implementacji
 
 Nazwy klas i tras, rozmiar porcji, dokładny wygląd, kształt komendy importu (faza 2).

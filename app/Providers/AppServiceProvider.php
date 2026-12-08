@@ -135,8 +135,11 @@ class AppServiceProvider extends ServiceProvider
             max(1, (int) config('ops.health.rate_limit_per_minute')),
         )->by('health|'.$request->ip()));
 
-        RateLimiter::for('comments', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by('comments|'.$request->user()?->getAuthIdentifier()));
+        // The hourly ceiling bounds the mail one account can cause.
+        RateLimiter::for('comments', fn (Request $request): array => [
+            Limit::perMinute(5)->by('comments|'.$request->user()?->getAuthIdentifier()),
+            Limit::perHour(30)->by('comments-hour|'.$request->user()?->getAuthIdentifier()),
+        ]);
 
         RateLimiter::for('assistant', fn (Request $request): Limit => Limit::perMinute(
             max(1, (int) config('assistant.rate_limit_per_minute')),

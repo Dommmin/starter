@@ -25,8 +25,9 @@ class CommentModerationController extends Controller
         $validated = $request->validated();
 
         $paginator = $listQuery->paginate(
-            // Emptied placeholders have nothing left to moderate.
-            Comment::query()->whereNull('deleted_at')->with(['author', 'article.translations']),
+            // Emptied placeholders have nothing left to moderate; comments of a
+            // trashed article come back when it is restored.
+            Comment::query()->whereNull('deleted_at')->whereHas('article')->with(['author', 'article.translations']),
             $validated,
         );
 

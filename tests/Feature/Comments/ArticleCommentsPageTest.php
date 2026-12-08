@@ -135,3 +135,18 @@ test('the number of queries does not grow with the number of threads', function 
 
     expect($count())->toBe($few);
 });
+
+test('a reader finds their new comment beyond the first batch', function () {
+    $this->travel(-1)->hours();
+    Comment::factory()->count(21)->for($this->article)->create();
+    $reader = User::factory()->create();
+    Comment::factory()->for($this->article)->for($reader, 'author')->create(['body' => 'Old own']);
+    $this->travelBack();
+    Comment::factory()->for($this->article)->for($reader, 'author')->pending()->create(['body' => 'Waiting own']);
+    Comment::factory()->for($this->article)->for($reader, 'author')->create(['body' => 'Fresh own']);
+
+    $items = articleComments($reader)['items'];
+
+    expect(array_column(array_slice($items, 20), 'body'))->toBe(['Waiting own', 'Fresh own'])
+        ->and(articleComments($reader, '?comments=2')['items'])->toHaveCount(24);
+});

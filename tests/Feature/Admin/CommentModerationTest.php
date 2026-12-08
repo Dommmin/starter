@@ -134,3 +134,16 @@ test('an article saves the comments switch and a copy keeps it', function () {
     expect($this->article->fresh()->comments_enabled)->toBeFalse()
         ->and(app(DuplicateArticle::class)->handle($this->article->fresh(), $editor)->comments_enabled)->toBeFalse();
 });
+
+test('comments of a trashed article leave the panel usable', function () {
+    $this->article->delete();
+    $this->actingAs(User::factory()->editor()->create());
+
+    $this->get(route('admin.comments.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('items', 0));
+    $this->patch(route('admin.comments.approve', $this->waiting))->assertRedirect();
+
+    expect($this->waiting->fresh()->status)->toBe(CommentStatus::Approved);
+    Notification::assertNothingSent();
+});

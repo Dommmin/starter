@@ -3,6 +3,7 @@
 use App\Enums\CommentStatus;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
+use App\Models\AuditLog;
 use App\Models\Comment;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
@@ -157,4 +158,47 @@ test('answering a reply mentions its author', function () {
     postComment($this->reader, ['parent_id' => $reply->id]);
 
     expect(Comment::query()->latest('id')->first()->mentions()->pluck('users.id')->all())->toBe([$reply->user_id]);
+});
+
+test('an author cannot delete a hidden comment to get back out of the queue', function () {
+    $hidden = Comment::factory()->for($this->article)->for($this->reader, 'author')->hidden()->create();
+
+    $this->actingAs($this->reader)->delete(route('comments.destroy', $hidden))->assertForbidden();
+
+    expect($hidden->fresh()->user_id)->toBe($this->reader->id);
+});
+
+test('a moderator deleting from the article is recorded, an author is not', function () {
+    $own = Comment::factory()->for($this->article)->for($this->reader, 'author')->create();
+    $other = Comment::factory()->for($this->article)->create();
+
+    $this->actingAs($this->reader)->delete(route('comments.destroy', $own))->assertRedirect();
+    expect(AuditLog::query()->where('action', 'comment.deleted')->count())->toBe(0);
+
+    $this->actingAs(User::factory()->editor()->create())->delete(route('comments.destroy', $other))->assertRedirect();
+
+    expect(AuditLog::query()->where('action', 'comment.deleted')->count())->toBe(1)
+        ->and(Comment::query()->count())->toBe(0);
+});
+
+test('the same words in two threads are two comments', function () {
+    [$first, $second] = Comment::factory()->count(2)->for($this->article)->create();
+
+    postComment($this->reader, ['body' => 'Thank you!', 'parent_id' => $first->id]);
+    postComment($this->reader, ['body' => 'Thank you!', 'parent_id' => $second->id]);
+    postComment($this->reader, ['body' => 'Thank you!', 'parent_id' => $second->id]);
+
+    expect(Comment::query()->where('user_id', $this->reader->id)->orderBy('id')->pluck('parent_id')->all())
+        ->toBe([$first->id, $second->id]);
+});
+
+test('one account has an hourly ceiling', function () {
+    foreach (range(1, 30) as $number) {
+        postComment($this->reader, ['body' => "Comment {$number}"]);
+        $this->travel(13)->seconds();
+    }
+
+    postComment($this->reader, ['body' => 'One too many'])->assertTooManyRequests();
+
+    expect(Comment::query()->count())->toBe(30);
 });

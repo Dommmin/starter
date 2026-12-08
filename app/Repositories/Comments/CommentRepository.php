@@ -54,6 +54,33 @@ class CommentRepository
      */
     public function threads(Article $article, string $locale, ?User $viewer, int $limit): Collection
     {
+        return $this->roots($article, $locale, $viewer)->limit($limit)->get();
+    }
+
+    /**
+     * The viewer's own threads that are waiting or just written: threads run
+     * from the oldest, so a new one would otherwise fall outside the batch.
+     *
+     * @param  array<int, int>  $exceptIds
+     * @return Collection<int, Comment>
+     */
+    public function ownNewThreads(Article $article, string $locale, User $viewer, array $exceptIds): Collection
+    {
+        return $this->roots($article, $locale, $viewer)
+            ->whereKeyNot($exceptIds)
+            ->where('user_id', $viewer->id)
+            ->where(fn (Builder $query) => $query
+                ->where('status', CommentStatus::Pending)
+                ->orWhere('created_at', '>=', now()->subMinutes(5)))
+            ->limit(20)
+            ->get();
+    }
+
+    /**
+     * @return Builder<Comment>
+     */
+    private function roots(Article $article, string $locale, ?User $viewer): Builder
+    {
         $visible = function (Builder|Relation $query) use ($viewer): void {
             $query->where(function (Builder $query) use ($viewer): void {
                 $query->where(fn (Builder $query) => $query
@@ -80,9 +107,7 @@ class CommentRepository
                     ->whereHas('replies', $visible));
             })
             ->with(['author', 'replies' => $visible, 'replies.author'])
-            ->orderBy('id')
-            ->limit($limit)
-            ->get();
+            ->orderBy('id');
     }
 
     public function countVisible(Article $article, string $locale): int
@@ -127,11 +152,12 @@ class CommentRepository
             ->first();
     }
 
-    public function findRecentDuplicate(Article $article, string $locale, User $user, string $body): ?Comment
+    public function findRecentDuplicate(Article $article, string $locale, User $user, string $body, ?int $threadId): ?Comment
     {
         return Comment::query()
             ->where('article_id', $article->id)
             ->where('locale', $locale)
+            ->where('parent_id', $threadId)
             ->where('user_id', $user->id)
             ->where('body', $body)
             ->where('created_at', '>=', now()->subMinute())

@@ -143,6 +143,7 @@ Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Kom
 
 - Pierwszy komentarz konta czeka na akceptację. Po zaakceptowaniu kolejne publikują się od razu; ukrycie któregoś komentarza cofa konto do kolejki.
 - **Komentarze** pokazują domyślnie kolejkę oczekujących. Filtr **Status** przełącza na zaakceptowane, ukryte lub wszystkie.
+- Komentarze artykułu przeniesionego do kosza znikają z listy i wracają po jego przywróceniu.
 - Akcje wiersza: **Zatwierdź** (publikuje i wysyła maile o odpowiedzi i wzmiankach), **Ukryj** (komentarz znika ze strony, można go przywrócić), **Otwórz artykuł**, **Usuń** (bez możliwości cofnięcia).
 - W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
 - Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.

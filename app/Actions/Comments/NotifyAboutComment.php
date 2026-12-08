@@ -2,6 +2,7 @@
 
 namespace App\Actions\Comments;
 
+use App\Enums\CommentStatus;
 use App\Enums\Permission;
 use App\Models\Comment;
 use App\Models\User;
@@ -17,11 +18,14 @@ use Illuminate\Support\Facades\Notification;
  */
 class NotifyAboutComment
 {
+    private const int MAILED_WAITING_COMMENTS = 3;
+
     public function __construct(private readonly LocalizedUrlGenerator $urls) {}
 
     public function published(Comment $comment): void
     {
-        $translation = $comment->article()->firstOrFail()->translations()
+        // A trashed or unpublished article has no page to link to.
+        $translation = $comment->article()->first()?->translations()
             ->published()
             ->where('locale', $comment->locale)
             ->first();
@@ -51,6 +55,17 @@ class NotifyAboutComment
 
     public function pending(Comment $comment): void
     {
+        // A waiting queue is already known: one account cannot flood the
+        // moderators' inboxes.
+        $waiting = Comment::query()
+            ->where('user_id', $comment->user_id)
+            ->where('status', CommentStatus::Pending)
+            ->count();
+
+        if ($waiting > self::MAILED_WAITING_COMMENTS) {
+            return;
+        }
+
         $moderators = User::permission(Permission::CommentsModerate->value)
             ->whereKeyNot($comment->user_id ?? 0)
             ->where('comment_notifications', true)

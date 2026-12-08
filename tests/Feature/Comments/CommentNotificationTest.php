@@ -113,3 +113,15 @@ test('the profile stores the opt out only while the module is on', function () {
     ]);
     expect($this->reader->fresh()->comment_notifications)->toBeFalse();
 });
+
+test('moderators are not mailed again while one account keeps filling the queue', function () {
+    $moderator = User::factory()->editor()->create();
+    $newcomer = User::factory()->create();
+
+    foreach (range(1, 5) as $ignored) {
+        replyAs($newcomer, $this->root);
+    }
+
+    expect(Comment::query()->where('user_id', $newcomer->id)->count())->toBe(5);
+    Notification::assertSentToTimes($moderator, CommentAwaitingModeration::class, 3);
+});

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Comments;
 
 use App\Actions\Comments\DeleteComment;
+use App\Actions\Comments\ModerateComment;
 use App\Actions\Comments\PostComment;
 use App\Enums\CommentStatus;
 use App\Http\Controllers\Controller;
@@ -63,13 +64,17 @@ class CommentController extends Controller
         return $this->answer($comment->status);
     }
 
-    public function destroy(Request $request, DeleteComment $delete): RedirectResponse
+    public function destroy(Request $request, DeleteComment $delete, ModerateComment $moderate): RedirectResponse
     {
         $comment = Comment::query()->findOrFail((int) $request->route('comment'));
 
         Gate::authorize('delete', $comment);
 
-        $delete->handle($comment);
+        /** @var User $actor */
+        $actor = $request->user();
+
+        // Removing somebody else's words is a moderator decision and is audited.
+        $comment->user_id === $actor->id ? $delete->handle($comment) : $moderate->delete($comment, $actor);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('public.comments.deletedToast')]);
 

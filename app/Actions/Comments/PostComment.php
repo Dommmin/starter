@@ -26,11 +26,13 @@ class PostComment
      */
     public function handle(Article $article, string $locale, User $user, string $body, ?Comment $parent, array $mentionIds): Comment
     {
-        return DB::transaction(function () use ($article, $locale, $user, $body, $parent, $mentionIds): Comment {
+        $threadId = $parent === null ? null : ($parent->parent_id ?? $parent->id);
+
+        return DB::transaction(function () use ($article, $locale, $user, $body, $parent, $threadId, $mentionIds): Comment {
             // Serialises double submits of one account.
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            $duplicate = $this->comments->findRecentDuplicate($article, $locale, $user, $body);
+            $duplicate = $this->comments->findRecentDuplicate($article, $locale, $user, $body, $threadId);
 
             if ($duplicate !== null) {
                 return $duplicate;
@@ -52,7 +54,7 @@ class PostComment
                 'article_id' => $article->id,
                 'locale' => $locale,
                 'user_id' => $user->id,
-                'parent_id' => $parent === null ? null : ($parent->parent_id ?? $parent->id),
+                'parent_id' => $threadId,
                 'body' => $body,
                 'status' => $publishes ? CommentStatus::Approved : CommentStatus::Pending,
             ]);

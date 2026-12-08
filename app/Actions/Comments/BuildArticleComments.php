@@ -32,8 +32,14 @@ class BuildArticleComments
 
         $roots = $this->comments->threads($article, $locale, $viewer, $limit + 1);
 
+        $shown = $roots->take($limit);
+
+        if ($viewer !== null && $roots->count() > $limit) {
+            $shown = $shown->concat($this->comments->ownNewThreads($article, $locale, $viewer, $shown->modelKeys()));
+        }
+
         $items = [];
-        foreach ($roots->take($limit) as $root) {
+        foreach ($shown as $root) {
             $items[] = $this->present($root, $viewer, $locale, $root->replies->all());
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\CommentStatus;
 use App\Enums\Module;
 use App\Enums\Permission;
 use App\Models\Comment;
@@ -25,7 +26,11 @@ class CommentPolicy
 
     public function delete(User $user, Comment $comment): bool
     {
+        // A hidden comment keeps its author in the queue, so only a moderator
+        // may remove it.
+        $own = $comment->user_id === $user->id && $comment->status !== CommentStatus::Hidden;
+
         return Module::Comments->isEnabled()
-            && ($comment->user_id === $user->id || $user->hasPermission(Permission::CommentsDelete));
+            && ($own || $user->hasPermission(Permission::CommentsDelete));
     }
 }

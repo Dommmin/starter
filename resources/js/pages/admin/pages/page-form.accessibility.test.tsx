@@ -123,6 +123,7 @@ function blankTranslation(): App.Data.Admin.Pages.PageTranslationFormData {
         slug: '',
         metaDescription: null,
         body: null,
+        bodyMarkdown: null,
         status: 'draft',
         publishedAt: null,
     };

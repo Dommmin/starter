@@ -124,6 +124,7 @@ function blankTranslation(): App.Data.Admin.Articles.ArticleTranslationFormData 
         excerpt: null,
         metaDescription: null,
         body: null,
+        bodyMarkdown: null,
         status: 'draft',
         publishedOn: null,
     };

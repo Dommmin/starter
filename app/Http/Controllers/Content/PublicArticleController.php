@@ -19,6 +19,7 @@ use App\Services\Content\ContentBodyPayload;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
+use App\Services\Seo\ArticleOgImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -38,6 +39,7 @@ class PublicArticleController extends Controller
         private readonly BuildArticleComments $comments,
         private readonly BuildArticleExtras $extras,
         private readonly BuildReactions $reactions,
+        private readonly ArticleOgImage $ogImages,
     ) {}
 
     /**
@@ -155,6 +157,7 @@ class PublicArticleController extends Controller
             comments: $comments,
             reactions: $reactions,
             extras: $this->extras->handle($translation, $body['bodyHtml'], $body['bodyMarkdown']),
+            generatedImage: $this->ogImages->url($translation),
         ));
     }
 }

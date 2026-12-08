@@ -40,4 +40,13 @@ return [
     | max-age (seconds) of the public sitemap.xml and robots.txt responses.
     */
     'cache_max_age' => (int) env('SEO_CACHE_MAX_AGE', 3600),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Generated Sharing Images
+    |--------------------------------------------------------------------------
+    | Draw a 1200×630 image with the title for published articles without a
+    | cover. Needs GD with FreeType and a queue worker; see `og:generate`.
+    */
+    'og_images' => (bool) env('SEO_OG_IMAGES', true),
 ];

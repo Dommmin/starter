@@ -1251,6 +1251,7 @@ declare namespace App {
                 comments: App.Data.Comments.ArticleCommentsData | null;
                 extras: App.Data.Content.ArticleExtrasData;
                 reactions: App.Data.Reactions.ReactionData | null;
+                generatedImage: string | null;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];

@@ -218,6 +218,16 @@ Import komentarzy z bloga należy do fazy 2.
   starter ma Intervention Image 4 (preferowane, bez ext-imagick w runtime).
 - Job + komenda, storage w DAM.
 
+**Wdrożone (2026-12-08):** obraz 1200×630 (nazwa strony i tytuł) dla
+opublikowanych artykułów **bez okładki**; wybrana okładka wygrywa. Rysuje GD
+z FreeType (bez Imagick i nowych pakietów), font Instrument Sans (OFL) leży w
+`resources/fonts/og`. Odstępstwo od planu (decyzja właściciela 2026-12-08):
+pliki trafiają na dysk publiczny `og/articles`, nie do DAM. Powstają jobem po
+publikacji i zmianie tytułu, a `og:generate` (też codziennie z harmonogramu)
+uzupełnia brakujące, np. po zmianie nazwy strony. Wyłącznik `SEO_OG_IMAGES`.
+Serwer: `php -r "var_dump(function_exists('imagettftext'));"` musi dać `true`,
+inaczej zostaje domyślny obrazek strony.
+
 ### 1.9 Rozszerzenia artykułów (z bloga)
 
 Status: **wdrożone 2026-12-08** na gałęzi `feat/article-extras`

@@ -1,6 +1,28 @@
 declare namespace App {
     namespace Data {
         namespace Admin {
+            namespace ArticleSeries {
+                export type ArticleSeriesEditorData = {
+                    series: App.Data.Admin.ArticleSeries.ArticleSeriesFormData;
+                    locales: App.Data.Content.ContentLocalesData;
+                    canDelete: boolean;
+                    canUpdate: boolean;
+                };
+                export type ArticleSeriesFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    name: Record<string, string>;
+                };
+                export type ArticleSeriesIndexData = {
+                    items: App.Data.Admin.ArticleSeries.ArticleSeriesListItemData[];
+                    canCreate: boolean;
+                };
+                export type ArticleSeriesListItemData = {
+                    id: number;
+                    name: string;
+                    articlesCount: number;
+                };
+            }
             namespace Articles {
                 export type ArticleAbilitiesData = {
                     create: boolean;
@@ -1636,6 +1658,9 @@ declare namespace App {
             | 'contact_form.created'
             | 'contact_form.updated'
             | 'contact_form.deleted'
+            | 'article_series.created'
+            | 'article_series.updated'
+            | 'article_series.deleted'
             | 'tag.created'
             | 'tag.updated'
             | 'tag.deleted'

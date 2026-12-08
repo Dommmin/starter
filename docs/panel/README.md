@@ -12,6 +12,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strony](#strony)
 - [Artykuły](#artykuły)
 - [Komentarze](#komentarze)
+- [Serie artykułów](#serie-artykułów)
 - [Tagi](#tagi)
 - [FAQ](#faq)
 - [Import CSV](#import-csv)
@@ -147,6 +148,10 @@ Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Kom
 - Akcje wiersza: **Zatwierdź** (publikuje i wysyła maile o odpowiedzi i wzmiankach), **Ukryj** (komentarz znika ze strony, można go przywrócić), **Otwórz artykuł**, **Usuń** (bez możliwości cofnięcia).
 - W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
 - Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.
+
+## Serie artykułów
+
+**Serie → Dodaj serię:** nazwa w każdym języku (wymagana w domyślnym). Artykuł przypisujesz w jego formularzu, podając numer części. Usunąć serię może tylko administrator; artykuły zostają i tracą numer części.
 
 ## Tagi
 

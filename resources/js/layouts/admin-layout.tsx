@@ -8,6 +8,7 @@ import {
     History,
     ListChecks,
     Images,
+    ListOrdered,
     LayoutGrid,
     LayoutTemplate,
     ListTree,
@@ -49,6 +50,7 @@ import { index as redirectsIndex } from '@/routes/admin/redirects';
 import { edit as siteSettingsEdit } from '@/routes/admin/site-settings';
 import { index as systemIndex } from '@/routes/admin/system';
 import { index as tagsIndex } from '@/routes/admin/tags';
+import { index as articleSeriesIndex } from '@/routes/admin/article-series';
 import { index as trashIndex } from '@/routes/admin/trash';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as servicesIndex } from '@/routes/admin/services';
@@ -112,6 +114,12 @@ export default function AdminLayout({
                     t('admin.articles.navLabel'),
                     articlesIndex(),
                     Newspaper,
+                ),
+                section(
+                    'article-series',
+                    t('admin.articleSeries.navLabel'),
+                    articleSeriesIndex(),
+                    ListOrdered,
                 ),
                 section('tags', t('admin.tags.navLabel'), tagsIndex(), Tags),
                 section(

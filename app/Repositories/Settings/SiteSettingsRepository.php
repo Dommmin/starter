@@ -31,7 +31,8 @@ use Throwable;
  * The row is cached forever under {@see self::CACHE_KEY} as a plain array
  * (no models): images are resolved to their public variant URLs when the
  * cache is built. UpdateSiteSettings and every change of a media asset
- * forget the key after commit.
+ * forget the key after commit. Removing or renaming a snapshot field needs a
+ * new key version, or a rollback reads an array it cannot understand.
  *
  * Fallbacks: without a row the site name and default og:image come from
  * `config/seo.php`, the contact form recipient from `config/contact.php`,
@@ -80,7 +81,7 @@ use Throwable;
  */
 class SiteSettingsRepository
 {
-    public const string CACHE_KEY = 'site_settings:v7';
+    public const string CACHE_KEY = 'site_settings:v8';
 
     /**
      * Snapshot memoized for the current process (one cache read per request).

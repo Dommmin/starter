@@ -35,8 +35,10 @@ use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
 use App\Http\Controllers\Admin\Search\AdminSearchController;
+use App\Http\Controllers\Admin\Search\SearchStatsController;
 use App\Http\Controllers\Admin\Services\ServiceController;
 use App\Http\Controllers\Admin\Settings\AiSettingsController;
+use App\Http\Controllers\Admin\Settings\SearchConsoleSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
 use App\Http\Controllers\Admin\Settings\ThemePreviewController;
@@ -112,6 +114,17 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->middleware('password.confirm');
         Route::delete('/system/ai', [AiSettingsController::class, 'destroy'])
             ->name('system.ai.destroy')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::get('/search-stats', SearchStatsController::class)
+            ->name('search-stats.index')
+            ->can('viewAny', Page::class);
+        Route::put('/search-stats/connection', [SearchConsoleSettingsController::class, 'update'])
+            ->name('search-stats.connection.update')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::delete('/search-stats/connection', [SearchConsoleSettingsController::class, 'destroy'])
+            ->name('search-stats.connection.destroy')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');
         Route::post('/system/test-mail', [SitePublicationController::class, 'sendTestMail'])

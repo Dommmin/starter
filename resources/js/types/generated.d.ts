@@ -892,6 +892,31 @@ declare namespace App {
                     description: string | null;
                     url: string;
                 };
+                export type SearchConnectionData = {
+                    connected: boolean;
+                    siteUrl: string | null;
+                    clientEmail: string | null;
+                    canManage: boolean;
+                    suggestedSiteUrl: string;
+                };
+                export type SearchReportData = {
+                    error: App.Enums.SearchReportError | null;
+                    from: string | null;
+                    to: string | null;
+                    clicks: number;
+                    impressions: number;
+                    ctr: number;
+                    position: number;
+                    queries: App.Data.Admin.Search.SearchRowData[];
+                    pages: App.Data.Admin.Search.SearchRowData[];
+                };
+                export type SearchRowData = {
+                    key: string;
+                    clicks: number;
+                    impressions: number;
+                    ctr: number;
+                    position: number;
+                };
             }
             namespace Services {
                 export type ServiceAbilitiesData = {
@@ -1772,6 +1797,7 @@ declare namespace App {
             | 'faq.reordered'
             | 'assistant.suggested'
             | 'ai_settings.updated'
+            | 'search_console.updated'
             | 'newsletter.settings_updated'
             | 'newsletter.subscriber_deleted'
             | 'newsletter.sent'
@@ -1961,6 +1987,10 @@ declare namespace App {
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
+        export type SearchReportError =
+            | 'credentials'
+            | 'access'
+            | 'unavailable';
         export type SocialNetwork =
             | 'facebook'
             | 'instagram'

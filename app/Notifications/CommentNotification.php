@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\CommentStatus;
 use App\Models\Comment;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -38,6 +39,12 @@ abstract class CommentNotification extends Notification implements ShouldQueue
     /** Key of the `public.comments.mail.*` texts. */
     abstract protected function key(): string;
 
+    /** The state the comment must still be in when the mail leaves. */
+    protected function expectedStatus(): CommentStatus
+    {
+        return CommentStatus::Approved;
+    }
+
     /**
      * @return list<string>
      */
@@ -51,7 +58,7 @@ abstract class CommentNotification extends Notification implements ShouldQueue
         return $notifiable->comment_notifications && Comment::query()
             ->whereKey($this->comment->id)
             ->whereNull('deleted_at')
-            ->where('status', $this->comment->status)
+            ->where('status', $this->expectedStatus())
             ->exists();
     }
 

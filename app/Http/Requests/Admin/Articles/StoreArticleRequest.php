@@ -45,6 +45,12 @@ class StoreArticleRequest extends FormRequest
         return $this->inputRules()->tagIds($this->validated());
     }
 
+    /** Null when the form does not send the switch (module off). */
+    public function commentsEnabled(): ?bool
+    {
+        return $this->has('comments_enabled') ? $this->boolean('comments_enabled') : null;
+    }
+
     /**
      * @return array<string, ArticleTranslationInputData>
      */

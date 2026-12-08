@@ -48,6 +48,7 @@ final class ArticleInputRules
         $locales = $this->config->getPublicLocales();
         $default = $this->config->getPublicDefault();
 
+        /** @var array<string, list<mixed>> $rules */
         $rules = [
             'cover_media_id' => [
                 'nullable',
@@ -59,6 +60,7 @@ final class ArticleInputRules
                 }),
             ],
             'tag_ids' => ['nullable', 'array', 'list', 'max:'.self::MAX_TAGS],
+            'comments_enabled' => ['sometimes', 'boolean'],
             'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
             'translations' => ['required', 'array:'.implode(',', $locales)],
         ];

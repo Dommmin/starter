@@ -30,6 +30,7 @@ declare namespace App {
                         App.Data.Admin.Articles.ArticleTranslationFormData
                     >;
                     tagIds: number[];
+                    commentsEnabled: boolean;
                 };
                 export type ArticleIndexData = {
                     items: App.Data.Admin.Articles.ArticleListItemData[];
@@ -1647,7 +1648,10 @@ declare namespace App {
             | 'ai_settings.updated'
             | 'content_block.created'
             | 'content_block.updated'
-            | 'content_block.deleted';
+            | 'content_block.deleted'
+            | 'comment.approved'
+            | 'comment.hidden'
+            | 'comment.deleted';
         export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =

@@ -20,6 +20,7 @@ import {
     Trash2,
     Users,
     Boxes,
+    MessageSquare,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AdminShell, Stack } from '@/design-system/primitives';
@@ -37,6 +38,7 @@ import { index as articlesIndex } from '@/routes/admin/articles';
 import { index as auditIndex } from '@/routes/admin/audit';
 import { index as contactIndex } from '@/routes/admin/contact';
 import { index as contactFormsIndex } from '@/routes/admin/contact-forms';
+import { index as commentsIndex } from '@/routes/admin/comments';
 import { index as faqsIndex } from '@/routes/admin/faqs';
 import { index as homeSectionsIndex } from '@/routes/admin/home-sections';
 import { index as mediaIndex } from '@/routes/admin/media';
@@ -118,6 +120,16 @@ export default function AdminLayout({
                     mediaIndex(),
                     Images,
                 ),
+                ...(disabledModules?.includes('comments')
+                    ? []
+                    : [
+                          section(
+                              'comments',
+                              t('admin.comments.navLabel'),
+                              commentsIndex(),
+                              MessageSquare,
+                          ),
+                      ]),
                 ...(disabledModules?.includes('faq')
                     ? []
                     : [

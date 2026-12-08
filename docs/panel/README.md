@@ -11,6 +11,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strona główna](#strona-główna)
 - [Strony](#strony)
 - [Artykuły](#artykuły)
+- [Komentarze](#komentarze)
 - [Tagi](#tagi)
 - [FAQ](#faq)
 - [Import CSV](#import-csv)
@@ -49,6 +50,7 @@ Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytk
 | Strona główna — edycja sekcji, widoczność, kolejność | ✓ | ✓ | podgląd |
 | Strony, artykuły — tworzenie, edycja, publikacja | ✓ | ✓ | podgląd |
 | Strony, artykuły — usuwanie, kosz | ✓ | — | — |
+| Komentarze (moduł `comments`) — moderacja, usuwanie | ✓ | ✓ | podgląd |
 | Tagi, FAQ — tworzenie i edycja | ✓ | ✓ | podgląd |
 | FAQ — kolejność | ✓ | ✓ | podgląd |
 | Strony, artykuły, FAQ — duplikowanie | ✓ | ✓ | — |
@@ -134,6 +136,16 @@ Lista ma filtr statusu (opublikowane / zaplanowane / szkice) i języka treści.
 
 ![Lista artykułów](img/06-artykuly.jpg)
 ![Edycja artykułu](img/07-artykul-edycja.jpg)
+
+## Komentarze
+
+Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Komentują tylko zalogowani czytelnicy z potwierdzonym adresem e-mail, więc serwis potrzebuje włączonej rejestracji.
+
+- Pierwszy komentarz konta czeka na akceptację. Po zaakceptowaniu kolejne publikują się od razu; ukrycie któregoś komentarza cofa konto do kolejki.
+- **Komentarze** pokazują domyślnie kolejkę oczekujących. Filtr **Status** przełącza na zaakceptowane, ukryte lub wszystkie.
+- Akcje wiersza: **Zatwierdź** (publikuje i wysyła maile o odpowiedzi i wzmiankach), **Ukryj** (komentarz znika ze strony, można go przywrócić), **Otwórz artykuł**, **Usuń** (bez możliwości cofnięcia).
+- W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
+- Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.
 
 ## Tagi
 

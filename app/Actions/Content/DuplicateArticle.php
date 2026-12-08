@@ -30,6 +30,7 @@ class DuplicateArticle
         return DB::transaction(function () use ($source, $actor): Article {
             $copy = Article::query()->create([
                 'cover_media_id' => $source->cover_media_id,
+                'comments_enabled' => $source->comments_enabled,
                 'created_by' => $actor->id,
                 'updated_by' => $actor->id,
             ]);

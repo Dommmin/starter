@@ -64,6 +64,10 @@ enum AuditAction: string
     case ContentBlockUpdated = 'content_block.updated';
     case ContentBlockDeleted = 'content_block.deleted';
 
+    case CommentApproved = 'comment.approved';
+    case CommentHidden = 'comment.hidden';
+    case CommentDeleted = 'comment.deleted';
+
     /**
      * @return list<string>
      */

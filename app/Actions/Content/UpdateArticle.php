@@ -52,6 +52,7 @@ class UpdateArticle
      * @param  list<string>  $activeLocales  Locales managed by the form.
      * @param  string  $expectedUpdatedAt  Article version the form was loaded with.
      * @param  list<int>|null  $tagIds  New tag set, or null to keep the current one.
+     * @param  bool|null  $commentsEnabled  Comments switch, or null to keep it.
      *
      * @throws ValidationException When the article changed in the meantime (`conflict`).
      */
@@ -63,8 +64,9 @@ class UpdateArticle
         array $activeLocales,
         string $expectedUpdatedAt,
         ?array $tagIds = null,
+        ?bool $commentsEnabled = null,
     ): Article {
-        return DB::transaction(function () use ($article, $actor, $coverMediaId, $translations, $activeLocales, $expectedUpdatedAt, $tagIds): Article {
+        return DB::transaction(function () use ($article, $actor, $coverMediaId, $translations, $activeLocales, $expectedUpdatedAt, $tagIds, $commentsEnabled): Article {
             $locked = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->updated_at?->getTimestamp() !== Carbon::parse($expectedUpdatedAt)->getTimestamp()) {
@@ -84,6 +86,11 @@ class UpdateArticle
             if ($locked->cover_media_id !== $coverMediaId) {
                 $changes['cover_media_id'] = RecordAuditEvent::change($locked->cover_media_id, $coverMediaId);
                 $locked->cover_media_id = $coverMediaId;
+            }
+
+            if ($commentsEnabled !== null && $locked->comments_enabled !== $commentsEnabled) {
+                $changes['comments_enabled'] = RecordAuditEvent::change($locked->comments_enabled, $commentsEnabled);
+                $locked->comments_enabled = $commentsEnabled;
             }
 
             if ($tagIds !== null) {

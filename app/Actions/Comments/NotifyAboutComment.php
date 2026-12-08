@@ -56,6 +56,6 @@ class NotifyAboutComment
             ->where('comment_notifications', true)
             ->get();
 
-        Notification::send($moderators, new CommentAwaitingModeration($comment, url('/admin/comments')));
+        Notification::send($moderators, new CommentAwaitingModeration($comment, route('admin.comments.index')));
     }
 }

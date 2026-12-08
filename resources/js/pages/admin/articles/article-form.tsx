@@ -1,5 +1,5 @@
 import type { FormDataConvertible } from '@inertiajs/core';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -56,6 +56,7 @@ type TranslationValues = {
 type TabValues = TranslationValues & {
     cover_media_id: string;
     tag_ids: string[];
+    comments_enabled: boolean;
 };
 
 /**
@@ -68,6 +69,7 @@ type TranslationState = Omit<TranslationValues, 'body'> & { body: string };
 type ArticleFormState = {
     cover_media_id: string;
     tag_ids: string[];
+    comments_enabled: boolean;
     translations: Record<string, TranslationState>;
 };
 
@@ -151,11 +153,13 @@ export function ArticleForm({ editor }: ArticleFormProps) {
     const { article, locales, can } = editor;
     const articleId = article.id;
     const { t } = useTranslation();
+    const hasComments = !usePage().props.disabledModules?.includes('comments');
 
     const form = useForm<ArticleFormState>({
         cover_media_id:
             article.coverMediaId === null ? '' : String(article.coverMediaId),
         tag_ids: article.tagIds.map(String),
+        comments_enabled: article.commentsEnabled,
         translations: Object.fromEntries(
             locales.available.map((locale) => [
                 locale.code,
@@ -253,6 +257,12 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             return;
         }
 
+        if (name === 'comments_enabled') {
+            form.setData('comments_enabled', value as boolean);
+
+            return;
+        }
+
         if (name === 'tag_ids') {
             form.setData('tag_ids', value as string[]);
 
@@ -288,6 +298,8 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             cover_media_id:
                 data.cover_media_id === '' ? null : Number(data.cover_media_id),
             tag_ids: data.tag_ids.map(Number),
+            // Not sent while the module is off, so the stored value stays.
+            ...(hasComments ? { comments_enabled: data.comments_enabled } : {}),
             translations: Object.fromEntries(
                 Object.entries(data.translations).map(([code, state]) => {
                     if (usesMarkdown(article.translations[code])) {
@@ -625,6 +637,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                         body: parseDocument(state.body),
                         cover_media_id: form.data.cover_media_id,
                         tag_ids: form.data.tag_ids,
+                        comments_enabled: form.data.comments_enabled,
                     };
                     const isDefault = code === locales.default;
                     const prefix = errorPrefix(code);
@@ -906,6 +919,17 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                                     ),
                                                     max: editor.maxTags,
                                                 },
+                                                ...(hasComments
+                                                    ? [
+                                                          {
+                                                              type: 'switch' as const,
+                                                              name: 'comments_enabled' as const,
+                                                              label: t(
+                                                                  'admin.articles.fields.commentsEnabled',
+                                                              ),
+                                                          },
+                                                      ]
+                                                    : []),
                                             ],
                                         },
                                     ]}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Assistant\SeoMetaSuggestionController;
 use App\Http\Controllers\Admin\Assistant\TextRewriteController;
 use App\Http\Controllers\Admin\Assistant\TranslationSuggestionController;
 use App\Http\Controllers\Admin\Audit\AuditLogController;
+use App\Http\Controllers\Admin\Comments\CommentModerationController;
 use App\Http\Controllers\Admin\Contact\ContactMessageController;
 use App\Http\Controllers\Admin\ContactForms\ContactFormController;
 use App\Http\Controllers\Admin\Content\ContentPreviewController;
@@ -41,6 +42,7 @@ use App\Http\Controllers\Admin\Users\UserController;
 use App\Http\Middleware\EnsureCanAccessAdminPanel;
 use App\Models\Article;
 use App\Models\AuditLog;
+use App\Models\Comment;
 use App\Models\ContactForm;
 use App\Models\ContactMessage;
 use App\Models\Faq;
@@ -303,6 +305,21 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/tags/{tag}', [TagController::class, 'destroy'])
             ->name('tags.destroy')
             ->can('delete', 'tag');
+
+        Route::middleware('module:comments')->group(function () {
+            Route::get('/comments', [CommentModerationController::class, 'index'])
+                ->name('comments.index')
+                ->can('viewAny', Comment::class);
+            Route::patch('/comments/{comment}/approve', [CommentModerationController::class, 'approve'])
+                ->name('comments.approve')
+                ->can('moderate', 'comment');
+            Route::patch('/comments/{comment}/hide', [CommentModerationController::class, 'hide'])
+                ->name('comments.hide')
+                ->can('moderate', 'comment');
+            Route::delete('/comments/{comment}', [CommentModerationController::class, 'destroy'])
+                ->name('comments.destroy')
+                ->can('delete', 'comment');
+        });
 
         Route::middleware('module:faq')->group(function () {
             Route::get('/faqs', [FaqController::class, 'index'])

@@ -141,6 +141,7 @@ function makeEditor(
             coverMediaId: null,
             translations: { en: blankTranslation(), de: blankTranslation() },
             tagIds: [],
+            commentsEnabled: true,
             ...article,
         },
         locales,

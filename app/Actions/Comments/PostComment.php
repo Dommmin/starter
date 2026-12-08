@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class PostComment
 {
-    public function __construct(private readonly CommentRepository $comments) {}
+    public function __construct(
+        private readonly CommentRepository $comments,
+        private readonly NotifyAboutComment $notify,
+    ) {}
 
     /**
      * Store a comment, or return the identical one sent a moment ago. A reply
@@ -55,6 +58,8 @@ class PostComment
             ]);
 
             $comment->mentions()->sync($mentions);
+
+            $publishes ? $this->notify->published($comment) : $this->notify->pending($comment);
 
             return $comment;
         });

@@ -7,6 +7,24 @@ return [
     ],
 
     'comments' => [
+        'mail' => [
+            'replied' => [
+                'subject' => 'Neue Antwort auf Ihren Kommentar bei :app',
+                'line' => ':name hat auf Ihren Kommentar geantwortet.',
+                'action' => 'Antwort lesen',
+            ],
+            'mentioned' => [
+                'subject' => ':name hat Sie bei :app erwähnt',
+                'line' => ':name hat Sie in einem Kommentar erwähnt.',
+                'action' => 'Kommentar lesen',
+            ],
+            'pending' => [
+                'subject' => 'Ein Kommentar wartet bei :app auf Freigabe',
+                'line' => 'Ein Kommentar von :name muss geprüft werden.',
+                'action' => 'Moderation öffnen',
+            ],
+            'optOut' => 'Diese E-Mails können Sie im Profil abschalten: :url',
+        ],
         'heading' => 'Kommentare (:count)',
         'empty' => 'Noch keine Kommentare. Schreiben Sie den ersten.',
         'label' => 'Ihr Kommentar',

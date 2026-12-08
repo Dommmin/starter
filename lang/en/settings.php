@@ -4,6 +4,7 @@ return [
     'title' => 'Settings',
     'description' => 'Manage your profile and account settings',
     'profile' => [
+        'commentNotifications' => 'Email me about replies, mentions and comments to moderate',
         'title' => 'Profile',
         'heading' => 'Profile information',
         'subheading' => 'Update your name and email address.',

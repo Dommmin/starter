@@ -7,6 +7,24 @@ return [
     ],
 
     'comments' => [
+        'mail' => [
+            'replied' => [
+                'subject' => 'Nowa odpowiedź na Twój komentarz w :app',
+                'line' => ':name odpowiada na Twój komentarz.',
+                'action' => 'Przeczytaj odpowiedź',
+            ],
+            'mentioned' => [
+                'subject' => ':name oznacza Cię w :app',
+                'line' => ':name oznacza Cię w komentarzu.',
+                'action' => 'Przeczytaj komentarz',
+            ],
+            'pending' => [
+                'subject' => 'Komentarz czeka na zatwierdzenie w :app',
+                'line' => 'Komentarz od :name wymaga zatwierdzenia.',
+                'action' => 'Otwórz moderację',
+            ],
+            'optOut' => 'Te e-maile możesz wyłączyć w profilu: :url',
+        ],
         'heading' => 'Komentarze (:count)',
         'empty' => 'Nie ma jeszcze komentarzy. Napisz pierwszy.',
         'label' => 'Twój komentarz',

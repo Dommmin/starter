@@ -4,6 +4,7 @@ return [
     'title' => 'Einstellungen',
     'description' => 'Verwalten Sie Ihr Profil und Ihre Kontoeinstellungen',
     'profile' => [
+        'commentNotifications' => 'E-Mails zu Antworten, Erwähnungen und zu prüfenden Kommentaren senden',
         'title' => 'Profil',
         'heading' => 'Profilinformationen',
         'subheading' => 'Aktualisieren Sie Ihren Namen und Ihre E-Mail-Adresse.',

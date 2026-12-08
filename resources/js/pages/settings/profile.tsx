@@ -5,6 +5,7 @@ import DeleteUser from '@/components/delete-user';
 import {
     Alert,
     Button,
+    CheckboxField,
     Heading,
     Stack,
     Text,
@@ -25,13 +26,21 @@ const FIELD_ORDER = ['name', 'email'] as const;
 export default function Profile({
     mustVerifyEmail,
     status,
+    commentNotifications = null,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    commentNotifications?: boolean | null;
 }) {
     const { auth } = usePage<PageProps>().props;
     const { t } = useTranslation();
-    const form = useForm({ name: auth.user.name, email: auth.user.email });
+    const form = useForm({
+        name: auth.user.name,
+        email: auth.user.email,
+        ...(commentNotifications === null
+            ? {}
+            : { comment_notifications: commentNotifications }),
+    });
     const verificationForm = useForm({});
 
     function submit(event: FormEvent<HTMLFormElement>): void {
@@ -127,6 +136,24 @@ export default function Profile({
                                         )}
                                     </Stack>
                                 )}
+
+                            {commentNotifications !== null && (
+                                <CheckboxField
+                                    name="comment_notifications"
+                                    label={t(
+                                        'settings.profile.commentNotifications',
+                                    )}
+                                    checked={
+                                        form.data.comment_notifications ?? false
+                                    }
+                                    onChange={(checked) =>
+                                        form.setData(
+                                            'comment_notifications',
+                                            checked,
+                                        )
+                                    }
+                                />
+                            )}
 
                             <Stack gap="none" align="start">
                                 <Button

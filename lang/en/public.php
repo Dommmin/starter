@@ -7,6 +7,24 @@ return [
     ],
 
     'comments' => [
+        'mail' => [
+            'replied' => [
+                'subject' => 'New reply to your comment at :app',
+                'line' => ':name replied to your comment.',
+                'action' => 'Read the reply',
+            ],
+            'mentioned' => [
+                'subject' => ':name mentioned you at :app',
+                'line' => ':name mentioned you in a comment.',
+                'action' => 'Read the comment',
+            ],
+            'pending' => [
+                'subject' => 'A comment is waiting for approval at :app',
+                'line' => ':name wrote a comment that needs approval.',
+                'action' => 'Open moderation',
+            ],
+            'optOut' => 'You can turn these e-mails off in your profile: :url',
+        ],
         'heading' => 'Comments (:count)',
         'empty' => 'No comments yet. Be the first to write one.',
         'label' => 'Your comment',

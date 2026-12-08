@@ -57,6 +57,7 @@ export * from './link';
 export * from './locale-switcher';
 export * from './maintenance';
 export * from './markdown-content';
+export * from './markdown-field';
 export * from './media-grid';
 export * from './multi-select-field';
 export * from './mobile-nav';

@@ -328,6 +328,23 @@ return [
         'imageInvalid' => 'Obrazy muszą pochodzić z biblioteki mediów i przejść skan antywirusowy.',
     ],
 
+    'markdown' => [
+        'mode' => 'Tryb edycji',
+        'visual' => 'Wizualny',
+        'source' => 'Źródło',
+        'preview' => 'Podgląd',
+        'blocked' => [
+            'table' => 'Ta treść zawiera tabelę, której edytor wizualny nie obsługuje. Edytuj źródło.',
+            'html' => 'Ta treść zawiera surowy HTML, którego edytor wizualny nie obsługuje. Edytuj źródło.',
+            'footnote' => 'Ta treść zawiera przypis, którego edytor wizualny nie obsługuje. Edytuj źródło.',
+            'link' => 'Ta treść zawiera link spoza https, http i mailto, którego edytor wizualny nie obsługuje. Edytuj źródło.',
+            'image' => 'Ta treść zawiera obraz podany adresem URL. Wstawiaj obrazy z biblioteki mediów albo edytuj źródło.',
+            'roundtrip' => 'Edytor wizualny zapisałby tę treść w innej notacji. Edytuj źródło.',
+        ],
+        'copy' => 'Kopiuj kod',
+        'copied' => 'Skopiowano',
+    ],
+
     'pages' => [
         'title' => 'Strony',
         'navLabel' => 'Strony',

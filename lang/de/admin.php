@@ -328,6 +328,23 @@ return [
         'imageInvalid' => 'Bilder müssen aus der Mediathek stammen und die Virenprüfung bestanden haben.',
     ],
 
+    'markdown' => [
+        'mode' => 'Bearbeitungsmodus',
+        'visual' => 'Visuell',
+        'source' => 'Quelle',
+        'preview' => 'Vorschau',
+        'blocked' => [
+            'table' => 'Dieser Inhalt enthält eine Tabelle, die der visuelle Editor nicht unterstützt. Bearbeiten Sie die Quelle.',
+            'html' => 'Dieser Inhalt enthält rohes HTML, das der visuelle Editor nicht unterstützt. Bearbeiten Sie die Quelle.',
+            'footnote' => 'Dieser Inhalt enthält eine Fußnote, die der visuelle Editor nicht unterstützt. Bearbeiten Sie die Quelle.',
+            'link' => 'Dieser Inhalt enthält einen Link außerhalb von https, http und mailto, den der visuelle Editor nicht unterstützt. Bearbeiten Sie die Quelle.',
+            'image' => 'Dieser Inhalt enthält ein Bild mit URL-Adresse. Fügen Sie Bilder aus der Mediathek ein oder bearbeiten Sie die Quelle.',
+            'roundtrip' => 'Der visuelle Editor würde diesen Inhalt in einer anderen Notation speichern. Bearbeiten Sie die Quelle.',
+        ],
+        'copy' => 'Code kopieren',
+        'copied' => 'Kopiert',
+    ],
+
     'pages' => [
         'title' => 'Seiten',
         'navLabel' => 'Seiten',

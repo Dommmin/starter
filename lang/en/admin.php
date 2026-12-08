@@ -328,6 +328,23 @@ return [
         'imageInvalid' => 'Images must come from the media library and must have passed the malware scan.',
     ],
 
+    'markdown' => [
+        'mode' => 'Editing mode',
+        'visual' => 'Visual',
+        'source' => 'Source',
+        'preview' => 'Preview',
+        'blocked' => [
+            'table' => 'This body contains a table, which the visual editor does not support. Edit the source.',
+            'html' => 'This body contains raw HTML, which the visual editor does not support. Edit the source.',
+            'footnote' => 'This body contains a footnote, which the visual editor does not support. Edit the source.',
+            'link' => 'This body contains a link outside https, http and mailto, which the visual editor does not support. Edit the source.',
+            'image' => 'This body contains an image addressed by URL. Insert images from the media library or edit the source.',
+            'roundtrip' => 'The visual editor would store this body in another notation. Edit the source.',
+        ],
+        'copy' => 'Copy code',
+        'copied' => 'Copied',
+    ],
+
     'pages' => [
         'title' => 'Pages',
         'navLabel' => 'Pages',

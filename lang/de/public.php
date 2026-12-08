@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'markdown' => [
+        'copy' => 'Code kopieren',
+        'copied' => 'Kopiert',
+    ],
+
     'newsletter' => [
         'success' => 'Vielen Dank. Prüfen Sie Ihr Postfach.',
         'unavailable' => 'Die Anmeldung hat gerade nicht geklappt. Bitte versuchen Sie es später erneut.',

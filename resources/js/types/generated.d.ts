@@ -89,7 +89,7 @@ declare namespace App {
                     title: string;
                     excerpt: string | null;
                     metaDescription: string;
-                    body: Record<string, any> | null;
+                    body: Record<string, any> | string | null;
                 };
             }
             namespace Audit {
@@ -1108,7 +1108,9 @@ declare namespace App {
                 title: string;
                 excerpt: string | null;
                 metaDescription: string | null;
-                bodyHtml: string;
+                bodyHtml: string | null;
+                bodyMarkdown: string | null;
+                bodyMedia: Record<string, App.Data.Media.MediaImageData>;
                 locale: string;
                 publishedAt: string | null;
                 updatedAt: string | null;
@@ -1130,7 +1132,9 @@ declare namespace App {
             export type PublicPageData = {
                 title: string;
                 metaDescription: string | null;
-                bodyHtml: string;
+                bodyHtml: string | null;
+                bodyMarkdown: string | null;
+                bodyMedia: Record<string, App.Data.Media.MediaImageData>;
                 locale: string;
                 publishedAt: string | null;
                 alternates: Record<string, string>;
@@ -1632,7 +1636,8 @@ declare namespace App {
             | 'empty_content'
             | 'missing_description'
             | 'duplicate_title'
-            | 'missing_alt_text';
+            | 'missing_alt_text'
+            | 'missing_media';
         export type ContentPreviewState = 'draft' | 'scheduled' | 'published';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';

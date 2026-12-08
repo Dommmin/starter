@@ -62,6 +62,26 @@ test('editors and administrators preview a draft page with the public screen, un
     expect(PageTranslation::query()->sole()->status)->toBe(PublicationStatus::Draft);
 })->with(['editor', 'admin']);
 
+test('a draft page with a markdown body is previewed as markdown', function () {
+    $user = User::factory()->editor()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->draft()->create([
+        'title' => 'Upcoming offer',
+        'slug' => 'upcoming-offer',
+        'body' => null,
+        'body_markdown' => '## Secret draft',
+    ]);
+
+    $this->actingAs($user)->get(pagePreviewUrl($page))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('pages/show', false)
+            ->where('bodyHtml', null)
+            ->where('bodyMarkdown', '## Secret draft')
+            ->where('preview.state', 'draft')
+        );
+});
+
 test('the preview renders the chosen language with its public catalog and html language', function () {
     $user = User::factory()->editor()->create();
     $page = draftPage();

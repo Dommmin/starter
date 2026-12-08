@@ -36,6 +36,29 @@ test('the list shows only visible articles of the current locale, newest first',
         );
 });
 
+test('a visible article with a markdown body sends the markdown and its images', function () {
+    $asset = MediaAsset::factory()->withVariants()->create();
+    $markdown = "A short **note**.\n\n![A photo](media:{$asset->id})";
+    ArticleTranslation::factory()->published()->create([
+        'title' => 'Company news',
+        'slug' => 'company-news',
+        'excerpt' => null,
+        'meta_description' => null,
+        'body' => null,
+        'body_markdown' => $markdown,
+    ]);
+
+    $this->get('/articles/company-news')
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('articles/show', false)
+            ->where('bodyHtml', null)
+            ->where('bodyMarkdown', $markdown)
+            ->has('bodyMedia.'.$asset->id)
+            ->where('metaDescription', 'A short note.')
+        );
+});
+
 test('a page number beyond the last page is not found', function () {
     ArticleTranslation::factory()->published()->create();
 

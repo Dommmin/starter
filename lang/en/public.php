@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'markdown' => [
+        'copy' => 'Copy code',
+        'copied' => 'Copied',
+    ],
+
     'newsletter' => [
         'success' => 'Thank you. Check your inbox.',
         'unavailable' => 'The sign-up did not work right now. Please try again later.',

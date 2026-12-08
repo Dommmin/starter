@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'markdown' => [
+        'copy' => 'Kopiuj kod',
+        'copied' => 'Skopiowano',
+    ],
+
     'newsletter' => [
         'success' => 'Dziękujemy. Sprawdź skrzynkę.',
         'unavailable' => 'Nie udało się teraz zapisać. Spróbuj ponownie później.',

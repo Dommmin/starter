@@ -91,10 +91,10 @@ composer dump-autoload --no-interaction --quiet
 php artisan key:generate --force --no-interaction >/dev/null
 
 # Every field type, badge tones, a required and an optional relation, an
-# optional many-to-many relation, image, rich text, filters (enum first), the
-# CSV export and the clone operation (many-to-many links copied).
+# optional many-to-many relation, image, rich text, markdown, filters (enum
+# first), the CSV export and the clone operation (many-to-many links copied).
 generate SmokeItem \
-    --fields='title:string:required,summary:text,rank:integer,price:decimal,active:boolean,published_on:date,status:enum(draft|published:success|archived:danger),faq:belongsTo(Faq.question):required,backup_faq:belongsTo(Faq.question),related_faqs:belongsToMany(Faq.question),cover:image,body:richtext' \
+    --fields='title:string:required,summary:text,rank:integer,price:decimal,active:boolean,published_on:date,status:enum(draft|published:success|archived:danger),faq:belongsTo(Faq.question):required,backup_faq:belongsTo(Faq.question),related_faqs:belongsToMany(Faq.question),cover:image,body:richtext,notes:markdown' \
     --searchable=title,summary \
     --sortable=title,rank,created_at \
     --filters=status,faq,active,published_on \
@@ -107,9 +107,10 @@ generate SmokeNote \
     --fields='label:string:required,faq:belongsTo(Faq.question),faqs:belongsToMany(Faq.question):required,enabled:boolean,notes:richtext' \
     --filters=faq,enabled \
     --export
-# The plain resource without relations, filters or export.
+# The plain resource without relations, filters or export; a markdown body
+# without rich text or images (the form imports the picker on its own).
 generate SmokeTag \
-    --fields='name:string:required,weight:integer:required,starts_on:date' \
+    --fields='name:string:required,weight:integer:required,starts_on:date,notes:markdown' \
     --sortable=name,weight
 # An owned, public resource (owner-only policy, scoped list) with search, an
 # enum filter, a many-to-many relation, the export and the clone operation

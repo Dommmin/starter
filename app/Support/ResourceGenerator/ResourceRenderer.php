@@ -31,6 +31,16 @@ final class ResourceRenderer
     ];
 
     /**
+     * Markdown field labels on top of the rich text ones (`admin.markdown.*`).
+     */
+    private const array MARKDOWN_LABELS = ['mode', 'visual', 'source', 'preview', 'copy', 'copied'];
+
+    /**
+     * Reasons the visual mode of the markdown field can be refused.
+     */
+    private const array MARKDOWN_BLOCKED = ['table', 'html', 'footnote', 'link', 'image', 'roundtrip'];
+
+    /**
      * Module texts added only for the features a resource uses, per locale.
      * `{label}` is the field label, `{kebab}` the URL segment, `{singular}`
      * the lower-case singular label.
@@ -2442,7 +2452,7 @@ final class ResourceRenderer
     private function formFragments(ResourceBlueprint $resource): array
     {
         $richText = $resource->fieldsOfType('richtext');
-        $needsPicker = $richText !== [] || $resource->hasType('image');
+        $needsPicker = $richText !== [] || $resource->hasType('image') || $resource->hasType('markdown');
         $optionalRelations = array_filter($resource->fieldsOfType('belongsTo'), fn (ResourceField $field): bool => ! $field->isRequired());
 
         $transform = [];
@@ -2456,7 +2466,7 @@ final class ResourceRenderer
 
         return [
             'coreImport' => $richText === [] ? null : "import type { FormDataConvertible } from '@inertiajs/core';",
-            'typeImports' => $richText === [] ? null : '    type RichTextDocument,'.PHP_EOL.'    type RichTextFieldLabels,',
+            'typeImports' => $this->formTypeImports($resource),
             'pickerImport' => $needsPicker ? "import { useMediaImagePicker } from '@/hooks/use-media-image-picker';" : null,
             'valueTypes' => $this->formValueTypes($resource),
             'stateType' => $this->formStateType($resource),
@@ -2471,6 +2481,25 @@ final class ResourceRenderer
             'formFields' => $this->formFields($resource),
             ...$this->formDuplicateFragments($resource),
         ];
+    }
+
+    /**
+     * Design-system types the generated form imports for its fields.
+     */
+    private function formTypeImports(ResourceBlueprint $resource): ?string
+    {
+        $imports = [];
+
+        if ($resource->hasType('markdown')) {
+            $imports[] = '    type MarkdownFieldLabels,';
+        }
+
+        if ($resource->hasType('richtext')) {
+            $imports[] = '    type RichTextDocument,';
+            $imports[] = '    type RichTextFieldLabels,';
+        }
+
+        return $imports === [] ? null : implode(PHP_EOL, $imports);
     }
 
     private function formValueTypes(ResourceBlueprint $resource): string
@@ -2582,7 +2611,7 @@ final class ResourceRenderer
         $keys = 'admin.'.$resource->camelPlural();
         $lines = [];
 
-        if ($resource->hasType('image') || $resource->hasType('richtext')) {
+        if ($resource->hasType('image') || $resource->hasType('richtext') || $resource->hasType('markdown')) {
             $lines[] = '    const imagePicker = useMediaImagePicker();';
         }
 
@@ -2602,6 +2631,22 @@ final class ResourceRenderer
             foreach (self::RICH_TEXT_LABELS as $label) {
                 $lines[] = "        {$label}: t('admin.richText.{$label}'),";
             }
+            $lines[] = '    };';
+        }
+
+        if ($resource->hasType('markdown')) {
+            $lines[] = '    const markdownLabels: MarkdownFieldLabels = {';
+            foreach (self::RICH_TEXT_LABELS as $label) {
+                $lines[] = "        {$label}: t('admin.richText.{$label}'),";
+            }
+            foreach (self::MARKDOWN_LABELS as $label) {
+                $lines[] = "        {$label}: t('admin.markdown.{$label}'),";
+            }
+            $lines[] = '        blocked: {';
+            foreach (self::MARKDOWN_BLOCKED as $reason) {
+                $lines[] = "            {$reason}: t('admin.markdown.blocked.{$reason}'),";
+            }
+            $lines[] = '        },';
             $lines[] = '    };';
         }
 
@@ -2701,6 +2746,11 @@ final class ResourceRenderer
 
             if ($field->type === 'richtext') {
                 $lines[] = $indent.'labels: richTextLabels,';
+                $lines[] = $indent.'imagePicker,';
+            }
+
+            if ($field->type === 'markdown') {
+                $lines[] = $indent.'labels: markdownLabels,';
                 $lines[] = $indent.'imagePicker,';
             }
 

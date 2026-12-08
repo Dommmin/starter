@@ -486,7 +486,14 @@ test('a markdown field generates the markdown body contract', function () {
 
     expect($read('resources/js/pages/admin/products/form.tsx'))
         ->toContain("type: 'markdown',")
-        ->toContain("name: 'body_markdown',");
+        ->toContain("name: 'body_markdown',")
+        ->toContain('labels: markdownLabels,')
+        ->toContain('imagePicker,')
+        ->toContain('const markdownLabels: MarkdownFieldLabels = {')
+        ->toContain("mode: t('admin.markdown.mode'),")
+        ->toContain("roundtrip: t('admin.markdown.blocked.roundtrip'),")
+        ->toContain('    type MarkdownFieldLabels,')
+        ->toContain("import { useMediaImagePicker } from '@/hooks/use-media-image-picker';");
 
     expect($read('app/Http/Controllers/Content/PublicProductController.php'))
         ->toContain('use App\Data\Media\MediaImageData;')

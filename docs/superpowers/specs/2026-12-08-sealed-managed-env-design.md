@@ -66,7 +66,7 @@ unmasked in your build outputs”), a `.env` z aplikacji to konfiguracja develop
 
 ## Migracja
 
-1. PR #173 (nazwane sekrety zamiast `toJSON(secrets)`) — warunek wstępny, na gałęzi `feat/spatie-permissions`.
+1. PR #173 (nazwane sekrety zamiast `toJSON(secrets)`) — warunek wstępny, zmergowany do `develop` 2026-12-08 (`0e5bd2e`).
 2. PR W1: `env-seal.php`, krok workflow, testy jednostkowe i `tests/ai/test_configuration.py`, aktualizacja dokumentu 10.
 3. Operator: `seal` produkcyjnego `.env`, ustawienie `MANAGED_ENV_SEALED` i `MANAGED_ENV_SEAL_KEY`,
    deploy `check`, potem `apply`.

@@ -59,6 +59,13 @@ return [
         'tooManyAttempts' => 'Dodajesz komentarze zbyt szybko. Spróbuj ponownie później.',
         'genericError' => 'Nie udało się wysłać komentarza. Spróbuj ponownie.',
     ],
+    'reactions' => [
+        'like' => 'Lubię',
+        'dislike' => 'Nie lubię',
+        'signIn' => 'Zaloguj się, aby ocenić.',
+        'tooManyAttempts' => 'Oceniasz zbyt szybko. Spróbuj ponownie później.',
+        'error' => 'Nie udało się zapisać oceny. Spróbuj ponownie.',
+    ],
     'newsletter' => [
         'success' => 'Dziękujemy. Sprawdź skrzynkę.',
         'unavailable' => 'Nie udało się teraz zapisać. Spróbuj ponownie później.',

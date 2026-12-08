@@ -48,6 +48,14 @@ Alternatywy: komentarze gości (spam i nowe dane osobowe), obie drogi z przełą
 
 Konsekwencje: wdrożenie z komentarzami musi włączyć rejestrację (`APP_REGISTRATION_ENABLED=true`), czyli przyjąć publiczne zakładanie kont i działającą pocztę; `ops:doctor` ostrzega, gdy moduł działa bez rejestracji. Cel, podstawę i retencję danych czytelników ustala administrator danych. W `local` każde konto ma wszystkie uprawnienia, więc moderację sprawdza się na stagingu lub w testach. Dowód: `tests/Feature/Comments/`, `tests/Feature/Admin/CommentModerationTest.php`, `tests/e2e/comments.spec.ts`.
 
+### ADR-027: reakcje tylko od zweryfikowanych kont, publicznie same liczby
+
+Status: decyzja właściciela 2026-12-08 (faza 1.4, [projekt](../superpowers/specs/2026-12-08-reactions-module-design.md)); zgoda obejmuje tabelę `reactions`.
+
+Decyzja: moduł domyślnie wyłączony (`MODULE_REACTIONS`). Głos oddaje tylko zalogowane konto z potwierdzonym adresem, jeden na obiekt, z limitem 30 żądań na minutę i tylko na to, co publicznie widać. Strona dostaje liczby i własny głos, nigdy listę głosujących. Usunięcie konta, komentarza lub trwałe usunięcie artykułu usuwa głosy. Bez nowych uprawnień.
+
+Konsekwencje: wdrożenie z reakcjami musi włączyć rejestrację, jak przy komentarzach. Dowód: `tests/Feature/Reactions/`, `tests/e2e/comments.spec.ts`.
+
 ## Threat model
 
 Zasoby: konta i sesje, treści przed publikacją, dane kontaktowe, przyszłe dokumenty klienta, backupy, obrazy, sekrety deployu i dostępność. Aktorzy: gość, bot, editor, admin, developer, agent AI, dostawca, atakujący z przejętym kontem lub zależnością. Granice zaufania: Internet → proxy → Laravel → DB/queue/storage; aplikacja → mail/monitoring; PR → CI → GHCR → hosting; dokumenty i wyniki narzędzi → agent. Osobne środowiska i osobne projekty klientów nie współdzielą credentiali.

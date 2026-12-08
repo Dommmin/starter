@@ -2,6 +2,7 @@
 
 namespace App\Data\Comments;
 
+use App\Data\Reactions\ReactionData;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -25,5 +26,6 @@ class CommentData extends Data
         public string $state,
         public ?string $deleteUrl,
         public array $replies = [],
+        public ?ReactionData $reactions = null,
     ) {}
 }

@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Themes;
+
+/**
+ * Turns themes into CSS. Selectors are built so that the admin panel keeps its
+ * own tokens and the visitor's high-contrast preference still wins.
+ */
+class ThemeStylesheet
+{
+    /**
+     * Tokens of the starter that a palette does not name itself: they follow
+     * the theme's base colours unless the theme sets them.
+     */
+    private const array DERIVED = [
+        '--surface-subtle' => '--muted',
+        '--surface-raised' => '--card',
+        '--surface-inverted' => '--foreground',
+        '--surface-inverted-foreground' => '--background',
+        '--border-subtle' => '--border',
+        '--text-subtle' => '--muted-foreground',
+        '--brand-subtle' => '--accent',
+        '--brand-glow' => '--accent',
+        '--brand-text' => '--primary',
+    ];
+
+    /** A dark emphasis block in both modes: ink on paper, a raised panel at night. */
+    private const array EMPHASIS = [
+        'light' => ['--surface-emphasis' => '--foreground', '--surface-emphasis-foreground' => '--background'],
+        'dark' => ['--surface-emphasis' => '--secondary', '--surface-emphasis-foreground' => '--foreground'],
+    ];
+
+    /**
+     * Declarations of a theme per mode, derived tokens included.
+     *
+     * @return array{light: array<string, string>, dark: array<string, string>}
+     */
+    public function tokens(Theme $theme): array
+    {
+        $tokens = $theme->tokens();
+
+        foreach (['light', 'dark'] as $mode) {
+            if ($tokens[$mode] === []) {
+                continue;
+            }
+
+            foreach (self::DERIVED + self::EMPHASIS[$mode] as $token => $source) {
+                $tokens[$mode][$token] ??= "var({$source})";
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * Every token as the browser sees it in one mode: app.css first, then the
+     * theme.
+     *
+     * @param  'light'|'dark'  $mode
+     * @return array<string, string>
+     */
+    public function resolved(Theme $theme, string $mode): array
+    {
+        $base = $this->baseTokens();
+        $tokens = $this->tokens($theme);
+
+        return $mode === 'light'
+            ? array_replace($base['light'], $tokens['light'])
+            : array_replace($base['light'], $base['dark'], $tokens['light'], $tokens['dark']);
+    }
+
+    /** The block printed in the document head. */
+    public function css(Theme $theme): string
+    {
+        $tokens = $this->tokens($theme);
+        $scope = sprintf("[data-theme='%s']:where(:not([data-surface='admin']))", $theme->slug());
+
+        return implode("\n", array_filter([
+            $this->block('html'.$scope, $tokens['light']),
+            $this->block('html.dark'.$scope, $tokens['dark']),
+        ]));
+    }
+
+    /**
+     * Blocks for the sample cards of the settings screen: each card shows one
+     * mode whatever the mode of the panel is, so it declares every token.
+     *
+     * @param  iterable<Theme>  $themes
+     */
+    public function previewCss(iterable $themes): string
+    {
+        $blocks = [];
+
+        foreach ($themes as $theme) {
+            foreach (['light', 'dark'] as $mode) {
+                $blocks[] = $this->block(
+                    sprintf("[data-appearance-preview][data-theme='%s'][data-mode='%s']", $theme->slug(), $mode),
+                    $this->resolved($theme, $mode),
+                );
+            }
+        }
+
+        return implode("\n", $blocks);
+    }
+
+    /**
+     * Page background of a theme before the stylesheets arrive.
+     *
+     * @return array{light: string, dark: string}
+     */
+    public function backgrounds(Theme $theme): array
+    {
+        $base = $this->baseTokens();
+        $tokens = $theme->tokens();
+
+        return [
+            'light' => $tokens['light']['--background'] ?? $base['light']['--background'],
+            'dark' => $tokens['dark']['--background'] ?? $base['dark']['--background'],
+        ];
+    }
+
+    /**
+     * The studio values, read from the public token blocks of app.css.
+     *
+     * @return array{light: array<string, string>, dark: array<string, string>}
+     */
+    public function baseTokens(): array
+    {
+        $css = (string) file_get_contents(resource_path('css/app.css'));
+
+        return [
+            'light' => $this->declarations($css, ":root,\n\\[data-appearance-preview\\]"),
+            'dark' => $this->declarations($css, "\\.dark,\n\\.dark \\[data-appearance-preview\\]"),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function declarations(string $css, string $selector): array
+    {
+        preg_match('/^'.$selector.'\s*\{(.*?)^\}/ms', $css, $block);
+        preg_match_all('/^\s*(--[a-z0-9-]+):\s*(.+?);$/ms', $block[1] ?? '', $matches, PREG_SET_ORDER);
+
+        return array_map(
+            fn (string $value): string => (string) preg_replace(['/\s+/', '/\( /', '/ \)/'], [' ', '(', ')'], trim($value)),
+            array_column($matches, 2, 1),
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $tokens
+     */
+    private function block(string $selector, array $tokens): string
+    {
+        if ($tokens === []) {
+            return '';
+        }
+
+        $declarations = array_map(fn (string $name, string $value): string => "{$name}: {$value};", array_keys($tokens), $tokens);
+
+        return $selector.' { '.implode(' ', $declarations).' }';
+    }
+}

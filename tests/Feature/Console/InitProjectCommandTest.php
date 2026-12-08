@@ -241,19 +241,19 @@ test('sign-up is switched off unless --enable-registration is given', function (
         ->and($enabled)->toContain('APP_REGISTRATION_ENABLED=true');
 });
 
-test('the chosen accent is printed as APP_ACCENT', function () {
+test('the chosen theme is printed as APP_THEME', function () {
     $this->app['env'] = 'local';
 
-    [, $output] = runInit(['--accent' => 'blue']);
+    [, $output] = runInit(['--theme' => 'ocean']);
 
-    expect($output)->toContain('APP_ACCENT=blue');
+    expect($output)->toContain('APP_THEME=ocean');
 });
 
 test('declining the confirmation leaves .env untouched', function () {
     $this->app['env'] = 'local';
 
     $this->artisan('app:init-project', [...initOptions(['--write-env' => true]), '--no-interaction' => false])
-        ->expectsConfirmation('Write APP_PUBLIC_LOCALES, APP_PUBLIC_DEFAULT, APP_PUBLIC_FALLBACK, APP_REGISTRATION_ENABLED, APP_ACCENT to .env?', 'no')
+        ->expectsConfirmation('Write APP_PUBLIC_LOCALES, APP_PUBLIC_DEFAULT, APP_PUBLIC_FALLBACK, APP_REGISTRATION_ENABLED, APP_THEME to .env?', 'no')
         ->assertSuccessful();
 
     expect(file_get_contents($this->envPath))->toBe(INIT_ENV)
@@ -264,7 +264,7 @@ test('a confirmed write backs up .env and changes only the language keys', funct
     $this->app['env'] = 'local';
 
     $this->artisan('app:init-project', [...initOptions(['--write-env' => true]), '--no-interaction' => false])
-        ->expectsConfirmation('Write APP_PUBLIC_LOCALES, APP_PUBLIC_DEFAULT, APP_PUBLIC_FALLBACK, APP_REGISTRATION_ENABLED, APP_ACCENT to .env?', 'yes')
+        ->expectsConfirmation('Write APP_PUBLIC_LOCALES, APP_PUBLIC_DEFAULT, APP_PUBLIC_FALLBACK, APP_REGISTRATION_ENABLED, APP_THEME to .env?', 'yes')
         ->expectsOutputToContain('make restart')
         ->assertSuccessful();
 
@@ -274,7 +274,7 @@ test('a confirmed write backs up .env and changes only the language keys', funct
         ->and(file_get_contents($backups[0]))->toBe(INIT_ENV)
         ->and(fileperms($backups[0]) & 0777)->toBe(0600)
         ->and(file_get_contents($this->envPath))->toBe(
-            "APP_NAME=Laravel\n# keep this comment\nAPP_PUBLIC_LOCALES=pl,en\nAPP_ENV=local\nAPP_PUBLIC_DEFAULT=pl\nAPP_PUBLIC_FALLBACK=pl\nAPP_REGISTRATION_ENABLED=false\nAPP_ACCENT=default\n",
+            "APP_NAME=Laravel\n# keep this comment\nAPP_PUBLIC_LOCALES=pl,en\nAPP_ENV=local\nAPP_PUBLIC_DEFAULT=pl\nAPP_PUBLIC_FALLBACK=pl\nAPP_REGISTRATION_ENABLED=false\nAPP_THEME=studio\n",
         );
 });
 
@@ -312,7 +312,7 @@ test('invalid input is rejected without effects', function (array $overrides, st
 })->with([
     'language outside the registry' => [['--locales' => 'pl,xx'], 'xx is not in the localization registry'],
     'default outside the chosen languages' => [['--default-locale' => 'de'], 'default language must be one of'],
-    'unknown accent' => [['--accent' => 'purple'], 'accent'],
+    'unknown theme' => [['--theme' => 'neon'], 'theme'],
     'invalid e-mail' => [['--admin-email' => 'not-an-email'], 'admin email'],
     'missing value without interaction' => [['--name' => null], 'Missing required values: --name'],
     'missing administrator without an administrator' => [['--admin-email' => null], 'Missing required values: --admin-email'],

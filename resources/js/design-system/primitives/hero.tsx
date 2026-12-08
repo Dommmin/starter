@@ -150,42 +150,44 @@ export function Hero({
     );
 
     return (
-        <Section spacing="relaxed">
-            {media ? (
-                <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-                    <div className="motion-safe:animate-in motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:slide-in-from-bottom-6">
-                        {copy}
-                    </div>
-                    {mediaDepth ? (
-                        <div
-                            className="relative isolate [perspective:1200px]"
-                            onPointerMove={tilt}
-                            onPointerLeave={resetTilt}
-                        >
-                            <span
-                                aria-hidden="true"
-                                className="absolute -inset-6 -z-10 rounded-[3rem] bg-brand-glow opacity-90 blur-3xl motion-safe:animate-in motion-safe:duration-1000 motion-safe:fade-in sm:-inset-10 [[data-direction=industrial]_&]:hidden [[data-direction=professional]_&]:hidden"
-                            />
-                            <div className="motion-safe:animate-in motion-safe:duration-1000 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:zoom-in-95 motion-safe:slide-in-from-bottom-4">
-                                <div className="transition-transform duration-300 ease-out motion-safe:[transform:rotateX(var(--tilt-y,0deg))_rotateY(var(--tilt-x,0deg))]">
-                                    {media}
+        <div data-slot="page-hero" className="relative">
+            <Section spacing="relaxed">
+                {media ? (
+                    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+                        <div className="motion-safe:animate-in motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:slide-in-from-bottom-6">
+                            {copy}
+                        </div>
+                        {mediaDepth ? (
+                            <div
+                                className="relative isolate [perspective:1200px]"
+                                onPointerMove={tilt}
+                                onPointerLeave={resetTilt}
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute -inset-6 -z-10 rounded-[3rem] bg-brand-glow opacity-90 blur-3xl motion-safe:animate-in motion-safe:duration-1000 motion-safe:fade-in sm:-inset-10 [[data-direction=industrial]_&]:hidden [[data-direction=professional]_&]:hidden"
+                                />
+                                <div className="motion-safe:animate-in motion-safe:duration-1000 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:zoom-in-95 motion-safe:slide-in-from-bottom-4">
+                                    <div className="transition-transform duration-300 ease-out motion-safe:[transform:rotateX(var(--tilt-y,0deg))_rotateY(var(--tilt-x,0deg))]">
+                                        {media}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ) : (
-                        <div>{media}</div>
-                    )}
-                </div>
-            ) : (
-                <div
-                    className={cn(
-                        'mx-auto max-w-3xl',
-                        align === 'center' && 'text-center',
-                    )}
-                >
-                    {copy}
-                </div>
-            )}
-        </Section>
+                        ) : (
+                            <div>{media}</div>
+                        )}
+                    </div>
+                ) : (
+                    <div
+                        className={cn(
+                            'mx-auto max-w-3xl',
+                            align === 'center' && 'text-center',
+                        )}
+                    >
+                        {copy}
+                    </div>
+                )}
+            </Section>
+        </div>
     );
 }

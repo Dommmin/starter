@@ -42,6 +42,7 @@ export function BrandLogo({ href, ariaLabel, image, name }: BrandLogoProps) {
         <Link
             href={targetHref}
             prefetch
+            data-slot="site-logo"
             aria-label={
                 image ? ariaLabel : (ariaLabel ?? name ?? t('brand.name'))
             }
@@ -60,7 +61,10 @@ export function BrandLogo({ href, ariaLabel, image, name }: BrandLogoProps) {
                 />
             ) : (
                 <>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-transform duration-300 group-hover:scale-105">
+                    <span
+                        data-slot="site-logo-mark"
+                        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-transform duration-300 group-hover:scale-105"
+                    >
                         <Compass className="h-5 w-5" aria-hidden="true" />
                     </span>
                     {name ? (

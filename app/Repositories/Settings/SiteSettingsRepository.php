@@ -11,17 +11,16 @@ use App\Data\Settings\SiteAppearanceData;
 use App\Data\Settings\SiteContactData;
 use App\Data\Settings\SiteSettingsData;
 use App\Data\Settings\SiteSocialLinkData;
-use App\Enums\AccentColor;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
-use App\Enums\TypographyPreset;
-use App\Enums\VisualDirection;
 use App\Models\MediaAsset;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Media\ImageVariantGenerator;
+use App\Themes\ThemeResolver;
+use App\Themes\ThemeStylesheet;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -58,8 +57,7 @@ use Throwable;
  *     auto_reply: bool,
  *     social_links: array<string, string>,
  *     translations: array<string, TranslationRow>,
- *     accent: string|null,
- *     typography: string|null,
+ *     theme: string|null,
  *     default_theme: string,
  *     favicon: array{url: string, type: string}|null,
  *     tax_id: string|null,
@@ -185,19 +183,26 @@ class SiteSettingsRepository
     }
 
     /**
-     * Appearance of the document: saved presets, otherwise `APP_ACCENT`,
-     * the default typography and the system theme.
+     * Appearance of the document: the theme of this request, light or dark
+     * before the visitor picks, the favicon and the verification token.
      */
     public function appearance(): SiteAppearanceData
     {
         $snapshot = $this->snapshot();
+        $resolver = app(ThemeResolver::class);
+        $stylesheet = app(ThemeStylesheet::class);
+        $preview = $resolver->preview(request());
+        $theme = $preview ?? $resolver->saved($snapshot['theme'] ?? null);
+        $decoration = "resources/css/themes/{$theme->slug()}.css";
 
         return new SiteAppearanceData(
-            accent: AccentColor::tryFrom((string) $snapshot['accent'])
-                ?? AccentColor::tryFrom((string) config('app.accent'))
-                ?? AccentColor::Default,
-            typography: TypographyPreset::tryFrom((string) $snapshot['typography']) ?? TypographyPreset::Default,
-            direction: VisualDirection::tryFrom((string) config('app.direction')) ?? VisualDirection::Default,
+            theme: $theme->slug(),
+            themeEffect: $theme->effect(),
+            themeCss: $stylesheet->css($theme),
+            themeStylesheet: is_file(base_path($decoration)) ? $decoration : null,
+            backgrounds: $stylesheet->backgrounds($theme),
+            isThemePreview: $preview !== null,
+            direction: $theme->layout(),
             defaultTheme: ThemePreference::tryFrom($snapshot['default_theme']) ?? ThemePreference::System,
             faviconUrl: $snapshot['favicon']['url'] ?? null,
             faviconType: $snapshot['favicon']['type'] ?? null,
@@ -522,8 +527,7 @@ class SiteSettingsRepository
             'auto_reply' => $settings->contact_auto_reply,
             'social_links' => $settings->social_links ?? [],
             'translations' => $translations,
-            'accent' => $settings->accent?->value,
-            'typography' => $settings->typography?->value,
+            'theme' => $settings->theme,
             'default_theme' => $settings->default_theme->value,
             'favicon' => $this->favicon($settings->favicon),
             'tax_id' => $settings->tax_id,
@@ -575,8 +579,7 @@ class SiteSettingsRepository
             'auto_reply' => false,
             'social_links' => [],
             'translations' => [],
-            'accent' => null,
-            'typography' => null,
+            'theme' => null,
             'default_theme' => ThemePreference::System->value,
             'favicon' => null,
             'tax_id' => null,

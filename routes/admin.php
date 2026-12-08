@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\Services\ServiceController;
 use App\Http\Controllers\Admin\Settings\AiSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
+use App\Http\Controllers\Admin\Settings\ThemePreviewController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Admin\Tags\TagController;
 use App\Http\Controllers\Admin\Trash\TrashController;
@@ -467,6 +468,15 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->can('view', SiteSetting::class);
         Route::put('/site-settings', [SiteSettingsController::class, 'update'])
             ->name('site-settings.update')
+            ->can('update', SiteSetting::class);
+        Route::get('/themes/preview.css', [ThemePreviewController::class, 'styles'])
+            ->name('themes.styles')
+            ->can('view', SiteSetting::class);
+        Route::post('/themes/preview', [ThemePreviewController::class, 'store'])
+            ->name('themes.preview.store')
+            ->can('update', SiteSetting::class);
+        Route::delete('/themes/preview', [ThemePreviewController::class, 'destroy'])
+            ->name('themes.preview.destroy')
             ->can('update', SiteSetting::class);
         Route::get('/navigation', [MenuItemController::class, 'index'])
             ->name('navigation.index')

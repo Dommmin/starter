@@ -1,0 +1,647 @@
+/*
+ * Holiday theme decoration.
+ *
+ * Token values live in App\Themes\HolidayTheme. This file only adds the
+ * things tokens cannot express: the paper wash, the festoon of lights under
+ * the header, gold hairline details and the card and button finish. Every
+ * rule is scoped to the theme and to the public layout, so the admin panel
+ * keeps its plain surfaces even while the holiday theme is active.
+ */
+/* Button gradients move away from the text colour, never towards it. */
+html[data-theme='holiday']:where(:not([data-surface='admin'])) {
+    --button-shade: black;
+}
+
+html.dark[data-theme='holiday']:where(:not([data-surface='admin'])) {
+    --button-shade: white;
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin'])) {
+    --holiday-gold: oklch(0.82 0.13 84);
+    --holiday-gold-deep: oklch(0.6 0.11 74);
+    --holiday-pine: oklch(0.42 0.075 158);
+    --holiday-berry: oklch(0.47 0.16 25);
+    --holiday-cream: oklch(0.985 0.01 85);
+    --holiday-ice: oklch(0.86 0.055 228);
+    --holiday-ice-deep: oklch(0.66 0.075 232);
+}
+
+/* Warm paper with a faint snowfall dot grid, frost in the corners and
+   candlelight from below. */
+html[data-theme='holiday']:where(:not([data-surface='admin'])) body {
+    /* Own stacking context: effects at z-index -1 sit behind the content. */
+    isolation: isolate;
+    background-color: var(--background);
+    background-image:
+        radial-gradient(
+            circle at 1px 1px,
+            color-mix(in oklab, var(--foreground) 6%, transparent) 1px,
+            transparent 1.5px
+        ),
+        radial-gradient(
+            42rem 24rem at -6% -10%,
+            color-mix(in oklab, var(--holiday-ice) 45%, transparent),
+            transparent 68%
+        ),
+        radial-gradient(
+            38rem 22rem at 106% -8%,
+            color-mix(in oklab, var(--holiday-ice) 38%, transparent),
+            transparent 68%
+        ),
+        radial-gradient(
+            60rem 32rem at 6% -8%,
+            color-mix(in oklab, var(--primary) 9%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+            54rem 30rem at 102% 2%,
+            color-mix(in oklab, var(--holiday-gold) 16%, transparent),
+            transparent 72%
+        ),
+        radial-gradient(
+            48rem 26rem at 50% 112%,
+            color-mix(in oklab, var(--holiday-pine) 10%, transparent),
+            transparent 72%
+        );
+    background-size:
+        26px 26px,
+        auto,
+        auto,
+        auto,
+        auto,
+        auto;
+}
+
+/* Sections paint the paper from the body instead of covering it. */
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    section[data-slot='section']:not([data-tone]) {
+    background-color: transparent;
+}
+
+/* --- Header ------------------------------------------------------------ */
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-header'] {
+    position: relative;
+    background-image: linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--holiday-gold) 9%, var(--background)),
+        var(--background)
+    );
+    border-bottom-color: color-mix(
+        in oklab,
+        var(--holiday-gold-deep) 32%,
+        var(--border)
+    );
+    box-shadow:
+        0 1px 0 color-mix(in oklab, var(--holiday-gold) 32%, transparent),
+        0 16px 34px -32px
+            color-mix(in oklab, var(--holiday-pine) 70%, transparent);
+}
+
+/* A candy-cane ribbon across the very top of the page. */
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-header']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    background-image: repeating-linear-gradient(
+        -45deg,
+        var(--holiday-berry) 0 10px,
+        color-mix(in oklab, var(--background) 82%, white) 10px 20px
+    );
+    opacity: 0.9;
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-logo-mark']::before {
+    content: '';
+    position: absolute;
+    inset: -0.2rem;
+    border-radius: 999px;
+    border: 2px solid
+        color-mix(in oklab, var(--holiday-gold) 68%, var(--holiday-pine));
+    box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--holiday-gold) 80%, transparent),
+        inset 0 0 0 1px
+            color-mix(in oklab, var(--holiday-gold) 55%, transparent);
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-logo-mark']::after {
+    content: '';
+    position: absolute;
+    top: -0.42rem;
+    right: -0.36rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    background-color: var(--holiday-gold);
+    clip-path: polygon(
+        50% 0%,
+        61% 35%,
+        98% 35%,
+        68% 57%,
+        79% 91%,
+        50% 70%,
+        21% 91%,
+        32% 57%,
+        2% 35%,
+        39% 35%
+    );
+    filter: drop-shadow(
+        0 0 0.18rem color-mix(in oklab, var(--holiday-gold) 80%, transparent)
+    );
+    animation: twinkle 4.2s ease-in-out infinite;
+}
+
+/* On cream paper the pale gold vanishes, so the star goes deep and gets a
+   pine edge. */
+html:not(.dark)[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-logo-mark']::after {
+    background-color: var(--holiday-gold-deep);
+    filter: drop-shadow(0 0 0.02rem var(--holiday-pine))
+        drop-shadow(
+            0 0 0.14rem
+                color-mix(in oklab, var(--holiday-gold) 85%, transparent)
+        );
+}
+
+/* --- Festoon of lights ------------------------------------------------- */
+
+.holiday-lights {
+    position: relative;
+    z-index: 5;
+    height: 3.6rem;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* A sheet of ice hanging from the header edge. */
+.holiday-icicles {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    width: 100%;
+    height: 1.35rem;
+    color: var(--holiday-ice);
+    opacity: 0.85;
+}
+
+html.dark .holiday-icicles {
+    color: oklch(0.74 0.105 218);
+    opacity: 0.7;
+    filter: drop-shadow(0 0 0.45rem oklch(0.7 0.1 220 / 0.4));
+}
+
+.holiday-lights__wire {
+    position: absolute;
+    inset-inline: 0;
+    top: 1.55rem;
+    height: 0.85rem;
+    border-bottom: 2px solid
+        color-mix(in oklab, var(--holiday-pine) 72%, var(--foreground));
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    opacity: 0.55;
+}
+
+.holiday-lights__bulb {
+    position: absolute;
+    width: 0.36rem;
+    height: 0.52rem;
+    translate: -50% 0;
+    border-radius: 45% 45% 52% 52%;
+    background-color: var(--bulb-color, var(--holiday-gold));
+    box-shadow:
+        0 0 0.4rem
+            color-mix(
+                in oklab,
+                var(--bulb-color, var(--holiday-gold)) 85%,
+                transparent
+            ),
+        0 0 1rem
+            color-mix(
+                in oklab,
+                var(--bulb-color, var(--holiday-gold)) 45%,
+                transparent
+            );
+    animation: holiday-bulb 4.4s ease-in-out infinite;
+    animation-delay: var(--bulb-delay, 0s);
+}
+
+/* The little brass cap the bulb hangs from. */
+.holiday-lights__bulb::before {
+    content: '';
+    position: absolute;
+    inset-inline: 25%;
+    top: -0.18rem;
+    height: 0.2rem;
+    border-radius: 1px;
+    background-color: var(--holiday-gold-deep);
+}
+
+@keyframes holiday-bulb {
+    0%,
+    100% {
+        opacity: 0.68;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* On narrow screens every second bulb is enough. */
+@media (max-width: 640px) {
+    .holiday-lights__bulb:nth-child(even) {
+        display: none;
+    }
+}
+
+/* --- Hero -------------------------------------------------------------- */
+
+/* A breath of frost across the top of the hero. */
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='page-hero']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(
+            30rem 15rem at 3% 0%,
+            color-mix(in oklab, var(--holiday-ice) 45%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+            24rem 13rem at 97% 6%,
+            color-mix(in oklab, var(--holiday-ice) 34%, transparent),
+            transparent 72%
+        );
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='page-hero']
+    h1 {
+    letter-spacing: -0.015em;
+}
+
+/* A brass rule with a dot, like a line on a greeting card. */
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='page-hero']
+    h1::after {
+    content: '';
+    display: block;
+    width: 7rem;
+    height: 0.5rem;
+    margin-top: 1.5rem;
+    background-image:
+        radial-gradient(
+            circle,
+            var(--holiday-gold-deep) 0 2px,
+            transparent 2.4px
+        ),
+        linear-gradient(var(--holiday-gold-deep), var(--holiday-gold-deep)),
+        linear-gradient(var(--holiday-gold-deep), var(--holiday-gold-deep));
+    background-position:
+        center,
+        left center,
+        right center;
+    background-size:
+        0.6rem 0.6rem,
+        2.6rem 1px,
+        2.6rem 1px;
+    background-repeat: no-repeat;
+    opacity: 0.75;
+}
+
+/* --- Cards ------------------------------------------------------------- */
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    [data-slot='card'] {
+    position: relative;
+    border-color: color-mix(
+        in oklab,
+        var(--holiday-gold-deep) 26%,
+        var(--border)
+    );
+    background-image: linear-gradient(
+        160deg,
+        color-mix(in oklab, var(--holiday-gold) 5%, var(--card)),
+        var(--card) 46%
+    );
+    box-shadow:
+        0 1px 0 color-mix(in oklab, var(--holiday-gold) 38%, transparent),
+        0 20px 44px -38px
+            color-mix(in oklab, var(--holiday-pine) 60%, transparent);
+}
+
+/* A cranberry-gold-pine ribbon along the top edge. */
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    [data-slot='card']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    border-radius: 0.75rem 0.75rem 0 0;
+    background-image: linear-gradient(
+        90deg,
+        var(--holiday-berry),
+        var(--holiday-gold) 42%,
+        var(--holiday-pine)
+    );
+    opacity: 0.85;
+}
+
+/* On paper the cards get a cold sheen, like a window with frost on it. */
+html[data-theme='holiday']:where(:not([data-surface='admin'])):not(.dark)
+    main
+    [data-slot='card'] {
+    background-image:
+        linear-gradient(155deg, oklch(0.995 0.014 220 / 0.9), transparent 34%),
+        linear-gradient(
+            160deg,
+            color-mix(in oklab, var(--holiday-gold) 5%, var(--card)),
+            var(--card) 46%
+        );
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.75),
+        0 1px 0 color-mix(in oklab, var(--holiday-gold) 38%, transparent),
+        0 20px 44px -38px
+            color-mix(in oklab, var(--holiday-pine) 60%, transparent);
+}
+
+/* --- Buttons and badges ------------------------------------------------ */
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='primary'] {
+    border: 1px solid
+        color-mix(in oklab, var(--holiday-gold-deep) 42%, transparent);
+    background-image: linear-gradient(
+        140deg,
+        var(--primary),
+        var(--primary) 52%,
+        color-mix(in oklab, var(--primary) 84%, var(--button-shade))
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 32%, transparent),
+        0 8px 18px -14px color-mix(in oklab, var(--primary) 85%, transparent);
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='primary']:hover {
+    background-image: linear-gradient(
+        140deg,
+        color-mix(in oklab, var(--primary) 94%, var(--button-shade)),
+        color-mix(in oklab, var(--primary) 88%, var(--button-shade))
+    );
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='outline'] {
+    border-color: color-mix(
+        in oklab,
+        var(--holiday-gold-deep) 40%,
+        var(--border)
+    );
+    background-color: color-mix(in oklab, var(--card) 72%, transparent);
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    main
+    [data-slot='badge'][data-tone='primary'] {
+    background-image: linear-gradient(
+        140deg,
+        color-mix(in oklab, var(--primary) 88%, white),
+        var(--primary) 58%
+    );
+    border: 1px solid
+        color-mix(in oklab, var(--holiday-gold-deep) 30%, transparent);
+}
+
+/* --- Footer ------------------------------------------------------------ */
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-footer'] {
+    position: relative;
+    border-top-color: color-mix(
+        in oklab,
+        var(--holiday-gold-deep) 34%,
+        var(--border)
+    );
+    background-image:
+        radial-gradient(
+            60rem 22rem at 50% 130%,
+            color-mix(in oklab, var(--holiday-pine) 12%, transparent),
+            transparent 70%
+        ),
+        linear-gradient(
+            180deg,
+            color-mix(in oklab, var(--holiday-gold) 6%, var(--background)),
+            color-mix(in oklab, var(--holiday-pine) 7%, var(--background))
+        );
+}
+
+/* A string of small brass lights along the footer edge. */
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-footer']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    background-image: repeating-linear-gradient(
+        90deg,
+        var(--holiday-gold) 0 5px,
+        transparent 5px 14px
+    );
+    opacity: 0.8;
+}
+
+/* --- Frost ------------------------------------------------------------- */
+
+/* Ice crystals creeping in from the page corners, behind the content. The
+   header, the main content and the footer sit on a higher layer, so the
+   crystals show through the transparent sections without ever crossing text. */
+.holiday-frost {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--holiday-ice-deep);
+}
+
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-header'],
+html[data-theme='holiday']:where(:not([data-surface='admin'])) main,
+html[data-theme='holiday']:where(:not([data-surface='admin']))
+    [data-slot='site-footer'] {
+    position: relative;
+    z-index: 1;
+}
+
+.holiday-frost__crystal {
+    position: absolute;
+    width: clamp(13rem, 24vw, 24rem);
+    opacity: 0.38;
+    filter: blur(0.35px);
+}
+
+.holiday-frost__crystal--top-left {
+    top: -5.5rem;
+    left: -6rem;
+    rotate: -14deg;
+}
+
+.holiday-frost__crystal--mid-left {
+    top: 42%;
+    left: -11rem;
+    width: clamp(9rem, 16vw, 15rem);
+    rotate: 9deg;
+    opacity: 0.24;
+}
+
+.holiday-frost__crystal--bottom-right {
+    right: -7rem;
+    bottom: -6.5rem;
+    rotate: 21deg;
+    opacity: 0.3;
+}
+
+html.dark .holiday-frost {
+    color: oklch(0.84 0.055 220);
+}
+
+html.dark .holiday-frost__crystal {
+    opacity: 0.18;
+}
+
+/* --- Motion ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    .holiday-lights__bulb {
+        animation: none;
+        opacity: 0.92;
+    }
+}
+
+/* --- Snow and sparkles ------------------------------------------------- */
+
+@keyframes snowfall {
+    from {
+        transform: translateY(-10vh);
+    }
+
+    to {
+        transform: translateY(110vh);
+    }
+}
+
+@keyframes snowdrift {
+    from {
+        translate: -0.75rem 0;
+    }
+
+    to {
+        translate: 0.75rem 0;
+    }
+}
+
+@keyframes twinkle {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.55) rotate(0deg);
+    }
+
+    50% {
+        opacity: 0.95;
+        transform: scale(1) rotate(45deg);
+    }
+}
+
+/* White flakes with a soft halo in the foreground colour, so they stay
+   visible on a light page as well as on a dark one. */
+.fx-snowflake {
+    top: 0;
+    background-color: white;
+    box-shadow: 0 0 0.35rem
+        color-mix(in oklab, var(--foreground) 35%, transparent);
+    animation:
+        snowfall linear infinite,
+        snowdrift ease-in-out infinite alternate;
+}
+
+/* On paper the white dot needs a cool rim, otherwise it disappears. */
+html:not(.dark) .fx-snowflake {
+    background-color: oklch(0.985 0.012 220);
+    box-shadow:
+        0 0 0 1px oklch(0.64 0.055 235 / 0.45),
+        0 0 0.45rem oklch(0.7 0.06 235 / 0.5);
+}
+
+/* Four-pointed crystals: brighter and clearly colder than the dots. */
+.fx-snowflake--crystal {
+    border-radius: 0;
+    background-color: oklch(0.93 0.035 225);
+    box-shadow: none;
+    clip-path: polygon(
+        50% 0%,
+        61% 39%,
+        100% 50%,
+        61% 61%,
+        50% 100%,
+        39% 61%,
+        0% 50%,
+        39% 39%
+    );
+    filter: drop-shadow(0 0 0.2rem oklch(0.72 0.07 230 / 0.85));
+}
+
+html:not(.dark) .fx-snowflake--crystal {
+    background-color: oklch(0.9 0.05 228);
+    filter: drop-shadow(0 0 0.18rem oklch(0.58 0.07 235 / 0.7));
+}
+
+/* Brass fairy dust between the flakes: four-pointed stars that blink. */
+.fx-sparkle {
+    background-color: oklch(0.85 0.13 84);
+    box-shadow: 0 0 0.6rem oklch(0.82 0.13 84 / 0.85);
+    clip-path: polygon(
+        50% 0%,
+        61% 39%,
+        100% 50%,
+        61% 61%,
+        50% 100%,
+        39% 61%,
+        0% 50%,
+        39% 39%
+    );
+    animation: twinkle ease-in-out infinite;
+}
+
+html:not(.dark) .fx-sparkle {
+    background-color: oklch(0.64 0.115 72);
+    box-shadow: 0 0 0.55rem oklch(0.7 0.12 78 / 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fx-snowflake {
+        top: var(--snow-top);
+        animation: none;
+    }
+
+    .fx-sparkle {
+        opacity: 0.4;
+        animation: none;
+    }
+}

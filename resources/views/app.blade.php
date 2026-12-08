@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 {{-- Admin panel pages (admin/*) use the admin surface; keep in sync with surfaceFor() in resources/js/lib/page-resolver.ts --}}
 @php($surface = str_starts_with($page['component'], 'admin/') ? 'admin' : null)
-{{-- Accent and typography presets from the site settings (accent falls back to APP_ACCENT), the installation's visual direction (APP_DIRECTION); defaults need no attribute. --}}
+{{-- Theme of the request (App\Themes); its tokens never reach the admin surface. Its composition is data-direction, the default needs no attribute. --}}
 @php($siteAppearance ??= app(\App\Repositories\Settings\SiteSettingsRepository::class)->appearance())
-@php($accent = $siteAppearance->accent)
-@php($typography = $siteAppearance->typography)
 @php($direction = $siteAppearance->direction)
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif @if($accent !== \App\Enums\AccentColor::Default) data-accent="{{ $accent->value }}" @endif @if($typography !== \App\Enums\TypographyPreset::Default) data-typography="{{ $typography->value }}" @endif @if($direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->theme }}" @if($direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,14 +46,14 @@
             })();
         </script>
 
-        {{-- Pre-CSS background to avoid a flash; keep in sync with --background in app.css --}}
+        {{-- Pre-CSS background to avoid a flash; the admin values mirror app.css --}}
         <style nonce="{{ Vite::cspNonce() }}">
             html {
-                background-color: oklch(0.985 0.005 85);
+                background-color: {{ $siteAppearance->backgrounds['light'] }};
             }
 
             html.dark {
-                background-color: oklch(0.14 0.005 85);
+                background-color: {{ $siteAppearance->backgrounds['dark'] }};
             }
 
             html[data-surface="admin"] {
@@ -84,6 +82,13 @@
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @if($siteAppearance->themeStylesheet)
+            @vite($siteAppearance->themeStylesheet)
+        @endif
+        {{-- Values are checked by ThemeValidator. --}}
+        @if($siteAppearance->themeCss !== '')
+            <style nonce="{{ Vite::cspNonce() }}">{!! $siteAppearance->themeCss !!}</style>
+        @endif
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

@@ -8,7 +8,6 @@ use App\Data\Seo\SeoDefaultsData;
 use App\Data\Seo\SeoOrganizationData;
 use App\Enums\Module;
 use App\Enums\Permission;
-use App\Enums\VisualDirection;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\Page;
@@ -56,9 +55,26 @@ class HandleInertiaRequests extends Middleware
      *
      * @see https://inertiajs.com/asset-versioning
      */
+    /**
+     * Composition and effect of the active theme; colours and decoration
+     * come with the document itself.
+     *
+     * @return array{direction: string, theme: array{slug: string, effect: string|null, preview: bool}}
+     */
+    private function themeProps(): array
+    {
+        $appearance = $this->siteSettings->appearance();
+
+        return [
+            'direction' => $appearance->direction->value,
+            'theme' => ['slug' => $appearance->theme, 'effect' => $appearance->themeEffect, 'preview' => $appearance->isThemePreview],
+        ];
+    }
+
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+        // The theme is part of the document, so changing it forces a full load.
+        return parent::version($request).'-'.$this->siteSettings->appearance()->theme;
     }
 
     /**
@@ -96,7 +112,7 @@ class HandleInertiaRequests extends Middleware
             'seo' => $this->seoDefaults($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'site' => fn () => $this->siteSettings->current(),
-            'direction' => (VisualDirection::tryFrom((string) config('app.direction')) ?? VisualDirection::Default)->value,
+            ...$this->themeProps(),
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),

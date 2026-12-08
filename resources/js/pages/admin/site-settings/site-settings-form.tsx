@@ -20,7 +20,7 @@ import {
     edit as siteSettingsEdit,
     update as siteSettingsUpdate,
 } from '@/routes/admin/site-settings';
-import { SiteSkins } from './site-skins';
+import { ThemePicker } from './theme-picker';
 
 type EditorData = App.Data.Admin.Settings.SiteSettingsEditorData;
 type SocialNetwork = App.Enums.SocialNetwork;
@@ -36,14 +36,6 @@ const WEEKDAYS: Weekday[] = [
     'sunday',
 ];
 
-const ACCENTS: App.Enums.AccentColor[] = [
-    'default',
-    'blue',
-    'violet',
-    'rose',
-    'green',
-];
-const TYPOGRAPHY_PRESETS: App.Enums.TypographyPreset[] = ['default', 'classic'];
 const THEMES: App.Enums.ThemePreference[] = ['system', 'light', 'dark'];
 const ANNOUNCEMENT_TONES: App.Enums.AnnouncementTone[] = ['info', 'warning'];
 const ANNOUNCEMENT_DISPLAYS: App.Enums.AnnouncementDisplay[] = ['bar', 'popup'];
@@ -60,8 +52,7 @@ const SHARED_FIELDS = [
     'city',
     'country_code',
     'contact_recipient_email',
-    'accent',
-    'typography',
+    'theme',
     'default_theme',
     'favicon_media_id',
     'tax_id',
@@ -207,8 +198,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         city: settings.city ?? '',
         country_code: settings.countryCode ?? '',
         contact_recipient_email: settings.contactRecipientEmail ?? '',
-        accent: settings.accent ?? '',
-        typography: settings.typography ?? '',
+        theme: settings.theme ?? '',
         default_theme: settings.defaultTheme,
         favicon_media_id:
             settings.faviconMediaId === null
@@ -416,8 +406,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 .map((item) => (item.email ?? '').trim())
                 .filter((email) => email !== ''),
             contact_auto_reply: data.contact_auto_reply,
-            accent: nullable(data.accent),
-            typography: nullable(data.typography),
+            theme: nullable(data.theme),
             default_theme: data.default_theme,
             favicon_media_id:
                 data.favicon_media_id === ''
@@ -548,34 +537,6 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                     'admin.siteSettings.sections.appearance.description',
                 ),
                 fields: [
-                    {
-                        type: 'select',
-                        name: 'accent',
-                        label: t('admin.siteSettings.fields.accent'),
-                        hint: t('admin.siteSettings.fields.accentHelp'),
-                        placeholder: t(
-                            'admin.siteSettings.fields.accentFromConfig',
-                        ),
-                        options: ACCENTS.map((accent) => ({
-                            value: accent,
-                            label: t(`admin.siteSettings.accents.${accent}`),
-                        })),
-                    },
-                    {
-                        type: 'select',
-                        name: 'typography',
-                        label: t('admin.siteSettings.fields.typography'),
-                        hint: t('admin.siteSettings.fields.typographyHelp'),
-                        placeholder: t(
-                            'admin.siteSettings.typographyPresets.default',
-                        ),
-                        options: TYPOGRAPHY_PRESETS.map((preset) => ({
-                            value: preset,
-                            label: t(
-                                `admin.siteSettings.typographyPresets.${preset}`,
-                            ),
-                        })),
-                    },
                     {
                         type: 'select',
                         name: 'default_theme',
@@ -1040,19 +1001,13 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 />
             )}
 
-            <SiteSkins
-                accent={form.data.accent}
-                typography={form.data.typography}
-                savedAccent={settings.accent ?? ''}
-                savedTypography={settings.typography ?? ''}
+            <ThemePicker
+                themes={editor.themes}
+                value={form.data.theme}
+                activeTheme={editor.activeTheme}
+                previewTheme={editor.previewTheme}
                 disabled={form.processing}
-                onApply={(skin) =>
-                    form.setData((data) => ({
-                        ...data,
-                        accent: skin.accent,
-                        typography: skin.typography,
-                    }))
-                }
+                onSelect={(theme) => form.setData('theme', theme)}
             />
 
             <Alert

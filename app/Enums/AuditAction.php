@@ -50,6 +50,12 @@ enum AuditAction: string
     case ContactFormCreated = 'contact_form.created';
     case ContactFormUpdated = 'contact_form.updated';
     case ContactFormDeleted = 'contact_form.deleted';
+    case ArticleSeriesCreated = 'article_series.created';
+    case ArticleSeriesUpdated = 'article_series.updated';
+    case ArticleSeriesDeleted = 'article_series.deleted';
+    case ArticleCtaCreated = 'article_cta.created';
+    case ArticleCtaUpdated = 'article_cta.updated';
+    case ArticleCtaDeleted = 'article_cta.deleted';
     case TagCreated = 'tag.created';
     case TagUpdated = 'tag.updated';
     case TagDeleted = 'tag.deleted';

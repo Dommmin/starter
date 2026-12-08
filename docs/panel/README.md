@@ -12,6 +12,8 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 - [Strony](#strony)
 - [Artykuły](#artykuły)
 - [Komentarze](#komentarze)
+- [Ramki wezwań do działania](#ramki-wezwań-do-działania)
+- [Serie artykułów](#serie-artykułów)
 - [Tagi](#tagi)
 - [FAQ](#faq)
 - [Import CSV](#import-csv)
@@ -148,6 +150,14 @@ Moduł opcjonalny, domyślnie wyłączony (`MODULE_COMMENTS=true` w `.env`). Kom
 - W formularzu artykułu przełącznik **Pozwól dodawać komentarze** zamyka dyskusję: istniejące komentarze zostają, formularz znika.
 - Konta czytelników bez dostępu do panelu znajdziesz w **Użytkownicy**, filtr **Rola → Brak dostępu do panelu**.
 
+## Ramki wezwań do działania
+
+**Ramki CTA → Dodaj ramkę:** tytuł, tekst, napis i adres przycisku (ścieżka, np. `/kontakt`, albo `https://…`). Język domyślny jest wymagany; pozostałe wypełnij w całości albo zostaw puste, wtedy czytelnicy w tym języku ramki nie zobaczą. Pod artykułem pojawia się włączona ramka pasująca do jego tagów (przy kilku — z najniższą liczbą w „Kolejność”), a gdy żadna nie pasuje, ramka domyślna.
+
+## Serie artykułów
+
+**Serie → Dodaj serię:** nazwa w każdym języku (wymagana w domyślnym). Artykuł przypisujesz w jego formularzu, podając numer części. Usunąć serię może tylko administrator; artykuły zostają i tracą numer części.
+
 ## Tagi
 
 Kategorie artykułów, po których odwiedzający filtrują listę artykułów.
@@ -257,6 +267,7 @@ Tylko administrator. Jeden formularz z kilkoma blokami; zakładki języków u g�
 - **Obraz udostępniania** — domyślny obraz podglądu linku w mediach społecznościowych (1200×630 px) i token Google Search Console.
 - **Teksty i wyszukiwarki** (per język) — hasło marki, tekst stopki, tytuł strony głównej, domyślny opis meta, treść automatycznej odpowiedzi.
 - **Powiadomienia** — do 5 odbiorców wiadomości z formularza i przełącznik automatycznej odpowiedzi do nadawcy.
+- **Strona artykułu** — przełączniki: czas czytania, spis treści (od trzech nagłówków drugiego poziomu), powiązane artykuły (po wspólnych tagach) oraz poprzedni i następny. Serię i ramkę CTA wyłącza brak wpisu.
 
 Kliknij **Zapisz ustawienia**. Każda zmiana trafia do dziennika audytu.
 

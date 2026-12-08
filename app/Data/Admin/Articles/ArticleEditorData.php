@@ -17,6 +17,7 @@ class ArticleEditorData extends Data
      * @param  int  $trashDays  Days a deleted record stays in the trash.
      * @param  array<string, string>  $previewUrls  Locale => signed admin preview URL of each saved translation.
      * @param  list<RecordOptionData>  $tagOptions  Every tag, named in the panel locale.
+     * @param  list<RecordOptionData>  $seriesOptions  Every series, named in the panel locale.
      */
     public function __construct(
         public ArticleFormData $article,
@@ -26,5 +27,6 @@ class ArticleEditorData extends Data
         public array $tagOptions = [],
         public int $maxTags = 0,
         public int $trashDays = 30,
+        public array $seriesOptions = [],
     ) {}
 }

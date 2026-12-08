@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleCtas\ArticleCtaController;
 use App\Http\Controllers\Admin\Articles\ArticleController;
+use App\Http\Controllers\Admin\ArticleSeries\ArticleSeriesController;
 use App\Http\Controllers\Admin\Assistant\ContactReplySuggestionController;
 use App\Http\Controllers\Admin\Assistant\FaqSuggestionController;
 use App\Http\Controllers\Admin\Assistant\MediaAltTextSuggestionController;
@@ -41,6 +43,8 @@ use App\Http\Controllers\Admin\UserIndexController;
 use App\Http\Controllers\Admin\Users\UserController;
 use App\Http\Middleware\EnsureCanAccessAdminPanel;
 use App\Models\Article;
+use App\Models\ArticleCta;
+use App\Models\ArticleSeries;
 use App\Models\AuditLog;
 use App\Models\Comment;
 use App\Models\ContactForm;
@@ -286,6 +290,44 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->whereIn('type', ['pages', 'articles'])
             ->whereNumber('id')
             ->name('trash.destroy');
+
+        Route::get('/article-ctas', [ArticleCtaController::class, 'index'])
+            ->name('article-ctas.index')
+            ->can('viewAny', ArticleCta::class);
+        Route::get('/article-ctas/create', [ArticleCtaController::class, 'create'])
+            ->name('article-ctas.create')
+            ->can('create', ArticleCta::class);
+        Route::post('/article-ctas', [ArticleCtaController::class, 'store'])
+            ->name('article-ctas.store')
+            ->can('create', ArticleCta::class);
+        Route::get('/article-ctas/{cta}/edit', [ArticleCtaController::class, 'edit'])
+            ->name('article-ctas.edit')
+            ->can('view', 'cta');
+        Route::put('/article-ctas/{cta}', [ArticleCtaController::class, 'update'])
+            ->name('article-ctas.update')
+            ->can('update', 'cta');
+        Route::delete('/article-ctas/{cta}', [ArticleCtaController::class, 'destroy'])
+            ->name('article-ctas.destroy')
+            ->can('delete', 'cta');
+
+        Route::get('/article-series', [ArticleSeriesController::class, 'index'])
+            ->name('article-series.index')
+            ->can('viewAny', ArticleSeries::class);
+        Route::get('/article-series/create', [ArticleSeriesController::class, 'create'])
+            ->name('article-series.create')
+            ->can('create', ArticleSeries::class);
+        Route::post('/article-series', [ArticleSeriesController::class, 'store'])
+            ->name('article-series.store')
+            ->can('create', ArticleSeries::class);
+        Route::get('/article-series/{series}/edit', [ArticleSeriesController::class, 'edit'])
+            ->name('article-series.edit')
+            ->can('view', 'series');
+        Route::put('/article-series/{series}', [ArticleSeriesController::class, 'update'])
+            ->name('article-series.update')
+            ->can('update', 'series');
+        Route::delete('/article-series/{series}', [ArticleSeriesController::class, 'destroy'])
+            ->name('article-series.destroy')
+            ->can('delete', 'series');
 
         Route::get('/tags', [TagController::class, 'index'])
             ->name('tags.index')

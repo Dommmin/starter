@@ -26,6 +26,7 @@ use App\Http\Requests\Admin\Articles\ListArticlesRequest;
 use App\Http\Requests\Admin\Articles\StoreArticleRequest;
 use App\Http\Requests\Admin\Articles\UpdateArticleRequest;
 use App\Models\Article;
+use App\Models\ArticleSeries;
 use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
@@ -77,6 +78,24 @@ class ArticleController extends Controller
     }
 
     /**
+     * Every series, named in the panel locale.
+     *
+     * @return list<RecordOptionData>
+     */
+    private function seriesOptions(): array
+    {
+        $fallback = $this->localization->getPublicDefault();
+
+        return array_values(ArticleSeries::query()->orderBy('id')->get()
+            ->map(fn (ArticleSeries $series): RecordOptionData => new RecordOptionData(
+                id: $series->id,
+                label: $series->nameIn(app()->getLocale(), $fallback),
+            ))
+            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+            ->all());
+    }
+
+    /**
      * Show the form for a new article.
      */
     public function create(Request $request): Response
@@ -86,6 +105,7 @@ class ArticleController extends Controller
             locales: ContentLocalesData::fromConfig($this->localization),
             can: $this->abilities($request, null),
             tagOptions: $this->tagOptions(),
+            seriesOptions: $this->seriesOptions(),
             maxTags: ArticleInputRules::MAX_TAGS,
             trashDays: (int) config('content.trash_days'),
         ));
@@ -99,7 +119,7 @@ class ArticleController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $article = $createArticle->handle($user, $request->coverMediaId(), $request->translations(), $request->tagIds(), $request->commentsEnabled());
+        $article = $createArticle->handle($user, $request->coverMediaId(), $request->translations(), $request->tagIds(), $request->commentsEnabled(), $request->series());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.articles.created')]);
 
@@ -123,6 +143,7 @@ class ArticleController extends Controller
             can: $this->abilities($request, $article),
             previewUrls: $this->previewLinks->forArticle($article, $this->localization->getPublicLocales()),
             tagOptions: $this->tagOptions(),
+            seriesOptions: $this->seriesOptions(),
             maxTags: ArticleInputRules::MAX_TAGS,
             trashDays: (int) config('content.trash_days'),
         ));
@@ -145,6 +166,7 @@ class ArticleController extends Controller
             $request->expectedUpdatedAt(),
             $request->tagIds(),
             $request->commentsEnabled(),
+            $request->series(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.articles.updated')]);

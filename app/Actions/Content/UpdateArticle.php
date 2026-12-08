@@ -53,6 +53,7 @@ class UpdateArticle
      * @param  string  $expectedUpdatedAt  Article version the form was loaded with.
      * @param  list<int>|null  $tagIds  New tag set, or null to keep the current one.
      * @param  bool|null  $commentsEnabled  Comments switch, or null to keep it.
+     * @param  array{id: int|null, part: int|null}|null  $series  Series assignment, or null to keep it.
      *
      * @throws ValidationException When the article changed in the meantime (`conflict`).
      */
@@ -65,8 +66,9 @@ class UpdateArticle
         string $expectedUpdatedAt,
         ?array $tagIds = null,
         ?bool $commentsEnabled = null,
+        ?array $series = null,
     ): Article {
-        return DB::transaction(function () use ($article, $actor, $coverMediaId, $translations, $activeLocales, $expectedUpdatedAt, $tagIds, $commentsEnabled): Article {
+        return DB::transaction(function () use ($article, $actor, $coverMediaId, $translations, $activeLocales, $expectedUpdatedAt, $tagIds, $commentsEnabled, $series): Article {
             $locked = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->updated_at?->getTimestamp() !== Carbon::parse($expectedUpdatedAt)->getTimestamp()) {
@@ -91,6 +93,15 @@ class UpdateArticle
             if ($commentsEnabled !== null && $locked->comments_enabled !== $commentsEnabled) {
                 $changes['comments_enabled'] = RecordAuditEvent::change($locked->comments_enabled, $commentsEnabled);
                 $locked->comments_enabled = $commentsEnabled;
+            }
+
+            if ($series !== null && [$locked->series_id, $locked->series_part] !== [$series['id'], $series['part']]) {
+                $changes['series'] = RecordAuditEvent::change(
+                    $locked->series_id === null ? null : "{$locked->series_id}:{$locked->series_part}",
+                    $series['id'] === null ? null : "{$series['id']}:{$series['part']}",
+                );
+                $locked->series_id = $series['id'];
+                $locked->series_part = $series['part'];
             }
 
             if ($tagIds !== null) {

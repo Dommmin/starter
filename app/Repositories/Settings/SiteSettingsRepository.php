@@ -77,6 +77,7 @@ use Throwable;
  *     maintenance: bool,
  *     maintenance_until: string|null,
  *     announcement: array{enabled: bool, tone: string, display?: string, link_url: string|null, starts_at: string|null, ends_at: string|null},
+ *     article_display?: array{reading_time: bool, toc: bool, related: bool, neighbours: bool},
  * }
  */
 class SiteSettingsRepository
@@ -288,6 +289,17 @@ class SiteSettingsRepository
             chatProvider: $chatProvider,
             chatWidgetId: $chatWidgetId,
         );
+    }
+
+    /**
+     * Switches of the public article page.
+     *
+     * @return array{reading_time: bool, toc: bool, related: bool, neighbours: bool}
+     */
+    public function articleDisplay(): array
+    {
+        // A snapshot cached before the switches existed has no such key.
+        return $this->snapshot()['article_display'] ?? (new SiteSetting)->articleDisplay();
     }
 
     /**
@@ -528,6 +540,7 @@ class SiteSettingsRepository
             'noindex' => $settings->noindex,
             'maintenance' => $settings->maintenance,
             'maintenance_until' => $settings->maintenance_until?->toIso8601String(),
+            'article_display' => $settings->articleDisplay(),
             'announcement' => [
                 'enabled' => $settings->announcement_enabled,
                 'tone' => $settings->announcement_tone->value,

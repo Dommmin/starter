@@ -64,6 +64,14 @@ class UpdateArticleRequest extends FormRequest
     }
 
     /**
+     * @return array{id: int|null, part: int|null}|null
+     */
+    public function series(): ?array
+    {
+        return $this->inputRules()->series($this->validated());
+    }
+
+    /**
      * @return array<string, ArticleTranslationInputData>
      */
     public function translations(): array

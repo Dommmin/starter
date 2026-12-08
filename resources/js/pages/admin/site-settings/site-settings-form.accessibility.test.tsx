@@ -157,6 +157,12 @@ function makeEditor(
             contactRecipients: [],
             contactAutoReply: false,
             announcementEnabled: false,
+            articleDisplay: {
+                reading_time: true,
+                toc: true,
+                related: true,
+                neighbours: true,
+            },
             announcementTone: 'info',
             announcementDisplay: 'bar',
             announcementLinkUrl: null,

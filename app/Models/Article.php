@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property int $id
  * @property int|null $cover_media_id
+ * @property int|null $series_id
+ * @property int|null $series_part
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property bool $comments_enabled
@@ -31,7 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, Tag> $tags
  */
-#[Fillable(['cover_media_id', 'created_by', 'updated_by', 'comments_enabled'])]
+#[Fillable(['cover_media_id', 'created_by', 'updated_by', 'comments_enabled', 'series_id', 'series_part'])]
 class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */
@@ -109,5 +111,13 @@ class Article extends Model
     public function translation(string $locale): ?ArticleTranslation
     {
         return $this->translations->firstWhere('locale', $locale);
+    }
+
+    /**
+     * @return BelongsTo<ArticleSeries, $this>
+     */
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(ArticleSeries::class, 'series_id');
     }
 }

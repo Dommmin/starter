@@ -6,6 +6,7 @@ use App\Data\Content\ArticleTranslationInputData;
 use App\Enums\MediaStatus;
 use App\Enums\PublicationStatus;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
+use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Rules\MarkdownDocument;
@@ -61,6 +62,8 @@ final class ArticleInputRules
             ],
             'tag_ids' => ['nullable', 'array', 'list', 'max:'.self::MAX_TAGS],
             'comments_enabled' => ['sometimes', 'boolean'],
+            'series_id' => ['sometimes', 'nullable', 'integer', Rule::exists('article_series', 'id')],
+            'series_part' => $this->seriesPartRules($request, $ignoreArticleId),
             'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
             'translations' => ['required', 'array:'.implode(',', $locales)],
         ];
@@ -106,6 +109,65 @@ final class ArticleInputRules
         }
 
         return $rules;
+    }
+
+    /**
+     * A part number is required with a series and used once in it; trashed
+     * articles free their number. Without a series the number is ignored. An
+     * unchanged assignment is not checked again, so an article whose number
+     * was reused while it sat in the trash can still be edited.
+     *
+     * @return list<mixed>
+     */
+    private function seriesPartRules(FormRequest $request, ?int $ignoreArticleId): array
+    {
+        $seriesId = $request->input('series_id');
+
+        if (! is_numeric($seriesId)) {
+            return ['exclude'];
+        }
+
+        $unique = Rule::unique('articles', 'series_part')
+            ->where('series_id', (int) $seriesId)
+            ->withoutTrashed();
+
+        $range = ['required', 'integer', 'min:1', 'max:999'];
+
+        if ($ignoreArticleId !== null) {
+            $part = $request->input('series_part');
+            $unchanged = is_numeric($part) && Article::query()
+                ->whereKey($ignoreArticleId)
+                ->where('series_id', (int) $seriesId)
+                ->where('series_part', (int) $part)
+                ->exists();
+
+            if ($unchanged) {
+                return $range;
+            }
+
+            $unique->ignore($ignoreArticleId);
+        }
+
+        return [...$range, $unique];
+    }
+
+    /**
+     * Series assignment, or null when the request does not send `series_id`.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{id: int|null, part: int|null}|null
+     */
+    public function series(array $validated): ?array
+    {
+        if (! array_key_exists('series_id', $validated)) {
+            return null;
+        }
+
+        $id = $validated['series_id'];
+
+        return $id === null
+            ? ['id' => null, 'part' => null]
+            : ['id' => (int) $id, 'part' => (int) $validated['series_part']];
     }
 
     /**

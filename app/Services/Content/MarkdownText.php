@@ -40,6 +40,14 @@ final class MarkdownText
         return str_replace(["\r\n", "\r"], "\n", $markdown);
     }
 
+    /**
+     * HTML of the document without raw HTML or unsafe links.
+     */
+    public function toHtml(string $markdown): string
+    {
+        return $this->convert($markdown)->getContent();
+    }
+
     public function plainText(string $markdown): string
     {
         $text = html_entity_decode(

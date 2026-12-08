@@ -51,7 +51,7 @@ class UpdateSiteSettingsRequest extends FormRequest
      * A relative path (not `//host`) or an absolute http(s) URL, without
      * whitespace.
      */
-    private const string ANNOUNCEMENT_LINK = '/^(\/(?![\/\\\\])\S*|https?:\/\/\S+)$/i';
+    public const string PUBLIC_LINK = '/^(\/(?![\/\\\\])\S*|https?:\/\/\S+)$/i';
 
     /** Text that looks like an HTML tag or comment (the bar shows plain text). */
     private const string HTML_TAG = '/<[a-z\/!?]/i';
@@ -119,9 +119,11 @@ class UpdateSiteSettingsRequest extends FormRequest
             'contact_recipients.*' => ['required', 'string', 'max:254', $singleLine, 'email:rfc,strict', 'distinct:ignore_case'],
             'contact_auto_reply' => ['required', 'boolean'],
             'announcement_enabled' => ['required', 'boolean'],
+            'article_display' => ['sometimes', 'array:'.implode(',', SiteSetting::ARTICLE_DISPLAY)],
+            'article_display.*' => ['boolean'],
             'announcement_tone' => ['required', Rule::enum(AnnouncementTone::class)],
             'announcement_display' => ['sometimes', 'required', Rule::enum(AnnouncementDisplay::class)],
-            'announcement_link_url' => ['nullable', 'string', 'max:2048', $singleLine, 'regex:'.self::ANNOUNCEMENT_LINK],
+            'announcement_link_url' => ['nullable', 'string', 'max:2048', $singleLine, 'regex:'.self::PUBLIC_LINK],
             'announcement_starts_on' => ['nullable', 'date_format:Y-m-d'],
             'announcement_ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:announcement_starts_on'],
         ];
@@ -260,6 +262,9 @@ class UpdateSiteSettingsRequest extends FormRequest
                 : null,
             announcementEndsAt: isset($validated['announcement_ends_on'])
                 ? CarbonImmutable::createFromFormat('!Y-m-d', (string) $validated['announcement_ends_on'])?->endOfDay()
+                : null,
+            articleDisplay: isset($validated['article_display'])
+                ? array_map(static fn (mixed $value): bool => (bool) $value, (array) $validated['article_display'])
                 : null,
         );
     }

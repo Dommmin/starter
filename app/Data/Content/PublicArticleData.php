@@ -40,6 +40,7 @@ class PublicArticleData extends Data
         public ?ContentPreviewData $preview = null,
         public array $tags = [],
         public ?ArticleCommentsData $comments = null,
+        public ArticleExtrasData $extras = new ArticleExtrasData,
     ) {}
 
     /**
@@ -61,6 +62,7 @@ class PublicArticleData extends Data
         ?ContentPreviewData $preview = null,
         array $tags = [],
         ?ArticleCommentsData $comments = null,
+        ArticleExtrasData $extras = new ArticleExtrasData,
     ): self {
         $cover = $translation->article->cover;
 
@@ -81,6 +83,7 @@ class PublicArticleData extends Data
             preview: $preview,
             tags: $tags,
             comments: $comments,
+            extras: $extras,
         );
     }
 }

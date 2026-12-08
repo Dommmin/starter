@@ -26,6 +26,7 @@ class SiteSettingsInputData extends Data
      * @param  list<string>  $contactRecipients  Up to five distinct addresses; empty = the configured fallback.
      * @param  CarbonImmutable|null  $announcementStartsAt  First moment the bar is shown; null = right away.
      * @param  CarbonImmutable|null  $announcementEndsAt  Last moment the bar is shown; null = no end.
+     * @param  array<string, bool>|null  $articleDisplay  Switches of the article page, or null to keep them.
      */
     public function __construct(
         public string $siteName,
@@ -62,5 +63,6 @@ class SiteSettingsInputData extends Data
         public ?string $announcementLinkUrl = null,
         public ?CarbonImmutable $announcementStartsAt = null,
         public ?CarbonImmutable $announcementEndsAt = null,
+        public ?array $articleDisplay = null,
     ) {}
 }

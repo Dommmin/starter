@@ -1,6 +1,66 @@
 declare namespace App {
     namespace Data {
         namespace Admin {
+            namespace ArticleCtas {
+                export type ArticleCtaEditorData = {
+                    cta: App.Data.Admin.ArticleCtas.ArticleCtaFormData;
+                    locales: App.Data.Content.ContentLocalesData;
+                    tagOptions: App.Data.Listing.RecordOptionData[];
+                    canDelete: boolean;
+                    canUpdate: boolean;
+                };
+                export type ArticleCtaFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    content: Record<
+                        string,
+                        {
+                            title: string;
+                            text: string;
+                            button_label: string;
+                            url: string;
+                        }
+                    >;
+                    tagIds: number[];
+                    enabled: boolean;
+                    isDefault: boolean;
+                    sortOrder: number;
+                };
+                export type ArticleCtaIndexData = {
+                    items: App.Data.Admin.ArticleCtas.ArticleCtaListItemData[];
+                    canCreate: boolean;
+                };
+                export type ArticleCtaListItemData = {
+                    id: number;
+                    title: string;
+                    tags: string[];
+                    enabled: boolean;
+                    isDefault: boolean;
+                    sortOrder: number;
+                };
+            }
+            namespace ArticleSeries {
+                export type ArticleSeriesEditorData = {
+                    series: App.Data.Admin.ArticleSeries.ArticleSeriesFormData;
+                    locales: App.Data.Content.ContentLocalesData;
+                    canDelete: boolean;
+                    canUpdate: boolean;
+                };
+                export type ArticleSeriesFormData = {
+                    id: number | null;
+                    updatedAt: string | null;
+                    name: Record<string, string>;
+                };
+                export type ArticleSeriesIndexData = {
+                    items: App.Data.Admin.ArticleSeries.ArticleSeriesListItemData[];
+                    canCreate: boolean;
+                };
+                export type ArticleSeriesListItemData = {
+                    id: number;
+                    name: string;
+                    articlesCount: number;
+                };
+            }
             namespace Articles {
                 export type ArticleAbilitiesData = {
                     create: boolean;
@@ -20,6 +80,7 @@ declare namespace App {
                     tagOptions: App.Data.Listing.RecordOptionData[];
                     maxTags: number;
                     trashDays: number;
+                    seriesOptions: App.Data.Listing.RecordOptionData[];
                 };
                 export type ArticleFormData = {
                     id: number | null;
@@ -31,6 +92,8 @@ declare namespace App {
                     >;
                     tagIds: number[];
                     commentsEnabled: boolean;
+                    seriesId: number | null;
+                    seriesPart: number | null;
                 };
                 export type ArticleIndexData = {
                     items: App.Data.Admin.Articles.ArticleListItemData[];
@@ -915,6 +978,12 @@ declare namespace App {
                     contactRecipients: string[];
                     contactAutoReply: boolean;
                     announcementEnabled: boolean;
+                    articleDisplay: {
+                        reading_time: boolean;
+                        toc: boolean;
+                        related: boolean;
+                        neighbours: boolean;
+                    };
                     announcementTone: App.Enums.AnnouncementTone;
                     announcementDisplay: App.Enums.AnnouncementDisplay;
                     announcementLinkUrl: string | null;
@@ -1098,6 +1167,36 @@ declare namespace App {
             };
         }
         namespace Content {
+            export type ArticleCtaData = {
+                title: string;
+                text: string;
+                buttonLabel: string;
+                url: string;
+            };
+            export type ArticleExtrasData = {
+                readingMinutes: number | null;
+                series: App.Data.Content.ArticleSeriesData | null;
+                related: App.Data.Content.ArticleLinkData[];
+                previous: App.Data.Content.ArticleLinkData | null;
+                next: App.Data.Content.ArticleLinkData | null;
+                headings: string[];
+                cta: App.Data.Content.ArticleCtaData | null;
+            };
+            export type ArticleLinkData = {
+                title: string;
+                url: string;
+                publishedAt: string | null;
+            };
+            export type ArticleSeriesData = {
+                name: string;
+                parts: App.Data.Content.ArticleSeriesPartData[];
+            };
+            export type ArticleSeriesPartData = {
+                part: number;
+                title: string;
+                url: string;
+                isCurrent: boolean;
+            };
             export type ArticleSummaryData = {
                 title: string;
                 url: string;
@@ -1149,6 +1248,7 @@ declare namespace App {
                 preview: App.Data.Content.ContentPreviewData | null;
                 tags: App.Data.Content.PublicTagData[];
                 comments: App.Data.Comments.ArticleCommentsData | null;
+                extras: App.Data.Content.ArticleExtrasData;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];
@@ -1636,6 +1736,12 @@ declare namespace App {
             | 'contact_form.created'
             | 'contact_form.updated'
             | 'contact_form.deleted'
+            | 'article_series.created'
+            | 'article_series.updated'
+            | 'article_series.deleted'
+            | 'article_cta.created'
+            | 'article_cta.updated'
+            | 'article_cta.deleted'
             | 'tag.created'
             | 'tag.updated'
             | 'tag.deleted'

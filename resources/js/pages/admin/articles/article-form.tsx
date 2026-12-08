@@ -57,6 +57,8 @@ type TabValues = TranslationValues & {
     cover_media_id: string;
     tag_ids: string[];
     comments_enabled: boolean;
+    series_id: string;
+    series_part: string;
 };
 
 /**
@@ -70,6 +72,8 @@ type ArticleFormState = {
     cover_media_id: string;
     tag_ids: string[];
     comments_enabled: boolean;
+    series_id: string;
+    series_part: string;
     translations: Record<string, TranslationState>;
 };
 
@@ -102,6 +106,9 @@ function parseDocument(serialized: string): RichTextDocument {
         ? (parsed as RichTextDocument)
         : EMPTY_DOCUMENT;
 }
+
+/** The select cannot hold an empty option value, so "no series" has its own. */
+const NO_SERIES = 'none';
 
 /** A document with nothing but empty paragraphs is stored as "no body". */
 function isEmptyDocument(document: RichTextDocument): boolean {
@@ -160,6 +167,9 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             article.coverMediaId === null ? '' : String(article.coverMediaId),
         tag_ids: article.tagIds.map(String),
         comments_enabled: article.commentsEnabled,
+        series_id: article.seriesId === null ? '' : String(article.seriesId),
+        series_part:
+            article.seriesPart === null ? '' : String(article.seriesPart),
         translations: Object.fromEntries(
             locales.available.map((locale) => [
                 locale.code,
@@ -263,6 +273,12 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             return;
         }
 
+        if (name === 'series_id' || name === 'series_part') {
+            form.setData(name, value as string);
+
+            return;
+        }
+
         if (name === 'tag_ids') {
             form.setData('tag_ids', value as string[]);
 
@@ -298,6 +314,12 @@ export function ArticleForm({ editor }: ArticleFormProps) {
             cover_media_id:
                 data.cover_media_id === '' ? null : Number(data.cover_media_id),
             tag_ids: data.tag_ids.map(Number),
+            series_id:
+                data.series_id === '' || data.series_id === NO_SERIES
+                    ? null
+                    : Number(data.series_id),
+            series_part:
+                data.series_part === '' ? null : Number(data.series_part),
             // Not sent while the module is off, so the stored value stays.
             ...(hasComments ? { comments_enabled: data.comments_enabled } : {}),
             translations: Object.fromEntries(
@@ -638,6 +660,8 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                         cover_media_id: form.data.cover_media_id,
                         tag_ids: form.data.tag_ids,
                         comments_enabled: form.data.comments_enabled,
+                        series_id: form.data.series_id,
+                        series_part: form.data.series_part,
                     };
                     const isDefault = code === locales.default;
                     const prefix = errorPrefix(code);
@@ -691,6 +715,8 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                             ]),
                                         ),
                                         cover_media_id: errors.cover_media_id,
+                                        series_id: errors.series_id,
+                                        series_part: errors.series_part,
                                         tag_ids:
                                             errors.tag_ids ??
                                             errors[
@@ -930,6 +956,56 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                                           },
                                                       ]
                                                     : []),
+                                            ],
+                                        },
+                                        {
+                                            id: `series-${code}`,
+                                            title: t(
+                                                'admin.articles.seriesSection',
+                                            ),
+                                            description: t(
+                                                'admin.articles.seriesSectionDescription',
+                                            ),
+                                            fields: [
+                                                {
+                                                    type: 'select',
+                                                    name: 'series_id',
+                                                    label: t(
+                                                        'admin.articles.fields.series',
+                                                    ),
+                                                    options: [
+                                                        {
+                                                            value: NO_SERIES,
+                                                            label: t(
+                                                                'admin.articles.fields.seriesNone',
+                                                            ),
+                                                        },
+                                                        ...editor.seriesOptions.map(
+                                                            (option) => ({
+                                                                value: String(
+                                                                    option.id,
+                                                                ),
+                                                                label: option.label,
+                                                            }),
+                                                        ),
+                                                    ],
+                                                    placeholder: t(
+                                                        'admin.articles.fields.seriesNone',
+                                                    ),
+                                                },
+                                                {
+                                                    type: 'number',
+                                                    name: 'series_part',
+                                                    label: t(
+                                                        'admin.articles.fields.seriesPart',
+                                                    ),
+                                                    hint: t(
+                                                        'admin.articles.fields.seriesPartHelp',
+                                                    ),
+                                                    min: 1,
+                                                    max: 999,
+                                                    step: 1,
+                                                },
                                             ],
                                         },
                                     ]}

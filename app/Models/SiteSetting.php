@@ -63,6 +63,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $announcement_link_url Relative path or http(s) URL.
  * @property CarbonImmutable|null $announcement_starts_at Null = shown right away.
  * @property CarbonImmutable|null $announcement_ends_at Last moment shown; null = no end.
+ * @property array<string, bool>|null $article_display Switches of the article page; null = all on.
  * @property int|null $updated_by
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -77,6 +78,9 @@ class SiteSetting extends Model
     use HasFactory;
 
     public const int SINGLETON_ID = 1;
+
+    /** Switchable elements of the public article page. */
+    public const array ARTICLE_DISPLAY = ['reading_time', 'toc', 'related', 'neighbours'];
 
     public $incrementing = false;
 
@@ -128,7 +132,25 @@ class SiteSetting extends Model
             'announcement_link_url' => 'string',
             'announcement_starts_at' => 'datetime',
             'announcement_ends_at' => 'datetime',
+            'article_display' => JsonArray::class,
             'updated_by' => 'integer',
+        ];
+    }
+
+    /**
+     * Every switch of the article page; anything not saved is on.
+     *
+     * @return array{reading_time: bool, toc: bool, related: bool, neighbours: bool}
+     */
+    public function articleDisplay(): array
+    {
+        $saved = $this->article_display ?? [];
+
+        return [
+            'reading_time' => (bool) ($saved['reading_time'] ?? true),
+            'toc' => (bool) ($saved['toc'] ?? true),
+            'related' => (bool) ($saved['related'] ?? true),
+            'neighbours' => (bool) ($saved['neighbours'] ?? true),
         ];
     }
 

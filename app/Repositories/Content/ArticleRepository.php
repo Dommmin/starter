@@ -8,6 +8,7 @@ use App\Data\Admin\Dashboard\PublishingData;
 use App\Data\Admin\Search\AdminSearchResultData;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
+use App\Models\ArticleSeries;
 use App\Models\ArticleSlugRedirect;
 use App\Models\ArticleTranslation;
 use App\Models\Tag;
@@ -17,6 +18,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Named read queries of the Content module for articles.
@@ -83,6 +85,80 @@ class ArticleRepository implements AdminSearchSource
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Visible translations of a series in one language, by part number.
+     *
+     * @return Collection<int, ArticleTranslation>
+     */
+    public function seriesParts(ArticleSeries $series, string $locale): Collection
+    {
+        return ArticleTranslation::query()
+            ->published()
+            ->where('locale', $locale)
+            ->whereHas('article', fn (Builder $query) => $query->where('series_id', $series->id))
+            ->with('article')
+            ->orderBy(Article::query()->select('series_part')->whereColumn('articles.id', 'article_translations.article_id'))
+            ->orderBy('article_id')
+            ->get();
+    }
+
+    /**
+     * Visible translations sharing tags with the article, the most shared
+     * tags first, then the newest. Empty for an article without tags.
+     *
+     * @return Collection<int, ArticleTranslation>
+     */
+    public function related(ArticleTranslation $translation, int $limit): Collection
+    {
+        $tagIds = $translation->article->tags->modelKeys();
+
+        if ($tagIds === []) {
+            return new Collection;
+        }
+
+        return ArticleTranslation::query()
+            ->published()
+            ->where('locale', $translation->locale)
+            ->where('article_id', '!=', $translation->article_id)
+            ->whereHas('article.tags', fn (Builder $tags) => $tags->whereKey($tagIds))
+            ->orderByDesc(DB::table('article_tag')
+                ->selectRaw('count(*)')
+                ->whereColumn('article_tag.article_id', 'article_translations.article_id')
+                ->whereIn('article_tag.tag_id', $tagIds))
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * The visible article published right before or after this one in the
+     * same language; the id orders articles published at the same moment.
+     */
+    public function neighbour(ArticleTranslation $translation, bool $newer): ?ArticleTranslation
+    {
+        $publishedAt = $translation->published_at;
+
+        if ($publishedAt === null) {
+            return null;
+        }
+
+        $operator = $newer ? '>' : '<';
+        $direction = $newer ? 'asc' : 'desc';
+
+        return ArticleTranslation::query()
+            ->published()
+            ->where('locale', $translation->locale)
+            ->where(fn (Builder $query) => $query
+                ->where('published_at', $operator, $publishedAt)
+                ->orWhere(fn (Builder $same) => $same
+                    ->where('published_at', $publishedAt)
+                    ->where('id', $operator, $translation->id)))
+            ->orderBy('published_at', $direction)
+            ->orderBy('id', $direction)
+            ->first();
     }
 
     /**

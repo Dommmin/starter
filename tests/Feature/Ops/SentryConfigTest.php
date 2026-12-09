@@ -73,12 +73,13 @@ test('a scrubbed event contains none of the personal values anywhere', function 
 });
 
 test('the scrubber sends the route pattern instead of a path that carries a token', function () {
-    $request = Request::create('https://client.test/reset-password/secret-token?email=jan@example.test');
+    $url = 'https://client.test/reset-password/secret-token?email=jan@example.test';
+    $request = Request::create($url);
     $request->setRouteResolver(fn () => (new Route('GET', 'reset-password/{token}', fn () => null))->bind($request));
     app()->instance('request', $request);
 
     $event = Event::createEvent();
-    $event->setRequest(['method' => 'GET', 'url' => $request->fullUrl()]);
+    $event->setRequest(['method' => 'GET', 'url' => $url]);
 
     $scrubbed = SentryEventScrubber::scrub($event);
     $json = (new PayloadSerializer(new Options))->serialize($scrubbed);

@@ -8,6 +8,7 @@ import { CheckboxField } from './checkbox-field';
 import { Container } from './container';
 import { Link } from './link';
 import { TextField } from './text-field';
+import { TurnstileField } from './turnstile-field';
 
 type NewsletterSignupProps = {
     privacyUrl?: string | null;
@@ -33,7 +34,9 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
         newsletter_email: '',
         newsletter_consent: false,
         website: '',
+        turnstile_token: '',
     });
+    const [challengeRound, setChallengeRound] = useState(0);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -41,6 +44,7 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
             localePrefix ? storeLocalized.url(localePrefix) : store.url(),
             {
                 preserveScroll: true,
+                onFinish: () => setChallengeRound((round) => round + 1),
                 onSuccess: () => {
                     form.reset();
                     setIsDone(true);
@@ -106,6 +110,13 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
                             {t('newsletter.privacy')}
                         </Link>
                     )}
+                    <TurnstileField
+                        onToken={(token) =>
+                            form.setData('turnstile_token', token)
+                        }
+                        resetSignal={challengeRound}
+                        error={form.errors.turnstile_token}
+                    />
                     <div>
                         <Button type="submit" isPending={form.processing}>
                             {t('newsletter.submit')}

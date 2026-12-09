@@ -13,6 +13,7 @@ import {
     RelatedArticles,
     Section,
     Seo,
+    ShareButtons,
     Stack,
     TableOfContents,
     TagList,
@@ -180,6 +181,9 @@ export default function ArticleShow({
                                 </div>
                             </Stack>
                         </article>
+                        {canonical && (
+                            <ShareButtons url={canonical} title={title} />
+                        )}
                         {reactions && (
                             <ReactionBar
                                 reactions={reactions}

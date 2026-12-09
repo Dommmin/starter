@@ -97,6 +97,8 @@ function makeSite(
             address: null,
             taxId: null,
             mapUrl: null,
+            mapLatitude: null,
+            mapLongitude: null,
             openingHours: null,
         },
         social: [
@@ -304,6 +306,8 @@ describe('PublicChrome site settings defaults', () => {
                 address: null,
                 taxId: 'PL 123-456-32-18',
                 mapUrl: 'https://maps.example.test/acme',
+                mapLatitude: 52.229676,
+                mapLongitude: 21.012229,
                 openingHours: [
                     { day: 'monday', ...office },
                     { day: 'tuesday', ...office },
@@ -329,6 +333,9 @@ describe('PublicChrome site settings defaults', () => {
         // The test catalog is empty, so the label renders as its key.
         expect(footer?.textContent).toContain('footer.taxId');
         expect(mapLink?.getAttribute('target')).toBe('_blank');
+        // The map stays a button until the visitor loads it.
+        expect(footer?.querySelector('iframe')).toBeNull();
+        expect(footer?.textContent).toContain('map.load');
         expect(
             [...(footer?.querySelectorAll('dt') ?? [])].map(
                 (term) => term.textContent,

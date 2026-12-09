@@ -307,4 +307,10 @@ return [
         'description' => 'Describe the job and we reply with a scope and a price.',
         'email' => 'Ask for a quote',
     ],
+
+    'spam' => [
+        'required' => 'Confirm that you are not a robot.',
+        'failed' => 'We could not confirm that you are not a robot. Try again.',
+        'unavailable' => 'The check could not be completed right now. Try again in a moment.',
+    ],
 ];

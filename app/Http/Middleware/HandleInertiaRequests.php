@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Seo\BuildFeed;
 use App\Data\Consent\ConsentData;
 use App\Data\Navigation\NavigationData;
 use App\Data\Seo\SeoDefaultsData;
@@ -21,6 +22,7 @@ use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
+use App\Services\Spam\Turnstile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -49,6 +51,7 @@ class HandleInertiaRequests extends Middleware
         protected SiteSettingsRepository $siteSettings,
         protected PublicNavigation $navigation,
         protected CookieConsent $consent,
+        protected BuildFeed $feed,
     ) {}
 
     /**
@@ -124,6 +127,7 @@ class HandleInertiaRequests extends Middleware
                 'url' => $this->urlGenerator->url('search.index'),
                 'suggestionsUrl' => $this->urlGenerator->url('search.suggestions'),
             ]] : []),
+            ...($i18n['area'] === 'public' && app(Turnstile::class)->enabled() ? ['turnstileSiteKey' => app(Turnstile::class)->siteKey()] : []),
             ...(config('demo.enabled') ? ['demo' => true] : []),
         ];
     }
@@ -250,6 +254,7 @@ class HandleInertiaRequests extends Middleware
                     : (is_string($organizationLogo) && $organizationLogo !== '' ? url($organizationLogo) : null),
             ),
             noindex: $this->siteSettings->isNoindex(),
+            feedUrl: $this->feed->url($this->localization->getCurrentLocale()),
         );
     }
 }

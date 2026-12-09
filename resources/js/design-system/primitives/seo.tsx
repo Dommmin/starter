@@ -156,6 +156,18 @@ export function Seo({
                 property="og:url"
                 content={canonicalUrl}
             />,
+            ...(defaults.feedUrl
+                ? [
+                      <link
+                          key="feed"
+                          head-key="feed"
+                          rel="alternate"
+                          type="application/rss+xml"
+                          title={defaults.siteName}
+                          href={defaults.feedUrl}
+                      />,
+                  ]
+                : []),
             ...Object.entries(alternates).map(([hreflang, href]) => (
                 <link
                     key={`alternate:${hreflang}`}

@@ -7,6 +7,7 @@ use App\Models\ContactForm;
 use App\Models\ContactFormField;
 use App\Repositories\Contact\ContactFormRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Services\Spam\Turnstile;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Http\FormRequest;
@@ -71,7 +72,7 @@ class StoreContactMessageRequest extends FormRequest
             $rules["fields.{$field->key}"] = self::fieldRules($field);
         }
 
-        return $rules;
+        return $rules + app(Turnstile::class)->rules();
     }
 
     /**
@@ -162,6 +163,7 @@ class StoreContactMessageRequest extends FormRequest
             'name.regex' => __('public.contact.errors.invalidCharacters'),
             'email.regex' => __('public.contact.errors.invalidCharacters'),
             'form_token.required' => __('public.contact.errors.formExpired'),
+            'turnstile_token.required' => __('public.spam.required'),
         ];
     }
 

@@ -57,6 +57,41 @@ return [
         ],
     ],
 
+    'share' => [
+        'label' => 'Udostępnij',
+        'device' => 'Udostępnij',
+        'on' => 'Udostępnij na :network',
+        'email' => 'Udostępnij e-mailem',
+        'emailShort' => 'E-mail',
+        'copy' => 'Kopiuj link',
+        'copied' => 'Skopiowano',
+    ],
+
+    'video' => [
+        'title' => 'Wideo',
+        'notice' => 'Wideo pochodzi z :provider. Po załadowaniu dostawca otrzyma Twoje dane połączenia i może zapisać pliki cookie.',
+        'load' => 'Załaduj wideo z :provider',
+        'openDirectly' => 'Obejrzyj na :provider',
+    ],
+
+    'gallery' => [
+        'open' => 'Otwórz zdjęcie :number z :total',
+        'title' => 'Zdjęcie :number z :total',
+        'previous' => 'Poprzednie zdjęcie',
+        'next' => 'Następne zdjęcie',
+        'close' => 'Zamknij',
+    ],
+
+    'map' => [
+        'load' => 'Załaduj mapę',
+        'notice' => 'Mapa pochodzi z OpenStreetMap. Po załadowaniu dostawca otrzyma Twoje dane połączenia i może zapisać pliki cookie.',
+        'openDirectly' => 'Otwórz mapę w OpenStreetMap',
+    ],
+
+    'turnstile' => [
+        'loadFailed' => 'Nie udało się załadować weryfikacji. Zezwól na challenges.cloudflare.com i odśwież stronę.',
+    ],
+
     'booking' => [
         'title' => 'Umów termin',
         'notice' => 'Kalendarz dostarcza :provider. Po załadowaniu dostawca otrzyma Twoje dane połączenia i może zapisać pliki cookie.',

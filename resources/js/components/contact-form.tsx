@@ -1,6 +1,10 @@
 import { useForm } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { Alert, ContactSection } from '@/design-system/primitives';
+import {
+    Alert,
+    ContactSection,
+    TurnstileField,
+} from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { store as contactStore } from '@/routes/contact';
 import { store as localizedContactStore } from '@/routes/localized/contact';
@@ -24,6 +28,7 @@ type ContactFormFields = {
     email: string;
     message: string;
     website: string;
+    turnstile_token: string;
     form_token: string;
     form: string | null;
     fields: Record<string, string | boolean>;
@@ -60,6 +65,7 @@ export function ContactForm({
 }: ContactFormProps) {
     const { t, locale, defaultLocale } = useTranslation();
     const [isSent, setIsSent] = useState(false);
+    const [challengeRound, setChallengeRound] = useState(0);
     const [requestError, setRequestError] = useState<string | undefined>();
     const extraFields = contactForm.form?.fields ?? [];
     const form = useForm<ContactFormFields>({
@@ -67,6 +73,7 @@ export function ContactForm({
         email: '',
         message: '',
         website: '',
+        turnstile_token: '',
         form_token: contactForm.token,
         form: contactForm.form?.key ?? null,
         fields: emptyExtraValues(extraFields),
@@ -91,6 +98,8 @@ export function ContactForm({
         form.submit(route, {
             preserveScroll: true,
             preserveState: true,
+            // A Turnstile token works once, so every attempt asks for a new one.
+            onFinish: () => setChallengeRound((round) => round + 1),
             onSuccess: () => {
                 setIsSent(true);
                 form.reset();
@@ -175,6 +184,13 @@ export function ContactForm({
             }}
             aside={aside}
             tone={tone}
+            challenge={
+                <TurnstileField
+                    onToken={(token) => form.setData('turnstile_token', token)}
+                    resetSignal={challengeRound}
+                    error={errors.turnstile_token}
+                />
+            }
             submitLabel={t('contact.submit')}
             isPending={form.processing}
             success={

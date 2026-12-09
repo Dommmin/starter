@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import { Button } from './button';
 import type { Participant } from './mention-suggestions';
 import { TextareaField } from './textarea-field';
+import { TurnstileField } from './turnstile-field';
 
 const MentionSuggestions = lazy(() => import('./mention-suggestions'));
 
@@ -36,7 +37,9 @@ export function CommentForm({
         body: initialBody,
         parent_id: parentId ?? null,
         website: '',
+        turnstile_token: '',
     });
+    const [challengeRound, setChallengeRound] = useState(0);
     const errors = form.errors as Partial<Record<string, string>>;
 
     const change = (body: string) => {
@@ -74,6 +77,7 @@ export function CommentForm({
         }));
         form.post(storeUrl, {
             preserveScroll: true,
+            onFinish: () => setChallengeRound((round) => round + 1),
             onSuccess: () => {
                 form.setData('body', '');
                 mentioned.current = [];
@@ -142,6 +146,11 @@ export function CommentForm({
                     }
                 />
             </div>
+            <TurnstileField
+                onToken={(token) => form.setData('turnstile_token', token)}
+                resetSignal={challengeRound}
+                error={errors.turnstile_token}
+            />
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" isPending={form.processing}>
                     {t('comments.submit')}

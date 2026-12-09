@@ -105,6 +105,8 @@ class UpdateSiteSettingsRequest extends FormRequest
             'favicon_media_id' => ['nullable', 'integer', $this->cleanImage()],
             'tax_id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9 \-]+$/'],
             'map_url' => ['nullable', 'string', 'max:500', $singleLine, 'starts_with:https://', 'url:https'],
+            'map_latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:map_longitude'],
+            'map_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:map_latitude'],
             'google_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-]+$/'],
             'plausible_domain' => ['nullable', 'string', 'max:253', 'regex:'.self::HOSTNAME],
             'ga4_id' => ['nullable', 'string', 'max:32', 'regex:/^G-[A-Z0-9]+$/i'],
@@ -237,6 +239,8 @@ class UpdateSiteSettingsRequest extends FormRequest
             faviconMediaId: isset($validated['favicon_media_id']) ? (int) $validated['favicon_media_id'] : null,
             taxId: self::text($validated['tax_id'] ?? null),
             mapUrl: self::text($validated['map_url'] ?? null),
+            mapLatitude: self::coordinate($validated['map_latitude'] ?? null),
+            mapLongitude: self::coordinate($validated['map_longitude'] ?? null),
             openingHours: self::openingHours($validated['opening_hours'] ?? null),
             googleSiteVerification: self::text($validated['google_site_verification'] ?? null),
             plausibleDomain: self::hostname($validated['plausible_domain'] ?? null),
@@ -312,6 +316,14 @@ class UpdateSiteSettingsRequest extends FormRequest
     private function locales(): array
     {
         return app(LocalizationConfig::class)->getPublicLocales();
+    }
+
+    /**
+     * Coordinates are stored with six decimals (about ten centimetres).
+     */
+    private static function coordinate(mixed $value): ?float
+    {
+        return is_numeric($value) ? round((float) $value, 6) : null;
     }
 
     private static function text(mixed $value): ?string

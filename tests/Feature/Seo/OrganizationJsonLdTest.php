@@ -13,6 +13,8 @@ test('the home page describes a local business with its address and opening hour
         'country_code' => 'PL',
         'tax_id' => 'PL 123-456-32-18',
         'map_url' => 'https://maps.example.test/acme',
+        'map_latitude' => 52.229676,
+        'map_longitude' => 21.012229,
         'social_links' => ['facebook' => 'https://facebook.com/acme'],
         'opening_hours' => [
             ['day' => 'monday', 'opens' => '08:00', 'closes' => '16:00'],
@@ -25,6 +27,7 @@ test('the home page describes a local business with its address and opening hour
         ->where('organizationJsonLd.name', 'Acme Bakery')
         ->where('organizationJsonLd.taxID', 'PL 123-456-32-18')
         ->where('organizationJsonLd.hasMap', 'https://maps.example.test/acme')
+        ->where('organizationJsonLd.geo', ['@type' => 'GeoCoordinates', 'latitude' => 52.229676, 'longitude' => 21.012229])
         ->where('organizationJsonLd.address', [
             '@type' => 'PostalAddress',
             'streetAddress' => 'Main Street 1',
@@ -46,6 +49,7 @@ test('without opening hours the home page describes an organization without empt
         ->where('organizationJsonLd.@type', 'Organization')
         ->missing('organizationJsonLd.telephone')
         ->missing('organizationJsonLd.taxID')
+        ->missing('organizationJsonLd.geo')
         ->missing('organizationJsonLd.openingHoursSpecification')
     );
 });

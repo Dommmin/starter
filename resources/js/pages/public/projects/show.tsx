@@ -11,6 +11,7 @@ import {
     Section,
     SplitLayout,
     Seo,
+    ShareButtons,
     Stack,
     Text,
 } from '@/design-system/primitives';
@@ -245,6 +246,9 @@ export default function PublicProjectShow({
                         </article>
                     </Section>
                 )}
+                <Section spacing="default" container="reading">
+                    <ShareButtons url={canonical} title={title} />
+                </Section>
                 <QuoteCta />
             </PublicChrome>
         </>

@@ -3,6 +3,7 @@ import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { BrandLogo, type BrandLogoImage } from './brand-logo';
 import { Container } from './container';
+import { MapEmbed } from './map-embed';
 import type { NavItem } from './nav-item';
 import { isNavLink, NavItemLink } from './nav-item-link';
 import type { OpeningHoursRow } from './opening-hours';
@@ -17,6 +18,9 @@ export type FooterContact = {
     taxId?: string;
     /** https link to the location on a map; opens in a new tab. */
     mapUrl?: string;
+    /** Coordinates (both or none) that enable the click-to-load map. */
+    mapLatitude?: number;
+    mapLongitude?: number;
     /** Grouped opening hours, see `groupOpeningHours`. */
     openingHours?: OpeningHoursRow[];
 };
@@ -126,7 +130,8 @@ export function Footer({
                             {(contact?.phone ||
                                 contact?.address ||
                                 contact?.taxId ||
-                                contact?.mapUrl) && (
+                                contact?.mapUrl ||
+                                contact?.mapLatitude !== undefined) && (
                                 <div className="flex flex-col gap-2">
                                     {contact.phone && (
                                         <a
@@ -141,6 +146,14 @@ export function Footer({
                                             {contact.address}
                                         </address>
                                     )}
+                                    {contact.mapLatitude !== undefined &&
+                                        contact.mapLongitude !== undefined && (
+                                            <MapEmbed
+                                                latitude={contact.mapLatitude}
+                                                longitude={contact.mapLongitude}
+                                                label={t('footer.map')}
+                                            />
+                                        )}
                                     {contact.mapUrl && (
                                         <NavItemLink
                                             item={{

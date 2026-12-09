@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Comments;
 
 use App\Models\Comment;
+use App\Services\Spam\Turnstile;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -38,6 +39,7 @@ class StoreCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...app(Turnstile::class)->rules(),
             // At least one character that is visible on screen.
             'body' => ['required', 'string', 'max:'.Comment::BODY_MAX_LENGTH, 'regex:/[^\s\p{C}\p{Z}]/u'],
             'parent_id' => ['nullable', 'integer'],
@@ -45,6 +47,14 @@ class StoreCommentRequest extends FormRequest
             'mentions.*' => ['integer'],
             'website' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['turnstile_token.required' => __('public.spam.required')];
     }
 
     /**

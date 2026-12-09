@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Booking\BookingProvider;
+use App\Services\Spam\Turnstile;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -46,25 +47,27 @@ class SetContentSecurityPolicy
     {
         $dev = $this->devServerOrigins();
         $analytics = $this->plausibleOrigins();
+        $challenge = app(Turnstile::class)->enabled() ? ['https://challenges.cloudflare.com'] : [];
 
         $directives = [
             'default-src' => ["'self'"],
-            'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$dev['http']],
+            'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$challenge, ...$dev['http']],
             'style-src' => ["'self'", "'nonce-{$nonce}'", ...$dev['http']],
             'img-src' => ["'self'", 'data:', 'blob:', ...$dev['http']],
             'font-src' => ["'self'", ...$dev['http']],
-            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$dev['http'], ...$dev['ws']],
+            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$challenge, ...$dev['http'], ...$dev['ws']],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
             'frame-ancestors' => ["'none'"],
             'form-action' => ["'self'"],
         ];
 
-        // Without frame-src the default ('self') applies; the booking
-        // calendar is the only extra frame.
+        // Frames load only after a click: the video and map embeds (privacy-enhanced
+        // YouTube and Vimeo hosts, OpenStreetMap) and, when configured, the booking calendar.
+        $directives['frame-src'] = ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://www.openstreetmap.org', ...$challenge];
         $booking = BookingProvider::origin();
         if ($booking !== null) {
-            $directives['frame-src'] = ["'self'", $booking];
+            $directives['frame-src'][] = $booking;
         }
 
         $reportUri = config('csp.report_uri');

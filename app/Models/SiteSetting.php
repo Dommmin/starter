@@ -42,6 +42,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $favicon_media_id
  * @property string|null $tax_id
  * @property string|null $map_url
+ * @property float|null $map_latitude Both coordinates are set together or not at all.
+ * @property float|null $map_longitude
  * @property list<array{day: string, opens: string|null, closes: string|null}>|null $opening_hours One row per Weekday; both times null = closed.
  * @property string|null $google_site_verification
  * @property string|null $plausible_domain Null: `PLAUSIBLE_DOMAIN` applies.
@@ -109,6 +111,8 @@ class SiteSetting extends Model
             'favicon_media_id' => 'integer',
             'tax_id' => 'string',
             'map_url' => 'string',
+            'map_latitude' => 'float',
+            'map_longitude' => 'float',
             'opening_hours' => JsonArray::class,
             'google_site_verification' => 'string',
             'plausible_domain' => 'string',

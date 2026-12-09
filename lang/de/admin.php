@@ -2543,5 +2543,9 @@ return [
             'heading' => 'Suchmaschinen-Check',
             'summary' => ':pages Seite(n) geprüft: :blockers Problem(e) zu beheben, :warnings Warnung(en).',
         ],
+        'pagespeed' => [
+            'heading' => 'Seitengeschwindigkeit',
+            'line' => 'Letztes Ergebnis für :strategy, :url: Wert :score, LCP :lcp s, CLS :cls.',
+        ],
     ],
 ];

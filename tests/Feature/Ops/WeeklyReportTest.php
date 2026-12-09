@@ -9,6 +9,7 @@ use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotFoundLog;
+use App\Models\PagespeedResult;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -138,4 +139,32 @@ test('the report is scheduled weekly on one server', function () {
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('0 7 * * 1')
         ->and($event->onOneServer)->toBeTrue();
+});
+
+test('the report shows the newest PageSpeed run of each address and strategy', function () {
+    $this->freezeSecond();
+
+    $row = fn (string $strategy, int $score, int $daysAgo): array => [
+        'url' => 'https://site.test/', 'strategy' => $strategy, 'performance_score' => $score,
+        'lcp_ms' => 1840, 'cls' => 0.012, 'checked_at' => now()->subDays($daysAgo),
+    ];
+    PagespeedResult::query()->create($row('mobile', 60, 3));
+    PagespeedResult::query()->create($row('mobile', 95, 1));
+    PagespeedResult::query()->create($row('desktop', 99, 20));
+
+    $report = app(BuildWeeklyReport::class)->handle();
+
+    expect($report['pagespeed'])->toBe([['url' => 'https://site.test/', 'strategy' => 'mobile', 'score' => 95, 'lcp' => 1.8, 'cls' => 0.012]]);
+
+    Mail::fake();
+    $this->artisan('ops:weekly-report')->assertSuccessful();
+});
+
+test('the mail lists the PageSpeed results when there are any', function () {
+    $report = app(BuildWeeklyReport::class)->handle();
+    $report['pagespeed'] = [['url' => 'https://site.test/', 'strategy' => 'mobile', 'score' => 95, 'lcp' => 1.8, 'cls' => 0.012]];
+
+    $rendered = (new WeeklyReportMail($report))->render();
+
+    expect($rendered)->toContain('mobile')->toContain('95')->toContain('1.8');
 });

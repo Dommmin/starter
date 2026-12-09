@@ -11,6 +11,7 @@ use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotFoundLog;
+use App\Models\PagespeedResult;
 use App\Services\Ops\BackupStatus;
 use Carbon\CarbonImmutable;
 use Throwable;
@@ -24,6 +25,8 @@ class BuildWeeklyReport
     private const int TOP_NOT_FOUND = 5;
 
     private const int TOP_BLOCKERS = 5;
+
+    private const int TOP_PAGESPEED = 8;
 
     /** Slash-separated letters, digits and `_ . ~ -`, at most 80 characters. */
     private const string PLAIN_PATH = '#^/[A-Za-z0-9/_.~-]{0,79}$#D';
@@ -43,6 +46,7 @@ class BuildWeeklyReport
      *     not_found: array{paths: int, top: list<array{path: string, hits: int}>},
      *     backup: array{state: string, age_hours: int|null},
      *     seo: array{pages: int, blockers: int, warnings: int, top: list<array{url: string, detail: string}>}|null,
+     *     pagespeed: list<array{url: string, strategy: string, score: int|null, lcp: float|null, cls: float|null}>,
      * }
      */
     public function handle(?CarbonImmutable $until = null): array
@@ -70,6 +74,7 @@ class BuildWeeklyReport
             'not_found' => $this->notFound($since),
             'backup' => $this->backupState($until),
             'seo' => $this->seo(),
+            'pagespeed' => $this->pageSpeed($since),
         ];
     }
 
@@ -150,5 +155,31 @@ class BuildWeeklyReport
                 array_slice($blockers, 0, self::TOP_BLOCKERS),
             ),
         ];
+    }
+
+    /**
+     * The newest daily PageSpeed run of each monitored address and strategy.
+     *
+     * @return list<array{url: string, strategy: string, score: int|null, lcp: float|null, cls: float|null}>
+     */
+    private function pageSpeed(CarbonImmutable $since): array
+    {
+        $rows = PagespeedResult::query()
+            ->where('checked_at', '>=', $since)
+            ->orderByDesc('checked_at')
+            ->get()
+            ->unique(fn (PagespeedResult $result): string => $result->strategy.'|'.$result->url)
+            ->take(self::TOP_PAGESPEED)
+            ->map(fn (PagespeedResult $result): array => [
+                'url' => $result->url,
+                'strategy' => $result->strategy,
+                'score' => $result->performance_score,
+                'lcp' => $result->lcp_ms === null ? null : round($result->lcp_ms / 1000, 1),
+                'cls' => $result->cls === null ? null : (float) $result->cls,
+            ])
+            ->values()
+            ->all();
+
+        return array_values($rows);
     }
 }

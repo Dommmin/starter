@@ -93,4 +93,24 @@ return [
         'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 26),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Weekly client report
+    |--------------------------------------------------------------------------
+    |
+    | `ops:weekly-report` mails a short summary of the last seven days (contact
+    | messages, newsletter, comments awaiting moderation, 404s, backup and an
+    | SEO crawl) to REPORT_EMAIL (comma separated). Without it nothing is sent.
+    | The SEO crawl requests the site's own APP_URL; switch it off with
+    | REPORT_SEO_AUDIT=false. The mail holds counts and paths, never names or
+    | addresses of visitors.
+    |
+    */
+
+    'report' => [
+        'mail_to' => env('REPORT_EMAIL'),
+        'seo_audit' => (bool) env('REPORT_SEO_AUDIT', true),
+        'seo_audit_max_pages' => (int) env('REPORT_SEO_AUDIT_MAX_PAGES', 100),
+    ],
+
 ];

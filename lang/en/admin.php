@@ -2507,4 +2507,39 @@ return [
             'image' => 'The link has a sharing image.',
         ],
     ],
+
+    'weekly_report' => [
+        'subject' => 'Weekly report for :site',
+        'title' => 'Weekly report for :site',
+        'contact' => [
+            'heading' => 'Contact messages',
+            'received' => ':count new message(s) this week.',
+            'failed' => ':count message(s) could not be delivered by e-mail; they are saved in the panel.',
+        ],
+        'newsletter' => [
+            'heading' => 'Newsletter',
+            'new' => ':count new confirmed subscriber(s) this week.',
+            'active' => ':count active subscriber(s) in total.',
+        ],
+        'comments' => [
+            'heading' => 'Comments',
+            'pending' => ':count comment(s) waiting for moderation.',
+        ],
+        'not_found' => [
+            'heading' => 'Pages that were not found (404)',
+            'none' => 'No missing pages were requested this week.',
+            'paths' => ':count missing address(es) requested this week. Most requested (hits so far):',
+        ],
+        'backup' => [
+            'heading' => 'Backup',
+            'ok' => 'Last successful backup: :hours h ago.',
+            'stale' => 'The last successful backup is :hours h old, which is too long. Please check it.',
+            'missing' => 'No successful backup is recorded. Please check it.',
+            'unknown' => 'Backup status is not monitored on this server.',
+        ],
+        'seo' => [
+            'heading' => 'Search engine check',
+            'summary' => ':pages page(s) checked: :blockers problem(s) to fix, :warnings warning(s).',
+        ],
+    ],
 ];

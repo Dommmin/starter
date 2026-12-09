@@ -2515,4 +2515,39 @@ return [
             'image' => 'Link ma obrazek do udostępniania.',
         ],
     ],
+
+    'weekly_report' => [
+        'subject' => 'Raport tygodniowy: :site',
+        'title' => 'Raport tygodniowy: :site',
+        'contact' => [
+            'heading' => 'Wiadomości z formularzy',
+            'received' => 'Nowe wiadomości w tym tygodniu: :count.',
+            'failed' => 'Wiadomości, których nie udało się dostarczyć e-mailem: :count. Są zapisane w panelu.',
+        ],
+        'newsletter' => [
+            'heading' => 'Newsletter',
+            'new' => 'Nowi potwierdzeni subskrybenci w tym tygodniu: :count.',
+            'active' => 'Aktywnych subskrybentów łącznie: :count.',
+        ],
+        'comments' => [
+            'heading' => 'Komentarze',
+            'pending' => 'Komentarze czekające na moderację: :count.',
+        ],
+        'not_found' => [
+            'heading' => 'Nieznalezione strony (404)',
+            'none' => 'W tym tygodniu nikt nie otworzył nieistniejącego adresu.',
+            'paths' => 'Nieistniejące adresy odwiedzone w tym tygodniu: :count. Najczęściej (liczba odsłon do tej pory):',
+        ],
+        'backup' => [
+            'heading' => 'Kopia zapasowa',
+            'ok' => 'Ostatnia udana kopia: :hours godz. temu.',
+            'stale' => 'Ostatnia udana kopia ma :hours godz., czyli za dużo. Trzeba to sprawdzić.',
+            'missing' => 'Brak zapisu udanej kopii zapasowej. Trzeba to sprawdzić.',
+            'unknown' => 'Kopie zapasowe nie są monitorowane na tym serwerze.',
+        ],
+        'seo' => [
+            'heading' => 'Kontrola pod kątem wyszukiwarek',
+            'summary' => 'Sprawdzone strony: :pages, problemy do poprawy: :blockers, ostrzeżenia: :warnings.',
+        ],
+    ],
 ];

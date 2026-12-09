@@ -2507,4 +2507,39 @@ return [
             'image' => 'Der Link hat ein Bild zum Teilen.',
         ],
     ],
+
+    'weekly_report' => [
+        'subject' => 'Wochenbericht für :site',
+        'title' => 'Wochenbericht für :site',
+        'contact' => [
+            'heading' => 'Kontaktnachrichten',
+            'received' => ':count neue Nachricht(en) in dieser Woche.',
+            'failed' => ':count Nachricht(en) konnten nicht per E-Mail zugestellt werden; sie sind im Panel gespeichert.',
+        ],
+        'newsletter' => [
+            'heading' => 'Newsletter',
+            'new' => ':count neue bestätigte Abonnent(en) in dieser Woche.',
+            'active' => ':count aktive Abonnent(en) insgesamt.',
+        ],
+        'comments' => [
+            'heading' => 'Kommentare',
+            'pending' => ':count Kommentar(e) warten auf Moderation.',
+        ],
+        'not_found' => [
+            'heading' => 'Nicht gefundene Seiten (404)',
+            'none' => 'In dieser Woche wurden keine fehlenden Seiten aufgerufen.',
+            'paths' => ':count fehlende Adresse(n) in dieser Woche aufgerufen. Am häufigsten (bisherige Aufrufe):',
+        ],
+        'backup' => [
+            'heading' => 'Backup',
+            'ok' => 'Letztes erfolgreiches Backup: vor :hours Std.',
+            'stale' => 'Das letzte erfolgreiche Backup ist :hours Std. alt und damit zu alt. Bitte prüfen.',
+            'missing' => 'Es ist kein erfolgreiches Backup verzeichnet. Bitte prüfen.',
+            'unknown' => 'Der Backup-Status wird auf diesem Server nicht überwacht.',
+        ],
+        'seo' => [
+            'heading' => 'Suchmaschinen-Check',
+            'summary' => ':pages Seite(n) geprüft: :blockers Problem(e) zu beheben, :warnings Warnung(en).',
+        ],
+    ],
 ];

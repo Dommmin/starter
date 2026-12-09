@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('pagespeed_results', function (Blueprint $table) {
             $table->id();
-            $table->string('url', 2048);
+            $table->string('url', 500);
             $table->string('strategy', 10);
             $table->unsignedTinyInteger('performance_score')->nullable();
             $table->unsignedInteger('lcp_ms')->nullable();

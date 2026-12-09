@@ -139,6 +139,17 @@ class ArticleTranslation extends Model
     }
 
     /**
+     * Whether the translation is public right now: published and with a
+     * publication date that is not in the future (see `scopePublished`).
+     */
+    public function isVisible(): bool
+    {
+        return $this->isPublished()
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    /**
      * Format of the stored content: markdown when `body_markdown` holds
      * text, otherwise the Tiptap JSON document in `body`.
      */

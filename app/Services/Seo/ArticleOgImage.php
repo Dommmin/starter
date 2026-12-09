@@ -96,8 +96,9 @@ class ArticleOgImage
 
     private function isWanted(ArticleTranslation $translation): bool
     {
-        // A draft's title must not appear in a public file; a chosen cover wins.
-        return $translation->isPublished() && $translation->article->cover_media_id === null;
+        // Neither a draft's nor a scheduled article's title may appear in a
+        // public file before the article is visible; a chosen cover wins.
+        return $translation->isVisible() && $translation->article->cover_media_id === null;
     }
 
     private function path(ArticleTranslation $translation): string

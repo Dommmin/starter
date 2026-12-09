@@ -130,6 +130,10 @@ test('the create screen receives an empty translation for every public locale', 
                 'bodyMarkdown' => null,
                 'status' => 'draft',
                 'publishedAt' => null,
+                'seoTitle' => null,
+                'focusKeyword' => null,
+                'noindex' => false,
+                'ogImageMediaId' => null,
             ])
             ->has('page.translations', 3)
             ->where('locales.default', 'en')

@@ -15,5 +15,7 @@ class ContentQualityData extends Data
     public function __construct(
         public array $issues,
         public int $total,
+        public ?SeoAuditData $audit = null,
+        public bool $canRunAudit = false,
     ) {}
 }

@@ -23,6 +23,7 @@ import {
     Users,
     Boxes,
     MessageSquare,
+    ChartNoAxesColumn,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AdminShell, Stack } from '@/design-system/primitives';
@@ -48,6 +49,7 @@ import { index as navigationIndex } from '@/routes/admin/navigation';
 import { index as newsletterIndex } from '@/routes/admin/newsletter';
 import { index as pagesIndex } from '@/routes/admin/pages';
 import { index as qualityIndex } from '@/routes/admin/quality';
+import { index as searchStatsIndex } from '@/routes/admin/search-stats';
 import { index as redirectsIndex } from '@/routes/admin/redirects';
 import { edit as siteSettingsEdit } from '@/routes/admin/site-settings';
 import { index as systemIndex } from '@/routes/admin/system';
@@ -204,6 +206,12 @@ export default function AdminLayout({
                     Boxes,
                 ),
                 // app:make-resource: new navigation items
+                section(
+                    'search-stats',
+                    t('admin.searchStats.navLabel'),
+                    searchStatsIndex(),
+                    ChartNoAxesColumn,
+                ),
                 section(
                     'quality',
                     t('admin.quality.navLabel'),

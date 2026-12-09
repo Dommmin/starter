@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Redirects;
 
+use App\Data\Admin\Dashboard\NotFoundPathData;
+use App\Models\NotFoundLog;
 use App\Models\Redirect;
 use App\Support\Redirects\RedirectPath;
 use Illuminate\Support\Facades\Cache;
@@ -110,5 +112,21 @@ class RedirectRepository
         }
 
         return $map;
+    }
+
+    /**
+     * Public paths that answered 404 most often.
+     *
+     * @return list<NotFoundPathData>
+     */
+    public function topNotFound(int $limit): array
+    {
+        return array_values(NotFoundLog::query()
+            ->orderByDesc('hits')
+            ->orderByDesc('last_seen_at')
+            ->limit($limit)
+            ->get(['path', 'hits'])
+            ->map(fn (NotFoundLog $log): NotFoundPathData => new NotFoundPathData($log->path, $log->hits))
+            ->all());
     }
 }

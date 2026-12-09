@@ -5,6 +5,7 @@ namespace App\Actions\Admin;
 use App\Data\Admin\Audit\AuditLogListItemData;
 use App\Data\Admin\Dashboard\AttentionData;
 use App\Data\Admin\Dashboard\DashboardOverviewData;
+use App\Enums\DashboardWidget;
 use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\AuditLog;
@@ -16,7 +17,9 @@ use App\Repositories\Audit\AuditLogRepository;
 use App\Repositories\Contact\ContactMessageRepository;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\PageRepository;
+use App\Repositories\Content\TagRepository;
 use App\Repositories\Media\MediaAssetRepository;
+use App\Repositories\Redirects\RedirectRepository;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
 use Carbon\CarbonImmutable;
@@ -34,6 +37,8 @@ class BuildDashboardOverview
 
     public const int CHART_DAYS = 30;
 
+    public const int LIST_LIMIT = 6;
+
     public const int PUBLISHING_DAYS = 30;
 
     public const int SCHEDULED_SOON_HOURS = 48;
@@ -48,12 +53,22 @@ class BuildDashboardOverview
         private readonly ContactMessageRepository $contactMessages,
         private readonly MediaAssetRepository $media,
         private readonly AuditLogRepository $auditLogs,
+        private readonly TagRepository $tags,
+        private readonly RedirectRepository $redirects,
+        private readonly ResolveDashboardLayout $resolveLayout,
     ) {}
 
     public function handle(User $user): DashboardOverviewData
     {
         $locale = $this->localization->getPublicDefault();
         $now = CarbonImmutable::now();
+        $layout = $this->resolveLayout->handle($user);
+        $shown = [];
+        foreach ($layout as $entry) {
+            $shown[$entry->id] = $entry;
+        }
+        $visible = fn (DashboardWidget $widget): bool => isset($shown[$widget->value]) && $shown[$widget->value]->visible;
+        $range = fn (DashboardWidget $widget): int => isset($shown[$widget->value]) ? ($shown[$widget->value]->range ?? self::CHART_DAYS) : self::CHART_DAYS;
 
         return new DashboardOverviewData(
             siteName: $this->siteSettings->current($locale)->name,
@@ -65,7 +80,7 @@ class BuildDashboardOverview
                 ? $this->pages->statusCounts($locale, $now)
                 : null,
             contact: $user->can('viewAny', ContactMessage::class)
-                ? $this->contactMessages->dashboardCounts($now, self::RECENT_CONTACT_DAYS, self::CHART_DAYS)
+                ? $this->contactMessages->dashboardCounts($now, self::RECENT_CONTACT_DAYS, $range(DashboardWidget::MessagesChart))
                 : null,
             quarantinedMedia: $user->can('viewAny', MediaAsset::class)
                 ? $this->media->quarantinedCount()
@@ -81,6 +96,16 @@ class BuildDashboardOverview
             attention: $this->attention($user, $locale, $now),
             canCreateArticles: $user->can('create', Article::class),
             canCreatePages: $user->can('create', Page::class),
+            layout: $layout,
+            publishingChart: $visible(DashboardWidget::PublishingChart)
+                ? $this->articles->publishedPerDay($locale, $now, $range(DashboardWidget::PublishingChart))
+                : null,
+            topTags: $visible(DashboardWidget::TopTags)
+                ? $this->tags->topPublished($locale, $this->localization->getPublicDefault(), self::LIST_LIMIT)
+                : null,
+            notFound: $visible(DashboardWidget::NotFound)
+                ? $this->redirects->topNotFound(self::LIST_LIMIT)
+                : null,
         );
     }
 

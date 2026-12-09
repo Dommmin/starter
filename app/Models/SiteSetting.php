@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $theme Slug of the public theme; null: `APP_THEME`.
  * @property ThemePreference $default_theme
  * @property int|null $favicon_media_id
+ * @property int|null $app_icon_media_id Square image (at least 512 px) for the web app manifest.
  * @property string|null $tax_id
  * @property string|null $map_url
  * @property list<array{day: string, opens: string|null, closes: string|null}>|null $opening_hours One row per Weekday; both times null = closed.
@@ -68,6 +69,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read MediaAsset|null $logo
  * @property-read MediaAsset|null $ogImage
  * @property-read MediaAsset|null $favicon
+ * @property-read MediaAsset|null $appIcon
  */
 class SiteSetting extends Model
 {
@@ -107,6 +109,7 @@ class SiteSetting extends Model
             'social_links' => JsonArray::class,
             'default_theme' => ThemePreference::class,
             'favicon_media_id' => 'integer',
+            'app_icon_media_id' => 'integer',
             'tax_id' => 'string',
             'map_url' => 'string',
             'opening_hours' => JsonArray::class,
@@ -179,5 +182,13 @@ class SiteSetting extends Model
     public function favicon(): BelongsTo
     {
         return $this->belongsTo(MediaAsset::class, 'favicon_media_id');
+    }
+
+    /**
+     * @return BelongsTo<MediaAsset, $this>
+     */
+    public function appIcon(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'app_icon_media_id');
     }
 }

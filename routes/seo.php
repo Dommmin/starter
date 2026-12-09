@@ -3,6 +3,7 @@
 use App\Http\Controllers\Seo\LlmsTxtController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapController;
+use App\Http\Controllers\Seo\WebManifestController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,3 +22,7 @@ Route::get('/robots.txt', RobotsController::class)
 Route::get('/llms.txt', LlmsTxtController::class)
     ->withoutMiddleware('web')
     ->name('llms');
+
+Route::get('/manifest.webmanifest', WebManifestController::class)
+    ->withoutMiddleware('web')
+    ->name('manifest');

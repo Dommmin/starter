@@ -58,6 +58,7 @@ class UpdateSiteSettings
         'theme',
         'default_theme',
         'favicon_media_id',
+        'app_icon_media_id',
         'tax_id',
         'map_url',
         'opening_hours',
@@ -133,6 +134,7 @@ class UpdateSiteSettings
                 'theme' => $input->theme,
                 'default_theme' => $input->defaultTheme,
                 'favicon_media_id' => $input->faviconMediaId,
+                'app_icon_media_id' => $input->appIconMediaId,
                 'tax_id' => $input->taxId,
                 'map_url' => $input->mapUrl,
                 'opening_hours' => $input->openingHours === null

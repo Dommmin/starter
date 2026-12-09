@@ -1762,6 +1762,8 @@ return [
             'defaultThemeHelp' => 'Gilt, bis Besucher selbst ein Design wählen.',
             'favicon' => 'Browser-Symbol (Favicon)',
             'faviconHelp' => 'Quadratisches, geprüftes Bild aus der Mediathek, mindestens 192×192 px. Ohne Auswahl gilt das Standardsymbol.',
+            'appIcon' => 'App-Symbol (auf dem Startbildschirm)',
+            'appIconHelp' => 'Quadratisches, geprüftes Bild aus der Mediathek, mindestens 512×512 px. Besucher können die Seite mit diesem Symbol installieren. Ohne Auswahl gilt das Standardsymbol.',
             'taxId' => 'Steuernummer / USt-IdNr.',
             'taxIdHelp' => 'Buchstaben, Ziffern, Leerzeichen und Bindestriche, z. B. DE 123456789.',
             'mapUrl' => 'Kartenlink',

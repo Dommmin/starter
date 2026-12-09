@@ -1,6 +1,8 @@
+import { FileQuestion } from 'lucide-react';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { ErrorScreen } from './error-screen';
 import { Maintenance } from './maintenance';
 import { NotFound } from './not-found';
 import { PermissionDenied } from './permission-denied';
@@ -62,5 +64,29 @@ describe('status pages', () => {
             <Maintenance title="We'll be right back" />,
         );
         expect(container.textContent).toContain("We'll be right back");
+    });
+});
+
+describe('ErrorScreen', () => {
+    it('hides the status mark and exposes label, h1, text and actions', async () => {
+        const container = await render(
+            <ErrorScreen
+                status={404}
+                icon={FileQuestion}
+                label="Not found"
+                title="This page does not exist"
+                description="It may have moved."
+                actions={<button type="button">Home</button>}
+            />,
+        );
+
+        expect(container.querySelector('h1')?.textContent).toBe(
+            'This page does not exist',
+        );
+        expect(
+            container.querySelector('[aria-hidden="true"]')?.textContent,
+        ).toContain('404');
+        expect(container.textContent).toContain('Not found');
+        expect(container.querySelector('button')?.textContent).toBe('Home');
     });
 });

@@ -39,6 +39,7 @@ export * from './description-list';
 export * from './dialog';
 export * from './distribution-bar';
 export * from './empty-state';
+export * from './error-screen';
 export * from './error-summary';
 export * from './feature-grid';
 export * from './fieldset';

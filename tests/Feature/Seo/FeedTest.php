@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\ArticleTranslation;
+use App\Models\SiteSetting;
 
 test('the feed lists published articles of the default locale as valid RSS without cookies', function () {
     ArticleTranslation::factory()->published(now()->subDay())->locale('en')->create([
@@ -37,6 +39,17 @@ test('an extra public locale has its own feed with its own articles', function (
     expect(array_map('strval', $xml->xpath('//item/title')))->toBe(['Polski wpis']);
     expect((string) $xml->xpath('//item/link')[0])->toBe(url('/pl/articles/polski-wpis'));
 });
+
+test('a site in coming soon or noindex mode publishes an empty feed and does not advertise it', function (string $flag) {
+    SiteSetting::factory()->create([$flag => true]);
+    ArticleTranslation::factory()->published()->locale('en')->create(['title' => 'Hidden post', 'slug' => 'hidden-post']);
+
+    $response = $this->get('/feed.xml')->assertOk();
+
+    expect($response->getContent())->not->toContain('Hidden post');
+    expect(simplexml_load_string($response->getContent())->xpath('//item'))->toBe([]);
+    expect(app(HandleInertiaRequests::class)->share(request())['seo']->feedUrl)->toBeNull();
+})->with(['coming_soon', 'noindex']);
 
 test('the feed route does not exist for a locale that is not public', function () {
     $this->get('/xx/feed.xml')->assertNotFound();

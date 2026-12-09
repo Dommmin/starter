@@ -12,6 +12,7 @@ use DateTimeInterface;
 /**
  * Build the RSS 2.0 feed of the newest published articles in one public
  * locale: title, canonical link, plain-text excerpt and publication date.
+ * The channel is empty while the site is in coming soon or noindex mode.
  */
 class BuildFeed
 {
@@ -37,7 +38,10 @@ class BuildFeed
     public function handle(string $locale): string
     {
         $siteName = $this->siteSettings->siteName();
-        $items = $this->articles->latestPublished($locale, self::LIMIT);
+        // Like llms.txt: a site that hides itself publishes no articles here.
+        $items = $this->siteSettings->isNoindex() || $this->siteSettings->isComingSoon()
+            ? collect()
+            : $this->articles->latestPublished($locale, self::LIMIT);
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xml .= '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'."\n  <channel>\n";

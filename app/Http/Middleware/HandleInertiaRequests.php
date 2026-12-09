@@ -254,7 +254,9 @@ class HandleInertiaRequests extends Middleware
                     : (is_string($organizationLogo) && $organizationLogo !== '' ? url($organizationLogo) : null),
             ),
             noindex: $this->siteSettings->isNoindex(),
-            feedUrl: $this->feed->url($this->localization->getCurrentLocale()),
+            feedUrl: $this->siteSettings->isNoindex() || $this->siteSettings->isComingSoon()
+                ? null
+                : $this->feed->url($this->localization->getCurrentLocale()),
         );
     }
 }

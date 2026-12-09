@@ -36,6 +36,10 @@ return [
         'menuTitle' => 'Menü',
         'submenu' => 'Untermenü: :label',
     ],
+    'turnstile' => [
+        'label' => 'Spam-Schutz',
+        'required' => 'Bitte bestehen Sie vor dem Absenden die Spam-Prüfung.',
+    ],
     'newsletter' => [
         'title' => 'Newsletter',
         'email' => 'E-Mail-Adresse',

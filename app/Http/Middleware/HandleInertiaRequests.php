@@ -21,6 +21,7 @@ use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
+use App\Services\Turnstile\TurnstileVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -49,6 +50,7 @@ class HandleInertiaRequests extends Middleware
         protected SiteSettingsRepository $siteSettings,
         protected PublicNavigation $navigation,
         protected CookieConsent $consent,
+        protected TurnstileVerifier $turnstile,
     ) {}
 
     /**
@@ -119,6 +121,7 @@ class HandleInertiaRequests extends Middleware
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
+            ...($i18n['area'] === 'public' && $this->turnstile->siteKey() !== null ? ['turnstile' => ['siteKey' => $this->turnstile->siteKey()]] : []),
             ...($i18n['area'] === 'admin' && Module::disabled() !== [] ? ['disabledModules' => Module::disabled()] : []),
             ...($i18n['area'] === 'public' && Module::Search->isEnabled() ? ['search' => [
                 'url' => $this->urlGenerator->url('search.index'),

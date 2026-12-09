@@ -36,6 +36,10 @@ return [
         'menuTitle' => 'Menu',
         'submenu' => ':label submenu',
     ],
+    'turnstile' => [
+        'label' => 'Anti-spam check',
+        'required' => 'Complete the anti-spam check before sending.',
+    ],
     'newsletter' => [
         'title' => 'Newsletter',
         'email' => 'E-mail address',

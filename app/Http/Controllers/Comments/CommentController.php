@@ -44,8 +44,8 @@ class CommentController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        // A filled honeypot gets the same answer as a queued comment.
-        if (filled($request->input('website'))) {
+        // A filled honeypot or a rejected Turnstile token gets the same answer as a queued comment.
+        if (filled($request->input('website')) || ! $request->turnstilePassed()) {
             return $this->answer(CommentStatus::Pending);
         }
 

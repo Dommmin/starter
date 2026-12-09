@@ -45,6 +45,9 @@ class PublicArticleData extends Data
         public ArticleExtrasData $extras = new ArticleExtrasData,
         public ?ReactionData $reactions = null,
         public ?string $generatedImage = null,
+        public ?string $seoTitle = null,
+        public bool $noindex = false,
+        public ?string $ogImage = null,
     ) {}
 
     /**
@@ -92,6 +95,9 @@ class PublicArticleData extends Data
             extras: $extras,
             reactions: $reactions,
             generatedImage: $generatedImage,
+            seoTitle: $translation->seo_title,
+            noindex: $translation->noindex,
+            ogImage: $translation->loadMissing('ogImage')->ogImage === null ? null : url(MediaImageData::fromAsset($translation->ogImage)->src),
         );
     }
 }

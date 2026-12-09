@@ -3,6 +3,7 @@
 namespace App\Repositories\Content;
 
 use App\Contracts\Search\AdminSearchSource;
+use App\Data\Admin\Dashboard\TopTagData;
 use App\Data\Admin\Search\AdminSearchResultData;
 use App\Models\ArticleTranslation;
 use App\Models\Tag;
@@ -94,5 +95,29 @@ class TagRepository implements AdminSearchSource
         }
 
         return $results;
+    }
+
+    /**
+     * Tags with the most articles published in one language.
+     *
+     * @return list<TopTagData>
+     */
+    public function topPublished(string $locale, string $fallback, int $limit): array
+    {
+        return array_values(Tag::query()
+            ->withCount(['articles as published_count' => fn (Builder $articles) => $articles->whereHas(
+                'translations',
+                function (Builder $translations) use ($locale): void {
+                    /** @var Builder<ArticleTranslation> $translations */
+                    $translations->published()->where('locale', $locale);
+                },
+            )])
+            ->orderByDesc('published_count')
+            ->orderBy('slug')
+            ->get()
+            ->filter(fn (Tag $tag): bool => $tag->getAttribute('published_count') > 0)
+            ->take($limit)
+            ->map(fn (Tag $tag): TopTagData => new TopTagData($tag->nameIn($locale, $fallback), (int) $tag->getAttribute('published_count')))
+            ->all());
     }
 }

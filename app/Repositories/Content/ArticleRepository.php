@@ -5,6 +5,7 @@ namespace App\Repositories\Content;
 use App\Contracts\Search\AdminSearchSource;
 use App\Data\Admin\Dashboard\ContentStatusCountsData;
 use App\Data\Admin\Dashboard\PublishingData;
+use App\Data\Admin\Dashboard\PublishingDayData;
 use App\Data\Admin\Search\AdminSearchResultData;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
@@ -228,9 +229,9 @@ class ArticleRepository implements AdminSearchSource
         return Article::query()
             ->whereHas('translations', function (Builder $query): void {
                 /** @var Builder<ArticleTranslation> $query */
-                $query->published();
+                $query->published()->where('noindex', false);
             })
-            ->with(['translations' => fn ($query) => $query->published()->orderBy('locale')])
+            ->with(['translations' => fn ($query) => $query->published()->where('noindex', false)->orderBy('locale')])
             ->orderBy('id')
             ->get();
     }
@@ -336,5 +337,41 @@ class ArticleRepository implements AdminSearchSource
         }
 
         return $results;
+    }
+
+    /**
+     * Articles published per day of the last `$days` days (today included),
+     * oldest first, with empty days present. Counted in PHP so the query
+     * stays portable across databases.
+     *
+     * @return list<PublishingDayData>
+     */
+    public function publishedPerDay(string $locale, CarbonInterface $now, int $days): array
+    {
+        $now = $now->toImmutable();
+        $start = $now->startOfDay()->subDays($days - 1);
+        $counts = collect(range(0, $days - 1))
+            ->mapWithKeys(fn (int $offset): array => [$start->addDays($offset)->toDateString() => 0])
+            ->all();
+
+        ArticleTranslation::query()
+            ->where('locale', $locale)
+            ->where('status', PublicationStatus::Published->value)
+            ->where('published_at', '>=', $start)
+            ->where('published_at', '<=', $now)
+            ->get(['published_at'])
+            ->each(function (ArticleTranslation $translation) use (&$counts): void {
+                $date = $translation->published_at?->toDateString();
+
+                if ($date !== null && isset($counts[$date])) {
+                    $counts[$date]++;
+                }
+            });
+
+        return array_map(
+            fn (string $date, int $count): PublishingDayData => new PublishingDayData($date, $count),
+            array_keys($counts),
+            $counts,
+        );
     }
 }

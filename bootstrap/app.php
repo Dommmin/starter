@@ -77,8 +77,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // The AI API key set on the System page is never flashed back to the session.
-        $exceptions->dontFlash(['api_key']);
+        // The AI API key and the Google service account key are never flashed back to the session.
+        $exceptions->dontFlash(['api_key', 'service_account']);
 
         // Reports unhandled exceptions to Sentry; inert while no DSN is set.
         Integration::handles($exceptions);

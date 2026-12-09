@@ -32,7 +32,9 @@ async function fillTranslation(
 ): Promise<void> {
     const panel = page.getByRole('tabpanel');
 
-    await panel.getByLabel('Title').fill(translation.title);
+    await panel
+        .getByRole('textbox', { name: 'Title', exact: true })
+        .fill(translation.title);
     await expect(panel.getByLabel('Slug')).toHaveValue(translation.slug);
     await panel
         .getByRole('textbox', { name: 'Content' })
@@ -116,7 +118,9 @@ test.describe('articles', () => {
         // An existing slug is kept when the title changes.
         await page.getByRole('tab', { name: /^English/ }).click();
         const panel = page.getByRole('tabpanel');
-        await panel.getByLabel('Title').fill(editedTitle);
+        await panel
+            .getByRole('textbox', { name: 'Title', exact: true })
+            .fill(editedTitle);
         await expect(panel.getByLabel('Slug')).toHaveValue(article.en.slug);
         await panel.getByRole('button', { name: 'Save changes' }).click();
         await expect(page.getByText('Article saved.')).toBeVisible();
@@ -231,7 +235,9 @@ test.describe('articles', () => {
 
         await openNewArticleForm(page);
         const panel = page.getByRole('tabpanel');
-        await panel.getByLabel('Title').fill(title);
+        await panel
+            .getByRole('textbox', { name: 'Title', exact: true })
+            .fill(title);
         await expect(panel.getByLabel('Slug')).toHaveValue(slug);
 
         // The source mode edits the raw markdown; the visual mode is offered

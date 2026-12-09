@@ -97,7 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if (
-                ! in_array($status, [403, 404, 500, 503], true)
+                ! in_array($status, [403, 404, 419, 429, 500, 503], true)
                 || ($status === 500 && config('app.debug'))
                 || $request->is('api/*')
                 || $request->expectsJson()
@@ -122,6 +122,14 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->toResponse($request)
                     ->setStatusCode($status);
                 $errorResponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+                // The page is a new response: keep the headers clients and
+                // proxies act on (rate limits, maintenance retry time).
+                foreach (['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'] as $header) {
+                    if ($response->headers->has($header)) {
+                        $errorResponse->headers->set($header, $response->headers->all($header));
+                    }
+                }
 
                 return $errorResponse;
             } catch (Throwable $renderException) {

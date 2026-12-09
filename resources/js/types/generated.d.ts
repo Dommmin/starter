@@ -1435,7 +1435,7 @@ declare namespace App {
         }
         namespace Errors {
             export type ErrorPageData = {
-                status: 403 | 404 | 500 | 503;
+                status: 403 | 404 | 419 | 429 | 500 | 503;
             };
         }
         namespace Home {

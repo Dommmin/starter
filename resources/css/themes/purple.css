@@ -266,7 +266,10 @@ html[data-theme='purple']:where(:not([data-surface='admin']))
         var(--primary) 48%,
         oklch(from var(--primary) l c 340)
     );
+    /* Keep the focus ring from the button's ring utilities. */
     box-shadow:
+        var(--tw-ring-offset-shadow, 0 0 transparent),
+        var(--tw-ring-shadow, 0 0 transparent),
         inset 0 1px 0 oklch(1 0 0 / 0.3),
         0 10px 22px -18px
             color-mix(in oklab, var(--purple-plum) 85%, transparent);

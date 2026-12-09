@@ -21,6 +21,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Sentry\Laravel\Integration;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -79,6 +80,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // The AI API key set on the System page is never flashed back to the session.
         $exceptions->dontFlash(['api_key']);
 
+        // Reports unhandled exceptions to Sentry; inert while no DSN is set.
+        Integration::handles($exceptions);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
@@ -123,10 +127,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->setStatusCode($status);
                 $errorResponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
-                return $errorResponse;
-            } catch (Throwable $renderException) {
-                report($renderException);
-
                 // The page is a new response: keep the headers clients and
                 // proxies act on (rate limits, maintenance retry time).
                 foreach (['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'] as $header) {
@@ -134,6 +134,10 @@ return Application::configure(basePath: dirname(__DIR__))
                         $errorResponse->headers->set($header, $response->headers->all($header));
                     }
                 }
+
+                return $errorResponse;
+            } catch (Throwable $renderException) {
+                report($renderException);
 
                 return $response;
             }

@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $title
  * @property string $slug
  * @property string|null $meta_description
+ * @property string|null $seo_title
+ * @property string|null $focus_keyword
+ * @property bool $noindex
+ * @property int|null $og_image_media_id
  * @property array<string, mixed>|null $body
  * @property string|null $body_markdown
  * @property PublicationStatus $status
@@ -33,7 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Page $page
  * @property-read Collection<int, PageSlugRedirect> $slugRedirects
  */
-#[Fillable(['locale', 'title', 'slug', 'meta_description', 'body', 'body_markdown', 'status', 'published_at'])]
+#[Fillable(['locale', 'title', 'slug', 'meta_description', 'seo_title', 'focus_keyword', 'noindex', 'og_image_media_id', 'body', 'body_markdown', 'status', 'published_at'])]
 class PageTranslation extends Model
 {
     /** @use HasFactory<PageTranslationFactory> */
@@ -44,6 +48,7 @@ class PageTranslation extends Model
      */
     protected $attributes = [
         'status' => 'draft',
+        'noindex' => false,
     ];
 
     /**
@@ -54,6 +59,8 @@ class PageTranslation extends Model
     protected function casts(): array
     {
         return [
+            'noindex' => 'boolean',
+            'og_image_media_id' => 'integer',
             'body' => JsonArray::class,
             'body_markdown' => 'string',
             'status' => PublicationStatus::class,
@@ -74,6 +81,16 @@ class PageTranslation extends Model
         static::addGlobalScope(self::LIVE_PARENT_SCOPE, function (Builder $query): void {
             $query->whereHas('page');
         });
+    }
+
+    /**
+     * Image shown when the address is shared; overrides every other image.
+     *
+     * @return BelongsTo<MediaAsset, $this>
+     */
+    public function ogImage(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'og_image_media_id');
     }
 
     /**

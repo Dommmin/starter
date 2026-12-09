@@ -38,7 +38,7 @@ class UpdateArticle
      * Translation fields whose old and new values are safe to store in the
      * audit log. The body is audited only as "changed".
      */
-    private const array AUDITED_FIELDS = ['title', 'slug', 'excerpt', 'meta_description'];
+    private const array AUDITED_FIELDS = ['title', 'slug', 'excerpt', 'meta_description', 'seo_title', 'focus_keyword', 'noindex', 'og_image_media_id'];
 
     public function __construct(
         private readonly RichTextRenderer $richText,
@@ -147,6 +147,10 @@ class UpdateArticle
                     'slug' => $input->slug,
                     'excerpt' => $input->excerpt,
                     'meta_description' => $input->metaDescription,
+                    'seo_title' => $input->seoTitle,
+                    'focus_keyword' => $input->focusKeyword,
+                    'noindex' => $input->noindex,
+                    'og_image_media_id' => $input->ogImageMediaId,
                     'body' => $input->body === null ? null : $this->richText->sanitize($input->body),
                     'body_markdown' => $input->bodyMarkdown,
                     'status' => $input->status,

@@ -129,6 +129,10 @@ declare namespace App {
                     bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedOn: string | null;
+                    seoTitle: string | null;
+                    focusKeyword: string | null;
+                    noindex: boolean;
+                    ogImageMediaId: number | null;
                 };
             }
             namespace Assistant {
@@ -324,12 +328,38 @@ declare namespace App {
                     attention: App.Data.Admin.Dashboard.AttentionData | null;
                     canCreateArticles: boolean;
                     canCreatePages: boolean;
+                    layout: App.Data.Admin.Dashboard.DashboardWidgetData[];
+                    publishingChart:
+                        | App.Data.Admin.Dashboard.PublishingDayData[]
+                        | null;
+                    topTags: App.Data.Admin.Dashboard.TopTagData[] | null;
+                    notFound:
+                        | App.Data.Admin.Dashboard.NotFoundPathData[]
+                        | null;
+                };
+                export type DashboardWidgetData = {
+                    id: string;
+                    visible: boolean;
+                    range: number | null;
+                    ranges: number[];
+                };
+                export type NotFoundPathData = {
+                    path: string;
+                    hits: number;
                 };
                 export type PublishingData = {
                     recent: number;
                     previous: number;
                     days: number;
                     nextScheduledAt: string | null;
+                };
+                export type PublishingDayData = {
+                    date: string;
+                    count: number;
+                };
+                export type TopTagData = {
+                    name: string;
+                    count: number;
                 };
             }
             namespace Faqs {
@@ -713,6 +743,10 @@ declare namespace App {
                     bodyMarkdown: string | null;
                     status: App.Enums.PublicationStatus;
                     publishedAt: string | null;
+                    seoTitle: string | null;
+                    focusKeyword: string | null;
+                    noindex: boolean;
+                    ogImageMediaId: number | null;
                 };
             }
             namespace PreviewLinks {
@@ -788,6 +822,21 @@ declare namespace App {
                 export type ContentQualityData = {
                     issues: App.Data.Admin.Quality.ContentIssueData[];
                     total: number;
+                    audit: App.Data.Admin.Quality.SeoAuditData | null;
+                    canRunAudit: boolean;
+                };
+                export type SeoAuditData = {
+                    status: App.Enums.SeoAuditStatus;
+                    checkedAt: string;
+                    pages: number;
+                    total: number;
+                    issues: App.Data.Admin.Quality.SeoAuditIssueData[];
+                };
+                export type SeoAuditIssueData = {
+                    severity: string;
+                    check: string;
+                    url: string;
+                    detail: string;
                 };
             }
             namespace Redirects {
@@ -891,6 +940,31 @@ declare namespace App {
                     label: string;
                     description: string | null;
                     url: string;
+                };
+                export type SearchConnectionData = {
+                    connected: boolean;
+                    siteUrl: string | null;
+                    clientEmail: string | null;
+                    canManage: boolean;
+                    suggestedSiteUrl: string;
+                };
+                export type SearchReportData = {
+                    error: App.Enums.SearchReportError | null;
+                    from: string | null;
+                    to: string | null;
+                    clicks: number;
+                    impressions: number;
+                    ctr: number;
+                    position: number;
+                    queries: App.Data.Admin.Search.SearchRowData[];
+                    pages: App.Data.Admin.Search.SearchRowData[];
+                };
+                export type SearchRowData = {
+                    key: string;
+                    clicks: number;
+                    impressions: number;
+                    ctr: number;
+                    position: number;
                 };
             }
             namespace Services {
@@ -1266,6 +1340,9 @@ declare namespace App {
                 extras: App.Data.Content.ArticleExtrasData;
                 reactions: App.Data.Reactions.ReactionData | null;
                 generatedImage: string | null;
+                seoTitle: string | null;
+                noindex: boolean;
+                ogImage: string | null;
             };
             export type PublicArticleListData = {
                 items: App.Data.Content.ArticleSummaryData[];
@@ -1291,6 +1368,9 @@ declare namespace App {
                 layoutMode: string;
                 sections: App.Data.Home.HomeSectionData[] | null;
                 contactForm: App.Data.Contact.ContactFormData | null;
+                seoTitle: string | null;
+                noindex: boolean;
+                ogImage: string | null;
             };
             export type PublicProjectData = {
                 title: string;
@@ -1772,6 +1852,7 @@ declare namespace App {
             | 'faq.reordered'
             | 'assistant.suggested'
             | 'ai_settings.updated'
+            | 'search_console.updated'
             | 'newsletter.settings_updated'
             | 'newsletter.subscriber_deleted'
             | 'newsletter.sent'
@@ -1804,6 +1885,15 @@ declare namespace App {
             | 'missing_alt_text'
             | 'missing_media';
         export type ContentPreviewState = 'draft' | 'scheduled' | 'published';
+        export type DashboardWidget =
+            | 'attention'
+            | 'kpis'
+            | 'messages_chart'
+            | 'publishing_chart'
+            | 'pipeline'
+            | 'top_tags'
+            | 'not_found'
+            | 'activity';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';
         export type HomeIcon =
@@ -1961,6 +2051,11 @@ declare namespace App {
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
+        export type SearchReportError =
+            | 'credentials'
+            | 'access'
+            | 'unavailable';
+        export type SeoAuditStatus = 'running' | 'finished' | 'failed';
         export type SocialNetwork =
             | 'facebook'
             | 'instagram'

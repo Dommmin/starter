@@ -27,9 +27,9 @@ class ArticleOgImageObserver
         }
 
         // `wasRecentlyCreated` stays true for later saves of the same object.
-        $isNewAndPublic = $model->wasRecentlyCreated && $model->isPublished();
+        $isNewAndPublic = $model->wasRecentlyCreated && $model->isVisible();
 
-        if ($isNewAndPublic || $model->wasChanged(['title', 'status'])) {
+        if ($isNewAndPublic || $model->wasChanged(['title', 'status', 'published_at'])) {
             $this->queue([$model->id]);
         }
     }

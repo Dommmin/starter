@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Scout\Searchable;
 
 /**
  * One extra-language version of a service with its own slug. The service
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ServiceTranslation extends Model
 {
     /** @use HasFactory<ServiceTranslationFactory> */
-    use HasFactory;
+    use HasFactory, Searchable;
 
     /**
      * @return BelongsTo<Service, $this>
@@ -36,5 +37,19 @@ class ServiceTranslation extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    /**
+     * Text the public search matches. No `id`: a numeric search must not
+     * find a record by its key.
+     *
+     * @return array<string, string|null>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'description' => $this->description,
+        ];
     }
 }

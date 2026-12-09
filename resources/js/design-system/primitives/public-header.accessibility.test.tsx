@@ -9,6 +9,7 @@ const currentPage = vi.hoisted(() => ({
     url: '/',
     user: null as Record<string, unknown> | null,
     registerUrl: '/register' as string | null,
+    search: null as { url: string; suggestionsUrl: string } | null,
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -20,6 +21,7 @@ vi.mock('@inertiajs/react', () => ({
                 registerUrl: currentPage.registerUrl,
             },
             i18n: { alternateUrls: {} },
+            ...(currentPage.search ? { search: currentPage.search } : {}),
         },
     }),
     router: {
@@ -96,6 +98,7 @@ afterEach(async () => {
     currentPage.url = '/';
     currentPage.user = null;
     currentPage.registerUrl = '/register';
+    currentPage.search = null;
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -119,6 +122,37 @@ describe('PublicHeader', () => {
         expect(overlayClass).not.toContain('bg-background');
         // The skip link and the landmark stay.
         expect(overlay.querySelector('a[href="#main-content"]')).not.toBeNull();
+    });
+
+    it('offers search only while the search module shares its addresses, and opens the dialog', async () => {
+        const without = await render(<PublicHeader />);
+        expect(
+            without.querySelector('[aria-label="a11y.openSearch"]'),
+        ).toBeNull();
+        await act(async () => {
+            mountedRoots.splice(0).forEach((root) => root.unmount());
+        });
+        document.body.replaceChildren();
+
+        currentPage.search = {
+            url: '/search',
+            suggestionsUrl: '/search/suggestions',
+        };
+        const container = await render(<PublicHeader />);
+        const button = container.querySelector<HTMLButtonElement>(
+            '[aria-label="a11y.openSearch"]',
+        );
+
+        expect(button).not.toBeNull();
+        expect(button?.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(document.querySelector('[role="combobox"]')).toBeNull();
+
+        await act(async () => {
+            button?.click();
+        });
+        await settleLazyPopup(() => import('./site-search-dialog'));
+
+        expect(document.querySelector('[role="combobox"]')).not.toBeNull();
     });
 
     it('offers the register action only while sign-up is enabled', async () => {

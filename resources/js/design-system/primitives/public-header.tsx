@@ -20,6 +20,7 @@ import {
 import { AccessibilitySwitcher } from './accessibility-switcher';
 import { LocaleSwitcher } from './locale-switcher';
 import { MobileNav } from './mobile-nav';
+import { SiteSearch } from './site-search';
 import { ThemeSwitcher } from './theme-switcher';
 import type { NavItem } from './nav-item';
 import { isCurrentNavItem, isNavLink, NavItemLink } from './nav-item-link';
@@ -194,7 +195,7 @@ export function PublicHeader({
 }: PublicHeaderProps) {
     const { t, locale, defaultLocale } = useTranslation();
     const page = usePage();
-    const { auth } = page.props;
+    const { auth, search } = page.props;
 
     const loginUrl =
         locale === defaultLocale ? login.url() : localizedLogin.url({ locale });
@@ -267,6 +268,12 @@ export function PublicHeader({
             >
                 {authControls}
             </div>
+            {search !== undefined && (
+                <SiteSearch
+                    searchUrl={search.url}
+                    suggestionsUrl={search.suggestionsUrl}
+                />
+            )}
             {/* Below `sm` the menu also holds the theme and locale switchers,
                 so it is rendered there even without navigation items. */}
             <div className={navItems.length > 0 ? 'lg:hidden' : 'sm:hidden'}>

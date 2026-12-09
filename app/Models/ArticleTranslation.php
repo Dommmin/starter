@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Scout\Searchable;
 
 /**
  * One language version of an article with its own slug and publication
@@ -45,7 +46,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ArticleTranslation extends Model
 {
     /** @use HasFactory<ArticleTranslationFactory> */
-    use HasFactory;
+    use HasFactory, Searchable;
 
     /**
      * @var array<string, mixed>
@@ -156,5 +157,20 @@ class ArticleTranslation extends Model
     public function contentFormat(): ContentFormat
     {
         return filled($this->body_markdown) ? ContentFormat::Markdown : ContentFormat::Tiptap;
+    }
+
+    /**
+     * Text the public search matches. No `id`: a numeric search must not
+     * find a record by its key.
+     *
+     * @return array<string, string|null>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'title' => $this->title,
+            'excerpt' => $this->excerpt,
+            'body_markdown' => $this->body_markdown,
+        ];
     }
 }

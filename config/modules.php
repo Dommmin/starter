@@ -22,4 +22,7 @@ return [
     // Own subscriber list. Off: the footer only forwards to MailerLite.
     'newsletter' => (bool) env('MODULE_NEWSLETTER', false),
 
+    // Public search of pages, articles, projects and services. On by default.
+    'search' => (bool) env('MODULE_SEARCH', true),
+
 ];

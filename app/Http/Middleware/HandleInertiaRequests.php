@@ -120,6 +120,10 @@ class HandleInertiaRequests extends Middleware
             ...$this->designSystemShowcase($i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
             ...($i18n['area'] === 'admin' && Module::disabled() !== [] ? ['disabledModules' => Module::disabled()] : []),
+            ...($i18n['area'] === 'public' && Module::Search->isEnabled() ? ['search' => [
+                'url' => $this->urlGenerator->url('search.index'),
+                'suggestionsUrl' => $this->urlGenerator->url('search.suggestions'),
+            ]] : []),
             ...(config('demo.enabled') ? ['demo' => true] : []),
         ];
     }

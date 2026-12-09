@@ -166,6 +166,16 @@ Moduł opcjonalny, domyślnie wyłączony (`MODULE_NEWSLETTER=true` w `.env`). P
 - Nowy artykuł: w edycji artykułu panel **Wyślij subskrybentom**. Każdą wersję językową wyślesz raz, tylko po publikacji, do subskrybentów tego języka.
 - **Ustawienia:** klucz API i ID grupy MailerLite (opcjonalna kopia listy), sekret webhooka oraz **plik powitalny** z biblioteki mediów. W MailerLite dodaj webhook na pokazany adres dla zdarzeń `subscriber.unsubscribed`, `subscriber.bounced` i `subscriber.spam_reported`.
 
+## Wyszukiwarka na stronie
+
+Moduł domyślnie włączony (`MODULE_SEARCH=false` w `.env` wyłącza go razem z przyciskiem w nagłówku). Nie ma ustawień w panelu.
+
+- Odwiedzający klika lupę w nagłówku i dostaje podpowiedzi w trakcie pisania (od 2 znaków); Enter albo „Pokaż wszystkie wyniki” otwiera stronę `/search`, która działa też bez JavaScriptu.
+- Szuka w opublikowanych stronach, artykułach, projektach i usługach, tylko w języku bieżącej wersji strony. Szkice, artykuły zaplanowane na później i niepublikowane projekty nigdy nie pojawiają się w wynikach.
+- Strony i artykuły są przeszukiwane po tytule, opisie lub zajawce i treści w Markdown. Treść pisana w edytorze tekstu sformatowanego nie jest przeszukiwana, tylko tytuł i opis.
+- Wyniki wewnątrz grupy nie są sortowane wg trafności. Literówki i odmiany słów (np. „usługa” a „usługi”) nie są rozpoznawane; to granica silnika `database`.
+- Slug `search` jest zarezerwowany, więc strona CMS o tym adresie nie będzie dostępna. Zmień jej slug przed włączeniem modułu.
+
 ## Ramki wezwań do działania
 
 **Ramki CTA → Dodaj ramkę:** tytuł, tekst, napis i adres przycisku (ścieżka, np. `/kontakt`, albo `https://…`). Język domyślny jest wymagany; pozostałe wypełnij w całości albo zostaw puste, wtedy czytelnicy w tym języku ramki nie zobaczą. Pod artykułem pojawia się włączona ramka pasująca do jego tagów (przy kilku — z najniższą liczbą w „Kolejność”), a gdy żadna nie pasuje, ramka domyślna.

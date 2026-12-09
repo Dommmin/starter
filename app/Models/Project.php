@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Scout\Searchable;
 
 /**
  * Project managed in the administration panel.
@@ -33,7 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
-    use HasFactory;
+    use HasFactory, Searchable;
 
     /**
      * Get the attributes that should be cast.
@@ -80,5 +81,21 @@ class Project extends Model
     public function translation(string $locale): ?ProjectTranslation
     {
         return $this->translations->firstWhere('locale', $locale);
+    }
+
+    /**
+     * Text the public search matches. No `id`: a numeric search must not
+     * find a record by its key.
+     *
+     * @return array<string, string|null>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'problem' => $this->problem,
+            'solution' => $this->solution,
+            'outcome' => $this->outcome,
+        ];
     }
 }

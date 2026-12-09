@@ -3,6 +3,10 @@
 use App\Enums\ContentFormat;
 use App\Models\ArticleTranslation;
 use App\Models\PageTranslation;
+use Tests\TestCase;
+
+// The translation models boot Laravel Scout, which needs the application.
+uses(TestCase::class);
 
 test('a translation with markdown has the markdown format', function (string $class) {
     $translation = new $class(['body_markdown' => '# Title']);

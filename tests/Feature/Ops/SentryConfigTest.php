@@ -1,6 +1,9 @@
 <?php
 
 use App\Services\Monitoring\SentryEventScrubber;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Sentry\Breadcrumb;
@@ -104,5 +107,28 @@ test('the scrubber removes values from database errors and frame variables', fun
 })->with([
     'bindings in SQL' => ['SQLSTATE[23000]: boom (Connection: mysql, SQL: insert into users (email) values (jan@example.test))', 'jan@example.test'],
     'duplicate entry' => ["SQLSTATE[23000]: Duplicate entry 'jan@example.test' for key 'users_email_unique'", 'jan@example.test'],
+    'postgres failing row' => ['SQLSTATE[23502]: not null violation: Failing row contains (1, jan@example.test, hunter2)', 'jan@example.test'],
+    'postgres detail' => ['SQLSTATE[23505]: unique violation. DETAIL: Key (email)=(jan@example.test) exists.', 'jan@example.test'],
     'postgres key' => ['SQLSTATE[23505]: Key (email)=(jan@example.test) already exists.', 'jan@example.test'],
 ]);
+
+test('database and HTTP client errors keep only their codes, whatever the message says', function () {
+    $query = new QueryException('pgsql', 'insert into users (email) values (?)', ['jan@example.test'], new PDOException('SQLSTATE[23505]: Unique violation: 7 ERROR: duplicate key value violates unique constraint "users_email_unique" for jan@example.test'));
+    $http = new RequestException(new Illuminate\Http\Client\Response(new Response(422, [], '{"email":"jan@example.test"}')));
+
+    $event = Event::createEvent();
+    $event->setExceptions([
+        new ExceptionDataBag($query),
+        new ExceptionDataBag($http),
+        new ExceptionDataBag(new PDOException('SQLSTATE[HY000]: no code row 1, jan@example.test')),
+    ]);
+
+    $scrubbed = SentryEventScrubber::scrub($event);
+    $values = array_map(fn (ExceptionDataBag $e): string => $e->getValue(), $scrubbed->getExceptions());
+
+    expect($values)->toBe([
+        'Database error, SQLSTATE 23505',
+        'HTTP request failed with status 422',
+        'Database error, SQLSTATE HY000',
+    ]);
+});

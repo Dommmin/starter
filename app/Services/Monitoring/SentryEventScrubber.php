@@ -2,6 +2,9 @@
 
 namespace App\Services\Monitoring;
 
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Client\RequestException;
+use PDOException;
 use Sentry\Event;
 use Sentry\EventHint;
 use Sentry\ExceptionDataBag;
@@ -13,7 +16,9 @@ use Sentry\ExceptionDataBag;
  * environment, request method and the matched route pattern, never the
  * concrete path (it can carry a reset or preview token). Removed: query
  * string, cookies, headers, body, user, breadcrumbs, extra data, server name,
- * frame variables and the values inside database error messages.
+ * frame variables, and the message of database and HTTP client errors, which
+ * is replaced by the error codes only (their text repeats SQL, bindings,
+ * offending rows and response bodies).
  */
 final class SentryEventScrubber
 {
@@ -58,7 +63,7 @@ final class SentryEventScrubber
 
     private static function scrubException(ExceptionDataBag $exception): ExceptionDataBag
     {
-        $exception->setValue(self::scrubMessage($exception->getValue()));
+        $exception->setValue(self::scrubMessage($exception->getType(), $exception->getValue()));
 
         foreach ($exception->getStacktrace()?->getFrames() ?? [] as $frame) {
             $frame->setVars([]);
@@ -68,13 +73,28 @@ final class SentryEventScrubber
     }
 
     /**
-     * Database errors repeat the SQL, its bindings and the offending value
-     * ("Duplicate entry 'jan@example.test'"). Keep the reason, drop the data.
+     * Deny by default for database and HTTP client errors: keep only the
+     * SQLSTATE or the status code. Other messages lose the values that
+     * database-style texts are known to repeat.
      */
-    private static function scrubMessage(string $message): string
+    private static function scrubMessage(string $type, string $message): string
     {
+        if (is_a($type, QueryException::class, true) || is_a($type, PDOException::class, true)) {
+            return preg_match('/SQLSTATE\[([A-Za-z0-9]+)\]/', $message, $state) === 1
+                ? 'Database error, SQLSTATE '.$state[1]
+                : 'Database error';
+        }
+
+        if (is_a($type, RequestException::class, true)) {
+            return preg_match('/status code (\d{3})/', $message, $status) === 1
+                ? 'HTTP request failed with status '.$status[1]
+                : 'HTTP request failed';
+        }
+
         $patterns = [
             '/\s*\(Connection:.*$/s' => '',
+            '/\s+DETAIL:.*$/s' => '',
+            '/(Failing row contains )\(.*?\)/s' => '$1([redacted])',
             "/(Duplicate entry )'.*?'( for key)/s" => "$1'[redacted]'$2",
             '/(Key \([^)]*\)=)\(.*?\)/s' => '$1([redacted])',
         ];

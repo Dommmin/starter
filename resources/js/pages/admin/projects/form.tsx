@@ -214,6 +214,50 @@ export function ProjectForm({ editor }: ProjectFormProps) {
         });
     }
 
+    const defaultLanguage =
+        editor.locales.available.find(
+            (locale) => locale.code === editor.locales.default,
+        )?.native ?? editor.locales.default;
+    const languages = [
+        { code: editor.locales.default, label: defaultLanguage },
+        ...extraLocales.map((code) => ({
+            code,
+            label:
+                editor.locales.available.find((locale) => locale.code === code)
+                    ?.native ?? code,
+        })),
+    ];
+
+    /** One field with a tab per language; the default language is the column itself. */
+    function localized(
+        field: (typeof TRANSLATED_FIELDS)[number],
+        control: 'text' | 'textarea',
+        label: string,
+        rows?: number,
+    ) {
+        return {
+            type: 'localized' as const,
+            name: field,
+            control,
+            label,
+            rows,
+            required: true,
+            labels: {
+                tabs: t('admin.projects.languageTabs'),
+                filled: t('admin.projects.languageFilled'),
+                empty: t('admin.projects.languageEmpty'),
+            },
+            locales: languages.map((language) => ({
+                code: language.code,
+                label: language.label,
+                name:
+                    language.code === editor.locales.default
+                        ? field
+                        : (`translations.${language.code}.${field}` as TranslationKey),
+            })),
+        };
+    }
+
     return (
         <Stack gap="relaxed">
             <PageHeader
@@ -266,34 +310,32 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                     {
                         id: 'details',
                         title: t('admin.projects.detailsTitle'),
+                        description: t('admin.projects.languageHint'),
                         fields: [
-                            {
-                                type: 'text',
-                                name: 'name',
-                                label: t('admin.projects.fields.name'),
-                                required: true,
-                            },
-                            {
-                                type: 'textarea',
-                                name: 'problem',
-                                label: t('admin.projects.fields.problem'),
-                                rows: 5,
-                                required: true,
-                            },
-                            {
-                                type: 'textarea',
-                                name: 'solution',
-                                label: t('admin.projects.fields.solution'),
-                                rows: 5,
-                                required: true,
-                            },
-                            {
-                                type: 'textarea',
-                                name: 'outcome',
-                                label: t('admin.projects.fields.outcome'),
-                                rows: 5,
-                                required: true,
-                            },
+                            localized(
+                                'name',
+                                'text',
+                                t('admin.projects.fields.name'),
+                                undefined,
+                            ),
+                            localized(
+                                'problem',
+                                'textarea',
+                                t('admin.projects.fields.problem'),
+                                5,
+                            ),
+                            localized(
+                                'solution',
+                                'textarea',
+                                t('admin.projects.fields.solution'),
+                                5,
+                            ),
+                            localized(
+                                'outcome',
+                                'textarea',
+                                t('admin.projects.fields.outcome'),
+                                5,
+                            ),
                             {
                                 type: 'image',
                                 name: 'cover_media_id',
@@ -307,12 +349,12 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                                     preview: t('admin.projects.imagePreview'),
                                 },
                             },
-                            {
-                                type: 'text',
-                                name: 'slug',
-                                label: t('admin.projects.fields.slug'),
-                                required: true,
-                            },
+                            localized(
+                                'slug',
+                                'text',
+                                t('admin.projects.fields.slug'),
+                                undefined,
+                            ),
                             {
                                 type: 'switch',
                                 name: 'published',
@@ -342,50 +384,6 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                             },
                         ],
                     },
-                    ...extraLocales.map((code) => {
-                        const language =
-                            editor.locales.available.find(
-                                (locale) => locale.code === code,
-                            )?.native ?? code;
-
-                        return {
-                            id: `translation-${code}`,
-                            title: t('admin.projects.translationTitle', {
-                                language,
-                            }),
-                            description: t('admin.projects.translationHint'),
-                            fields: [
-                                {
-                                    type: 'text' as const,
-                                    name: `translations.${code}.name` as const,
-                                    label: t('admin.projects.fields.name'),
-                                },
-                                {
-                                    type: 'textarea' as const,
-                                    name: `translations.${code}.problem` as const,
-                                    label: t('admin.projects.fields.problem'),
-                                    rows: 4,
-                                },
-                                {
-                                    type: 'textarea' as const,
-                                    name: `translations.${code}.solution` as const,
-                                    label: t('admin.projects.fields.solution'),
-                                    rows: 4,
-                                },
-                                {
-                                    type: 'textarea' as const,
-                                    name: `translations.${code}.outcome` as const,
-                                    label: t('admin.projects.fields.outcome'),
-                                    rows: 4,
-                                },
-                                {
-                                    type: 'text' as const,
-                                    name: `translations.${code}.slug` as const,
-                                    label: t('admin.projects.fields.slug'),
-                                },
-                            ],
-                        };
-                    }),
                 ]}
             />
 

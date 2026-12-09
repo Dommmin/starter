@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Alert } from './alert';
 import { Button, type ButtonProps } from './button';
 import { CheckboxField } from './checkbox-field';
@@ -15,6 +15,11 @@ import {
     ImagePickerField,
     type ImagePickerFieldLabels,
 } from './image-picker-field';
+import {
+    LocalizedField,
+    type LocalizedFieldLabels,
+    type LocalizedTab,
+} from './localized-field';
 import { MarkdownField, type MarkdownFieldLabels } from './markdown-field';
 import type { MarkdownMedia } from './markdown-media-image';
 import { NumberField } from './number-field';
@@ -61,6 +66,41 @@ function stringValue(value: unknown): string {
     return typeof value === 'string' ? value : '';
 }
 
+function firstLocaleCode<Values extends ResourceFormValues>(
+    sections: ResourceFormSection<Values>[],
+): string {
+    for (const section of sections) {
+        for (const field of section.fields) {
+            if (field.type === 'localized') {
+                return field.locales[0]?.code ?? '';
+            }
+        }
+    }
+
+    return '';
+}
+
+function firstInvalidLocaleCode<Values extends ResourceFormValues>(
+    sections: ResourceFormSection<Values>[],
+    errors: Partial<Record<string, string>>,
+): string | undefined {
+    for (const section of sections) {
+        for (const field of section.fields) {
+            if (field.type !== 'localized') {
+                continue;
+            }
+
+            const invalid = field.locales.find((item) => errors[item.name]);
+
+            if (invalid) {
+                return invalid.code;
+            }
+        }
+    }
+
+    return undefined;
+}
+
 function repeaterItems(value: unknown): ResourceFormRepeaterItem[] {
     return Array.isArray(value)
         ? value.filter(
@@ -104,6 +144,25 @@ export type ResourceFormField<Values extends ResourceFormValues> =
                   placeholder?: string;
                   /** Optional "suggest" helper(s) (see `FieldAssist`). */
                   assist?: FieldAssistProp;
+              }
+            | {
+                  /**
+                   * One text control with a tab per language. `locales[0]` is
+                   * the default language and its `name` must equal `name`;
+                   * only that one is `required`. Languages left empty are
+                   * simply not offered.
+                   */
+                  type: 'localized';
+                  name: KeysOfType<Values, string>;
+                  control: 'text' | 'textarea';
+                  locales: {
+                      code: string;
+                      /** Native language name shown on the tab. */
+                      label: string;
+                      name: KeysOfType<Values, string>;
+                  }[];
+                  labels: LocalizedFieldLabels;
+                  rows?: number;
               }
             | {
                   /** Native number input; the value stays a string (`''` = empty). */
@@ -255,6 +314,20 @@ export function ResourceForm<Values extends ResourceFormValues>({
 }: ResourceFormProps<Values>) {
     const formId = useId();
     const submitLockRef = useRef(false);
+    const defaultLocale = firstLocaleCode(sections);
+    const invalidLocale = firstInvalidLocaleCode(sections, errors);
+    const [locale, setLocale] = useState(invalidLocale ?? defaultLocale);
+    const [seenInvalidLocale, setSeenInvalidLocale] = useState(invalidLocale);
+
+    // Adjusted during render so the language is already visible when the
+    // form moves focus to the first invalid control.
+    if (invalidLocale !== seenInvalidLocale) {
+        setSeenInvalidLocale(invalidLocale);
+
+        if (invalidLocale !== undefined) {
+            setLocale(invalidLocale);
+        }
+    }
 
     useEffect(() => {
         if (!isPending) {
@@ -266,6 +339,22 @@ export function ResourceForm<Values extends ResourceFormValues>({
 
     const summaryItems: ErrorSummaryItem[] = sections.flatMap((section) =>
         section.fields.flatMap((field) => {
+            if (field.type === 'localized') {
+                return field.locales.flatMap((locale) => {
+                    const message = errors[locale.name];
+
+                    return message
+                        ? [
+                              {
+                                  fieldId: fieldId(locale.name),
+                                  label: `${field.label} (${locale.label})`,
+                                  message,
+                              },
+                          ]
+                        : [];
+                });
+            }
+
             const message = errors[field.name];
             const own = message
                 ? [
@@ -309,7 +398,36 @@ export function ResourceForm<Values extends ResourceFormValues>({
         isPending,
     );
 
-    function renderField(field: ResourceFormField<Values>) {
+    function firstLocalized(section: ResourceFormSection<Values>) {
+        return section.fields.find((field) => field.type === 'localized');
+    }
+
+    /** Tabs of a section: a language is filled/invalid if any localized field is. */
+    function localizedTabs(
+        section: ResourceFormSection<Values>,
+    ): LocalizedTab[] {
+        const fields = section.fields.filter(
+            (field) => field.type === 'localized',
+        );
+
+        return (fields[0]?.locales ?? []).map((item, index) => ({
+            code: item.code,
+            label: item.label,
+            filled: fields.some(
+                (field) =>
+                    stringValue(values[field.locales[index].name]).trim() !==
+                    '',
+            ),
+            invalid: fields.some((field) =>
+                Boolean(errors[field.locales[index].name]),
+            ),
+        }));
+    }
+
+    function renderField(
+        field: ResourceFormField<Values>,
+        tabs?: LocalizedTab[],
+    ) {
         const common = {
             id: fieldId(field.name),
             name: field.name,
@@ -355,6 +473,42 @@ export function ResourceForm<Values extends ResourceFormValues>({
                                 value as Values[typeof field.name],
                             )
                         }
+                    />
+                );
+            case 'localized':
+                return (
+                    <LocalizedField
+                        key={field.name}
+                        label={field.label}
+                        description={field.hint}
+                        control={field.control}
+                        selected={locale}
+                        onSelect={setLocale}
+                        tabs={tabs}
+                        rows={field.rows}
+                        labels={field.labels}
+                        required={field.required}
+                        disabled={common.disabled}
+                        entries={field.locales.map((locale) => ({
+                            code: locale.code,
+                            label: locale.label,
+                            name: locale.name,
+                            id: fieldId(locale.name),
+                            value: stringValue(values[locale.name]),
+                            error: errors[locale.name],
+                        }))}
+                        onChange={(code, value) => {
+                            const target = field.locales.find(
+                                (locale) => locale.code === code,
+                            );
+
+                            if (target) {
+                                onChange(
+                                    target.name,
+                                    value as Values[typeof target.name],
+                                );
+                            }
+                        }}
                     />
                 );
             case 'number':
@@ -598,7 +752,14 @@ export function ResourceForm<Values extends ResourceFormValues>({
                         title={section.title}
                         description={section.description}
                     >
-                        {section.fields.map(renderField)}
+                        {section.fields.map((field) =>
+                            renderField(
+                                field,
+                                field === firstLocalized(section)
+                                    ? localizedTabs(section)
+                                    : undefined,
+                            ),
+                        )}
                     </FormSection>
                 ))}
 

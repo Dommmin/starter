@@ -89,6 +89,7 @@ export * from './radio-group-field';
 export * from './record-details';
 export * from './related-articles';
 export * from './table-of-contents';
+export * from './localized-field';
 export * from './resource-form';
 export * from './resource-table';
 export * from './retry-panel';

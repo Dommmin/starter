@@ -264,6 +264,30 @@ return [
         'paginationSummary' => 'Page :page of :total',
     ],
 
+    'search' => [
+        'close' => 'Close search',
+        'title' => 'Search',
+        'description' => 'Search pages, articles, projects and services.',
+        'placeholder' => 'Search the site…',
+        'fieldLabel' => 'What are you looking for?',
+        'submit' => 'Search',
+        'results' => 'Search results',
+        'summary' => 'Results for “:query”',
+        'prompt' => 'Type a word to search the site.',
+        'tooShort' => 'Type at least 2 characters.',
+        'loading' => 'Searching…',
+        'error' => 'Search is unavailable right now. Try again in a moment.',
+        'empty' => 'No results for “:query”.',
+        'count' => ':count results',
+        'showAll' => 'Show all results for “:query”',
+        'groups' => [
+            'page' => 'Pages',
+            'article' => 'Articles',
+            'project' => 'Projects',
+            'service' => 'Services',
+        ],
+    ],
+
     'projects' => [
         'title' => 'Projects',
         'description' => 'Browse the published projects.',

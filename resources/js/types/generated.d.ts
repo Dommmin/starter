@@ -1713,6 +1713,24 @@ declare namespace App {
                 signInUrl: string | null;
             };
         }
+        namespace Search {
+            export type PublicSearchPageData = {
+                query: string;
+                results: App.Data.Search.PublicSearchResultData[];
+                tooShort: boolean;
+                locale: string;
+            };
+            export type PublicSearchResultData = {
+                type: App.Enums.SearchResultType;
+                title: string;
+                url: string;
+                excerpt: string | null;
+            };
+            export type PublicSearchSuggestionsData = {
+                query: string;
+                results: App.Data.Search.PublicSearchResultData[];
+            };
+        }
         namespace Seo {
             export type SeoDefaultsData = {
                 siteName: string;
@@ -1958,7 +1976,12 @@ declare namespace App {
             | 'external'
             | 'group';
         export type MenuLocation = 'header' | 'footer';
-        export type Module = 'faq' | 'comments' | 'reactions' | 'newsletter';
+        export type Module =
+            | 'faq'
+            | 'comments'
+            | 'reactions'
+            | 'newsletter'
+            | 'search';
         export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
         export type Permission =
             | 'panel.access'
@@ -2055,6 +2078,11 @@ declare namespace App {
             | 'credentials'
             | 'access'
             | 'unavailable';
+        export type SearchResultType =
+            | 'page'
+            | 'article'
+            | 'project'
+            | 'service';
         export type SeoAuditStatus = 'running' | 'finished' | 'failed';
         export type SocialNetwork =
             | 'facebook'

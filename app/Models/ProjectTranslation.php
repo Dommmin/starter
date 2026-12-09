@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Scout\Searchable;
 
 /**
  * One extra-language version of a project with its own slug. The project
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProjectTranslation extends Model
 {
     /** @use HasFactory<ProjectTranslationFactory> */
-    use HasFactory;
+    use HasFactory, Searchable;
 
     /**
      * @return BelongsTo<Project, $this>
@@ -38,5 +39,21 @@ class ProjectTranslation extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * Text the public search matches. No `id`: a numeric search must not
+     * find a record by its key.
+     *
+     * @return array<string, string|null>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'problem' => $this->problem,
+            'solution' => $this->solution,
+            'outcome' => $this->outcome,
+        ];
     }
 }

@@ -268,6 +268,30 @@ return [
         'paginationSummary' => 'Strona :page z :total',
     ],
 
+    'search' => [
+        'close' => 'Zamknij wyszukiwarkę',
+        'title' => 'Szukaj',
+        'description' => 'Przeszukaj strony, artykuły, projekty i usługi.',
+        'placeholder' => 'Szukaj w serwisie…',
+        'fieldLabel' => 'Czego szukasz?',
+        'submit' => 'Szukaj',
+        'results' => 'Wyniki wyszukiwania',
+        'summary' => 'Wyniki dla „:query”',
+        'prompt' => 'Wpisz słowo, aby przeszukać serwis.',
+        'tooShort' => 'Wpisz co najmniej 2 znaki.',
+        'loading' => 'Szukam…',
+        'error' => 'Wyszukiwarka jest chwilowo niedostępna. Spróbuj ponownie za chwilę.',
+        'empty' => 'Brak wyników dla „:query”.',
+        'count' => 'Wyników: :count',
+        'showAll' => 'Pokaż wszystkie wyniki dla „:query”',
+        'groups' => [
+            'page' => 'Strony',
+            'article' => 'Artykuły',
+            'project' => 'Projekty',
+            'service' => 'Usługi',
+        ],
+    ],
+
     'projects' => [
         'title' => 'Projects',
         'description' => 'Przeglądaj opublikowane wpisy.',

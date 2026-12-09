@@ -98,6 +98,7 @@ export * from './reveal';
 export * from './rich-text-content';
 export * from './rich-text-field';
 export * from './search-input';
+export * from './site-search';
 export * from './section';
 export * from './section-nav';
 export * from './select-field';

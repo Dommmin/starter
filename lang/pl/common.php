@@ -7,6 +7,7 @@ return [
         'secondPart' => 'Startowy',
     ],
     'a11y' => [
+        'openSearch' => 'Szukaj w serwisie',
         'backToTop' => 'Wróć na górę strony',
         'skipToContent' => 'Przejdź do głównej treści',
         'mainNavigation' => 'Nawigacja główna',

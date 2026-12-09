@@ -11,6 +11,7 @@ use App\Http\Controllers\Content\PublicServiceController;
 use App\Http\Controllers\Newsletter\NewsletterActionController;
 use App\Http\Controllers\Newsletter\NewsletterSubscriptionController;
 use App\Http\Controllers\Reactions\ReactionController;
+use App\Http\Controllers\Search\PublicSearchController;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +56,12 @@ Route::get('/projects', [PublicProjectController::class, 'index'])->name('projec
 Route::get('/projects/{slug}', [PublicProjectController::class, 'show'])
     ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
     ->name('projects.show');
+
+// Public search: results page and as-you-type suggestions (module on).
+Route::middleware(['module:search', 'throttle:search'])->group(function () {
+    Route::get('/search', [PublicSearchController::class, 'index'])->name('search.index');
+    Route::get('/search/suggestions', [PublicSearchController::class, 'suggestions'])->name('search.suggestions');
+});
 
 // app:make-resource: public routes
 

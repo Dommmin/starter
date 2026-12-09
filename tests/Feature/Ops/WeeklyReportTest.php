@@ -114,6 +114,23 @@ test('the mail text shows the numbers and carries no visitor details', function 
         ->and($text)->not->toContain('Secret request');
 });
 
+test('404 paths that could pass as text or links are counted but not listed', function () {
+    foreach ([
+        '/PLEASE-CALL-+48-123-AND-PAY-NOW' => 50,
+        "/line\nbreak" => 40,
+        '/https://evil.example/login' => 30,
+        '/'.str_repeat('a', 120) => 20,
+        '/old-offer' => 5,
+    ] as $path => $hits) {
+        NotFoundLog::query()->create(['path' => $path, 'hits' => $hits, 'last_seen_at' => now()]);
+    }
+
+    $notFound = app(BuildWeeklyReport::class)->handle()['not_found'];
+
+    expect($notFound['paths'])->toBe(5)
+        ->and($notFound['top'])->toBe([['path' => '/old-offer', 'hits' => 5]]);
+});
+
 test('the report is scheduled weekly on one server', function () {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->command, 'ops:weekly-report'));

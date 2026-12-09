@@ -25,6 +25,9 @@ class BuildWeeklyReport
 
     private const int TOP_BLOCKERS = 5;
 
+    /** Slash-separated letters, digits and `_ . ~ -`, at most 80 characters. */
+    private const string PLAIN_PATH = '#^/[A-Za-z0-9/_.~-]{0,79}$#D';
+
     public function __construct(
         private readonly BackupStatus $backup,
         private readonly AuditSite $auditSite,
@@ -71,18 +74,28 @@ class BuildWeeklyReport
     }
 
     /**
+     * Anyone can request any URL, so a path is shown only when it is a short
+     * run of plain path characters. Anything else could carry text or a link
+     * meant to read as part of a trusted mail, and is only counted.
+     *
      * @return array{paths: int, top: list<array{path: string, hits: int}>}
      */
     private function notFound(CarbonImmutable $since): array
     {
         $recent = NotFoundLog::query()->where('last_seen_at', '>=', $since);
+        $top = [];
 
-        return [
-            'paths' => (clone $recent)->count(),
-            'top' => array_values((clone $recent)->orderByDesc('hits')->limit(self::TOP_NOT_FOUND)->get()
-                ->map(fn (NotFoundLog $log): array => ['path' => $log->path, 'hits' => $log->hits])
-                ->all()),
-        ];
+        foreach ((clone $recent)->orderByDesc('hits')->limit(self::TOP_NOT_FOUND * 10)->get() as $log) {
+            if (count($top) === self::TOP_NOT_FOUND) {
+                break;
+            }
+
+            if (preg_match(self::PLAIN_PATH, $log->path) === 1) {
+                $top[] = ['path' => $log->path, 'hits' => $log->hits];
+            }
+        }
+
+        return ['paths' => (clone $recent)->count(), 'top' => $top];
     }
 
     /**

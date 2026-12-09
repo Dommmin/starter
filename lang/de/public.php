@@ -264,6 +264,30 @@ return [
         'paginationSummary' => 'Seite :page von :total',
     ],
 
+    'search' => [
+        'close' => 'Suche schließen',
+        'title' => 'Suche',
+        'description' => 'Durchsuchen Sie Seiten, Artikel, Projekte und Leistungen.',
+        'placeholder' => 'Website durchsuchen…',
+        'fieldLabel' => 'Wonach suchen Sie?',
+        'submit' => 'Suchen',
+        'results' => 'Suchergebnisse',
+        'summary' => 'Ergebnisse für „:query“',
+        'prompt' => 'Geben Sie ein Wort ein, um die Website zu durchsuchen.',
+        'tooShort' => 'Geben Sie mindestens 2 Zeichen ein.',
+        'loading' => 'Suche läuft…',
+        'error' => 'Die Suche ist gerade nicht verfügbar. Versuchen Sie es gleich erneut.',
+        'empty' => 'Keine Ergebnisse für „:query“.',
+        'count' => ':count Ergebnisse',
+        'showAll' => 'Alle Ergebnisse für „:query“ anzeigen',
+        'groups' => [
+            'page' => 'Seiten',
+            'article' => 'Artikel',
+            'project' => 'Projekte',
+            'service' => 'Leistungen',
+        ],
+    ],
+
     'projects' => [
         'title' => 'Projects',
         'description' => 'Veröffentlichte Einträge durchsuchen.',

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Scout\Searchable;
 
 /**
  * Service managed in the administration panel.
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Service extends Model
 {
     /** @use HasFactory<ServiceFactory> */
-    use HasFactory;
+    use HasFactory, Searchable;
 
     /**
      * Get the attributes that should be cast.
@@ -68,5 +69,19 @@ class Service extends Model
     public function translation(string $locale): ?ServiceTranslation
     {
         return $this->translations->firstWhere('locale', $locale);
+    }
+
+    /**
+     * Text the public search matches. No `id`: a numeric search must not
+     * find a record by its key.
+     *
+     * @return array<string, string|null>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'description' => $this->description,
+        ];
     }
 }

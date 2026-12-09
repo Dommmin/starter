@@ -138,6 +138,10 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // As-you-type search fires a request per pause in typing.
+        RateLimiter::for('search', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by('search|'.$request->ip()));
+
         RateLimiter::for('health', fn (Request $request): Limit => Limit::perMinute(
             max(1, (int) config('ops.health.rate_limit_per_minute')),
         )->by('health|'.$request->ip()));

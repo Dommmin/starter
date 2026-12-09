@@ -45,6 +45,12 @@ Schedule::command('ops:check-backup')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Monday morning summary for the site owner; sends nothing without REPORT_EMAIL.
+Schedule::command('ops:weekly-report')
+    ->weeklyOn(1, '07:00')
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Schedule::command('horizon:snapshot')
     ->everyFiveMinutes()
     ->onOneServer();

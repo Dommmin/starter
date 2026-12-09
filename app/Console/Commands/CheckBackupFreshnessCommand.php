@@ -2,12 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Ops\BackupStatus;
 use App\Services\Ops\OpsAlerter;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Throwable;
 
 #[Signature('ops:check-backup')]
 #[Description('Alert when the last successful backup is missing or too old')]
@@ -20,18 +19,16 @@ class CheckBackupFreshnessCommand extends Command
      * complete, verified backup. This is a second line of defence: the
      * backup unit itself alerts on a non-zero exit (OnFailure=).
      */
-    public function handle(OpsAlerter $alerter): int
+    public function handle(OpsAlerter $alerter, BackupStatus $backup): int
     {
-        $statusFile = config('ops.backup.status_file');
-
-        if (! is_string($statusFile) || $statusFile === '') {
+        if (! $backup->isConfigured()) {
             $this->components->info('Backup freshness check skipped: BACKUP_STATUS_FILE is not configured.');
 
             return self::SUCCESS;
         }
 
         $maxAgeHours = max(1, (int) config('ops.backup.max_age_hours'));
-        $completedAt = $this->readCompletedAt($statusFile);
+        $completedAt = $backup->completedAt();
 
         if ($completedAt === null) {
             $alerter->critical('backup.missing', ['max_age_hours' => $maxAgeHours], dedupeKey: 'backup');
@@ -55,18 +52,5 @@ class CheckBackupFreshnessCommand extends Command
         $this->components->info(sprintf('Last successful backup is %d h old.', $ageHours));
 
         return self::SUCCESS;
-    }
-
-    private function readCompletedAt(string $statusFile): ?CarbonImmutable
-    {
-        if (! is_file($statusFile) || ! is_readable($statusFile)) {
-            return null;
-        }
-
-        try {
-            return CarbonImmutable::parse(trim((string) file_get_contents($statusFile)));
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

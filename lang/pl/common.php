@@ -36,6 +36,10 @@ return [
         'menuTitle' => 'Menu',
         'submenu' => 'Podmenu: :label',
     ],
+    'turnstile' => [
+        'label' => 'Weryfikacja antyspamowa',
+        'required' => 'Przed wysłaniem przejdź weryfikację antyspamową.',
+    ],
     'newsletter' => [
         'title' => 'Newsletter',
         'email' => 'Adres e-mail',

@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Settings\BuildSiteLaunchChecklist;
 use App\Data\Admin\System\AiProviderOptionData;
 use App\Data\Admin\System\AiSettingsData;
+use App\Data\Admin\System\TurnstileSettingsData;
 use App\Enums\AiProvider;
 use App\Http\Controllers\Controller;
 use App\Models\AiSetting;
+use App\Models\TurnstileSetting;
 use App\Models\User;
 use App\Support\Assistant\AiCredentials;
 use Illuminate\Http\Request;
@@ -19,13 +21,14 @@ class SystemStatusController extends Controller
     /**
      * Technical status for administrators: runtime, security policy and
      * platform modules (moved off the dashboard, which every panel user sees)
-     * and the AI provider settings (the key itself is never sent).
+     * and the AI provider and Turnstile settings (the keys themselves are never sent).
      */
     public function index(Request $request, BuildSiteLaunchChecklist $launchChecklist, AiCredentials $aiCredentials): Response
     {
         /** @var User $user */
         $user = $request->user();
         $aiSetting = AiSetting::query()->find(AiSetting::SINGLETON_ID);
+        $turnstile = TurnstileSetting::query()->find(TurnstileSetting::SINGLETON_ID);
 
         return Inertia::render('admin/system', [
             'system' => [
@@ -63,6 +66,11 @@ class SystemStatusController extends Controller
                 environmentConfigured: $aiCredentials->environmentConfigured(),
                 assistantEnabled: config('assistant.enabled') === true,
                 providers: array_map(AiProviderOptionData::fromProvider(...), AiProvider::cases()),
+            ),
+            'turnstile' => new TurnstileSettingsData(
+                siteKey: $turnstile?->site_key,
+                hasSecret: filled($turnstile?->secret_key),
+                enabled: $turnstile?->isEnabled() ?? false,
             ),
         ]);
     }

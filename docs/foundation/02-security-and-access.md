@@ -56,6 +56,14 @@ Decyzja: moduł domyślnie wyłączony (`MODULE_REACTIONS`). Głos oddaje tylko 
 
 Konsekwencje: wdrożenie z reakcjami musi włączyć rejestrację, jak przy komentarzach. Dowód: `tests/Feature/Reactions/`, `tests/e2e/comments.spec.ts`.
 
+### ADR-030: opcjonalny Cloudflare Turnstile w formularzach publicznych
+
+Status: decyzja właściciela 2026-12-09; zgoda obejmuje tabelę `turnstile_settings`, szyfrowany klucz tajny i rozszerzenie CSP o `challenges.cloudflare.com` tylko przy włączonym Turnstile.
+
+Decyzja: Turnstile jest domyślnie wyłączony i włącza się wyłącznie kluczem witryny i kluczem tajnym zapisanymi w panelu (*Status techniczny → Ochrona przed spamem*; zapis i usunięcie wymagają ponownego podania hasła). Klucz tajny trafia do osobnej tabeli zaszyfrowany `APP_KEY`, nie wraca do przeglądarki, nie trafia do cache ani do audytu (`turnstile_settings.updated` zapisuje klucz witryny i sam fakt zmiany sekretu). Widżet obejmuje formularz kontaktowy, zapis do newslettera i komentarze; weryfikacja idzie po stronie serwera przez `siteverify`, bez nowej zależności. Brak tokenu to błąd walidacji przy formularzu (odwiedzający z zablokowanym skryptem może zareagować); token odrzucony przez Cloudflare dostaje tę samą odpowiedź co pozostałe sygnały spamu (formularz kontaktowy i komentarze: sukces bez zapisu; newsletter: sukces bez wywołania dostawcy). Awaria działa otwarcie: gdy Cloudflare nie odpowiada (timeout 5 s, 5xx, nieoczekiwana odpowiedź) albo odrzuca naszą konfigurację (`invalid-input-secret`, `internal-error`), zgłoszenie przechodzi, a pozostałe zabezpieczenia (pole-pułapka, czas wypełnienia, limity) nadal działają; zdarzenie trafia do logu bez tokenu i sekretu. Konsekwencja: gdy sam skrypt widżetu nie załaduje się u odwiedzającego (blokada, awaria Cloudflare), formularz pokaże błąd o brakującej weryfikacji.
+
+Alternatywy: stała captcha w `.env` (zmiana wymaga wdrożenia), reCAPTCHA/hCaptcha (więcej danych odwiedzających), awaria zamknięta (awaria Cloudflare blokuje formularze). Dowód: `tests/Feature/Turnstile/TurnstileTest.php`, `resources/js/design-system/primitives/turnstile-field.test.tsx`.
+
 ## Threat model
 
 Zasoby: konta i sesje, treści przed publikacją, dane kontaktowe, przyszłe dokumenty klienta, backupy, obrazy, sekrety deployu i dostępność. Aktorzy: gość, bot, editor, admin, developer, agent AI, dostawca, atakujący z przejętym kontem lub zależnością. Granice zaufania: Internet → proxy → Laravel → DB/queue/storage; aplikacja → mail/monitoring; PR → CI → GHCR → hosting; dokumenty i wyniki narzędzi → agent. Osobne środowiska i osobne projekty klientów nie współdzielą credentiali.

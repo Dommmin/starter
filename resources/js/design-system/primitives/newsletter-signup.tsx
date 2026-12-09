@@ -8,6 +8,7 @@ import { CheckboxField } from './checkbox-field';
 import { Container } from './container';
 import { Link } from './link';
 import { TextField } from './text-field';
+import { TurnstileField } from './turnstile-field';
 
 type NewsletterSignupProps = {
     privacyUrl?: string | null;
@@ -33,7 +34,9 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
         newsletter_email: '',
         newsletter_consent: false,
         website: '',
+        turnstile_token: '',
     });
+    const [challengeRound, setChallengeRound] = useState(0);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -45,6 +48,8 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
                     form.reset();
                     setIsDone(true);
                 },
+                // A token is valid once: the challenge restarts after every submit.
+                onFinish: () => setChallengeRound((round) => round + 1),
             },
         );
     };
@@ -100,6 +105,13 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
                         }
                         error={form.errors.newsletter_consent}
                         required
+                    />
+                    <TurnstileField
+                        onToken={(token) =>
+                            form.setData('turnstile_token', token)
+                        }
+                        error={form.errors.turnstile_token}
+                        resetKey={challengeRound}
                     />
                     {privacyUrl && (
                         <Link href={privacyUrl} tone="muted">

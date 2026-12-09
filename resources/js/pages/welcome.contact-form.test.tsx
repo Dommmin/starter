@@ -40,6 +40,7 @@ vi.mock('@inertiajs/react', async () => {
 
     return {
         router: { on: () => () => {} },
+        usePage: () => ({ props: {} }),
         useForm: (initial: Fields) => {
             const [data, setDataState] = useState(initial);
 

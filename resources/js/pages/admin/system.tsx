@@ -23,6 +23,7 @@ import {
 } from '@/design-system/primitives';
 import { exportMethod as exportContent } from '@/routes/admin/system';
 import { AiSettingsPanel } from '@/components/admin/ai-settings-panel';
+import { TurnstileSettingsPanel } from '@/components/admin/turnstile-settings-panel';
 import { SiteLaunchPanel } from '@/components/admin/site-launch-panel';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
@@ -58,6 +59,7 @@ type AdminSettingsProps = {
 type SystemPageProps = {
     launch: App.Data.Admin.System.SiteLaunchData;
     ai: App.Data.Admin.System.AiSettingsData;
+    turnstile: App.Data.Admin.System.TurnstileSettingsData;
     system: SystemProps;
     security: SecurityProps;
     modules: ModuleItem[];
@@ -81,7 +83,7 @@ function RiskBadge({ safe, label }: { safe: boolean; label: string }) {
  * platform modules, kept off the dashboard so editors see their work first.
  */
 export default function AdminSystem() {
-    const { launch, ai, system, security, modules, adminSettings } =
+    const { launch, ai, turnstile, system, security, modules, adminSettings } =
         usePage<SystemPageProps>().props;
     const { t } = useTranslation();
 
@@ -126,6 +128,8 @@ export default function AdminSystem() {
                 </Surface>
 
                 <AiSettingsPanel ai={ai} />
+
+                <TurnstileSettingsPanel turnstile={turnstile} />
 
                 <Surface
                     tone="default"

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Comments;
 
+use App\Http\Requests\Concerns\ChecksTurnstile;
 use App\Models\Comment;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -11,6 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreCommentRequest extends FormRequest
 {
+    use ChecksTurnstile;
+
     public const int MAX_MENTIONS = 10;
 
     public function authorize(): bool
@@ -44,6 +47,7 @@ class StoreCommentRequest extends FormRequest
             'mentions' => ['nullable', 'array', 'max:'.self::MAX_MENTIONS],
             'mentions.*' => ['integer'],
             'website' => ['nullable', 'string', 'max:255'],
+            ...$this->turnstileRules(),
         ];
     }
 
@@ -61,5 +65,13 @@ class StoreCommentRequest extends FormRequest
     public function mentionIds(): array
     {
         return array_values(array_unique(array_map('intval', (array) $this->validated('mentions', []))));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->turnstileMessages();
     }
 }

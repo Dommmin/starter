@@ -14,6 +14,7 @@ vi.mock('@/hooks/use-visual-direction', () => ({
 }));
 
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ props: {} }),
     Link: ({
         children,
         href,

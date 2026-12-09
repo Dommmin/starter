@@ -39,3 +39,10 @@
   {{ $row['url'] }}: {{ $row['detail'] }}
 @endforeach
 @endif
+@if ($report['pagespeed'] !== [])
+
+{!! __('admin.weekly_report.pagespeed.heading') !!}
+@foreach ($report['pagespeed'] as $row)
+- {!! __('admin.weekly_report.pagespeed.line', ['strategy' => $row['strategy'], 'url' => $row['url'], 'score' => $row['score'] ?? '-', 'lcp' => $row['lcp'] ?? '-', 'cls' => $row['cls'] ?? '-']) !!}
+@endforeach
+@endif

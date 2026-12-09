@@ -2563,5 +2563,9 @@ return [
             'heading' => 'Search engine check',
             'summary' => ':pages page(s) checked: :blockers problem(s) to fix, :warnings warning(s).',
         ],
+        'pagespeed' => [
+            'heading' => 'Page speed',
+            'line' => 'Latest result for :strategy, :url: score :score, LCP :lcp s, CLS :cls.',
+        ],
     ],
 ];

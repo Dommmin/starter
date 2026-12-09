@@ -218,10 +218,19 @@ wierszu. Odczyt wymaga `update` na rekordzie. Bez migracji i zależności.
 
 ### 1.7 Wyszukiwanie / autocomplete (z bloga, opcjonalnie)
 
-- Starter ma własny search (DB). Blog: Scout + Typesense + `/suggest-*`.
-- Decyzja: zostać przy DB search dla klientów (prostota) vs opcjonalna
-  integracja Typesense jako moduł. Rekomendacja: DB search + ewentualny
-  adapter Scout później.
+Status: **wdrożone 2026-12-09** (PR #190, `develop`). Zależność `laravel/scout` ^11.11
+została zaakceptowana przez właściciela; driver `database`, bez Typesense i bez migracji.
+
+- Publiczna wyszukiwarka stron, artykułów, projektów i usług: podpowiedzi w trakcie
+  pisania (`/search/suggestions`, JSON) i strona wyników SSR (`/search`), prymityw
+  `SiteSearch` w nagłówku (lazy chunk, budżet bundla bez zmian), przełącznik
+  `MODULE_SEARCH` (domyślnie włączony), limit `throttle:search` 60/min na IP.
+- Scout `DatabaseEngine` zapytuje prawdziwe tabele przez `LIKE`; nie ma indeksu do
+  synchronizacji. Szukane są tytuł, meta i `body_markdown`; treść wyłącznie z edytora
+  rich-text nie jest przeszukiwana. Zapytania nie są logowane.
+- Wymiana na Meilisearch/Typesense: `SCOUT_DRIVER`, usługa, `shouldBeSearchable` i
+  filtrowanie opublikowanych rekordów w indeksie (dziś filtr jest w zapytaniu).
+- Niezweryfikowane: akceptacja wizualna człowieka (360 px, dark, klawiatura).
 
 ### 1.8 OG images (z bloga)
 
@@ -252,9 +261,11 @@ kluczowych bloga jest ramka CTA zarządzana w panelu. Przy migracji (faza 2): `s
 
 ### 1.10 Operacyjne (decyzje)
 
-- **Sentry**: opcjonalna integracja (starter ma ops/alerting; blog ma Sentry
-  + Nightwatch + Pulse). Rekomendacja: Sentry jako opcja, Pulse/Nightwatch
-  poza zakresem startera.
+- **Sentry**: wdrożone 2026-12-09 (PR #189, #192). Opcjonalny `sentry/sentry-laravel`,
+  wyłączony bez `SENTRY_LARAVEL_DSN`; bez PII, śladów wydajności, logów i breadcrumbs;
+  `SentryEventScrubber` wysyła wzorzec trasy zamiast ścieżki i wycina wartości z
+  komunikatów błędów bazy i HTTP. Szczegóły: dokument 10. Błędy JS (frontend) nie są
+  podłączone — wymagają osobnej decyzji (zgoda cookie). Pulse/Nightwatch poza zakresem.
 - **Response cache**: blog cache'uje pełne odpowiedzi gości; starter ma CSP
   z nonce — cache stron z nonce wymaga projektu (nonce nie może być cache'owany).
   Odłożone do osobnej decyzji architektonicznej.

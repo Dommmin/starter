@@ -1,6 +1,6 @@
 # Stan bieżący startera
 
-Stan na 2026-10-12, gałąź `chore/foundation-hygiene-wave2` (develop + scalony main + generyczne zmiany z `feat/sh-showcase`). Źródło prawdy to manifesty, lockfile i kod; ten dokument je streszcza i trzeba go aktualizować przy zmianie stacku lub modułów. Plan i decyzje: [master plan](00-master-plan.md), [plan po przeglądzie](15-review-plan-2026-10-12.md).
+Stan na 2026-10-12 (część liczb i modułów jest starsza; od 2026-12-09 dopisano Sentry i wyszukiwarkę, reszta dokumentu nie była przeglądana), gałąź `chore/foundation-hygiene-wave2` (develop + scalony main + generyczne zmiany z `feat/sh-showcase`). Źródło prawdy to manifesty, lockfile i kod; ten dokument je streszcza i trzeba go aktualizować przy zmianie stacku lub modułów. Plan i decyzje: [master plan](00-master-plan.md), [plan po przeglądzie](15-review-plan-2026-10-12.md).
 
 ## Stack (wersje zainstalowane z lockfile)
 
@@ -20,7 +20,8 @@ Stan na 2026-10-12, gałąź `chore/foundation-hygiene-wave2` (develop + scalony
 - Konta: Fortify z 2FA i passkeys, role statyczne (`UserRole`: admin, editor), zarządzanie użytkownikami, lokalny dev-login tylko przy `APP_ENV=local`.
 - Panel: dashboard z wykresami i stroną System (przełączniki „coming soon” i `noindex`, checklista startu, testowy e-mail), ResourceTable/ResourceForm, bulk actions, filtry, ⌘K, audit log, generator `make:admin-resource`.
 - Publicznie: SSR, i18n PL/EN/DE z prefiksem języka, sitemap, robots, cookie consent (Plausible tylko po zgodzie), `/_design-system`.
-- Operacje: `/health/ready`, heartbeat schedulera, kontrola świeżości backupu, alerty `ops.*` mailem.
+- Wyszukiwarka publiczna (2026-12-09): Scout z driverem `database`, podpowiedzi i strona `/search`, przełącznik `MODULE_SEARCH`.
+- Operacje: opcjonalny Sentry (`SENTRY_LARAVEL_DSN`, bez PII); `/health/ready`, heartbeat schedulera, kontrola świeżości backupu, alerty `ops.*` mailem.
 
 Trasy według plików w `routes/`: `admin`, `auth`, `content`, `design-system`, `dev-login`, `front`, `health`, `seo`, `settings`, `web`. Pełna lista: `make artisan ARGS='route:list --except-vendor'`.
 

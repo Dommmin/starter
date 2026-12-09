@@ -55,6 +55,7 @@ const SHARED_FIELDS = [
     'theme',
     'default_theme',
     'favicon_media_id',
+    'app_icon_media_id',
     'tax_id',
     'map_url',
     'map_latitude',
@@ -206,6 +207,10 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             settings.faviconMediaId === null
                 ? ''
                 : String(settings.faviconMediaId),
+        app_icon_media_id:
+            settings.appIconMediaId === null
+                ? ''
+                : String(settings.appIconMediaId),
         tax_id: settings.taxId ?? '',
         map_url: settings.mapUrl ?? '',
         map_latitude:
@@ -418,6 +423,10 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 data.favicon_media_id === ''
                     ? null
                     : Number(data.favicon_media_id),
+            app_icon_media_id:
+                data.app_icon_media_id === ''
+                    ? null
+                    : Number(data.app_icon_media_id),
             tax_id: nullable(data.tax_id),
             map_url: nullable(data.map_url),
             map_latitude: nullable(data.map_latitude),
@@ -561,6 +570,14 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         name: 'favicon_media_id',
                         label: t('admin.siteSettings.fields.favicon'),
                         hint: t('admin.siteSettings.fields.faviconHelp'),
+                        picker,
+                        labels: imageLabels,
+                    },
+                    {
+                        type: 'image',
+                        name: 'app_icon_media_id',
+                        label: t('admin.siteSettings.fields.appIcon'),
+                        hint: t('admin.siteSettings.fields.appIconHelp'),
                         picker,
                         labels: imageLabels,
                     },

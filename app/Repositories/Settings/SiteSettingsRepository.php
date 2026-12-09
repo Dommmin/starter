@@ -61,6 +61,7 @@ use Throwable;
  *     theme: string|null,
  *     default_theme: string,
  *     favicon: array{url: string, type: string}|null,
+ *     app_icons: list<array{src: string, sizes: string, type: string}>,
  *     tax_id: string|null,
  *     map_url: string|null,
  *     map_latitude: float|null,
@@ -83,7 +84,7 @@ use Throwable;
  */
 class SiteSettingsRepository
 {
-    public const string CACHE_KEY = 'site_settings:v8';
+    public const string CACHE_KEY = 'site_settings:v9';
 
     /**
      * Snapshot memoized for the current process (one cache read per request).
@@ -211,8 +212,21 @@ class SiteSettingsRepository
             defaultTheme: ThemePreference::tryFrom($snapshot['default_theme']) ?? ThemePreference::System,
             faviconUrl: $snapshot['favicon']['url'] ?? null,
             faviconType: $snapshot['favicon']['type'] ?? null,
+            appleTouchIconUrl: $snapshot['app_icons'][0]['src'] ?? null,
             googleSiteVerification: $snapshot['google_site_verification'],
         );
+    }
+
+    /**
+     * Icons of the web app manifest: the smallest PNG/JPEG variants of the
+     * saved app icon that reach 192 and 512 px (the sizes installable web
+     * apps need), or none before one is chosen.
+     *
+     * @return list<array{src: string, sizes: string, type: string}>
+     */
+    public function appIcons(): array
+    {
+        return $this->snapshot()['app_icons'];
     }
 
     /**
@@ -501,7 +515,7 @@ class SiteSettingsRepository
     private function load(): array
     {
         $settings = SiteSetting::query()
-            ->with(['translations', 'logo', 'ogImage', 'favicon'])
+            ->with(['translations', 'logo', 'ogImage', 'favicon', 'appIcon'])
             ->find(SiteSetting::SINGLETON_ID);
 
         if ($settings === null) {
@@ -540,6 +554,7 @@ class SiteSettingsRepository
             'theme' => $settings->theme,
             'default_theme' => $settings->default_theme->value,
             'favicon' => $this->favicon($settings->favicon),
+            'app_icons' => $this->iconVariants($settings->appIcon),
             'tax_id' => $settings->tax_id,
             'map_url' => $settings->map_url,
             'map_latitude' => $settings->map_latitude,
@@ -594,6 +609,7 @@ class SiteSettingsRepository
             'theme' => null,
             'default_theme' => ThemePreference::System->value,
             'favicon' => null,
+            'app_icons' => [],
             'tax_id' => null,
             'map_url' => null,
             'map_latitude' => null,
@@ -619,6 +635,40 @@ class SiteSettingsRepository
         $value = __("public.site.{$key}", [], $locale);
 
         return is_string($value) && $value !== "public.site.{$key}" ? $value : null;
+    }
+
+    /**
+     * @return list<array{src: string, sizes: string, type: string}>
+     */
+    private function iconVariants(?MediaAsset $asset): array
+    {
+        if ($asset === null || ! $asset->hasPassedScan() || ! $asset->isImage()) {
+            return [];
+        }
+
+        $candidates = array_values(array_filter(
+            $asset->variants ?? [],
+            fn (array $variant): bool => in_array($variant['format'], ['png', 'jpeg'], true),
+        ));
+        usort($candidates, fn (array $a, array $b): int => $a['width'] <=> $b['width']);
+
+        $icons = [];
+
+        foreach ([192, 512] as $minimum) {
+            foreach ($candidates as $variant) {
+                if ($variant['width'] >= $minimum) {
+                    $icons[$variant['path']] = [
+                        'src' => ImageVariantGenerator::publicDisk()->url($variant['path']),
+                        'sizes' => $variant['width'].'x'.$variant['height'],
+                        'type' => 'image/'.$variant['format'],
+                    ];
+
+                    break;
+                }
+            }
+        }
+
+        return array_values($icons);
     }
 
     /**

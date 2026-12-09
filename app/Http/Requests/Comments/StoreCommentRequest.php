@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Comments;
 
+use App\Http\Requests\Concerns\ChecksTurnstile;
 use App\Models\Comment;
-use App\Services\Spam\Turnstile;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -12,6 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreCommentRequest extends FormRequest
 {
+    use ChecksTurnstile;
+
     public const int MAX_MENTIONS = 10;
 
     public function authorize(): bool
@@ -39,22 +41,14 @@ class StoreCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            ...app(Turnstile::class)->rules(),
             // At least one character that is visible on screen.
             'body' => ['required', 'string', 'max:'.Comment::BODY_MAX_LENGTH, 'regex:/[^\s\p{C}\p{Z}]/u'],
             'parent_id' => ['nullable', 'integer'],
             'mentions' => ['nullable', 'array', 'max:'.self::MAX_MENTIONS],
             'mentions.*' => ['integer'],
             'website' => ['nullable', 'string', 'max:255'],
+            ...$this->turnstileRules(),
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return ['turnstile_token.required' => __('public.spam.required')];
     }
 
     /**
@@ -71,5 +65,13 @@ class StoreCommentRequest extends FormRequest
     public function mentionIds(): array
     {
         return array_values(array_unique(array_map('intval', (array) $this->validated('mentions', []))));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->turnstileMessages();
     }
 }

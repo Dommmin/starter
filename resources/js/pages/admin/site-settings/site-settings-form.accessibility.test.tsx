@@ -135,6 +135,7 @@ function makeEditor(
             theme: null,
             defaultTheme: 'system',
             faviconMediaId: null,
+            appIconMediaId: null,
             taxId: null,
             mapUrl: null,
             mapLatitude: null,

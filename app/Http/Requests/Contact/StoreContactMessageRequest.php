@@ -3,11 +3,11 @@
 namespace App\Http\Requests\Contact;
 
 use App\Enums\ContactFieldType;
+use App\Http\Requests\Concerns\ChecksTurnstile;
 use App\Models\ContactForm;
 use App\Models\ContactFormField;
 use App\Repositories\Contact\ContactFormRepository;
 use App\Services\Localization\LocalizationConfig;
-use App\Services\Spam\Turnstile;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +26,8 @@ use Illuminate\Validation\Validator;
  */
 class StoreContactMessageRequest extends FormRequest
 {
+    use ChecksTurnstile;
+
     public const int MESSAGE_MAX_LENGTH = 5000;
 
     /**
@@ -62,6 +64,7 @@ class StoreContactMessageRequest extends FormRequest
             'message' => ['required', 'string', 'max:'.self::MESSAGE_MAX_LENGTH],
             'website' => ['nullable', 'string', 'max:255'],
             'form_token' => ['required', 'string'],
+            ...$this->turnstileRules(),
             'form' => ['nullable', 'string', 'max:40'],
             'fields' => $fields === []
                 ? ['prohibited']
@@ -72,7 +75,7 @@ class StoreContactMessageRequest extends FormRequest
             $rules["fields.{$field->key}"] = self::fieldRules($field);
         }
 
-        return $rules + app(Turnstile::class)->rules();
+        return $rules;
     }
 
     /**
@@ -163,7 +166,7 @@ class StoreContactMessageRequest extends FormRequest
             'name.regex' => __('public.contact.errors.invalidCharacters'),
             'email.regex' => __('public.contact.errors.invalidCharacters'),
             'form_token.required' => __('public.contact.errors.formExpired'),
-            'turnstile_token.required' => __('public.spam.required'),
+            ...$this->turnstileMessages(),
         ];
     }
 
@@ -205,12 +208,13 @@ class StoreContactMessageRequest extends FormRequest
     }
 
     /**
-     * Honeypot filled in, or the form submitted faster than a person can.
+     * Honeypot filled in, Turnstile rejected, or the form submitted faster
+     * than a person can.
      * Call only after validation passed.
      */
     public function isSpam(): bool
     {
-        if ($this->filled('website')) {
+        if ($this->filled('website') || ! $this->turnstilePassed()) {
             return true;
         }
 

@@ -311,10 +311,4 @@ return [
         'description' => 'Opisz zlecenie, a odpowiemy zakresem i ceną.',
         'email' => 'Poproś o wycenę',
     ],
-
-    'spam' => [
-        'required' => 'Potwierdź, że nie jesteś robotem.',
-        'failed' => 'Nie udało się potwierdzić, że nie jesteś robotem. Spróbuj ponownie.',
-        'unavailable' => 'Nie udało się teraz wykonać weryfikacji. Spróbuj ponownie za chwilę.',
-    ],
 ];

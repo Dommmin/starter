@@ -77,7 +77,6 @@ export function CommentForm({
         }));
         form.post(storeUrl, {
             preserveScroll: true,
-            onFinish: () => setChallengeRound((round) => round + 1),
             onSuccess: () => {
                 form.setData('body', '');
                 mentioned.current = [];
@@ -85,6 +84,8 @@ export function CommentForm({
                 onDone?.();
             },
             onError: () => field.current?.focus(),
+            // A token is valid once: the challenge restarts after every submit.
+            onFinish: () => setChallengeRound((round) => round + 1),
             // A rate limit or another failure stays in the form instead of
             // the Inertia error modal; the text is kept.
             onHttpException: (response) => {
@@ -148,8 +149,8 @@ export function CommentForm({
             </div>
             <TurnstileField
                 onToken={(token) => form.setData('turnstile_token', token)}
-                resetSignal={challengeRound}
-                error={errors.turnstile_token}
+                error={form.errors.turnstile_token}
+                resetKey={challengeRound}
             />
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" isPending={form.processing}>

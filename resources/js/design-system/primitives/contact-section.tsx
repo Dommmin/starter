@@ -99,7 +99,7 @@ export type ContactSectionProps = {
     /** Form-level error not tied to a field (e.g. rate limit, expired form). */
     formError?: string;
     spamTrap?: ContactSectionSpamTrap;
-    /** Optional challenge (e.g. `TurnstileField`) shown above the submit button. */
+    /** Anti-spam challenge shown above the submit button, e.g. `TurnstileField`. */
     challenge?: ReactNode;
     submitLabel: string;
     isPending?: boolean;

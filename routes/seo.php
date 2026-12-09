@@ -4,6 +4,7 @@ use App\Http\Controllers\Seo\FeedController;
 use App\Http\Controllers\Seo\LlmsTxtController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapController;
+use App\Http\Controllers\Seo\WebManifestController;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Facades\Route;
 
@@ -41,3 +42,6 @@ if ($feedLocales !== []) {
         ->withoutMiddleware('web')
         ->name('localized.feed');
 }
+Route::get('/manifest.webmanifest', WebManifestController::class)
+    ->withoutMiddleware('web')
+    ->name('manifest');

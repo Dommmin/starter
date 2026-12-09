@@ -36,6 +36,10 @@ return [
         'menuTitle' => 'Menü',
         'submenu' => 'Untermenü: :label',
     ],
+    'turnstile' => [
+        'label' => 'Spam-Schutz',
+        'required' => 'Bitte bestehen Sie vor dem Absenden die Spam-Prüfung.',
+    ],
     'newsletter' => [
         'title' => 'Newsletter',
         'email' => 'E-Mail-Adresse',
@@ -86,10 +90,6 @@ return [
         'load' => 'Karte laden',
         'notice' => 'Die Karte stammt von OpenStreetMap. Nach dem Laden erhält der Anbieter Ihre Verbindungsdaten und kann Cookies setzen.',
         'openDirectly' => 'Karte auf OpenStreetMap öffnen',
-    ],
-
-    'turnstile' => [
-        'loadFailed' => 'Die Prüfung konnte nicht geladen werden. Erlauben Sie challenges.cloudflare.com und laden Sie die Seite neu.',
     ],
 
     'booking' => [

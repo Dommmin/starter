@@ -44,11 +44,12 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
             localePrefix ? storeLocalized.url(localePrefix) : store.url(),
             {
                 preserveScroll: true,
-                onFinish: () => setChallengeRound((round) => round + 1),
                 onSuccess: () => {
                     form.reset();
                     setIsDone(true);
                 },
+                // A token is valid once: the challenge restarts after every submit.
+                onFinish: () => setChallengeRound((round) => round + 1),
             },
         );
     };
@@ -105,18 +106,18 @@ function NewsletterForm({ privacyUrl, localePrefix }: NewsletterSignupProps) {
                         error={form.errors.newsletter_consent}
                         required
                     />
+                    <TurnstileField
+                        onToken={(token) =>
+                            form.setData('turnstile_token', token)
+                        }
+                        error={form.errors.turnstile_token}
+                        resetKey={challengeRound}
+                    />
                     {privacyUrl && (
                         <Link href={privacyUrl} tone="muted">
                             {t('newsletter.privacy')}
                         </Link>
                     )}
-                    <TurnstileField
-                        onToken={(token) =>
-                            form.setData('turnstile_token', token)
-                        }
-                        resetSignal={challengeRound}
-                        error={form.errors.turnstile_token}
-                    />
                     <div>
                         <Button type="submit" isPending={form.processing}>
                             {t('newsletter.submit')}

@@ -36,6 +36,10 @@ return [
         'menuTitle' => 'Menu',
         'submenu' => 'Podmenu: :label',
     ],
+    'turnstile' => [
+        'label' => 'Weryfikacja antyspamowa',
+        'required' => 'Przed wysłaniem przejdź weryfikację antyspamową.',
+    ],
     'newsletter' => [
         'title' => 'Newsletter',
         'email' => 'Adres e-mail',
@@ -86,10 +90,6 @@ return [
         'load' => 'Załaduj mapę',
         'notice' => 'Mapa pochodzi z OpenStreetMap. Po załadowaniu dostawca otrzyma Twoje dane połączenia i może zapisać pliki cookie.',
         'openDirectly' => 'Otwórz mapę w OpenStreetMap',
-    ],
-
-    'turnstile' => [
-        'loadFailed' => 'Nie udało się załadować weryfikacji. Zezwól na challenges.cloudflare.com i odśwież stronę.',
     ],
 
     'booking' => [

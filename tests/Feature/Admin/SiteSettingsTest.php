@@ -191,6 +191,9 @@ test('invalid settings are rejected without saving anything', function (Closure 
     'unknown theme' => [fn () => ['theme' => 'neon'], 'theme'],
     'missing default theme' => [fn () => ['default_theme' => null], 'default_theme'],
     'favicon in quarantine' => [fn () => ['favicon_media_id' => MediaAsset::factory()->create()->id], 'favicon_media_id'],
+    'app icon that is not square' => [fn () => ['app_icon_media_id' => MediaAsset::factory()->withVariants()->create(['width' => 1024, 'height' => 768])->id], 'app_icon_media_id'],
+    'app icon below 512 px' => [fn () => ['app_icon_media_id' => MediaAsset::factory()->withVariants()->create(['width' => 256, 'height' => 256])->id], 'app_icon_media_id'],
+    'app icon in quarantine' => [fn () => ['app_icon_media_id' => MediaAsset::factory()->create(['width' => 1024, 'height' => 1024])->id], 'app_icon_media_id'],
     'tax id with markup' => [fn () => ['tax_id' => '<b>123</b>'], 'tax_id'],
     'plain http map link' => [fn () => ['map_url' => 'http://maps.example.com/acme'], 'map_url'],
     'latitude without longitude' => [fn () => ['map_latitude' => '52.2297', 'map_longitude' => null], 'map_longitude'],
@@ -452,4 +455,18 @@ test('the article page switches are saved and kept when the form omits them', fu
         'updated_at' => $settings->fresh()->updated_at->toIso8601String(),
         'article_display' => ['popups' => true],
     ]))->assertSessionHasErrors('article_display');
+});
+
+test('a square clean image of at least 512 px is saved as the app icon', function () {
+    $admin = User::factory()->admin()->create();
+    $icon = MediaAsset::factory()->withVariants()->create(['width' => 1024, 'height' => 1024]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['app_icon_media_id' => $icon->id]))
+        ->assertSessionHasNoErrors();
+
+    expect(SiteSetting::query()->sole()->app_icon_media_id)->toBe($icon->id);
+
+    $this->actingAs($admin)->get(route('admin.site-settings.edit'))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('settings.appIconMediaId', $icon->id));
 });

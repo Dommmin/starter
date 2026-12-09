@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Booking\BookingProvider;
-use App\Services\Spam\Turnstile;
+use App\Services\Turnstile\TurnstileVerifier;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -47,15 +47,15 @@ class SetContentSecurityPolicy
     {
         $dev = $this->devServerOrigins();
         $analytics = $this->plausibleOrigins();
-        $challenge = app(Turnstile::class)->enabled() ? ['https://challenges.cloudflare.com'] : [];
+        $turnstile = app(TurnstileVerifier::class)->isEnabled() ? [TurnstileVerifier::ORIGIN] : [];
 
         $directives = [
             'default-src' => ["'self'"],
-            'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$challenge, ...$dev['http']],
+            'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$turnstile, ...$dev['http']],
             'style-src' => ["'self'", "'nonce-{$nonce}'", ...$dev['http']],
             'img-src' => ["'self'", 'data:', 'blob:', ...$dev['http']],
             'font-src' => ["'self'", ...$dev['http']],
-            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$challenge, ...$dev['http'], ...$dev['ws']],
+            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$turnstile, ...$dev['http'], ...$dev['ws']],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
             'frame-ancestors' => ["'none'"],
@@ -63,12 +63,17 @@ class SetContentSecurityPolicy
         ];
 
         // Frames load only after a click: the video and map embeds (privacy-enhanced
-        // YouTube and Vimeo hosts, OpenStreetMap) and, when configured, the booking calendar.
-        $directives['frame-src'] = ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://www.openstreetmap.org', ...$challenge];
+        // YouTube and Vimeo hosts, OpenStreetMap) and, when configured, the booking
+        // calendar; the Turnstile challenge frame only while it is on.
         $booking = BookingProvider::origin();
-        if ($booking !== null) {
-            $directives['frame-src'][] = $booking;
-        }
+        $directives['frame-src'] = [
+            "'self'",
+            'https://www.youtube-nocookie.com',
+            'https://player.vimeo.com',
+            'https://www.openstreetmap.org',
+            ...($booking !== null ? [$booking] : []),
+            ...$turnstile,
+        ];
 
         $reportUri = config('csp.report_uri');
         if (is_string($reportUri) && $reportUri !== '') {

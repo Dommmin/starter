@@ -37,6 +37,7 @@ class SiteSettingFactory extends Factory
             'typography' => null,
             'default_theme' => 'system',
             'favicon_media_id' => null,
+            'app_icon_media_id' => null,
             'tax_id' => null,
             'map_url' => null,
             'map_latitude' => null,

@@ -36,6 +36,10 @@ return [
         'menuTitle' => 'Menu',
         'submenu' => ':label submenu',
     ],
+    'turnstile' => [
+        'label' => 'Anti-spam check',
+        'required' => 'Complete the anti-spam check before sending.',
+    ],
     'newsletter' => [
         'title' => 'Newsletter',
         'email' => 'E-mail address',
@@ -86,10 +90,6 @@ return [
         'load' => 'Load the map',
         'notice' => 'The map comes from OpenStreetMap. Once loaded, the provider receives your connection data and may set cookies.',
         'openDirectly' => 'Open the map on OpenStreetMap',
-    ],
-
-    'turnstile' => [
-        'loadFailed' => 'The check could not be loaded. Allow challenges.cloudflare.com and reload the page.',
     ],
 
     'booking' => [

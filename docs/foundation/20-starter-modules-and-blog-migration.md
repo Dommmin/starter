@@ -299,7 +299,7 @@ kluczowych bloga jest ramka CTA zarządzana w panelu. Przy migracji (faza 2): `s
 
 - Harmonogram motywów sezonowych i edytor motywów w panelu (same motywy i efekty
   przeniesiono 2026-12-08, ADR-029).
-- PWA (vite-plugin-pwa/workbox) — brak w starterze, odłożone.
+- PWA offline (vite-plugin-pwa/workbox, service worker, cache) — odłożone. Sama instalowalność (manifest + ikona aplikacji z panelu, bez service workera) jest w starterze od 2026-12-09.
 - Socialite (Google/Facebook/GitHub) — kłóci się z Fortify+passkeys; odłożone.
 - Cross-posting Medium/dev.to — odłożone.
 - `barryvdh/laravel-translation-manager` — starter ma gate katalogów; odłożone.

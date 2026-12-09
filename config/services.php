@@ -35,13 +35,6 @@ return [
         ],
     ],
 
-    'turnstile' => [
-        // Optional challenge of the public forms (Cloudflare Turnstile); on
-        // only while both keys are set. App\Services\Spam\Turnstile.
-        'site_key' => env('TURNSTILE_SITE_KEY'),
-        'secret_key' => env('TURNSTILE_SECRET_KEY'),
-    ],
-
     'plausible' => [
         // Privacy-friendly analytics, loaded only after the visitor allows
         // the analytics category of the cookie banner (config/consent.php).

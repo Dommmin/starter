@@ -22,7 +22,7 @@ use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
-use App\Services\Spam\Turnstile;
+use App\Services\Turnstile\TurnstileVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
         protected PublicNavigation $navigation,
         protected CookieConsent $consent,
         protected BuildFeed $feed,
+        protected TurnstileVerifier $turnstile,
     ) {}
 
     /**
@@ -122,12 +123,12 @@ class HandleInertiaRequests extends Middleware
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
+            ...($i18n['area'] === 'public' && $this->turnstile->siteKey() !== null ? ['turnstile' => ['siteKey' => $this->turnstile->siteKey()]] : []),
             ...($i18n['area'] === 'admin' && Module::disabled() !== [] ? ['disabledModules' => Module::disabled()] : []),
             ...($i18n['area'] === 'public' && Module::Search->isEnabled() ? ['search' => [
                 'url' => $this->urlGenerator->url('search.index'),
                 'suggestionsUrl' => $this->urlGenerator->url('search.suggestions'),
             ]] : []),
-            ...($i18n['area'] === 'public' && app(Turnstile::class)->enabled() ? ['turnstileSiteKey' => app(Turnstile::class)->siteKey()] : []),
             ...(config('demo.enabled') ? ['demo' => true] : []),
         ];
     }

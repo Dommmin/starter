@@ -1,10 +1,10 @@
 import { usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from '@/i18n';
 
 type TurnstileApi = {
     render: (
-        container: HTMLElement,
+        element: HTMLElement,
         options: {
             sitekey: string;
             callback: (token: string) => void;
@@ -12,8 +12,8 @@ type TurnstileApi = {
             'error-callback': () => void;
         },
     ) => string;
-    reset: (widgetId: string) => void;
-    remove: (widgetId: string) => void;
+    reset: (widgetId?: string) => void;
+    remove: (widgetId?: string) => void;
 };
 
 declare global {
@@ -22,119 +22,120 @@ declare global {
     }
 }
 
-const SCRIPT_URL =
+const SCRIPT_SRC =
     'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
-let scriptPromise: Promise<void> | undefined;
+let scriptPromise: Promise<TurnstileApi> | null = null;
 
-/** Loads Cloudflare's script once, on the first form that asks for it. */
-function loadScript(): Promise<void> {
-    scriptPromise ??= new Promise((resolve, reject) => {
+/** Loads Cloudflare's script once per page; rejects when it cannot load. */
+function loadTurnstile(): Promise<TurnstileApi> {
+    if (window.turnstile) {
+        return Promise.resolve(window.turnstile);
+    }
+
+    scriptPromise ??= new Promise<TurnstileApi>((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = SCRIPT_URL;
+        script.src = SCRIPT_SRC;
         script.async = true;
-        script.onload = () => resolve();
+        script.onload = () =>
+            window.turnstile
+                ? resolve(window.turnstile)
+                : reject(new Error('turnstile'));
         script.onerror = () => {
-            scriptPromise = undefined;
+            scriptPromise = null;
             reject(new Error('turnstile'));
         };
-        document.head.append(script);
+        document.head.appendChild(script);
     });
 
     return scriptPromise;
 }
 
-export type TurnstileFieldProps = {
-    /** Receives the single-use token, or an empty string when it expires or fails. */
+type TurnstileFieldProps = {
+    /** Receives the one-time token, or '' once it expired or failed. */
     onToken: (token: string) => void;
-    /** Raise it after each submission to ask for a fresh token. */
-    resetSignal?: number;
-    /** Server error of the token field, shown under the widget. */
+    /** Server error shown under the challenge. */
     error?: string;
-    className?: never;
-    style?: never;
+    /** Change it after each submit: a token is valid once, so the challenge restarts. */
+    resetKey?: number;
 };
 
 /**
- * Cloudflare Turnstile challenge of a public form. Renders nothing while the
- * site has no keys (`turnstileSiteKey` shared prop), so a form can always
- * include it. The script loads only when a form with the challenge is shown;
- * the token is verified on the server and works once, so the form raises
- * `resetSignal` after every submission.
+ * Cloudflare Turnstile challenge of the public forms. Renders nothing
+ * unless the server shares a site key (Turnstile on in the panel); the
+ * script loads only then, on the page with the form.
  */
 export function TurnstileField({
     onToken,
-    resetSignal = 0,
     error,
+    resetKey = 0,
 }: TurnstileFieldProps) {
+    const { turnstile } = usePage().props;
     const { t } = useTranslation();
-    const siteKey = usePage().props.turnstileSiteKey;
     const container = useRef<HTMLDivElement>(null);
-    const widget = useRef<string | undefined>(undefined);
-    const callback = useRef(onToken);
-    const [failed, setFailed] = useState(false);
+    const widgetId = useRef<string | undefined>(undefined);
+    const handler = useRef(onToken);
+    const siteKey = turnstile?.siteKey;
 
     useEffect(() => {
-        callback.current = onToken;
+        handler.current = onToken;
     }, [onToken]);
 
     useEffect(() => {
-        if (!siteKey) {
+        const element = container.current;
+
+        if (!siteKey || !element) {
             return;
         }
 
         let cancelled = false;
 
-        loadScript()
-            .then(() => {
-                if (cancelled || !container.current || !window.turnstile) {
+        loadTurnstile()
+            .then((api) => {
+                if (cancelled) {
                     return;
                 }
 
-                widget.current = window.turnstile.render(container.current, {
+                widgetId.current = api.render(element, {
                     sitekey: siteKey,
-                    callback: (token) => {
-                        setFailed(false);
-                        callback.current(token);
-                    },
-                    'expired-callback': () => callback.current(''),
-                    'error-callback': () => {
-                        setFailed(true);
-                        callback.current('');
-                    },
+                    callback: (token) => handler.current(token),
+                    'expired-callback': () => handler.current(''),
+                    'error-callback': () => handler.current(''),
                 });
             })
-            .catch(() => setFailed(true));
+            .catch(() => handler.current(''));
 
         return () => {
             cancelled = true;
 
-            if (widget.current !== undefined) {
-                window.turnstile?.remove(widget.current);
-                widget.current = undefined;
+            if (widgetId.current !== undefined) {
+                window.turnstile?.remove(widgetId.current);
+                widgetId.current = undefined;
             }
         };
     }, [siteKey]);
 
     useEffect(() => {
-        if (resetSignal > 0 && widget.current !== undefined) {
-            window.turnstile?.reset(widget.current);
-            callback.current('');
+        if (resetKey > 0 && widgetId.current !== undefined) {
+            window.turnstile?.reset(widgetId.current);
+            handler.current('');
         }
-    }, [resetSignal]);
+    }, [resetKey]);
 
     if (!siteKey) {
         return null;
     }
 
-    const message = error ?? (failed ? t('turnstile.loadFailed') : undefined);
-
     return (
-        <div className="flex flex-col gap-1">
-            <div ref={container} />
-            {message && (
+        <div className="flex flex-col gap-2">
+            <div
+                ref={container}
+                role="group"
+                aria-label={t('turnstile.label')}
+            />
+            {error && (
                 <p role="alert" className="text-xs text-status-danger">
-                    {message}
+                    {error}
                 </p>
             )}
         </div>

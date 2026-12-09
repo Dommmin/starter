@@ -307,10 +307,4 @@ return [
         'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
         'email' => 'Angebot anfragen',
     ],
-
-    'spam' => [
-        'required' => 'Bestätigen Sie, dass Sie kein Roboter sind.',
-        'failed' => 'Wir konnten nicht bestätigen, dass Sie kein Roboter sind. Versuchen Sie es erneut.',
-        'unavailable' => 'Die Prüfung konnte gerade nicht durchgeführt werden. Versuchen Sie es gleich noch einmal.',
-    ],
 ];

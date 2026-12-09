@@ -30,8 +30,8 @@ declare module '@inertiajs/core' {
             designSystemUrl?: string;
             /** Public area with a configured provider: show the sign-up form. */
             newsletter?: boolean;
-            /** Public area with Turnstile keys set: site key of the form challenge. */
-            turnstileSiteKey?: string;
+            /** Public area, Turnstile on in the panel: public site key of the form challenge. */
+            turnstile?: { siteKey: string };
             /** Public area, module on: addresses of the results page and the suggestions. */
             search?: { url: string; suggestionsUrl: string };
             /** Admin area only, when config/modules.php turns something off. */

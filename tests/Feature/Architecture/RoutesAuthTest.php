@@ -32,6 +32,7 @@ $routesAuthPublic = [
     'GET llms.txt' => 'SEO (AI/LLM index)',
     'GET feed.xml' => 'SEO (RSS feed of the articles)',
     'GET {locale}/feed.xml' => 'SEO (RSS feed of the articles, extra locale)',
+    'GET manifest.webmanifest' => 'manifest aplikacji (instalacja na ekranie głównym)',
     'GET /' => 'strona główna',
     'GET articles' => 'publiczna lista artykułów',
     'GET search' => 'publiczna strona wyników wyszukiwania (moduł search, throttle)',

@@ -1053,6 +1053,7 @@ declare namespace App {
                     theme: string | null;
                     defaultTheme: App.Enums.ThemePreference;
                     faviconMediaId: number | null;
+                    appIconMediaId: number | null;
                     taxId: string | null;
                     mapUrl: string | null;
                     mapLatitude: number | null;
@@ -1120,6 +1121,11 @@ declare namespace App {
                     maintenanceUntil: string | null;
                     checklist: App.Data.Admin.System.LaunchCheckData[];
                     testMailRecipient: string;
+                };
+                export type TurnstileSettingsData = {
+                    siteKey: string | null;
+                    hasSecret: boolean;
+                    enabled: boolean;
                 };
             }
             namespace Tags {
@@ -1875,6 +1881,7 @@ declare namespace App {
             | 'faq.reordered'
             | 'assistant.suggested'
             | 'ai_settings.updated'
+            | 'turnstile_settings.updated'
             | 'search_console.updated'
             | 'newsletter.settings_updated'
             | 'newsletter.subscriber_deleted'

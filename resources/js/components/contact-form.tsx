@@ -28,8 +28,8 @@ type ContactFormFields = {
     email: string;
     message: string;
     website: string;
-    turnstile_token: string;
     form_token: string;
+    turnstile_token: string;
     form: string | null;
     fields: Record<string, string | boolean>;
 };
@@ -65,16 +65,16 @@ export function ContactForm({
 }: ContactFormProps) {
     const { t, locale, defaultLocale } = useTranslation();
     const [isSent, setIsSent] = useState(false);
-    const [challengeRound, setChallengeRound] = useState(0);
     const [requestError, setRequestError] = useState<string | undefined>();
+    const [challengeRound, setChallengeRound] = useState(0);
     const extraFields = contactForm.form?.fields ?? [];
     const form = useForm<ContactFormFields>({
         name: '',
         email: '',
         message: '',
         website: '',
-        turnstile_token: '',
         form_token: contactForm.token,
+        turnstile_token: '',
         form: contactForm.form?.key ?? null,
         fields: emptyExtraValues(extraFields),
     });
@@ -98,12 +98,12 @@ export function ContactForm({
         form.submit(route, {
             preserveScroll: true,
             preserveState: true,
-            // A Turnstile token works once, so every attempt asks for a new one.
-            onFinish: () => setChallengeRound((round) => round + 1),
             onSuccess: () => {
                 setIsSent(true);
                 form.reset();
             },
+            // A token is valid once: the challenge restarts after every submit.
+            onFinish: () => setChallengeRound((round) => round + 1),
             onHttpException: (response) => {
                 setRequestError(
                     response.status === 429
@@ -176,6 +176,13 @@ export function ContactForm({
                 message: form.errors.message,
             }}
             formError={requestError ?? form.errors.form_token ?? errors.form}
+            challenge={
+                <TurnstileField
+                    onToken={(token) => form.setData('turnstile_token', token)}
+                    error={form.errors.turnstile_token}
+                    resetKey={challengeRound}
+                />
+            }
             spamTrap={{
                 name: HONEYPOT_FIELD,
                 label: t('contact.honeypotLabel'),
@@ -184,13 +191,6 @@ export function ContactForm({
             }}
             aside={aside}
             tone={tone}
-            challenge={
-                <TurnstileField
-                    onToken={(token) => form.setData('turnstile_token', token)}
-                    resetSignal={challengeRound}
-                    error={errors.turnstile_token}
-                />
-            }
             submitLabel={t('contact.submit')}
             isPending={form.processing}
             success={

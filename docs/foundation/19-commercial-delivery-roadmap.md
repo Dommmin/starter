@@ -57,6 +57,12 @@ Poniższe tematy są **propozycjami do ADR**. Numery nadać po przeglądzie mast
 
 P0 oznacza zakres potrzebny do decyzji o pilotażu, P1 rozszerzenie po dowodzie wartości, P2 zakres zależny od potrzeb klienta. Faza 0 otwiera 1 i prace koncepcyjne 3. Faza 2 potrzebuje ustaleń z 1 i próbnego kontraktu prezentacji z 3. Faza 4 może zacząć się od audytu istniejących stron, a odbiór obejmuje już moduły z 3. Faza 5 może wcześnie sprawdzić izolację na samym starterze. Faza 6 zbiera dowody z 1–5. Faza 7 zaczyna od rozmów i ofert, a portfolio sprzedażowe i obietnice terminów zależą od wyników fazy 6.
 
+### Wspólny zakres pomiaru Business
+
+Baseline i każde z trzech dem obejmują identyczny pakiet. Wycena próbna obejmuje sześć podstron podstawowych (usługi, realizacje, o firmie, kontakt, prywatność, cookies), stronę główną i jawnie doliczone sześć detali katalogowych (3 usługi i 3 realizacje). Daje to 13 widoków w każdym z dwóch języków PL/EN. Oferta pilota musi osobno wykazywać koszt detali i tłumaczeń. Każda realizacja prowadzi do usługi, każda usługa do kontaktu. Pakiet zawiera 3 FAQ na home, 3 ilustracje z opisami i prawami, jeden formularz z opcjonalnym polem zakresu, jedną skrzynkę testową, jeden adapter analityki testowej zależny od zgody, metadane per język, 2 zaplanowane rundy uwag. W przebiegu ręcznym użyj stron CMS dla detali. Różnice branżowe zmieniają tekst i kompozycję. Każde odstępstwo ilościowe zapisz przed porównaniem.
+
+**Odbiór pilota.** Wymagane są 3/3 odbiory techniczne oraz 3/3 odbiory wizualne według rubryki fazy 6. Dla każdej ukończonej demonstracji policz osobno `czas człowieka ≤ 8 h AND koszt AI ≤ 100 zł AND nieplanowane ręczne poprawki ≤ 3`. Minimum dwie demonstracje muszą uzyskać wynik prawdziwy. Brak pomiaru pozostawia wynik nierozstrzygnięty. Planowane akceptacje i poprawki liczą się do czasu człowieka. Wykonawca zapisuje każdą interwencję z przyczyną, właściciel potwierdza klasyfikację przy odbiorze. Czas koncepcji handlowej, czas oczekiwania i czas wykonania automatu mają osobne pola. Porównanie z ręcznym przebiegiem fazy 0 dotyczy dokładnie tego samego pakietu i punktu końcowego (odbiór testowy).
+
 ### Faza 0 — Baseline i mapa luk (P0)
 
 - **Zakres.** Przypiąć SHA startera i lockfile, spisać funkcje, testy i różnice `main` / `develop`. Przejść 16 w odizolowanej kopii na jednym syntetycznym briefie Business. Zmierzyć etapy setup, treść, design, testy, staging i odbiór. Udokumentować status produkcji, indeksowania i integracji jako odrębne pomiary lub otwarte kwestie.
@@ -65,6 +71,39 @@ P0 oznacza zakres potrzebny do decyzji o pilotażu, P1 rozszerzenie po dowodzie 
 - **AC.** Karta baseline zawiera SHA, wersje runtime, widoczne funkcje i ręczne kroki, czasy aktywne i kalendarzowe, wyniki i linki do dowodów. Każda luka ma właściciela oraz jeden z trzech statusów (potwierdzona, do sprawdzenia lub decyzja).
 - **Testy.** `make doctor`, `make check`, `make test`, `make e2e` adekwatnie do środowiska. Smoke surowego SSR, formularza z testową dostawą, zmiany języka, uprawnień, stagingu i restore. Dla każdej kontroli zapisać PASS, FAIL albo niewykonano z przyczyną.
 - **Ryzyka.** Lokalna baza z danymi, rozjazd gałęzi i wcześniejsza praca nieuwzględniona w pomiarze. Użyć izolowanej bazy, jawnego SHA i jednej definicji czasu.
+
+#### Karta baseline — przebieg 2026-12-03 (częściowy)
+
+Dowody: `storage/app/private/commercial-19-evidence/` w klonie wdrożeniowym (poza Git). Czasy to czas wykonania poleceń, nie czas pracy człowieka.
+
+| Pole | Wartość |
+|---|---|
+| SHA | `develop` [5b64f41](https://github.com/Dommmin/starter/tree/5b64f41f6a3c7c88bca39badd063ee5df61f322d), izolowany klon i osobny projekt Compose `commercial-baseline-5b64f41` |
+| Runtime | PHP 8.5.13, Laravel 13.40.0, Node 24.23.0, MySQL 8.4.11 (Docker, aarch64) |
+| Zakres | Syntetyczny brief Business PL/EN (domyślny PL), dane demo z `make init-project` |
+| Czas człowieka | **Niezmierzony.** Przebieg prowadził agent, więc karta nie rozstrzyga reguły odbioru |
+
+| Kontrola | Wynik | Czas wykonania |
+|---|---|---|
+| `make setup`, `make doctor` | PASS | nie mierzono |
+| `make test` | PASS, 1505 testów | 51 s |
+| `make check` | PASS | 97 s |
+| `make e2e` (pierwszy przebieg) | FAIL: 2 testy logowania, 13 nieuruchomionych | 167 s |
+| `make e2e` po poprawce `compose.e2e.yaml` | PASS, 15/15 | 1,7 min |
+| `make backup` + `make restore-drill` | PASS: 36 tabel, 467 wierszy, 164 pliki | 3,2 s restore |
+| Formularz z testową dostawą (Mailpit) | PASS: 1 wiadomość ze znacznikiem `FORMA-BASE-19` | — |
+| Surowy SSR, sitemap, robots | PASS na buildzie SSR klonu wdrożeniowego (title, H1, canonical, hreflang w HTML); w trybie `local` HTML nie ma treści (oczekiwane) | — |
+| Audyt `app:seo-audit` (klon wdrożeniowy, SSR, 98 stron) | 2 blokady `hreflang_return` (kolizja slugu `services`, poprawiona w seederze), 57 ostrzeżeń | — |
+| Staging, produkcja, Search Console | Niewykonano: brak testowego hosta i decyzji operatora | — |
+
+| Luka | Właściciel | Status |
+|---|---|---|
+| Pakiet E2E zakładał angielski język domyślny i padał na projekcie z `--default-locale=pl` | starter | potwierdzona, poprawiona |
+| Strona CMS demo `services` przykryta trasą katalogu `/services` | starter | potwierdzona, poprawiona |
+| Logowanie i reset hasła bez `noindex`, canonical i opisu (ostrzeżenia audytu) | starter | do sprawdzenia |
+| 29 stron demo w sitemapie bez linku wejściowego | treść demo | do sprawdzenia |
+| Pomiar czasu człowieka dla etapów 16 | właściciel | decyzja: kto i kiedy przechodzi runbook z zegarem |
+| Krok staging/restore na hoście testowym | operator | decyzja |
 
 ### Faza 1 — AI Playbook w rzeczywistym starterze (P0)
 
@@ -150,7 +189,7 @@ seo:
 - **Zakres.** Zbudować trzy kompletne, fikcyjne projekty z jednego przypiętego SHA startera i wydania Playbooka. Każdy ma wersjonowany brief, manifest, media z prawami do użycia, domkniętą ścieżkę konwersji, preview i zestaw dowodów. Pierwszą koncepcję z fazy 3 można dopracować do jednego z demonstratorów, zapisując jej faktyczny czas.
 - **Poza zakresem.** Wymyślone wyniki rzeczywistych firm, opinie pozorujące dane klientów i wykorzystywanie ruchu testowego jako danych sprzedażowych.
 - **Zależności.** Baseline z fazy 0, P0 z faz 1–5 i reviewer wizualny. Do publikacji własnego portfolio użyć materiałów jawnie oznaczonych jako demonstracje.
-- **AC.** Wszystkie trzy przechodzą bramki techniczne i ocenę wizualną z poniższego protokołu. Co najmniej dwa projekty mieszczą się jednocześnie w 8 h aktywnej pracy, 100 zł kosztu AI i 3 nieplanowanych interwencjach na demonstrację. Każde przekroczenie ma pomiar i przyczynę. Porównanie z fazą 0 obejmuje co najmniej jeden projekt w takim samym zakresie. Decyzję go/no-go zapisuje właściciel po przeglądzie dowodów.
+- **AC.** Wszystkie trzy przechodzą bramki techniczne i ocenę wizualną z poniższego protokołu. Co najmniej dwa projekty mieszczą się jednocześnie w 8 h aktywnej pracy, 100 zł kosztu AI i 3 nieplanowanych interwencjach na demonstrację. Każde przekroczenie ma pomiar i przyczynę. Porównanie z fazą 0 obejmuje wszystkie trzy projekty w tym samym zakresie Business. Decyzję go/no-go zapisuje właściciel po przeglądzie dowodów.
 - **Testy.** Dla każdego demo czysty import, powtórny import, benchmark i odbiór. Dla jednego wznowienie po przerwaniu. Dla jednego cała ścieżka staging → próba startu → odbiór operacyjny w środowisku testowym. W każdym wariancie sprawdzić także skrajne przypadki treści i poprawne zdarzenia.
 - **Ryzyka.** Jednorazowe poprawki bez zapisu kosztu, różny zakres i ocenianie po znajomości branży. Ten sam formularz pomiaru, stałe szerokości screenshotów, niezależna ocena w losowej kolejności.
 
@@ -163,6 +202,37 @@ seo:
 Każda karta pomiaru zawiera SHA, wersję Playbooka, zakres, URL preview i zestaw screenshotów. Rejestrować czas aktywny per etap, czas oczekiwania, liczbę ręcznych interwencji po zaakceptowaniu briefu wraz z przyczyną, próby automatyczne, tokeny wejścia/wyjścia, koszty AI według dostawcy, bezpośrednie koszty hostingu/licencji i dowody testów. Interwencja oznacza niedokumentowane obejście lub ręczną naprawę wymaganą do przejścia etapu. Przewidziana akceptacja nadal liczy się do czasu aktywnego.
 
 Rubryka wizualna 1–5 dla typografii i hierarchii, kompozycji, obrazów i spójności marki, RWD/czytelności oraz ścieżki kontaktu. Wymagana jest średnia ≥ 4 i co najmniej 3 w każdej kategorii. Każdy projekt różni się od pozostałych przynajmniej w trzech obszarach ocenianych spośród kompozycji, typografii, fotografii, rytmu i wzorca nawigacji. Zestaw tras to home, usługi, detal usługi, realizacja i kontakt w 360/768/1440 oraz oba motywy tam, gdzie wspiera je projekt. Review człowieka po obejrzeniu działającej strony.
+
+#### Karta pomiaru — Forma Studio (2026-12-04, częściowa)
+
+- **Zakres i SHA.** Branch `codex/commercial-delivery`, PR #171, ostatni commit `59754b3`. Bez nowej migracji: tłumaczenia usług i realizacji, seeder `FormaStudioSeeder` (PL domyślny + EN, 3 usługi, 3 realizacje, kontakt), kierunek `APP_DIRECTION=editorial`.
+- **Dowód unikalny.** Lokalizowane slugi (np. `kamienica-na-piotrkowskiej` / `piotrkowska-tenement`), wzajemny hreflang (pl, en, x-default) na detalach, ścieżka realizacja → usługi → przycisk kontaktu, home z wybranymi realizacjami (linki w tej samej karcie).
+- **Kontrole.** Pest 1614, Vitest 530, PHPStan, lint i `ui-contract` zielone przy ostatnich zmianach. CI po scaleniu zależności z `develop` niesprawdzone.
+- **Rubryka (foundation-designer, 2 rundy, limit wyczerpany).** Średnia ≈ 3,5, minimum 3: poniżej progu (średnia ≥ 4). Kierunek różni się od Industrial i Professional w ≥ 3 obszarach. Blokery: placeholdery zamiast zdjęć (decyzja właściciela o źródłach i prawach); sekcja realizacji na home dodana po krytyce i nie oceniona ponownie.
+- **Uwagi otwarte (do człowieka).** Ikony ↗ w menu (brak typu pozycji „lista usług/realizacji”, decyzja produktowa), niski kontrast opisów muted (do pomiaru), wąski przycisk wysyłki formularza, niesprawdzone EN/mobile 375 i 320/motyw jasny, brak rzeczywistych zdjęć.
+- **Czas człowieka i koszt AI.** **Niezmierzone** (pracę prowadził agent, brak zegara). Wynik reguły odbioru (≤ 8 h, ≤ 100 zł, ≤ 3 interwencje) pozostaje nierozstrzygnięty.
+- **Interwencje.** Zapis nasion bazy wykonuje człowiek (hook blokuje `db:seed`); poza tym brak nieudokumentowanych obejść.
+
+#### Karta pomiaru — Pion Instalacje (2026-12-04, częściowa)
+
+- **Zakres i SHA.** Branch `codex/commercial-delivery`, PR #171. Bez nowej migracji: formularz `quote` z `ContactFormSeeder` (pola dodatkowe: budżet, termin, zgoda na telefon), seeder `PionInstalacjeSeeder` (PL domyślny + EN, 3 usługi, 4 realizacje, blok obszaru działania), kierunek `APP_DIRECTION=industrial`.
+- **Dowód unikalny.** Zgłoszenie formularza `quote` zapisuje dokładnie jedną wiadomość z polami dodatkowymi i flashuje jedno zdarzenie `quote_requested` (pozostałe formularze nadal `contact_form_submitted`). Test Pest obejmuje ponowienie i odrzucenie; w przeglądarce zapis sprawdzony, zdarzenia Plausible nie (wymaga zgody analitycznej).
+- **Kontrole.** Pest 1623 zielone, PHPStan i Pint czyste. Vitest i `ui-contract` bez zmian po stronie JS (nie dotykano).
+- **Rubryka (2 rundy: foundation-designer, potem opencode/minimax-m4).** Runda 1: 3,4 (4/3/2/4/4). Runda 2: 3,8 (typografia 4, kompozycja 4, obrazy 3, RWD 4, kontakt 4): poniżej progu 4, minimum 3 spełnione. Limit rund wyczerpany. Różnice względem Editorial i Professional wyprowadzone z definicji presetów, nie ze screenshotów tamtych demo.
+- **Uwagi otwarte (do człowieka).** Placeholdery bez zdjęć (źródła i prawa), grafit i stal wyglądają tak samo w bento, telefon w hero jako zwykły tekst bez linku `tel:`, pusta prawa dolna ćwiartka hero (prymityw), pływający `BackToTop` konkuruje z przyciskiem formularza, tekst 14 px na mobile, ikony ↗ w menu, na `/projects` cztery karty w trzech kolumnach zostawiają jedną osieroconą. Nieocenione: 768, mobile home, EN, motyw jasny, usługi, stopka, focus.
+- **Czas człowieka i koszt AI.** **Niezmierzone**; wynik reguły odbioru nierozstrzygnięty.
+- **Interwencje.** Zasiewanie bazy (media i seeder) wykonuje człowiek; opencode wymagał przeniesienia jego bazy `~/.local/share/opencode` (usterka narzędzia, nie projektu).
+
+#### Karta pomiaru — Sygnał Doradztwo (2026-12-05, częściowa)
+
+- **Zakres i SHA.** Branch `codex/commercial-delivery`, PR #171. Bez nowej migracji: paczka `database/seeders/packages/sygnal-doradztwo/client.yaml` importowana przez `ImportClientManifest`, seeder `SygnalDoradztwoSeeder` (PL domyślny + EN, 3 usługi, 4 case studies, 10 FAQ, formularz `consultation` z polami temat i wielkość firmy, sekcja procesu), kierunek `APP_DIRECTION=professional`, bez żadnych obrazów (test fallbacku bez mediów).
+- **Dowód unikalny.** Zgłoszenie formularza `consultation` zapisuje jedną wiadomość z polami dodatkowymi i flashuje `contact_form_submitted` z `form: consultation`. Seeder jest idempotentny, zachowuje ręcznie edytowany rekord i wyłącza FAQ spoza paczki.
+- **Kontrole.** Pest 1632 zielone (przy pełnym przebiegu dwa razy padły `AssistantMediaAltTextTest`, osobno przechodzą; przyczyna nieznana), PHPStan i Pint czyste.
+- **Rubryka (2 rundy, dwóch różnych oceniających).** Runda 1 (opencode/minimax-m4): 3,8. Runda 2 (foundation-designer, bo opencode zwrócił „API key expired”): 3,0 (typografia 4, kompozycja 3, obrazy 3, RWD 2, kontakt 3), poniżej progu. Oceny nie są w pełni porównywalne (inny model). Ocena RWD 2 wynikała z zrzutu headless Chrome 360 px, który ucina treść (minimalna szerokość okna); sprawdzenie w prawdziwym viewporcie 360 px: `scrollWidth` 360, nagłówek mieści się (16–344 px), przycisk menu obecny. Nie zmieniałem oceny samodzielnie; wymaga decyzji człowieka albo nowego zrzutu poprawną metodą. Limit rund wyczerpany.
+- **Poprawka po rundzie 2.** Kafelki case studies pokazują wynik („Wynik:”/„Result:”) zamiast problemu; test pilnuje prefiksu. Bez nowej rundy oceny (limit wyczerpany).
+- **Uwagi otwarte (do człowieka).** Kafelki bez osobnego linku „Czytaj” (link w tytule; przycisk to zmiana DS), brak osobnej sekcji usług na home przed case studies, pusta lewa kolumna procesu, hero wyśrodkowane i generyczne, na `/projects` cztery karty w trzech kolumnach zostawiają jedną osieroconą, kontrast tekstu pomocniczego, ikony ↗ w menu, `BackToTop`, 14 px na mobile. Zrzuty rundy 2 pokazywały UI po angielsku przy treści po polsku (nie zbadane, możliwy artefakt ustawień językowych Chrome). Nieocenione: 768, motyw jasny, EN w pełni, szczegóły usług i case studies, stopka, focus, wysłanie formularza z przeglądarki.
+- **Czas człowieka i koszt AI.** **Niezmierzone**; wynik reguły odbioru nierozstrzygnięty.
+- **Interwencje.** Zasiewanie bazy wykonuje człowiek (hook blokuje `db:seed`); klucz opencode wygasł w trakcie rundy 2.
 
 ### Faza 7 — Go-to-market i płatny pilotaż (P0/P1)
 
@@ -189,7 +259,7 @@ Pakiety liczą uzgodnione publiczne podstrony, a oferta osobno wskazuje zakres t
 
 | KPI | Definicja i proponowany próg | Kiedy i kto |
 | --- | --- | --- |
-| Aktywna praca i przewidywalność | Czas człowieka od zatwierdzonego briefu do odbioru testowego. Mediana 3 demonstracji ≤ 8 h dla uzgodnionego zakresu Business. Cel porównawczy ≤ 70% zmierzonego ręcznego czasu fazy 0 przy równym zakresie. Zapisać też czas kalendarzowy i odchylenia zakresu. | Każde demo, wykonawca. |
+| Aktywna praca i przewidywalność | Czas człowieka od zatwierdzonego briefu do odbioru testowego. Ocena per demonstracja według wspólnej reguły odbioru Business. Cel porównawczy ≤ 70% zmierzonego ręcznego czasu fazy 0 przy równym zakresie. Zapisać też czas kalendarzowy i odchylenia zakresu. | Każde demo, wykonawca. |
 | Preview handlowe | ≤ 20 min aktywnej pracy na koncepcję dla zakwalifikowanego klienta, od gotowego briefu do URL. Pełna realizacja i UAT mają oddzielny pomiar. | Każdy preview handlowy, właściciel sprzedaży. |
 | Koszt i interwencje | Proponowany limit 100 zł kosztu AI na pełne demo i do 3 nieplanowanych interwencji na demo. Po wyczerpaniu limitu zapisać przyczynę i decyzję, czy zatwierdzić kolejny przebieg. Koszt liczyć z fakturowania dostawcy lub jawnej estymacji przy abonamencie. | Każde demo, wykonawca. |
 | Jakość i niezawodność | 3/3 dem z zaliczonymi bramkami, brak otwartych problemów blokujących, 3/3 zaakceptowane wizualnie. Jedno udokumentowane wznowienie i jeden restore zweryfikowane w stagingu. | Przed ofertą, reviewer i operator. |
@@ -198,7 +268,7 @@ Pakiety liczą uzgodnione publiczne podstrony, a oferta osobno wskazuje zakres t
 | Konwersje klienta | Podstawowa konwersja to prawidłowe zgłoszenie do kontaktu albo wyceny. Kliknięcia tel/mail to działania wspierające. Raportować liczniki, mianownik mierzalnych sesji i wpływ zgód na pokrycie. Brak danych, zerowy mianownik i zero konwersji mają osobne statusy. | Po starcie, właściciel projektu. |
 | Ekonomia projektu | `(przychód netto − koszty bezpośrednie) / wszystkie godziny człowieka`. Wliczyć zdobywanie klienta, brief, produkcję, poprawki, odbiór i serwis gwarancyjny. Próg do oceny w pilocie wynosi 220 zł/h i odpowiada poziomowi odniesienia z rozmowy. Kontrolować też koszt kanału, rzeczywistą marżę utrzymania i czas wsparcia na klienta miesięcznie. | Po odbiorze i po pierwszym miesiącu utrzymania, właściciel. |
 
-**Decyzja po pilocie.** Przy spełnieniu bramek jakości i minimum dwóch wynikach koszt/czas w ramach celu uruchomić sprzedaż w ograniczonym zakresie. Po 30 dniach utrzymać skalę oferty tylko przy dowodzie popytu i opłacalności. Jeżeli jakość przechodzi, ale nakład lub cena się rozjeżdżają, skorygować zakres, cenę lub pojedynczy etap i powtórzyć pomiar. Przy blokadzie bezpieczeństwa, przywracania danych albo publikacji wstrzymać start do jej zamknięcia.
+**Decyzja po pilocie.** Po spełnieniu wspólnej reguły odbioru Business uruchomić sprzedaż w ograniczonym zakresie. Po 30 dniach utrzymać skalę oferty tylko przy dowodzie popytu i opłacalności. Jeżeli jakość przechodzi, ale nakład lub cena się rozjeżdżają, skorygować zakres, cenę lub pojedynczy etap i powtórzyć pomiar. Przy blokadzie bezpieczeństwa, przywracania danych albo publikacji wstrzymać start do jej zamknięcia.
 
 ## Instrukcja niezależnego Claude review
 

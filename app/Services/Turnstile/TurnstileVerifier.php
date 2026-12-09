@@ -28,8 +28,13 @@ class TurnstileVerifier
     /** Cached public site key ('' while off); the secret is never cached. */
     public const string CACHE_KEY = 'turnstile:site_key:v1';
 
-    /** Errors that mean our configuration or Cloudflare is at fault, not the visitor. */
-    private const array OUR_FAULT = ['missing-input-secret', 'invalid-input-secret', 'internal-error', 'bad-request'];
+    /**
+     * Errors that mean our configuration or Cloudflare is at fault, never the
+     * visitor. Codes a visitor can provoke with a forged token (`bad-request`,
+     * `missing-input-response`, `invalid-input-response`, `timeout-or-duplicate`)
+     * stay failures, or a bot could bypass the check by sending garbage.
+     */
+    private const array OUR_FAULT = ['missing-input-secret', 'invalid-input-secret', 'internal-error'];
 
     public function isEnabled(): bool
     {

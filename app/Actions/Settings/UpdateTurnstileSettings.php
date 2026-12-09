@@ -28,7 +28,7 @@ class UpdateTurnstileSettings
      */
     public function update(string $siteKey, #[SensitiveParameter] ?string $secretKey, User $actor): TurnstileSetting
     {
-        return DB::transaction(function () use ($siteKey, $secretKey, $actor): TurnstileSetting {
+        $saved = DB::transaction(function () use ($siteKey, $secretKey, $actor): TurnstileSetting {
             $setting = $this->current();
             $changes = [];
 
@@ -45,11 +45,16 @@ class UpdateTurnstileSettings
             $setting->updated_by = $actor->id;
             $setting->save();
 
-            $this->verifier->forget();
             $this->audit->handle(AuditAction::TurnstileSettingsUpdated, $setting, $actor, $changes);
 
             return $setting;
         });
+
+        // After the commit: forgetting inside the transaction would let a
+        // concurrent request cache the old keys again before they change.
+        $this->verifier->forget();
+
+        return $saved;
     }
 
     /**
@@ -74,9 +79,10 @@ class UpdateTurnstileSettings
             $setting->updated_by = $actor->id;
             $setting->save();
 
-            $this->verifier->forget();
             $this->audit->handle(AuditAction::TurnstileSettingsUpdated, $setting, $actor, $changes);
         });
+
+        $this->verifier->forget();
     }
 
     /**

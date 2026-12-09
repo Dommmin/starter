@@ -249,6 +249,16 @@ test('Cloudflare being unreachable or failing does not block the form', function
     'internal error' => fn (Request $request) => Http::response(['success' => false, 'error-codes' => ['internal-error']]),
 ]);
 
+test('answers a visitor can provoke with a forged token never open the check', function (string $code) {
+    turnstileOn();
+    Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => false, 'error-codes' => [$code]])]);
+
+    $this->post(route('contact.store'), turnstileContactPayload(['turnstile_token' => 'forged-token']))
+        ->assertSessionHasNoErrors();
+
+    expect(ContactMessage::query()->count())->toBe(0);
+})->with(['bad-request', 'missing-input-response', 'invalid-input-response', 'timeout-or-duplicate']);
+
 test('the honeypot and the timing check still apply with a valid token', function () {
     turnstileOn();
     Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => true])]);

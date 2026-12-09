@@ -2,6 +2,7 @@ import type { Page, PageProps, SharedPageProps } from '@inertiajs/core';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { router } from '@inertiajs/react';
 import { I18nProvider } from '@/i18n';
 import { DashboardOverview, type SystemWarnings } from './dashboard-overview';
 
@@ -81,6 +82,21 @@ function makeOverview(overrides: Partial<Overview> = {}): Overview {
         },
         canCreateArticles: true,
         canCreatePages: true,
+        layout: [
+            { id: 'attention', visible: true, range: null, ranges: [] },
+            { id: 'kpis', visible: true, range: null, ranges: [] },
+            {
+                id: 'messages_chart',
+                visible: true,
+                range: 30,
+                ranges: [30, 7, 90],
+            },
+            { id: 'pipeline', visible: true, range: null, ranges: [] },
+            { id: 'activity', visible: true, range: null, ranges: [] },
+        ],
+        publishingChart: null,
+        topTags: null,
+        notFound: null,
         ...overrides,
     };
 }
@@ -219,6 +235,78 @@ describe('DashboardOverview', () => {
         ]);
         expect(container.querySelector('a[href="/admin/audit"]')).toBeNull();
         expect(container.querySelector('table')).toBeNull();
+    });
+
+    it('renders only the visible widgets, in the saved order', async () => {
+        const layout = makeOverview().layout;
+        const container = await render(
+            makeOverview({
+                layout: [
+                    { ...layout[4], visible: true },
+                    { ...layout[2], visible: false },
+                    { ...layout[3], visible: true },
+                ],
+                topTags: [{ name: 'Laravel', count: 3 }],
+            }),
+        );
+
+        const headings = [...container.querySelectorAll('h2')].map(
+            (heading) => heading.textContent,
+        );
+
+        expect(headings).toEqual([
+            'admin.overview.activity.title',
+            'admin.overview.pipeline.title',
+        ]);
+        expect(container.textContent).not.toContain(
+            'admin.overview.chart.title',
+        );
+        expect(container.textContent).not.toContain('Laravel');
+    });
+
+    it('saves the whole layout when a widget is hidden in customize mode', async () => {
+        const put = vi.fn();
+        router.put = put as never;
+        const container = await render(makeOverview());
+
+        await act(async () => {
+            [...container.querySelectorAll('button')]
+                .find((button) =>
+                    button.textContent?.includes(
+                        'admin.overview.customize.open',
+                    ),
+                )
+                ?.click();
+        });
+        await act(async () => {
+            [
+                ...container.querySelectorAll<HTMLButtonElement>(
+                    '[role="switch"]',
+                ),
+            ]
+                .find(
+                    (toggle) =>
+                        document.getElementById(
+                            toggle.getAttribute('aria-labelledby') ?? '',
+                        )?.textContent === 'admin.overview.widgets.kpis',
+                )
+                ?.click();
+        });
+
+        expect(put).toHaveBeenCalledTimes(1);
+        const sent = put.mock.calls[0][1] as {
+            layout: { id: string; visible: boolean }[];
+        };
+        expect(sent.layout.map((widget) => widget.id)).toEqual([
+            'attention',
+            'kpis',
+            'messages_chart',
+            'pipeline',
+            'activity',
+        ]);
+        expect(
+            sent.layout.find((widget) => widget.id === 'kpis')?.visible,
+        ).toBe(false);
     });
 
     it('collapses repeated activity into one row', async () => {

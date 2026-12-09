@@ -29,6 +29,10 @@ class ArticleTranslationInputData extends Data
         public ?string $bodyMarkdown,
         public PublicationStatus $status,
         public ?CarbonImmutable $publishedOn,
+        public ?string $seoTitle = null,
+        public ?string $focusKeyword = null,
+        public bool $noindex = false,
+        public ?int $ogImageMediaId = null,
     ) {}
 
     /**

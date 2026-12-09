@@ -19,7 +19,9 @@ test.describe('server-side rendering', () => {
         await admin.goto('/admin/articles');
         await admin.getByRole('link', { name: 'New article' }).first().click();
         const panel = admin.getByRole('tabpanel');
-        await panel.getByLabel('Title').fill(articleSlug);
+        await panel
+            .getByRole('textbox', { name: 'Title', exact: true })
+            .fill(articleSlug);
         await expect(panel.getByLabel('Slug')).toHaveValue(articleSlug);
         await panel
             .getByRole('textbox', { name: 'Content' })
@@ -72,7 +74,9 @@ test.describe('server-side rendering', () => {
         await admin.goto('/admin/articles');
         await admin.getByRole('link', { name: 'New article' }).first().click();
         const panel = admin.getByRole('tabpanel');
-        await panel.getByLabel('Title').fill(slug);
+        await panel
+            .getByRole('textbox', { name: 'Title', exact: true })
+            .fill(slug);
         await expect(panel.getByLabel('Slug')).toHaveValue(slug);
         await panel
             .getByRole('group', { name: 'Editing mode' })

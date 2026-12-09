@@ -82,7 +82,17 @@ vi.mock('@inertiajs/react', async () => {
     return {
         useForm,
         useHttp,
-        usePage: () => ({ props: editorProps }),
+        usePage: () => ({
+            props: {
+                ...editorProps,
+                seo: {
+                    siteName: 'Starter',
+                    canonical: 'https://example.test/admin',
+                    defaultImage: null,
+                    noindex: false,
+                },
+            },
+        }),
         router: {
             visit: (...args: unknown[]) => visitMock(...args),
             delete: vi.fn(),
@@ -126,6 +136,10 @@ function blankTranslation(): App.Data.Admin.Pages.PageTranslationFormData {
         bodyMarkdown: null,
         status: 'draft',
         publishedAt: null,
+        seoTitle: null,
+        focusKeyword: null,
+        noindex: false,
+        ogImageMediaId: null,
     };
 }
 
@@ -459,6 +473,10 @@ describe('PageForm', () => {
                     title: 'About',
                     slug: 'about',
                     meta_description: 'Who we are',
+                    seo_title: '',
+                    focus_keyword: '',
+                    noindex: false,
+                    og_image_media_id: null,
                     body: null,
                     body_markdown: null,
                     status: 'draft',
@@ -467,6 +485,10 @@ describe('PageForm', () => {
                     title: '',
                     slug: '',
                     meta_description: '',
+                    seo_title: '',
+                    focus_keyword: '',
+                    noindex: false,
+                    og_image_media_id: null,
                     body: null,
                     body_markdown: null,
                     status: 'draft',

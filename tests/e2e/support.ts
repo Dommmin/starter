@@ -92,7 +92,9 @@ export async function publishPage(page: Page): Promise<PublishedPage> {
         page.getByRole('heading', { name: 'New page', level: 1 }),
     ).toBeVisible();
 
-    await page.getByLabel('Title').fill(published.title);
+    await page
+        .getByRole('textbox', { name: 'Title', exact: true })
+        .fill(published.title);
     await expect(page.getByLabel('Slug')).toHaveValue(published.slug);
     await page.getByRole('textbox', { name: 'Content' }).fill(published.body);
     await page.getByRole('combobox', { name: 'Status' }).click();

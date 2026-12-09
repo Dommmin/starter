@@ -56,11 +56,16 @@ class PublicPageController extends Controller
         }
 
         $alternates = [];
+        $hidden = [];
         foreach ($this->config->getPublicLocales() as $alternateLocale) {
             $alternate = $translation->page->translation($alternateLocale);
 
             if ($alternate !== null) {
                 $alternates[$alternateLocale] = $this->urls->url('pages.show', ['slug' => $alternate->slug], $alternateLocale);
+
+                if ($alternate->noindex) {
+                    $hidden[] = $alternateLocale;
+                }
             }
         }
 
@@ -70,6 +75,13 @@ class PublicPageController extends Controller
         }
 
         Inertia::share('i18n.alternateUrls', $alternates);
+
+        // The language switcher offers every version; search engines are
+        // only pointed at the ones they may index.
+        $indexable = array_diff_key($alternates, array_flip($hidden));
+        if (in_array($default, $hidden, true)) {
+            unset($indexable['x-default']);
+        }
 
         $layoutMode = $translation->page->layout_mode ?: 'rich_text';
         $sections = null;
@@ -105,7 +117,7 @@ class PublicPageController extends Controller
             $body['bodyMarkdown'],
             $body['bodyMedia'],
             $body['summary'],
-            $alternates,
+            $indexable,
             layoutMode: $layoutMode,
             sections: $sections,
             contactForm: $contactForm,

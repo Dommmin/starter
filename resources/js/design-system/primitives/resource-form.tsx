@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Alert } from './alert';
 import { Button, type ButtonProps } from './button';
 import { CheckboxField } from './checkbox-field';
@@ -195,6 +195,8 @@ export type ResourceFormSection<Values extends ResourceFormValues> = {
     title: string;
     description?: string;
     fields: ResourceFormField<Values>[];
+    /** Read-only content under the fields, e.g. a preview of the result. */
+    footer?: ReactNode;
 };
 
 export type ResourceFormLabels = {
@@ -599,6 +601,7 @@ export function ResourceForm<Values extends ResourceFormValues>({
                         description={section.description}
                     >
                         {section.fields.map(renderField)}
+                        {section.footer}
                     </FormSection>
                 ))}
 

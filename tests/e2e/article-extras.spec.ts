@@ -23,7 +23,7 @@ async function publishPart(
 ): Promise<void> {
     await admin.goto('/admin/articles/create');
     const panel = admin.getByRole('tabpanel');
-    await panel.getByLabel('Title').fill(slug);
+    await panel.getByRole('textbox', { name: 'Title', exact: true }).fill(slug);
     await expect(panel.getByLabel('Slug')).toHaveValue(slug);
     await panel
         .getByRole('group', { name: 'Editing mode' })

@@ -70,7 +70,7 @@ class ContentQualityReport
                 );
             };
 
-            if (blank($translation->meta_description)) {
+            if (blank($translation->meta_description) && ! $translation->noindex) {
                 $add(ContentIssueType::MissingDescription);
             }
 

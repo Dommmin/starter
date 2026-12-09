@@ -29,9 +29,10 @@ Schedule::command('content:purge-trash')
     ->onOneServer()
     ->withoutOverlapping();
 
-// Catches scheduled articles published outside the editor and a renamed site.
+// Draws the image of a scheduled article once its date passes, and catches
+// articles published outside the editor and a renamed site.
 Schedule::command('og:generate')
-    ->daily()
+    ->hourly()
     ->onOneServer()
     ->withoutOverlapping();
 

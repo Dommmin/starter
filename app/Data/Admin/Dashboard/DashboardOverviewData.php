@@ -30,5 +30,13 @@ class DashboardOverviewData extends Data
         public ?AttentionData $attention = null,
         public bool $canCreateArticles = false,
         public bool $canCreatePages = false,
+        /** @var list<DashboardWidgetData> */
+        public array $layout = [],
+        /** @var list<PublishingDayData>|null */
+        public ?array $publishingChart = null,
+        /** @var list<TopTagData>|null */
+        public ?array $topTags = null,
+        /** @var list<NotFoundPathData>|null */
+        public ?array $notFound = null,
     ) {}
 }

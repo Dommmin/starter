@@ -55,6 +55,21 @@ test('a draft gets no image and unpublishing removes it', function () {
     expect(ogFiles())->toBe([]);
 });
 
+test('a scheduled article gets no image until its date, and rescheduling removes it', function () {
+    $translation = ArticleTranslation::factory()->for(Article::factory())->locale('en')->scheduled()->create();
+
+    expect(ogFiles())->toBe([])
+        ->and(app(ArticleOgImage::class)->url($translation))->toBeNull();
+
+    // Same as the hourly og:generate once the date has passed.
+    $this->travel(2)->days();
+    $this->artisan('og:generate')->assertSuccessful();
+    expect(ogFiles())->toHaveCount(1);
+
+    $translation->refresh()->update(['published_at' => now()->addWeek()]);
+    expect(ogFiles())->toBe([]);
+});
+
 test('a new title replaces the file under a new address', function () {
     $translation = ogTranslation(['title' => 'First']);
     $first = ogFiles();

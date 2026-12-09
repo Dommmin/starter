@@ -198,6 +198,50 @@ export function ServiceForm({ editor }: ServiceFormProps) {
         });
     }
 
+    const defaultLanguage =
+        editor.locales.available.find(
+            (locale) => locale.code === editor.locales.default,
+        )?.native ?? editor.locales.default;
+    const languages = [
+        { code: editor.locales.default, label: defaultLanguage },
+        ...extraLocales.map((code) => ({
+            code,
+            label:
+                editor.locales.available.find((locale) => locale.code === code)
+                    ?.native ?? code,
+        })),
+    ];
+
+    /** One field with a tab per language; the default language is the column itself. */
+    function localized(
+        field: (typeof TRANSLATED_FIELDS)[number],
+        control: 'text' | 'textarea',
+        label: string,
+        rows?: number,
+    ) {
+        return {
+            type: 'localized' as const,
+            name: field,
+            control,
+            label,
+            rows,
+            required: true,
+            labels: {
+                tabs: t('admin.services.languageTabs'),
+                filled: t('admin.services.languageFilled'),
+                empty: t('admin.services.languageEmpty'),
+            },
+            locales: languages.map((language) => ({
+                code: language.code,
+                label: language.label,
+                name:
+                    language.code === editor.locales.default
+                        ? field
+                        : (`translations.${language.code}.${field}` as TranslationKey),
+            })),
+        };
+    }
+
     return (
         <Stack gap="relaxed">
             <PageHeader
@@ -250,20 +294,20 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                     {
                         id: 'details',
                         title: t('admin.services.detailsTitle'),
+                        description: t('admin.services.languageHint'),
                         fields: [
-                            {
-                                type: 'text',
-                                name: 'name',
-                                label: t('admin.services.fields.name'),
-                                required: true,
-                            },
-                            {
-                                type: 'textarea',
-                                name: 'description',
-                                label: t('admin.services.fields.description'),
-                                rows: 5,
-                                required: true,
-                            },
+                            localized(
+                                'name',
+                                'text',
+                                t('admin.services.fields.name'),
+                                undefined,
+                            ),
+                            localized(
+                                'description',
+                                'textarea',
+                                t('admin.services.fields.description'),
+                                5,
+                            ),
                             {
                                 type: 'image',
                                 name: 'cover_media_id',
@@ -277,12 +321,12 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                                     preview: t('admin.services.imagePreview'),
                                 },
                             },
-                            {
-                                type: 'text',
-                                name: 'slug',
-                                label: t('admin.services.fields.slug'),
-                                required: true,
-                            },
+                            localized(
+                                'slug',
+                                'text',
+                                t('admin.services.fields.slug'),
+                                undefined,
+                            ),
                             {
                                 type: 'switch',
                                 name: 'published',
@@ -290,40 +334,6 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                             },
                         ],
                     },
-                    ...extraLocales.map((code) => {
-                        const language =
-                            editor.locales.available.find(
-                                (locale) => locale.code === code,
-                            )?.native ?? code;
-
-                        return {
-                            id: `translation-${code}`,
-                            title: t('admin.services.translationTitle', {
-                                language,
-                            }),
-                            description: t('admin.services.translationHint'),
-                            fields: [
-                                {
-                                    type: 'text' as const,
-                                    name: `translations.${code}.name` as const,
-                                    label: t('admin.services.fields.name'),
-                                },
-                                {
-                                    type: 'textarea' as const,
-                                    name: `translations.${code}.description` as const,
-                                    label: t(
-                                        'admin.services.fields.description',
-                                    ),
-                                    rows: 4,
-                                },
-                                {
-                                    type: 'text' as const,
-                                    name: `translations.${code}.slug` as const,
-                                    label: t('admin.services.fields.slug'),
-                                },
-                            ],
-                        };
-                    }),
                 ]}
             />
 

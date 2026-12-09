@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\Content\ContentPreviewLinkController;
 use App\Http\Controllers\Admin\Content\ContentRevisionController;
 use App\Http\Controllers\Admin\ContentExportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\Faqs\FaqController;
 use App\Http\Controllers\Admin\HomeSections\HomeSectionController;
 use App\Http\Controllers\Admin\Import\ImportController;
@@ -72,6 +73,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
     ->name('admin.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
+        Route::put('/dashboard/layout', [DashboardLayoutController::class, 'update'])
+            ->name('dashboard.layout.update');
+        Route::delete('/dashboard/layout', [DashboardLayoutController::class, 'destroy'])
+            ->name('dashboard.layout.destroy');
         Route::get('/search', AdminSearchController::class)
             ->name('search')
             ->middleware('throttle:60,1');

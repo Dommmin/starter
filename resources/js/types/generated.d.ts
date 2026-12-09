@@ -324,12 +324,38 @@ declare namespace App {
                     attention: App.Data.Admin.Dashboard.AttentionData | null;
                     canCreateArticles: boolean;
                     canCreatePages: boolean;
+                    layout: App.Data.Admin.Dashboard.DashboardWidgetData[];
+                    publishingChart:
+                        | App.Data.Admin.Dashboard.PublishingDayData[]
+                        | null;
+                    topTags: App.Data.Admin.Dashboard.TopTagData[] | null;
+                    notFound:
+                        | App.Data.Admin.Dashboard.NotFoundPathData[]
+                        | null;
+                };
+                export type DashboardWidgetData = {
+                    id: string;
+                    visible: boolean;
+                    range: number | null;
+                    ranges: number[];
+                };
+                export type NotFoundPathData = {
+                    path: string;
+                    hits: number;
                 };
                 export type PublishingData = {
                     recent: number;
                     previous: number;
                     days: number;
                     nextScheduledAt: string | null;
+                };
+                export type PublishingDayData = {
+                    date: string;
+                    count: number;
+                };
+                export type TopTagData = {
+                    name: string;
+                    count: number;
                 };
             }
             namespace Faqs {
@@ -1804,6 +1830,15 @@ declare namespace App {
             | 'missing_alt_text'
             | 'missing_media';
         export type ContentPreviewState = 'draft' | 'scheduled' | 'published';
+        export type DashboardWidget =
+            | 'attention'
+            | 'kpis'
+            | 'messages_chart'
+            | 'publishing_chart'
+            | 'pipeline'
+            | 'top_tags'
+            | 'not_found'
+            | 'activity';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';
         export type HomeIcon =

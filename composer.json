@@ -20,6 +20,7 @@
         "laravel/scout": "^11.11",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
+        "sentry/sentry-laravel": "^4.31",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-permission": "^8.6",
         "ueberdosis/tiptap-php": "^2.2"

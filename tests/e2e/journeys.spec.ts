@@ -103,7 +103,10 @@ test.describe('public website', () => {
 
         expect(response?.status()).toBe(404);
         await expect(
-            page.getByRole('heading', { name: '404 — Page Not Found' }),
+            page.getByRole('heading', {
+                level: 1,
+                name: 'This page does not exist',
+            }),
         ).toBeVisible();
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
             'content',
@@ -167,8 +170,8 @@ test.describe('administration', () => {
         for (const path of ['/admin/audit', '/admin/users']) {
             const response = await page.goto(path);
             expect(response?.status()).toBe(403);
-            await expect(page.getByRole('heading', { level: 1 })).toContainText(
-                '403',
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+                'You do not have access',
             );
         }
         await page.close();

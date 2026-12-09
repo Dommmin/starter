@@ -115,9 +115,9 @@ class PageRepository implements AdminSearchSource
         return Page::query()
             ->whereHas('translations', function (Builder $query): void {
                 /** @var Builder<PageTranslation> $query */
-                $query->published();
+                $query->published()->where('noindex', false);
             })
-            ->with(['translations' => fn ($query) => $query->published()->orderBy('locale')])
+            ->with(['translations' => fn ($query) => $query->published()->where('noindex', false)->orderBy('locale')])
             ->orderBy('id')
             ->get();
     }

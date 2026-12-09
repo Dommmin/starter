@@ -24,5 +24,9 @@ class PageTranslationInputData extends Data
         public ?array $body,
         public ?string $bodyMarkdown,
         public PublicationStatus $status,
+        public ?string $seoTitle = null,
+        public ?string $focusKeyword = null,
+        public bool $noindex = false,
+        public ?int $ogImageMediaId = null,
     ) {}
 }

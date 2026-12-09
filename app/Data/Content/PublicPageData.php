@@ -37,6 +37,9 @@ class PublicPageData extends Data
         public string $layoutMode = 'rich_text',
         public ?array $sections = null,
         public ?ContactFormData $contactForm = null,
+        public ?string $seoTitle = null,
+        public bool $noindex = false,
+        public ?string $ogImage = null,
     ) {}
 
     /**
@@ -70,6 +73,9 @@ class PublicPageData extends Data
             layoutMode: $layoutMode,
             sections: $sections,
             contactForm: $contactForm,
+            seoTitle: $translation->seo_title,
+            noindex: $translation->noindex,
+            ogImage: $translation->loadMissing('ogImage')->ogImage === null ? null : url(MediaImageData::fromAsset($translation->ogImage)->src),
         );
     }
 }

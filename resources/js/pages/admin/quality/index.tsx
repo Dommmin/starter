@@ -1,4 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
+import { SeoAuditPanel } from '@/components/admin/seo-audit-panel';
 import {
     Badge,
     DataTable,
@@ -15,7 +16,7 @@ import { index as qualityIndex } from '@/routes/admin/quality';
 type Row = App.Data.Admin.Quality.ContentIssueData;
 
 export default function AdminContentQualityIndex() {
-    const { issues, total } =
+    const { issues, total, audit, canRunAudit } =
         usePage<App.Data.Admin.Quality.ContentQualityData>().props;
     const { t } = useTranslation();
 
@@ -83,6 +84,7 @@ export default function AdminContentQualityIndex() {
                         },
                     ]}
                 />
+                <SeoAuditPanel audit={audit} canRun={canRunAudit} />
             </Stack>
         </>
     );

@@ -130,7 +130,10 @@ html[data-theme='studio']:where(:not([data-surface='admin']))
         var(--primary),
         color-mix(in oklab, var(--primary) 90%, var(--button-shade))
     );
+    /* Keep the focus ring from the button's ring utilities. */
     box-shadow:
+        var(--tw-ring-offset-shadow, 0 0 transparent),
+        var(--tw-ring-shadow, 0 0 transparent),
         inset 0 1px 0 oklch(1 0 0 / 0.25),
         0 8px 16px -14px color-mix(in oklab, var(--primary) 80%, transparent);
 }

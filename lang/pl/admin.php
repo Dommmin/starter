@@ -1764,6 +1764,8 @@ return [
             'defaultThemeHelp' => 'Obowiązuje, dopóki odwiedzający nie wybierze motywu sam.',
             'favicon' => 'Ikona w przeglądarce (favicon)',
             'faviconHelp' => 'Kwadratowy, czysty obraz z biblioteki mediów, co najmniej 192×192 px. Bez wyboru używana jest ikona domyślna.',
+            'appIcon' => 'Ikona aplikacji (na ekranie głównym)',
+            'appIconHelp' => 'Kwadratowy, czysty obraz z biblioteki mediów, co najmniej 512×512 px. Odwiedzający mogą zainstalować stronę z tą ikoną. Bez wyboru używana jest ikona domyślna.',
             'taxId' => 'NIP / VAT ID',
             'taxIdHelp' => 'Litery, cyfry, spacje i myślniki, np. PL 123-456-32-18.',
             'mapUrl' => 'Link do mapy',

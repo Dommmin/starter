@@ -67,12 +67,17 @@
 
         @if($siteAppearance->faviconUrl)
             <link rel="icon" href="{{ $siteAppearance->faviconUrl }}" type="{{ $siteAppearance->faviconType }}">
-            <link rel="apple-touch-icon" href="{{ $siteAppearance->faviconUrl }}">
+            <link rel="apple-touch-icon" href="{{ $siteAppearance->appleTouchIconUrl ?? $siteAppearance->faviconUrl }}">
         @else
             <link rel="icon" href="/favicon.ico" sizes="any">
             <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+            <link rel="apple-touch-icon" href="{{ $siteAppearance->appleTouchIconUrl ?? '/apple-touch-icon.png' }}">
         @endif
+
+        {{-- Installable without a service worker; routes/seo.php --}}
+        <link rel="manifest" href="{{ route('manifest', absolute: false) }}">
+        <meta name="theme-color" content="{{ $siteAppearance->backgrounds['light'] }}" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="{{ $siteAppearance->backgrounds['dark'] }}" media="(prefers-color-scheme: dark)">
 
         @if($siteAppearance->googleSiteVerification)
             <meta name="google-site-verification" content="{{ $siteAppearance->googleSiteVerification }}">

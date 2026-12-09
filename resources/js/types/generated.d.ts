@@ -1053,6 +1053,7 @@ declare namespace App {
                     theme: string | null;
                     defaultTheme: App.Enums.ThemePreference;
                     faviconMediaId: number | null;
+                    appIconMediaId: number | null;
                     taxId: string | null;
                     mapUrl: string | null;
                     openingHours: {

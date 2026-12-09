@@ -1762,6 +1762,8 @@ return [
             'defaultThemeHelp' => 'Used until a visitor picks a theme themselves.',
             'favicon' => 'Browser icon (favicon)',
             'faviconHelp' => 'Square, clean image from the media library, at least 192×192 px. The default icon is used when empty.',
+            'appIcon' => 'App icon (installed on the home screen)',
+            'appIconHelp' => 'Square, clean image from the media library, at least 512×512 px. Visitors can install the site with it. Without a choice the default icon is used.',
             'taxId' => 'Tax ID (NIP / VAT)',
             'taxIdHelp' => 'Letters, digits, spaces and hyphens, e.g. PL 123-456-32-18.',
             'mapUrl' => 'Map link',

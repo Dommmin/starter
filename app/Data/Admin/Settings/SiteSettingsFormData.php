@@ -51,6 +51,7 @@ class SiteSettingsFormData extends Data
         public ?string $theme,
         public ThemePreference $defaultTheme,
         public ?int $faviconMediaId,
+        public ?int $appIconMediaId,
         public ?string $taxId,
         public ?string $mapUrl,
         #[LiteralTypeScriptType('{ [day in App.Enums.Weekday]: { opens: string; closes: string } }')]
@@ -104,6 +105,7 @@ class SiteSettingsFormData extends Data
             theme: null,
             defaultTheme: ThemePreference::System,
             faviconMediaId: null,
+            appIconMediaId: null,
             taxId: null,
             mapUrl: null,
             openingHours: self::openingHours(null),
@@ -156,6 +158,7 @@ class SiteSettingsFormData extends Data
             theme: $settings->theme,
             defaultTheme: $settings->default_theme,
             faviconMediaId: $settings->favicon_media_id,
+            appIconMediaId: $settings->app_icon_media_id,
             taxId: $settings->tax_id,
             mapUrl: $settings->map_url,
             openingHours: self::openingHours(OpeningHoursDayData::week($settings->opening_hours)),

@@ -103,6 +103,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             'theme' => ['nullable', 'string', Rule::in(array_keys(app(ThemeRegistry::class)->all()))],
             'default_theme' => ['required', Rule::enum(ThemePreference::class)],
             'favicon_media_id' => ['nullable', 'integer', $this->cleanImage()],
+            'app_icon_media_id' => ['nullable', 'integer', $this->appIcon()],
             'tax_id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9 \-]+$/'],
             'map_url' => ['nullable', 'string', 'max:500', $singleLine, 'starts_with:https://', 'url:https'],
             'google_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-]+$/'],
@@ -235,6 +236,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             theme: isset($validated['theme']) ? (string) $validated['theme'] : null,
             defaultTheme: ThemePreference::from((string) $validated['default_theme']),
             faviconMediaId: isset($validated['favicon_media_id']) ? (int) $validated['favicon_media_id'] : null,
+            appIconMediaId: isset($validated['app_icon_media_id']) ? (int) $validated['app_icon_media_id'] : null,
             taxId: self::text($validated['tax_id'] ?? null),
             mapUrl: self::text($validated['map_url'] ?? null),
             openingHours: self::openingHours($validated['opening_hours'] ?? null),
@@ -303,6 +305,21 @@ class UpdateSiteSettingsRequest extends FormRequest
             $query->where('status', MediaStatus::Clean->value)
                 ->whereIn('mime', MediaAsset::IMAGE_MIMES)
                 ->whereNotNull('variants');
+        });
+    }
+
+    /**
+     * A clean DAM image usable as the installed app icon: square and at
+     * least 512 px, the size installable web apps need.
+     */
+    private function appIcon(): Exists
+    {
+        return Rule::exists('media_assets', 'id')->where(function (Builder $query): void {
+            $query->where('status', MediaStatus::Clean->value)
+                ->whereIn('mime', MediaAsset::IMAGE_MIMES)
+                ->whereNotNull('variants')
+                ->whereColumn('width', 'height')
+                ->where('width', '>=', 512);
         });
     }
 

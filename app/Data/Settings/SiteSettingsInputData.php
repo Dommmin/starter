@@ -42,6 +42,7 @@ class SiteSettingsInputData extends Data
         public ?string $theme = null,
         public ThemePreference $defaultTheme = ThemePreference::System,
         public ?int $faviconMediaId = null,
+        public ?int $appIconMediaId = null,
         public ?string $taxId = null,
         public ?string $mapUrl = null,
         public ?array $openingHours = null,

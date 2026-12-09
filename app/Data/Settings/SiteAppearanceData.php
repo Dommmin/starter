@@ -11,7 +11,7 @@ use Spatie\TypeScriptTransformer\Attributes\Hidden;
  * Document-level appearance rendered by the Blade root view: the theme
  * (`data-theme`, its tokens and decoration stylesheet), its composition
  * (`data-direction`), light or dark before the visitor picks, the favicon
- * from the media library and the Search Console verification token.
+ * from the media library, the app icon used as the touch icon and the Search Console verification token.
  */
 #[Hidden]
 class SiteAppearanceData extends Data
@@ -30,6 +30,7 @@ class SiteAppearanceData extends Data
         public ThemePreference $defaultTheme,
         public ?string $faviconUrl,
         public ?string $faviconType,
+        public ?string $appleTouchIconUrl,
         public ?string $googleSiteVerification,
     ) {}
 }

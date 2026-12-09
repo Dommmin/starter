@@ -127,6 +127,14 @@ return Application::configure(basePath: dirname(__DIR__))
             } catch (Throwable $renderException) {
                 report($renderException);
 
+                // The page is a new response: keep the headers clients and
+                // proxies act on (rate limits, maintenance retry time).
+                foreach (['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'] as $header) {
+                    if ($response->headers->has($header)) {
+                        $errorResponse->headers->set($header, $response->headers->all($header));
+                    }
+                }
+
                 return $response;
             }
         });

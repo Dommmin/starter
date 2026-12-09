@@ -167,6 +167,8 @@ test('the System page says whether Turnstile is on and never sends the secret', 
 // Public forms
 
 test('while Turnstile is off nothing changes: no shared key, no Cloudflare request, no extra origin', function () {
+    // CI builds the SSR bundle, so Inertia would call the render gateway over Http.
+    config(['inertia.ssr.enabled' => false]);
     Http::preventStrayRequests();
 
     $this->get(route('home'))

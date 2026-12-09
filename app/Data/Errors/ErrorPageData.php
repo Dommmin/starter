@@ -13,7 +13,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 class ErrorPageData extends Data
 {
     public function __construct(
-        #[LiteralTypeScriptType('403 | 404 | 500 | 503')]
+        #[LiteralTypeScriptType('403 | 404 | 419 | 429 | 500 | 503')]
         public int $status,
     ) {}
 }

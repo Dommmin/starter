@@ -97,7 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if (
-                ! in_array($status, [403, 404, 500, 503], true)
+                ! in_array($status, [403, 404, 419, 429, 500, 503], true)
                 || ($status === 500 && config('app.debug'))
                 || $request->is('api/*')
                 || $request->expectsJson()

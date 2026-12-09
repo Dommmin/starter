@@ -1,57 +1,64 @@
-import { ServerCrash } from 'lucide-react';
-import type { ReactNode } from 'react';
+import {
+    Clock,
+    FileQuestion,
+    Gauge,
+    Hammer,
+    RotateCw,
+    ServerCrash,
+    ShieldAlert,
+    type LucideIcon,
+} from 'lucide-react';
 import {
     Button,
-    EmptyState,
-    Heading,
-    Maintenance,
-    NotFound,
-    PermissionDenied,
+    ErrorScreen,
+    Icon,
     PublicChrome,
     Section,
     Seo,
-    Stack,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { home } from '@/routes';
 import { home as localizedHome } from '@/routes/localized';
 
-type ErrorKey = 'forbidden' | 'notFound' | 'serverError' | 'serviceUnavailable';
+type ErrorKey =
+    | 'forbidden'
+    | 'notFound'
+    | 'pageExpired'
+    | 'tooManyRequests'
+    | 'serverError'
+    | 'serviceUnavailable';
 
-const errorKeys: Record<App.Data.Errors.ErrorPageData['status'], ErrorKey> = {
+type ErrorStatus = App.Data.Errors.ErrorPageData['status'];
+
+const errorKeys: Record<ErrorStatus, ErrorKey> = {
     403: 'forbidden',
     404: 'notFound',
+    419: 'pageExpired',
+    429: 'tooManyRequests',
     500: 'serverError',
     503: 'serviceUnavailable',
 };
 
+const errorIcons: Record<ErrorKey, LucideIcon> = {
+    forbidden: ShieldAlert,
+    notFound: FileQuestion,
+    pageExpired: Clock,
+    tooManyRequests: Gauge,
+    serverError: ServerCrash,
+    serviceUnavailable: Hammer,
+};
+
+/** Statuses where trying the same page again can succeed. */
+const retryable: ReadonlySet<ErrorStatus> = new Set([419, 429, 500, 503]);
+
 export default function ErrorShow({ status }: App.Data.Errors.ErrorPageData) {
     const { t, locale, defaultLocale, area } = useTranslation();
     const key = errorKeys[status];
-    const description = t(`errors.${key}.description`);
     const homeUrl =
         area === 'public' && locale !== defaultLocale
             ? localizedHome.url({ locale })
             : home.url();
-
-    const action = (
-        <Button variant="outline" href={homeUrl}>
-            <span>{t('errors.notFound.backHome')}</span>
-        </Button>
-    );
-
-    const states: Record<ErrorKey, ReactNode> = {
-        forbidden: <PermissionDenied title={description} action={action} />,
-        notFound: <NotFound title={description} action={action} />,
-        serverError: (
-            <EmptyState
-                icon={ServerCrash}
-                title={description}
-                action={action}
-            />
-        ),
-        serviceUnavailable: <Maintenance title={description} />,
-    };
+    const canRetry = retryable.has(status);
 
     return (
         <>
@@ -63,12 +70,32 @@ export default function ErrorShow({ status }: App.Data.Errors.ErrorPageData) {
 
             <PublicChrome>
                 <Section spacing="relaxed" container="reading">
-                    <Stack gap="tight" align="center">
-                        <Heading level={1} variant="page" align="center">
-                            {t(`errors.${key}.heading`)}
-                        </Heading>
-                        {states[key]}
-                    </Stack>
+                    <ErrorScreen
+                        status={status}
+                        icon={errorIcons[key]}
+                        label={t(`errors.${key}.label`)}
+                        title={t(`errors.${key}.heading`)}
+                        description={t(`errors.${key}.description`)}
+                        actions={
+                            <>
+                                <Button
+                                    variant={canRetry ? 'outline' : 'primary'}
+                                    href={homeUrl}
+                                >
+                                    {t('errors.backHome')}
+                                </Button>
+                                {canRetry && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={() => window.location.reload()}
+                                    >
+                                        <Icon icon={RotateCw} />
+                                        {t('errors.retry')}
+                                    </Button>
+                                )}
+                            </>
+                        }
+                    />
                 </Section>
             </PublicChrome>
         </>

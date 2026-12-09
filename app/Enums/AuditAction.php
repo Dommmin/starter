@@ -66,6 +66,7 @@ enum AuditAction: string
     case FaqsReordered = 'faq.reordered';
     case AssistantSuggested = 'assistant.suggested';
     case AiSettingsUpdated = 'ai_settings.updated';
+    case TurnstileSettingsUpdated = 'turnstile_settings.updated';
     case SearchConsoleUpdated = 'search_console.updated';
     case NewsletterSettingsUpdated = 'newsletter.settings_updated';
     case NewsletterSubscriberDeleted = 'newsletter.subscriber_deleted';

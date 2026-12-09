@@ -1120,6 +1120,11 @@ declare namespace App {
                     checklist: App.Data.Admin.System.LaunchCheckData[];
                     testMailRecipient: string;
                 };
+                export type TurnstileSettingsData = {
+                    siteKey: string | null;
+                    hasSecret: boolean;
+                    enabled: boolean;
+                };
             }
             namespace Tags {
                 export type TagEditorData = {
@@ -1871,6 +1876,7 @@ declare namespace App {
             | 'faq.reordered'
             | 'assistant.suggested'
             | 'ai_settings.updated'
+            | 'turnstile_settings.updated'
             | 'search_console.updated'
             | 'newsletter.settings_updated'
             | 'newsletter.subscriber_deleted'

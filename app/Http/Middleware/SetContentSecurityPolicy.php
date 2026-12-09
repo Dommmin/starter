@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Booking\BookingProvider;
+use App\Services\Turnstile\TurnstileVerifier;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -46,14 +47,15 @@ class SetContentSecurityPolicy
     {
         $dev = $this->devServerOrigins();
         $analytics = $this->plausibleOrigins();
+        $turnstile = app(TurnstileVerifier::class)->isEnabled() ? [TurnstileVerifier::ORIGIN] : [];
 
         $directives = [
             'default-src' => ["'self'"],
-            'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$dev['http']],
+            'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$turnstile, ...$dev['http']],
             'style-src' => ["'self'", "'nonce-{$nonce}'", ...$dev['http']],
             'img-src' => ["'self'", 'data:', 'blob:', ...$dev['http']],
             'font-src' => ["'self'", ...$dev['http']],
-            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$dev['http'], ...$dev['ws']],
+            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$turnstile, ...$dev['http'], ...$dev['ws']],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
             'frame-ancestors' => ["'none'"],
@@ -61,10 +63,11 @@ class SetContentSecurityPolicy
         ];
 
         // Without frame-src the default ('self') applies; the booking
-        // calendar is the only extra frame.
+        // calendar and the Turnstile challenge are the only extra frames.
         $booking = BookingProvider::origin();
-        if ($booking !== null) {
-            $directives['frame-src'] = ["'self'", $booking];
+        $frames = [...($booking !== null ? [$booking] : []), ...$turnstile];
+        if ($frames !== []) {
+            $directives['frame-src'] = ["'self'", ...$frames];
         }
 
         $reportUri = config('csp.report_uri');

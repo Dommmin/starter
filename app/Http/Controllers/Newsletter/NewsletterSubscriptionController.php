@@ -28,7 +28,7 @@ class NewsletterSubscriptionController extends Controller
 
         $email = $request->string('newsletter_email')->trim()->toString();
 
-        if (blank($request->input('website'))) {
+        if (blank($request->input('website')) && $request->turnstilePassed()) {
             if (Module::Newsletter->isEnabled()) {
                 $subscribe->handle($email, $localization->getCurrentLocale($request), 'footer');
             } elseif (! $signup->subscribe($email)) {

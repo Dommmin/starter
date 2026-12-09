@@ -99,6 +99,8 @@ export type ContactSectionProps = {
     /** Form-level error not tied to a field (e.g. rate limit, expired form). */
     formError?: string;
     spamTrap?: ContactSectionSpamTrap;
+    /** Anti-spam challenge shown above the submit button, e.g. `TurnstileField`. */
+    challenge?: ReactNode;
     submitLabel: string;
     isPending?: boolean;
     /** Rendered instead of the form after a successful submission. */
@@ -127,6 +129,7 @@ export function ContactSection({
     errors = {},
     formError,
     spamTrap,
+    challenge,
     submitLabel,
     isPending = false,
     success,
@@ -299,6 +302,7 @@ export function ContactSection({
                     />
                 </div>
             )}
+            {challenge}
             <Button type="submit" size="lg" isPending={isPending}>
                 {submitLabel}
             </Button>

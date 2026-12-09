@@ -44,6 +44,7 @@ use App\Http\Controllers\Admin\Settings\SearchConsoleSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
 use App\Http\Controllers\Admin\Settings\ThemePreviewController;
+use App\Http\Controllers\Admin\Settings\TurnstileSettingsController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Admin\Tags\TagController;
 use App\Http\Controllers\Admin\Trash\TrashController;
@@ -120,6 +121,14 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->middleware('password.confirm');
         Route::delete('/system/ai', [AiSettingsController::class, 'destroy'])
             ->name('system.ai.destroy')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::put('/system/turnstile', [TurnstileSettingsController::class, 'update'])
+            ->name('system.turnstile.update')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::delete('/system/turnstile', [TurnstileSettingsController::class, 'destroy'])
+            ->name('system.turnstile.destroy')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');
         Route::get('/search-stats', SearchStatsController::class)

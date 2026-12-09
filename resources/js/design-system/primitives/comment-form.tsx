@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import { Button } from './button';
 import type { Participant } from './mention-suggestions';
 import { TextareaField } from './textarea-field';
+import { TurnstileField } from './turnstile-field';
 
 const MentionSuggestions = lazy(() => import('./mention-suggestions'));
 
@@ -36,7 +37,9 @@ export function CommentForm({
         body: initialBody,
         parent_id: parentId ?? null,
         website: '',
+        turnstile_token: '',
     });
+    const [challengeRound, setChallengeRound] = useState(0);
     const errors = form.errors as Partial<Record<string, string>>;
 
     const change = (body: string) => {
@@ -81,6 +84,8 @@ export function CommentForm({
                 onDone?.();
             },
             onError: () => field.current?.focus(),
+            // A token is valid once: the challenge restarts after every submit.
+            onFinish: () => setChallengeRound((round) => round + 1),
             // A rate limit or another failure stays in the form instead of
             // the Inertia error modal; the text is kept.
             onHttpException: (response) => {
@@ -142,6 +147,11 @@ export function CommentForm({
                     }
                 />
             </div>
+            <TurnstileField
+                onToken={(token) => form.setData('turnstile_token', token)}
+                error={form.errors.turnstile_token}
+                resetKey={challengeRound}
+            />
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" isPending={form.processing}>
                     {t('comments.submit')}

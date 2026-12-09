@@ -82,7 +82,17 @@ vi.mock('@inertiajs/react', async () => {
     return {
         useForm,
         useHttp,
-        usePage: () => ({ props: editorProps }),
+        usePage: () => ({
+            props: {
+                ...editorProps,
+                seo: {
+                    siteName: 'Starter',
+                    canonical: 'https://example.test/admin',
+                    defaultImage: null,
+                    noindex: false,
+                },
+            },
+        }),
         router: {
             visit: (...args: unknown[]) => visitMock(...args),
             delete: vi.fn(),
@@ -127,6 +137,10 @@ function blankTranslation(): App.Data.Admin.Articles.ArticleTranslationFormData 
         bodyMarkdown: null,
         status: 'draft',
         publishedOn: null,
+        seoTitle: null,
+        focusKeyword: null,
+        noindex: false,
+        ogImageMediaId: null,
     };
 }
 

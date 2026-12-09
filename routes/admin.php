@@ -32,12 +32,15 @@ use App\Http\Controllers\Admin\Pages\PageController;
 use App\Http\Controllers\Admin\Pages\PageSectionController;
 use App\Http\Controllers\Admin\Projects\ProjectController;
 use App\Http\Controllers\Admin\Quality\ContentQualityController;
+use App\Http\Controllers\Admin\Quality\SeoAuditController;
 use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
 use App\Http\Controllers\Admin\Search\AdminSearchController;
+use App\Http\Controllers\Admin\Search\SearchStatsController;
 use App\Http\Controllers\Admin\Services\ServiceController;
 use App\Http\Controllers\Admin\Settings\AiSettingsController;
+use App\Http\Controllers\Admin\Settings\SearchConsoleSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
 use App\Http\Controllers\Admin\Settings\ThemePreviewController;
@@ -119,6 +122,17 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('system.ai.destroy')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');
+        Route::get('/search-stats', SearchStatsController::class)
+            ->name('search-stats.index')
+            ->can('viewAny', Page::class);
+        Route::put('/search-stats/connection', [SearchConsoleSettingsController::class, 'update'])
+            ->name('search-stats.connection.update')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::delete('/search-stats/connection', [SearchConsoleSettingsController::class, 'destroy'])
+            ->name('search-stats.connection.destroy')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
         Route::post('/system/test-mail', [SitePublicationController::class, 'sendTestMail'])
             ->name('system.test-mail.store')
             ->can('update', SiteSetting::class)
@@ -152,6 +166,11 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('quality.index')
             ->can('viewAny', Page::class)
             ->middleware('throttle:30,1');
+
+        Route::post('/quality/audit', SeoAuditController::class)
+            ->name('quality.audit')
+            ->can('create', Page::class)
+            ->middleware('throttle:6,1');
 
         Route::get('/pages', [PageController::class, 'index'])
             ->name('pages.index')

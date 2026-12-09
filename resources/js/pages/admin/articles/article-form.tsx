@@ -25,6 +25,8 @@ import {
     type TranslationDraft,
 } from '@/hooks/use-translation-assist';
 import { useTranslation } from '@/i18n';
+import { SeoInsights } from '@/components/admin/seo-section';
+import { documentText, firstParagraph, markdownText } from '@/lib/seo-analysis';
 import { fieldAssists } from '@/lib/field-assists';
 import { multiSelectLabels } from '@/lib/multi-select-labels';
 import { slugify } from '@/lib/slug';
@@ -46,6 +48,10 @@ type TranslationValues = {
     slug: string;
     excerpt: string;
     meta_description: string;
+    seo_title: string;
+    focus_keyword: string;
+    noindex: boolean;
+    og_image_media_id: string;
     body: RichTextDocument;
     body_markdown: string;
     status: App.Enums.PublicationStatus;
@@ -88,6 +94,10 @@ const TRANSLATION_FIELDS = [
     'slug',
     'excerpt',
     'meta_description',
+    'seo_title',
+    'focus_keyword',
+    'noindex',
+    'og_image_media_id',
     'body',
     'body_markdown',
     'status',
@@ -136,11 +146,26 @@ function toState(
         slug: translation?.slug ?? '',
         excerpt: translation?.excerpt ?? '',
         meta_description: translation?.metaDescription ?? '',
+        seo_title: translation?.seoTitle ?? '',
+        focus_keyword: translation?.focusKeyword ?? '',
+        noindex: translation?.noindex ?? false,
+        og_image_media_id: translation?.ogImageMediaId
+            ? String(translation.ogImageMediaId)
+            : '',
         body: JSON.stringify(translation?.body ?? EMPTY_DOCUMENT),
         body_markdown: translation?.bodyMarkdown ?? '',
         status: translation?.status ?? 'draft',
         published_on: translation?.publishedOn ?? '',
     };
+}
+
+function plainText(
+    values: { body: RichTextDocument; body_markdown: string },
+    markdown: boolean,
+): string {
+    return markdown
+        ? markdownText(values.body_markdown)
+        : documentText(values.body);
 }
 
 function errorPrefix(locale: string): string {
@@ -329,6 +354,8 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                             code,
                             {
                                 ...state,
+                                og_image_media_id:
+                                    state.og_image_media_id || null,
                                 body: null,
                                 body_markdown:
                                     state.body_markdown.trim() === ''
@@ -344,6 +371,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                         code,
                         {
                             ...state,
+                            og_image_media_id: state.og_image_media_id || null,
                             body: isEmptyDocument(parseDocument(state.body))
                                 ? null
                                 : body,
@@ -790,30 +818,6 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                                         },
                                                     ),
                                                 },
-                                                {
-                                                    type: 'textarea',
-                                                    name: 'meta_description',
-                                                    label: t(
-                                                        'admin.articles.fields.metaDescription',
-                                                    ),
-                                                    hint: `${t('admin.articles.fields.metaDescriptionHelp')} ${t(
-                                                        'admin.articles.fields.metaDescriptionCounter',
-                                                        {
-                                                            length: values
-                                                                .meta_description
-                                                                .length,
-                                                        },
-                                                    )}`,
-                                                    rows: 3,
-                                                    assist: fieldAssists(
-                                                        assist?.metaDescription,
-                                                        textRewriteAssist?.({
-                                                            text: values.meta_description,
-                                                            maxLength:
-                                                                META_DESCRIPTION_MAX,
-                                                        }),
-                                                    ),
-                                                },
                                                 usesMarkdown(
                                                     article.translations[code],
                                                 )
@@ -1007,6 +1011,153 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                                     step: 1,
                                                 },
                                             ],
+                                        },
+                                        {
+                                            id: `seo-${code}`,
+                                            title: t('admin.seo.title'),
+                                            description: t(
+                                                'admin.seo.description',
+                                            ),
+                                            fields: [
+                                                {
+                                                    type: 'text',
+                                                    name: 'seo_title',
+                                                    label: t(
+                                                        'admin.seo.fields.title',
+                                                    ),
+                                                    hint: t(
+                                                        'admin.seo.fields.titleHelp',
+                                                        {
+                                                            length: values
+                                                                .seo_title
+                                                                .length,
+                                                        },
+                                                    ),
+                                                },
+                                                {
+                                                    type: 'textarea',
+                                                    name: 'meta_description',
+                                                    label: t(
+                                                        'admin.articles.fields.metaDescription',
+                                                    ),
+                                                    hint: `${t('admin.articles.fields.metaDescriptionHelp')} ${t(
+                                                        'admin.articles.fields.metaDescriptionCounter',
+                                                        {
+                                                            length: values
+                                                                .meta_description
+                                                                .length,
+                                                        },
+                                                    )}`,
+                                                    rows: 3,
+                                                    assist: fieldAssists(
+                                                        assist?.metaDescription,
+                                                        textRewriteAssist?.({
+                                                            text: values.meta_description,
+                                                            maxLength:
+                                                                META_DESCRIPTION_MAX,
+                                                        }),
+                                                    ),
+                                                },
+                                                {
+                                                    type: 'text',
+                                                    name: 'focus_keyword',
+                                                    label: t(
+                                                        'admin.seo.fields.keyword',
+                                                    ),
+                                                    hint: t(
+                                                        'admin.seo.fields.keywordHelp',
+                                                    ),
+                                                },
+                                                {
+                                                    type: 'image',
+                                                    name: 'og_image_media_id',
+                                                    label: t(
+                                                        'admin.seo.fields.image',
+                                                    ),
+                                                    hint: t(
+                                                        'admin.seo.fields.imageHelp',
+                                                    ),
+                                                    picker: imagePicker,
+                                                    labels: {
+                                                        choose: t(
+                                                            'admin.seo.image.choose',
+                                                        ),
+                                                        change: t(
+                                                            'admin.seo.image.change',
+                                                        ),
+                                                        remove: t(
+                                                            'admin.seo.image.remove',
+                                                        ),
+                                                        empty: t(
+                                                            'admin.seo.image.empty',
+                                                        ),
+                                                        preview: t(
+                                                            'admin.seo.image.preview',
+                                                        ),
+                                                    },
+                                                },
+                                                {
+                                                    type: 'switch',
+                                                    name: 'noindex',
+                                                    label: t(
+                                                        'admin.seo.fields.noindex',
+                                                    ),
+                                                    hint: t(
+                                                        'admin.seo.fields.noindexHelp',
+                                                    ),
+                                                },
+                                            ],
+                                            footer: (
+                                                <SeoInsights
+                                                    locale={code}
+                                                    path={`${isDefault ? '' : `/${code}`}/articles/${values.slug}`}
+                                                    title={values.title}
+                                                    seoTitle={values.seo_title}
+                                                    metaDescription={
+                                                        values.meta_description
+                                                    }
+                                                    fallbackDescription={
+                                                        values.excerpt ||
+                                                        firstParagraph(
+                                                            usesMarkdown(
+                                                                article
+                                                                    .translations[
+                                                                    code
+                                                                ],
+                                                            )
+                                                                ? values.body_markdown
+                                                                : values.body,
+                                                        )
+                                                    }
+                                                    slug={values.slug}
+                                                    keyword={
+                                                        values.focus_keyword
+                                                    }
+                                                    noindex={values.noindex}
+                                                    text={plainText(
+                                                        values,
+                                                        usesMarkdown(
+                                                            article
+                                                                .translations[
+                                                                code
+                                                            ],
+                                                        ),
+                                                    )}
+                                                    imageUrl={
+                                                        values.og_image_media_id ||
+                                                        form.data.cover_media_id
+                                                            ? imagePicker.previewUrl(
+                                                                  Number(
+                                                                      values.og_image_media_id ||
+                                                                          form
+                                                                              .data
+                                                                              .cover_media_id,
+                                                                  ),
+                                                              )
+                                                            : null
+                                                    }
+                                                />
+                                            ),
                                         },
                                     ]}
                                 />

@@ -1,10 +1,15 @@
 <?php
 
 use App\Services\Monitoring\SentryEventScrubber;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Sentry\Breadcrumb;
 use Sentry\Event;
+use Sentry\ExceptionDataBag;
+use Sentry\Frame;
 use Sentry\Options;
 use Sentry\Serializer\PayloadSerializer;
+use Sentry\Stacktrace;
 use Sentry\State\HubInterface;
 use Sentry\UserDataBag;
 
@@ -45,7 +50,7 @@ test('the scrubber removes request data, user, breadcrumbs and extra data but ke
     $scrubbed = SentryEventScrubber::scrub($event);
 
     expect($scrubbed->getMessage())->toBe('Something failed')
-        ->and($scrubbed->getRequest())->toBe(['method' => 'POST', 'url' => 'https://client.test/contact'])
+        ->and($scrubbed->getRequest())->toBe(['method' => 'POST', 'url' => 'https://client.test'])
         ->and($scrubbed->getUser())->toBeNull()
         ->and($scrubbed->getBreadcrumbs())->toBe([])
         ->and($scrubbed->getExtra())->toBe([])
@@ -66,3 +71,37 @@ test('a scrubbed event contains none of the personal values anywhere', function 
         ->not->toContain('secret-cookie')
         ->not->toContain('private text');
 });
+
+test('the scrubber sends the route pattern instead of a path that carries a token', function () {
+    $request = Request::create('https://client.test/reset-password/secret-token?email=jan@example.test');
+    $request->setRouteResolver(fn () => (new Route('GET', 'reset-password/{token}', fn () => null))->bind($request));
+    app()->instance('request', $request);
+
+    $event = Event::createEvent();
+    $event->setRequest(['method' => 'GET', 'url' => $request->fullUrl()]);
+
+    $scrubbed = SentryEventScrubber::scrub($event);
+    $json = (new PayloadSerializer(new Options))->serialize($scrubbed);
+
+    expect($scrubbed->getRequest()['url'])->toBe('https://client.test/reset-password/{token}')
+        ->and($json)->not->toContain('secret-token')
+        ->not->toContain('jan@example.test');
+});
+
+test('the scrubber removes values from database errors and frame variables', function (string $message, string $secret) {
+    $frame = new Frame('handle', 'app/Foo.php', 10, null, 'app/Foo.php', ['password' => 'hunter2']);
+    $event = Event::createEvent();
+    $event->setExceptions([
+        new ExceptionDataBag(new RuntimeException($message), new Stacktrace([$frame])),
+    ]);
+
+    $json = (new PayloadSerializer(new Options))->serialize(SentryEventScrubber::scrub($event));
+
+    expect($json)->not->toContain($secret)
+        ->not->toContain('hunter2')
+        ->toContain('RuntimeException');
+})->with([
+    'bindings in SQL' => ['SQLSTATE[23000]: boom (Connection: mysql, SQL: insert into users (email) values (jan@example.test))', 'jan@example.test'],
+    'duplicate entry' => ["SQLSTATE[23000]: Duplicate entry 'jan@example.test' for key 'users_email_unique'", 'jan@example.test'],
+    'postgres key' => ['SQLSTATE[23505]: Key (email)=(jan@example.test) already exists.', 'jan@example.test'],
+]);

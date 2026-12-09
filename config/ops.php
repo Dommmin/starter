@@ -113,4 +113,31 @@ return [
         'seo_audit_max_pages' => (int) env('REPORT_SEO_AUDIT_MAX_PAGES', 100),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | PageSpeed and llms.txt monitoring
+    |--------------------------------------------------------------------------
+    |
+    | `ops:check-pagespeed` runs Google PageSpeed Insights (mobile and desktop)
+    | for PAGESPEED_URLS (comma separated, default the home page of APP_URL),
+    | stores score, LCP, CLS, TBT and field INP in `pagespeed_results`, and
+    | raises an ops alert when a metric crosses its limit. It also checks that
+    | /llms.txt answers 200 with text. The defaults are Google's "good" bounds.
+    | PAGESPEED_API_KEY is optional but lifts the anonymous quota. Switch the
+    | whole check off with PAGESPEED_ENABLED=false (local development).
+    |
+    */
+
+    'pagespeed' => [
+        'enabled' => (bool) env('PAGESPEED_ENABLED', true),
+        'api_key' => env('PAGESPEED_API_KEY'),
+        'urls' => env('PAGESPEED_URLS'),
+        'timeout' => (int) env('PAGESPEED_TIMEOUT', 90),
+        'min_score' => (int) env('PAGESPEED_MIN_SCORE', 80),
+        'max_lcp_ms' => (int) env('PAGESPEED_MAX_LCP_MS', 2500),
+        'max_cls' => (float) env('PAGESPEED_MAX_CLS', 0.1),
+        'max_tbt_ms' => (int) env('PAGESPEED_MAX_TBT_MS', 200),
+        'max_inp_ms' => (int) env('PAGESPEED_MAX_INP_MS', 200),
+    ],
+
 ];

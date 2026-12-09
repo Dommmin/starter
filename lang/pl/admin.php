@@ -2574,5 +2574,9 @@ return [
             'heading' => 'Kontrola pod kątem wyszukiwarek',
             'summary' => 'Sprawdzone strony: :pages, problemy do poprawy: :blockers, ostrzeżenia: :warnings.',
         ],
+        'pagespeed' => [
+            'heading' => 'Szybkość strony',
+            'line' => 'Ostatni wynik dla :strategy, :url: ocena :score, LCP :lcp s, CLS :cls.',
+        ],
     ],
 ];

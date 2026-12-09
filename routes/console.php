@@ -51,6 +51,12 @@ Schedule::command('ops:weekly-report')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Core Web Vitals via PageSpeed Insights plus the llms.txt check, once a day at night.
+Schedule::command('ops:check-pagespeed')
+    ->dailyAt('03:30')
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Schedule::command('horizon:snapshot')
     ->everyFiveMinutes()
     ->onOneServer();

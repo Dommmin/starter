@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\Navigation\MenuItemController;
 use App\Http\Controllers\Admin\Newsletter\ArticleNewsletterController;
 use App\Http\Controllers\Admin\Newsletter\NewsletterSettingsController;
 use App\Http\Controllers\Admin\Newsletter\SubscriberController;
+use App\Http\Controllers\Admin\Notifications\NotificationController;
 use App\Http\Controllers\Admin\Pages\ContentBlockController;
 use App\Http\Controllers\Admin\Pages\PageController;
 use App\Http\Controllers\Admin\Pages\PageSectionController;
@@ -82,6 +83,17 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('dashboard.layout.update');
         Route::delete('/dashboard/layout', [DashboardLayoutController::class, 'destroy'])
             ->name('dashboard.layout.destroy');
+        Route::middleware('throttle:60,1,notifications')
+            ->prefix('notifications')
+            ->name('notifications.')
+            ->group(function () {
+                Route::get('/', [NotificationController::class, 'index'])->name('index');
+                Route::post('/read', [NotificationController::class, 'readAll'])->name('read-all');
+                Route::post('/{notification}/read', [NotificationController::class, 'read'])
+                    ->whereUuid('notification')
+                    ->name('read');
+                Route::delete('/read', [NotificationController::class, 'destroyRead'])->name('destroy-read');
+            });
         Route::get('/search', AdminSearchController::class)
             ->name('search')
             ->middleware('throttle:60,1');

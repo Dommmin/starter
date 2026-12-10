@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\NewsletterSubscriber;
+use App\Repositories\Notifications\PanelNotificationRepository;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -66,6 +67,11 @@ Schedule::command('demo:reset')
     ->onOneServer()
     ->withoutOverlapping()
     ->when(fn (): bool => (bool) config('demo.enabled'));
+
+Schedule::call(fn () => app(PanelNotificationRepository::class)->prune())
+    ->name('notifications:prune')
+    ->daily()
+    ->onOneServer();
 
 Schedule::command('model:prune', ['--model' => [NewsletterSubscriber::class]])
     ->daily();

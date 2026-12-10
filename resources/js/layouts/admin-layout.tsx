@@ -34,6 +34,7 @@ import type {
 } from '@/design-system/primitives';
 import { useAdminSearch } from '@/hooks/use-admin-search';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useNotificationCenter } from '@/hooks/use-notification-center';
 import { useTranslation } from '@/i18n';
 import { logout } from '@/routes';
 import { index as adminIndex } from '@/routes/admin';
@@ -74,6 +75,7 @@ export default function AdminLayout({
 }) {
     const { t } = useTranslation();
     const commandSearch = useAdminSearch();
+    const notifications = useNotificationCenter();
     const { auth, site, designSystemUrl, demo, disabledModules } =
         usePage().props;
     const { currentUrl, isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
@@ -354,6 +356,7 @@ export default function AdminLayout({
             profileHref={editProfile()}
             logoutHref={logout()}
             commandSearch={commandSearch}
+            notifications={notifications}
         >
             {demo ? (
                 <Stack gap="default">

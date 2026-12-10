@@ -2,7 +2,9 @@
 
 namespace App\Actions\Comments;
 
+use App\Actions\Notifications\NotifyPanel;
 use App\Enums\CommentStatus;
+use App\Enums\PanelNotificationKind;
 use App\Enums\Permission;
 use App\Models\Comment;
 use App\Models\User;
@@ -20,7 +22,10 @@ class NotifyAboutComment
 {
     private const int MAILED_WAITING_COMMENTS = 3;
 
-    public function __construct(private readonly LocalizedUrlGenerator $urls) {}
+    public function __construct(
+        private readonly LocalizedUrlGenerator $urls,
+        private readonly NotifyPanel $panel,
+    ) {}
 
     public function published(Comment $comment): void
     {
@@ -65,6 +70,17 @@ class NotifyAboutComment
         if ($waiting > self::MAILED_WAITING_COMMENTS) {
             return;
         }
+
+        $title = $comment->article()->first()?->translations()
+            ->where('locale', $comment->locale)
+            ->value('title');
+
+        $this->panel->handle(
+            PanelNotificationKind::CommentPending,
+            $comment->id,
+            is_string($title) ? fn (): string => $title : null,
+            $comment->user_id,
+        );
 
         $moderators = User::permission(Permission::CommentsModerate->value)
             ->whereKeyNot($comment->user_id ?? 0)

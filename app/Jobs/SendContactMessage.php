@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Actions\Notifications\NotifyPanel;
 use App\Enums\ContactMessageStatus;
+use App\Enums\PanelNotificationKind;
 use App\Mail\ContactMessageMail;
 use App\Models\ContactMessage;
 use App\Repositories\Settings\SiteSettingsRepository;
@@ -90,7 +92,7 @@ class SendContactMessage implements ShouldBeUnique, ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        ContactMessage::query()
+        $failed = ContactMessage::query()
             ->whereKey($this->contactMessageId)
             ->where('status', '!=', ContactMessageStatus::Sent->value)
             ->update([
@@ -98,6 +100,10 @@ class SendContactMessage implements ShouldBeUnique, ShouldQueue
                 'last_error' => $exception !== null ? self::errorSummary($exception) : 'Unknown failure',
                 'updated_at' => now(),
             ]);
+
+        if ($failed > 0) {
+            app(NotifyPanel::class)->handle(PanelNotificationKind::ContactFailed, $this->contactMessageId);
+        }
     }
 
     /**

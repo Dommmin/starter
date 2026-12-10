@@ -53,6 +53,14 @@ function resetTilt(event: PointerEvent<HTMLElement>) {
 }
 
 /**
+ * Buttons side by side from `sm`. A label never breaks into two lines: the
+ * padding is a bit tighter so two fit half a page, and a button that still
+ * does not fit moves below as a whole.
+ */
+const actionRow =
+    'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:[&>*]:px-6 sm:[&>*]:whitespace-nowrap';
+
+/**
  * Page opening. The copy and the media enter with a short slide and zoom
  * (transform only, so the server-rendered content is never hidden and
  * LCP is not delayed); reduced motion shows them in place.
@@ -106,9 +114,7 @@ export function Hero({
                                 </Text>
                             )}
                             {actions && (
-                                <div className="flex flex-col gap-3 sm:flex-row">
-                                    {actions}
-                                </div>
+                                <div className={actionRow}>{actions}</div>
                             )}
                             {proof && (
                                 <div className="w-full pt-6">{proof}</div>
@@ -138,7 +144,7 @@ export function Hero({
             {actions && (
                 <div
                     className={cn(
-                        'flex flex-col gap-3 sm:flex-row',
+                        actionRow,
                         align === 'center' && 'sm:justify-center',
                     )}
                 >

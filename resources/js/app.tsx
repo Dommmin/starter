@@ -8,6 +8,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import { I18nProvider } from '@/i18n';
 import { documentTitle } from '@/lib/document-title';
 import { loadPage, resolveLayout, syncSurface } from '@/lib/page-resolver';
+import { rememberVisitStart } from '@/lib/visit-source';
 
 // Per-request CSP nonce from the root template (SetContentSecurityPolicy);
 // Inertia applies it to the styles it injects (progress bar, error dialog).
@@ -42,6 +43,7 @@ void createInertiaApp({
 // This will set light / dark mode on load...
 initializeTheme();
 initializeAccessibilityPreferences();
+rememberVisitStart();
 
 router.on('navigate', (event) => {
     syncSurface(event.detail.page.component);

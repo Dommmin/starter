@@ -39,7 +39,7 @@ class LegalPageSeeder extends Seeder
         'privacy' => [
             'pl' => ['Polityka prywatności', 'Jak [[NAZWA FIRMY]] przetwarza dane osobowe odwiedzających stronę.', [
                 'Administrator danych' => ['Administratorem danych jest [[NAZWA FIRMY]], [[ADRES]], NIP [[NIP]]. Kontakt w sprawach danych osobowych: [[E-MAIL]].'],
-                'Jakie dane przetwarzamy' => ['Dane z formularza kontaktowego (imię, adres e-mail, treść wiadomości) oraz dane techniczne niezbędne do działania strony (adres IP w logach serwera).'],
+                'Jakie dane przetwarzamy' => ['Dane z formularza kontaktowego (imię, adres e-mail, treść wiadomości) oraz dane techniczne niezbędne do działania strony (adres IP w logach serwera). Razem z wiadomością zapisujemy, z jakiej strony lub kampanii trafiłeś do nas i na której stronie wysłałeś formularz.'],
                 'Cel i podstawa przetwarzania' => ['Odpowiedź na wiadomość — prawnie uzasadniony interes administratora (art. 6 ust. 1 lit. f RODO). Bezpieczeństwo strony — art. 6 ust. 1 lit. f RODO. Analityka — wyłącznie po zgodzie (art. 6 ust. 1 lit. a RODO).'],
                 'Okres przechowywania' => ['Wiadomości z formularza przechowujemy przez [[OKRES, np. 90 dni]] od zakończenia sprawy, logi serwera przez [[OKRES, np. 14 dni]].'],
                 'Odbiorcy danych' => ['Dostawca hostingu [[NAZWA DOSTAWCY]] i dostawca poczty [[NAZWA DOSTAWCY]], wyłącznie na podstawie umów powierzenia.'],
@@ -47,7 +47,7 @@ class LegalPageSeeder extends Seeder
             ]],
             'en' => ['Privacy policy', 'How [[COMPANY NAME]] processes the personal data of visitors.', [
                 'Data controller' => ['The controller is [[COMPANY NAME]], [[ADDRESS]], tax ID [[TAX ID]]. Contact for data protection matters: [[E-MAIL]].'],
-                'Data we process' => ['Data from the contact form (name, e-mail address, message) and technical data needed to run the website (IP address in server logs).'],
+                'Data we process' => ['Data from the contact form (name, e-mail address, message) and technical data needed to run the website (IP address in server logs). With your message we record which website or campaign brought you to us and on which page you sent the form.'],
                 'Purposes and legal basis' => ['Replying to your message — legitimate interest (Art. 6(1)(f) GDPR). Website security — Art. 6(1)(f) GDPR. Analytics — only with your consent (Art. 6(1)(a) GDPR).'],
                 'Retention' => ['Contact form messages are kept for [[PERIOD, e.g. 90 days]] after the matter is closed, server logs for [[PERIOD, e.g. 14 days]].'],
                 'Recipients' => ['Hosting provider [[PROVIDER NAME]] and e-mail provider [[PROVIDER NAME]], only under data processing agreements.'],
@@ -55,7 +55,7 @@ class LegalPageSeeder extends Seeder
             ]],
             'de' => ['Datenschutzerklärung', 'Wie [[FIRMENNAME]] personenbezogene Daten der Besucher verarbeitet.', [
                 'Verantwortlicher' => ['Verantwortlich ist [[FIRMENNAME]], [[ADRESSE]], USt-IdNr. [[USt-IdNr.]]. Kontakt für Datenschutzfragen: [[E-MAIL]].'],
-                'Verarbeitete Daten' => ['Daten aus dem Kontaktformular (Name, E-Mail-Adresse, Nachricht) und technische Daten für den Betrieb der Website (IP-Adresse in Serverprotokollen).'],
+                'Verarbeitete Daten' => ['Daten aus dem Kontaktformular (Name, E-Mail-Adresse, Nachricht) und technische Daten für den Betrieb der Website (IP-Adresse in Serverprotokollen). Zusammen mit Ihrer Nachricht speichern wir, über welche Website oder Kampagne Sie zu uns gekommen sind und auf welcher Seite Sie das Formular gesendet haben.'],
                 'Zwecke und Rechtsgrundlage' => ['Beantwortung Ihrer Nachricht — berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO). Sicherheit der Website — Art. 6 Abs. 1 lit. f DSGVO. Analyse — nur mit Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).'],
                 'Speicherdauer' => ['Nachrichten aus dem Kontaktformular speichern wir [[ZEITRAUM, z. B. 90 Tage]] nach Abschluss, Serverprotokolle [[ZEITRAUM, z. B. 14 Tage]].'],
                 'Empfänger' => ['Hosting-Anbieter [[ANBIETER]] und E-Mail-Anbieter [[ANBIETER]], nur auf Grundlage von Auftragsverarbeitungsverträgen.'],

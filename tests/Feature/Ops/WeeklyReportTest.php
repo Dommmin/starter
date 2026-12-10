@@ -37,7 +37,7 @@ test('the report counts only the last seven days and leaves out visitor data', f
 
     $report = app(BuildWeeklyReport::class)->handle();
 
-    expect($report['contact'])->toBe(['received' => 1, 'failed' => 1])
+    expect($report['contact'])->toBe(['received' => 1, 'failed' => 1, 'channels' => [], 'pages' => []])
         ->and($report['newsletter'])->toBe(['new' => 1, 'active' => 2])
         ->and($report['comments'])->toBe(['pending' => 1])
         ->and($report['not_found'])->toBe(['paths' => 1, 'top' => [['path' => '/old-offer', 'hits' => 9]]])

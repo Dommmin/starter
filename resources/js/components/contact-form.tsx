@@ -6,6 +6,7 @@ import {
     TurnstileField,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
+import { visitSource } from '@/lib/visit-source';
 import { store as contactStore } from '@/routes/contact';
 import { store as localizedContactStore } from '@/routes/localized/contact';
 
@@ -95,6 +96,7 @@ export function ContactForm({
                 ? contactStore()
                 : localizedContactStore({ locale });
 
+        form.transform((data) => ({ ...data, source: visitSource() }));
         form.submit(route, {
             preserveScroll: true,
             preserveState: true,

@@ -33,6 +33,10 @@ export default function PublicProjectShow({
     updatedAt,
     cover,
     coverAlt,
+    seoTitle,
+    seoDescription,
+    noindex,
+    ogImage,
     solution,
     outcome,
 }: App.Data.Content.PublicProjectData) {
@@ -42,8 +46,10 @@ export default function PublicProjectShow({
     return (
         <>
             <Seo
-                title={title}
-                description={summary ?? undefined}
+                title={seoTitle ?? title}
+                description={seoDescription ?? summary ?? undefined}
+                image={ogImage ?? undefined}
+                robots={noindex ? 'noindex,follow' : undefined}
                 canonical={canonical}
                 jsonLd={{
                     '@context': 'https://schema.org',

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Admin\Projects;
 
+use App\Actions\Content\ReorderCatalog;
 use App\Actions\Content\SyncTranslations;
 use App\Actions\Projects\UpdateProject;
+use App\Data\Admin\Content\CatalogOrderData;
+use App\Data\Admin\Content\CatalogOrderItemData;
 use App\Data\Admin\Projects\ProjectAbilitiesData;
 use App\Data\Admin\Projects\ProjectEditorData;
 use App\Data\Admin\Projects\ProjectFormData;
@@ -17,6 +20,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Projects\DestroyProjectsRequest;
 use App\Http\Requests\Admin\Projects\ListProjectsRequest;
+use App\Http\Requests\Admin\Projects\ReorderProjectsRequest;
 use App\Http\Requests\Admin\Projects\StoreProjectRequest;
 use App\Http\Requests\Admin\Projects\UpdateProjectRequest;
 use App\Models\Project;
@@ -61,6 +65,30 @@ class ProjectController extends Controller
     }
 
     /**
+     * Show the public order of all projects.
+     */
+    public function order(Request $request): Response
+    {
+        $items = array_values(Project::query()->orderBy('position')->latest('id')->get()
+            ->map(fn (Project $project): CatalogOrderItemData => new CatalogOrderItemData($project->id, $project->name, $project->published))
+            ->all());
+
+        return Inertia::render('admin/projects/order', new CatalogOrderData(
+            items: $items,
+            canReorder: $request->user()?->can('reorder', Project::class) ?? false,
+        ));
+    }
+
+    public function reorder(ReorderProjectsRequest $request, ReorderCatalog $reorderCatalog): RedirectResponse
+    {
+        $reorderCatalog->handle(Project::class, $request->ids());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.catalogOrder.saved')]);
+
+        return to_route('admin.projects.order');
+    }
+
+    /**
      * Show the form for a new project.
      */
     public function create(Request $request): Response
@@ -100,7 +128,7 @@ class ProjectController extends Controller
      */
     public function update(UpdateProjectRequest $request, Project $project, UpdateProject $updateProject): RedirectResponse
     {
-        $updateProject->handle($project, $request->fieldValues(), $request->expectedUpdatedAt(), $request->relationIds(), $request->translationValues());
+        $updateProject->handle($project, $request->fieldValues(), $request->expectedUpdatedAt(), $request->relationIds(), $request->translationValues(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.projects.updated')]);
 

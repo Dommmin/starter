@@ -293,6 +293,17 @@ declare namespace App {
                     fieldsCount: number;
                 };
             }
+            namespace Content {
+                export type CatalogOrderData = {
+                    items: App.Data.Admin.Content.CatalogOrderItemData[];
+                    canReorder: boolean;
+                };
+                export type CatalogOrderItemData = {
+                    id: number;
+                    label: string;
+                    published: boolean;
+                };
+            }
             namespace Dashboard {
                 export type AttentionData = {
                     failedMessages: number | null;
@@ -803,6 +814,10 @@ declare namespace App {
                     published: boolean;
                     serviceIds: number[];
                     translations: App.Data.Admin.Projects.ProjectTranslationFormData[];
+                    seoTitle: string | null;
+                    seoDescription: string | null;
+                    noindex: boolean;
+                    ogImageMediaId: number | null;
                 };
                 export type ProjectIndexData = {
                     items: App.Data.Admin.Projects.ProjectListItemData[];
@@ -830,6 +845,9 @@ declare namespace App {
                     solution: string;
                     outcome: string;
                     slug: string;
+                    seoTitle: string | null;
+                    seoDescription: string | null;
+                    noindex: boolean;
                 };
             }
             namespace Quality {
@@ -1008,6 +1026,10 @@ declare namespace App {
                     slug: string | null;
                     published: boolean;
                     translations: App.Data.Admin.Services.ServiceTranslationFormData[];
+                    seoTitle: string | null;
+                    seoDescription: string | null;
+                    noindex: boolean;
+                    ogImageMediaId: number | null;
                 };
                 export type ServiceIndexData = {
                     items: App.Data.Admin.Services.ServiceListItemData[];
@@ -1033,6 +1055,9 @@ declare namespace App {
                     name: string;
                     description: string;
                     slug: string;
+                    seoTitle: string | null;
+                    seoDescription: string | null;
+                    noindex: boolean;
                 };
             }
             namespace Settings {
@@ -1420,6 +1445,10 @@ declare namespace App {
                 coverAlt: string;
                 solution: string | null;
                 outcome: string | null;
+                seoTitle: string | null;
+                seoDescription: string | null;
+                noindex: boolean;
+                ogImage: string | null;
             };
             export type PublicProjectListData = {
                 items: App.Data.Content.PublicProjectSummaryData[];
@@ -1444,6 +1473,10 @@ declare namespace App {
                 updatedAt: string | null;
                 cover: App.Data.Media.MediaImageData | null;
                 coverAlt: string;
+                seoTitle: string | null;
+                seoDescription: string | null;
+                noindex: boolean;
+                ogImage: string | null;
             };
             export type PublicServiceListData = {
                 items: App.Data.Content.PublicServiceSummaryData[];

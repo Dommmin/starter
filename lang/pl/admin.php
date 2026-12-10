@@ -2607,6 +2607,27 @@ return [
         ],
     ],
 
+    'catalogOrder' => [
+        'open' => 'Zmień kolejność',
+        'title' => 'Kolejność na stronie',
+        'description' => 'Pierwsza pozycja wyświetla się jako pierwsza na liście. Nowe pozycje trafiają na górę, dopóki ich nie przesuniesz.',
+        'listLabel' => 'Kolejność pozycji',
+        'readOnly' => 'Możesz zobaczyć kolejność, ale nie możesz jej zmieniać.',
+        'emptyTitle' => 'Nie ma czego układać',
+        'emptyDescription' => 'Dodaj pierwszą pozycję, żeby ułożyć listę.',
+        'published' => 'Opublikowane',
+        'hidden' => 'Ukryte',
+        'saved' => 'Kolejność zapisana.',
+        'conflict' => 'Lista zmieniła się w międzyczasie. Odśwież stronę i ustaw kolejność jeszcze raz.',
+    ],
+
+    'catalogSeo' => [
+        'description' => 'Jak ta pozycja wygląda w Google i po udostępnieniu linku.',
+        'titleHelp' => 'Do 70 znaków. Puste: nazwa.',
+        'metaDescription' => 'Opis w Google',
+        'metaDescriptionHelp' => 'Do 160 znaków. Puste: początek treści.',
+    ],
+
     'weekly_report' => [
         'subject' => 'Raport tygodniowy: :site',
         'title' => 'Raport tygodniowy: :site',

@@ -37,6 +37,14 @@ class ServicePolicy
     }
 
     /**
+     * Determine whether the user can change the public order of services.
+     */
+    public function reorder(User $user): bool
+    {
+        return $user->hasPermission(Permission::ServicesUpdate);
+    }
+
+    /**
      * Determine whether the user can permanently delete the service.
      */
     public function delete(User $user, Service $service): bool

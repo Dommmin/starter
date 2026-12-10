@@ -24,9 +24,9 @@ class ServicesSitemapSource extends CatalogSitemapSource
     {
         foreach (Service::query()->where('published', true)->with('translations')->orderBy('id')->lazy(500) as $service) {
             yield [
-                'slug' => $service->slug,
+                'slug' => $service->noindex ? null : $service->slug,
                 'updatedAt' => $service->updated_at,
-                'translations' => $service->translations->pluck('slug', 'locale')->all(),
+                'translations' => $service->translations->where('noindex', false)->pluck('slug', 'locale')->all(),
             ];
         }
     }

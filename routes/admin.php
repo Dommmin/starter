@@ -642,6 +642,12 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/services', [ServiceController::class, 'destroyMany'])
             ->name('services.destroy-many')
             ->can('viewAny', Service::class);
+        Route::get('/services/order', [ServiceController::class, 'order'])
+            ->name('services.order')
+            ->can('viewAny', Service::class);
+        Route::put('/services/order', [ServiceController::class, 'reorder'])
+            ->name('services.reorder')
+            ->can('reorder', Service::class);
         Route::get('/services/create', [ServiceController::class, 'create'])
             ->name('services.create')
             ->can('create', Service::class);
@@ -664,6 +670,12 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/projects', [ProjectController::class, 'destroyMany'])
             ->name('projects.destroy-many')
             ->can('viewAny', Project::class);
+        Route::get('/projects/order', [ProjectController::class, 'order'])
+            ->name('projects.order')
+            ->can('viewAny', Project::class);
+        Route::put('/projects/order', [ProjectController::class, 'reorder'])
+            ->name('projects.reorder')
+            ->can('reorder', Project::class);
         Route::get('/projects/create', [ProjectController::class, 'create'])
             ->name('projects.create')
             ->can('create', Project::class);

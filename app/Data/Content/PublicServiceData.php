@@ -23,5 +23,9 @@ class PublicServiceData extends Data
         public ?string $updatedAt,
         public ?MediaImageData $cover,
         public string $coverAlt,
+        public ?string $seoTitle = null,
+        public ?string $seoDescription = null,
+        public bool $noindex = false,
+        public ?string $ogImage = null,
     ) {}
 }

@@ -7,6 +7,7 @@ import {
     ConfirmDialog,
     Link,
     ResourceTable,
+    Inline,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { tableSortLabels } from '@/lib/table-sort-labels';
@@ -17,6 +18,7 @@ import {
     destroyMany,
     edit,
     index,
+    order,
 } from '@/routes/admin/services';
 
 type Row = App.Data.Admin.Services.ServiceListItemData;
@@ -69,11 +71,18 @@ export default function AdminServicesIndex() {
                 header={{
                     title: t('admin.services.title'),
                     description: t('admin.services.description'),
-                    actions: can.create ? (
-                        <Button href={create()}>
-                            {t('admin.services.create')}
-                        </Button>
-                    ) : undefined,
+                    actions: (
+                        <Inline gap="tight">
+                            <Button variant="outline" href={order()}>
+                                {t('admin.catalogOrder.open')}
+                            </Button>
+                            {can.create && (
+                                <Button href={create()}>
+                                    {t('admin.services.create')}
+                                </Button>
+                            )}
+                        </Inline>
+                    ),
                 }}
                 emptyAction={
                     can.create ? (

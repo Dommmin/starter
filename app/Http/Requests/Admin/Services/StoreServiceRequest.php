@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\Services;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
 use App\Rules\DamImage;
+use App\Support\Content\CatalogSeo;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -83,6 +84,7 @@ class StoreServiceRequest extends FormRequest
         return CatalogTranslationInput::rules(ServiceTranslation::class, 'service_id', [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:20000'],
+            ...CatalogSeo::languageRules(),
         ], $service?->id);
     }
 
@@ -99,6 +101,7 @@ class StoreServiceRequest extends FormRequest
             'cover_media_id' => ['nullable', 'integer', new DamImage],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique(Service::class, 'slug')->ignore($service)],
             'published' => ['required', 'boolean'],
+            ...CatalogSeo::fieldRules(),
         ];
     }
 
@@ -111,7 +114,7 @@ class StoreServiceRequest extends FormRequest
     public static function blankOptionalInputsAsNull(array $input): array
     {
         $blank = [];
-        foreach (['cover_media_id'] as $name) {
+        foreach (['cover_media_id', 'og_image_media_id'] as $name) {
             if (is_string($input[$name] ?? null) && trim($input[$name]) === '') {
                 $blank[$name] = null;
             }

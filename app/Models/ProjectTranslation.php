@@ -23,15 +23,28 @@ use Laravel\Scout\Searchable;
  * @property string $solution
  * @property string $outcome
  * @property string $slug
+ * @property string|null $seo_title
+ * @property string|null $seo_description
+ * @property bool $noindex
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Project $project
  */
-#[Fillable(['locale', 'name', 'problem', 'solution', 'outcome', 'slug'])]
+#[Fillable(['locale', 'name', 'problem', 'solution', 'outcome', 'slug', 'seo_title', 'seo_description', 'noindex'])]
 class ProjectTranslation extends Model
 {
     /** @use HasFactory<ProjectTranslationFactory> */
     use HasFactory, Searchable;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'noindex' => 'boolean',
+        ];
+    }
 
     /**
      * @return BelongsTo<Project, $this>

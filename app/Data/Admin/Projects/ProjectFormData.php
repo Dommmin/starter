@@ -29,6 +29,10 @@ class ProjectFormData extends Data
         public bool $published,
         public array $serviceIds,
         public array $translations,
+        public ?string $seoTitle = null,
+        public ?string $seoDescription = null,
+        public bool $noindex = false,
+        public ?int $ogImageMediaId = null,
     ) {}
 
     public static function blank(): self
@@ -62,6 +66,10 @@ class ProjectFormData extends Data
             published: $project->published,
             serviceIds: array_values(array_map(intval(...), $project->services()->orderBy('services.id')->pluck('services.id')->all())),
             translations: array_values($project->translations->sortBy('locale')->map(ProjectTranslationFormData::fromModel(...))->all()),
+            seoTitle: $project->seo_title,
+            seoDescription: $project->seo_description,
+            noindex: $project->noindex,
+            ogImageMediaId: $project->og_image_media_id,
         );
     }
 }

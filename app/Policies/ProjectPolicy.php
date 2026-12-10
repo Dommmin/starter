@@ -37,6 +37,14 @@ class ProjectPolicy
     }
 
     /**
+     * Determine whether the user can change the public order of projects.
+     */
+    public function reorder(User $user): bool
+    {
+        return $user->hasPermission(Permission::ProjectsUpdate);
+    }
+
+    /**
      * Determine whether the user can permanently delete the project.
      */
     public function delete(User $user, Project $project): bool

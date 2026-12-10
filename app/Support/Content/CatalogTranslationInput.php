@@ -51,7 +51,11 @@ final class CatalogTranslationInput
             }
 
             $filled = false;
-            foreach ([...$fields, 'slug'] as $field) {
+            foreach ([...$fields, 'slug', ...CatalogSeo::TEXT_FIELDS] as $field) {
+                if (! array_key_exists($field, $entry) && in_array($field, CatalogSeo::TEXT_FIELDS, true)) {
+                    continue;
+                }
+
                 $value = $entry[$field] ?? null;
                 $entry[$field] = is_string($value) ? trim($value) : $value;
                 $filled = $filled || (is_string($entry[$field]) && $entry[$field] !== '');
@@ -59,6 +63,12 @@ final class CatalogTranslationInput
 
             if (! $filled) {
                 continue;
+            }
+
+            foreach (CatalogSeo::TEXT_FIELDS as $field) {
+                if (($entry[$field] ?? null) === '') {
+                    $entry[$field] = null;
+                }
             }
 
             if (($entry['slug'] ?? '') === '' && is_string($entry['name'] ?? null)) {

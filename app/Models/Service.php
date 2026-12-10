@@ -21,12 +21,18 @@ use Laravel\Scout\Searchable;
  * @property int|null $cover_media_id
  * @property string $slug
  * @property bool $published
+ * @property string|null $seo_title
+ * @property string|null $seo_description
+ * @property bool $noindex
+ * @property int|null $og_image_media_id
+ * @property int $position
+ * @property-read MediaAsset|null $ogImage
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, ServiceTranslation> $translations
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'description', 'cover_media_id', 'slug', 'published'])]
+#[Fillable(['name', 'description', 'cover_media_id', 'slug', 'published', 'seo_title', 'seo_description', 'noindex', 'og_image_media_id'])]
 class Service extends Model
 {
     /** @use HasFactory<ServiceFactory> */
@@ -41,6 +47,8 @@ class Service extends Model
     {
         return [
             'published' => 'boolean',
+            'noindex' => 'boolean',
+            'position' => 'integer',
         ];
     }
 
@@ -50,6 +58,16 @@ class Service extends Model
     public function cover(): BelongsTo
     {
         return $this->belongsTo(MediaAsset::class, 'cover_media_id');
+    }
+
+    /**
+     * Image of link previews; the cover when empty.
+     *
+     * @return BelongsTo<MediaAsset, $this>
+     */
+    public function ogImage(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'og_image_media_id');
     }
 
     /**

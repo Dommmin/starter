@@ -24,9 +24,9 @@ class ProjectsSitemapSource extends CatalogSitemapSource
     {
         foreach (Project::query()->where('published', true)->with('translations')->orderBy('id')->lazy(500) as $project) {
             yield [
-                'slug' => $project->slug,
+                'slug' => $project->noindex ? null : $project->slug,
                 'updatedAt' => $project->updated_at,
-                'translations' => $project->translations->pluck('slug', 'locale')->all(),
+                'translations' => $project->translations->where('noindex', false)->pluck('slug', 'locale')->all(),
             ];
         }
     }

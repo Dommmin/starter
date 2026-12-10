@@ -21,15 +21,28 @@ use Laravel\Scout\Searchable;
  * @property string $name
  * @property string $description
  * @property string $slug
+ * @property string|null $seo_title
+ * @property string|null $seo_description
+ * @property bool $noindex
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Service $service
  */
-#[Fillable(['locale', 'name', 'description', 'slug'])]
+#[Fillable(['locale', 'name', 'description', 'slug', 'seo_title', 'seo_description', 'noindex'])]
 class ServiceTranslation extends Model
 {
     /** @use HasFactory<ServiceTranslationFactory> */
     use HasFactory, Searchable;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'noindex' => 'boolean',
+        ];
+    }
 
     /**
      * @return BelongsTo<Service, $this>

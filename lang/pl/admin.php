@@ -353,6 +353,14 @@ return [
         'unsavedChanges' => 'Masz niezapisane zmiany. Czy mimo to opuścić stronę?',
     ],
 
+    'contentFormat' => [
+        'label' => 'Edytor treści',
+        'hint' => 'Wybierz przed pisaniem. Po zapisaniu treści edytora nie da się zmienić.',
+        'hintWritten' => 'Aby zmienić edytor, wyczyść treść.',
+        'tiptap' => 'Edytor wizualny',
+        'markdown' => 'Markdown',
+    ],
+
     'richText' => [
         'toolbar' => 'Formatowanie',
         'heading2' => 'Nagłówek 2',
@@ -566,6 +574,9 @@ return [
     ],
 
     'articles' => [
+        'editorTabs' => 'Części edytora',
+        'contentTab' => 'Treść',
+        'seoTab' => 'SEO',
         'title' => 'Artykuły',
         'navLabel' => 'Artykuły',
         'description' => 'Pisz, tłumacz, planuj i publikuj artykuły oraz aktualności.',
@@ -1860,6 +1871,8 @@ return [
             'autoReplyHelp' => 'Wysyła tekst z sekcji „Teksty” w języku nadawcy. Odpowiedź nigdy nie powtarza treści wysłanej wiadomości.',
             'leadReminder' => 'Przypomnienie o wiadomościach bez odpowiedzi',
             'leadReminderHelp' => 'Wysyłane raz, w dni robocze, gdy wiadomość nadal ma status „Nowa”.',
+            'defaultContentFormat' => 'Domyślny edytor treści',
+            'defaultContentFormatHelp' => 'Edytor, z którym otwierają się nowe strony i artykuły. Zapisane treści zostają w swoim formacie.',
             'autoReplyText' => 'Treść automatycznej odpowiedzi',
             'autoReplyTextHelp' => 'Wysyłana nadawcy, gdy automatyczna odpowiedź jest włączona. Do 1000 znaków; pusta = język zapasowy.',
             'announcementDisplay' => 'Sposób wyświetlania',

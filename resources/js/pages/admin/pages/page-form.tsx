@@ -28,6 +28,7 @@ import {
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { SeoInsights } from '@/components/admin/seo-section';
+import { contentFormatField, savedContentFormat } from '@/lib/content-format';
 import { documentText, firstParagraph, markdownText } from '@/lib/seo-analysis';
 import { fieldAssists } from '@/lib/field-assists';
 import { slugify } from '@/lib/slug';
@@ -55,6 +56,8 @@ type TranslationValues = {
     og_image_media_id: string;
     body: RichTextDocument;
     body_markdown: string;
+    /** Chosen editor; not sent, the filled body field says the format. */
+    content_format: App.Enums.ContentFormat;
     status: App.Enums.PublicationStatus;
 };
 
@@ -107,18 +110,21 @@ function isEmptyDocument(document: RichTextDocument): boolean {
     );
 }
 
-/**
- * A translation without a rich text body is edited as markdown: new content
- * is written in markdown, a saved Tiptap body keeps the rich text field. The
- * format follows the saved translation, never the edited state, so a tab
- * cannot switch editor while it is being edited.
- */
-function usesMarkdown(translation: TranslationFormData | undefined): boolean {
-    return translation?.body === null || translation?.body === undefined;
+function usesMarkdown(values: {
+    content_format: App.Enums.ContentFormat;
+}): boolean {
+    return values.content_format === 'markdown';
+}
+
+function hasBody(state: TranslationState): boolean {
+    return usesMarkdown(state)
+        ? state.body_markdown.trim() !== ''
+        : !isEmptyDocument(parseDocument(state.body));
 }
 
 function toState(
     translation: TranslationFormData | undefined,
+    defaultFormat: App.Enums.ContentFormat,
 ): TranslationState {
     return {
         title: translation?.title ?? '',
@@ -132,6 +138,7 @@ function toState(
             : '',
         body: JSON.stringify(translation?.body ?? EMPTY_DOCUMENT),
         body_markdown: translation?.bodyMarkdown ?? '',
+        content_format: savedContentFormat(translation) ?? defaultFormat,
         status: translation?.status ?? 'draft',
     };
 }
@@ -168,7 +175,10 @@ export function PageForm({ editor }: PageFormProps) {
         translations: Object.fromEntries(
             locales.available.map((locale) => [
                 locale.code,
-                toState(page.translations[locale.code]),
+                toState(
+                    page.translations[locale.code],
+                    editor.defaultContentFormat,
+                ),
             ]),
         ),
     });
@@ -261,8 +271,10 @@ export function PageForm({ editor }: PageFormProps) {
     function submit() {
         form.transform((data) => ({
             translations: Object.fromEntries(
-                Object.entries(data.translations).map(([code, state]) => {
-                    if (usesMarkdown(page.translations[code])) {
+                Object.entries(data.translations).map(([code, translation]) => {
+                    const { content_format: format, ...state } = translation;
+
+                    if (format === 'markdown') {
                         return [
                             code,
                             {
@@ -385,8 +397,11 @@ export function PageForm({ editor }: PageFormProps) {
             title: draft.title,
             meta_description: draft.metaDescription,
             ...(typeof draft.body === 'string'
-                ? { body_markdown: draft.body }
-                : { body: JSON.stringify(draft.body) }),
+                ? { content_format: 'markdown', body_markdown: draft.body }
+                : {
+                      content_format: 'tiptap',
+                      body: JSON.stringify(draft.body),
+                  }),
             ...(manualSlugs[code] ? {} : { slug: slugify(draft.title) }),
         };
 
@@ -404,11 +419,16 @@ export function PageForm({ editor }: PageFormProps) {
             return null;
         }
 
-        // The draft keeps the format of the source body; a tab edited in
-        // the other editor cannot take it without a conversion.
+        // The draft keeps the format of the source body; a tab with its own
+        // content or a saved format cannot take it without a conversion.
+        const canSwitchFormat =
+            savedContentFormat(page.translations[code]) === null &&
+            !hasBody(form.data.translations[code]);
+
         if (
-            usesMarkdown(page.translations[code]) !==
-            usesMarkdown(page.translations[locales.default])
+            form.data.translations[code].content_format !==
+                sourceTranslation.content_format &&
+            !canSwitchFormat
         ) {
             return t('admin.pages.bodyFormatMismatch');
         }
@@ -416,7 +436,7 @@ export function PageForm({ editor }: PageFormProps) {
         const result = await translationAssist(code, {
             title: sourceTranslation.title,
             metaDescription: sourceTranslation.meta_description,
-            body: usesMarkdown(page.translations[locales.default])
+            body: usesMarkdown(sourceTranslation)
                 ? sourceTranslation.body_markdown
                 : parseDocument(sourceTranslation.body),
         });
@@ -640,7 +660,7 @@ export function PageForm({ editor }: PageFormProps) {
                         locale: code,
                         title: values.title,
                         body: values.body,
-                        bodyMarkdown: usesMarkdown(page.translations[code])
+                        bodyMarkdown: usesMarkdown(values)
                             ? values.body_markdown
                             : undefined,
                     });
@@ -665,9 +685,7 @@ export function PageForm({ editor }: PageFormProps) {
                                             values.title.trim() !== '' ||
                                             values.meta_description.trim() !==
                                                 '' ||
-                                            (usesMarkdown(
-                                                page.translations[code],
-                                            )
+                                            (usesMarkdown(values)
                                                 ? values.body_markdown.trim() !==
                                                   ''
                                                 : !isEmptyDocument(values.body))
@@ -731,9 +749,23 @@ export function PageForm({ editor }: PageFormProps) {
                                                     required: isDefault,
                                                     assist: assist?.slug,
                                                 },
-                                                usesMarkdown(
+                                                ...(savedContentFormat(
                                                     page.translations[code],
-                                                )
+                                                ) === null
+                                                    ? [
+                                                          contentFormatField(
+                                                              t,
+                                                              values.content_format,
+                                                              hasBody(
+                                                                  form.data
+                                                                      .translations[
+                                                                      code
+                                                                  ],
+                                                              ),
+                                                          ),
+                                                      ]
+                                                    : []),
+                                                usesMarkdown(values)
                                                     ? {
                                                           type: 'markdown' as const,
                                                           name: 'body_markdown' as const,
@@ -883,11 +915,7 @@ export function PageForm({ editor }: PageFormProps) {
                                                         values.meta_description
                                                     }
                                                     fallbackDescription={firstParagraph(
-                                                        usesMarkdown(
-                                                            page.translations[
-                                                                code
-                                                            ],
-                                                        )
+                                                        usesMarkdown(values)
                                                             ? values.body_markdown
                                                             : values.body,
                                                     )}
@@ -904,10 +932,7 @@ export function PageForm({ editor }: PageFormProps) {
                                                             : plainText(
                                                                   values,
                                                                   usesMarkdown(
-                                                                      page
-                                                                          .translations[
-                                                                          code
-                                                                      ],
+                                                                      values,
                                                                   ),
                                                               )
                                                     }

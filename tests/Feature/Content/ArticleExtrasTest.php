@@ -198,3 +198,20 @@ test('the content export keeps series, parts and call to action boxes', function
             'id' => $cta->id, 'content' => $cta->content, 'is_default' => true, 'enabled' => true, 'sort_order' => 2, 'tag_ids' => [$tag->id],
         ]);
 });
+
+test('the article list shows the reading time of either body format and obeys the switch', function (bool $enabled, ?int $minutes) {
+    $words = trim(str_repeat('word ', 450));
+    ArticleTranslation::factory()->published(now()->subDay())->create([
+        'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $words]]]]],
+    ]);
+    ArticleTranslation::factory()->published(now()->subDays(2))->create(['body' => null, 'body_markdown' => $words]);
+    SiteSetting::factory()->create()->forceFill(['article_display' => ['reading_time' => $enabled]])->save();
+    app(SiteSettingsRepository::class)->forget();
+
+    $this->get('/articles')->assertInertia(fn (Assert $page) => $page
+        ->where('items.0.readingMinutes', $minutes)
+        ->where('items.1.readingMinutes', $minutes));
+})->with([
+    'switched on' => [true, 3],
+    'switched off' => [false, null],
+]);

@@ -5,6 +5,7 @@ namespace App\Data\Admin\Settings;
 use App\Data\Settings\OpeningHoursDayData;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\ContentFormat;
 use App\Enums\LeadReminderDelay;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
@@ -64,6 +65,7 @@ class SiteSettingsFormData extends Data
         public array $contactRecipients,
         public bool $contactAutoReply,
         public LeadReminderDelay $leadReminder,
+        public ContentFormat $defaultContentFormat,
         public bool $announcementEnabled,
         public array $articleDisplay,
         public AnnouncementTone $announcementTone,
@@ -120,6 +122,7 @@ class SiteSettingsFormData extends Data
             contactRecipients: [],
             contactAutoReply: false,
             leadReminder: LeadReminderDelay::Day,
+            defaultContentFormat: ContentFormat::Tiptap,
             announcementEnabled: false,
             articleDisplay: (new SiteSetting)->articleDisplay(),
             announcementTone: AnnouncementTone::Info,
@@ -177,6 +180,7 @@ class SiteSettingsFormData extends Data
                 ?? ($settings->contact_recipient_email === null ? [] : [$settings->contact_recipient_email]),
             contactAutoReply: $settings->contact_auto_reply,
             leadReminder: $settings->lead_reminder_hours,
+            defaultContentFormat: $settings->default_content_format,
             announcementEnabled: $settings->announcement_enabled,
             articleDisplay: $settings->articleDisplay(),
             announcementTone: $settings->announcement_tone,

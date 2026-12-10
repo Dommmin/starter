@@ -177,6 +177,7 @@ function makeEditor(
         seriesOptions: [],
         maxTags: 10,
         trashDays: 30,
+        defaultContentFormat: 'markdown',
     };
 }
 
@@ -451,6 +452,24 @@ describe('ArticleForm', () => {
             cover_media_id: 12,
             updated_at: '2026-09-01T10:00:00+00:00',
         });
+    });
+
+    it('keeps SEO on its own tab and opens it when saving fails there', async () => {
+        editorProps = makeEditor();
+        nextErrors = { 'translations.en.seo_title': 'Too long.' };
+        const container = await render(<AdminArticlesCreate />);
+        const panelOf = (name: string) =>
+            input(container, name).closest<HTMLElement>('[role="tabpanel"]')!;
+
+        expect(panelOf('title').hidden).toBe(false);
+        expect(panelOf('seo_title').hidden).toBe(true);
+
+        await type(input(container, 'title'), 'Company news');
+        await submit(container);
+
+        expect(panelOf('seo_title').hidden).toBe(false);
+        expect(panelOf('title').hidden).toBe(true);
+        expect(document.activeElement).toBe(input(container, 'seo_title'));
     });
 
     it('shows a cover error inline instead of the general summary', async () => {

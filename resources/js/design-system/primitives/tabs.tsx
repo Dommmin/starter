@@ -16,6 +16,11 @@ export type TabsProps = {
     onValueChange?: (value: string) => void;
     /** Translated accessible label for the tab list. */
     ariaLabel: string;
+    /**
+     * Keeps hidden panels in the page, e.g. so a form can focus a field of
+     * another tab. Needs `value`.
+     */
+    keepMounted?: boolean;
     className?: never;
     style?: never;
 };
@@ -31,6 +36,7 @@ export function Tabs({
     defaultValue,
     onValueChange,
     ariaLabel,
+    keepMounted = false,
 }: TabsProps) {
     return (
         <TabsPrimitive.Root
@@ -62,6 +68,8 @@ export function Tabs({
                 <TabsPrimitive.Content
                     key={item.value}
                     value={item.value}
+                    forceMount={keepMounted || undefined}
+                    hidden={keepMounted ? item.value !== value : undefined}
                     className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {item.content}

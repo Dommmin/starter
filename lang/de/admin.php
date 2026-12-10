@@ -353,6 +353,14 @@ return [
         'unsavedChanges' => 'Sie haben ungespeicherte Änderungen. Seite trotzdem verlassen?',
     ],
 
+    'contentFormat' => [
+        'label' => 'Inhaltseditor',
+        'hint' => 'Vor dem Schreiben wählen. Nach dem Speichern des Inhalts kann der Editor nicht mehr gewechselt werden.',
+        'hintWritten' => 'Zum Wechseln des Editors den Inhalt leeren.',
+        'tiptap' => 'Visueller Editor',
+        'markdown' => 'Markdown',
+    ],
+
     'richText' => [
         'toolbar' => 'Formatierung',
         'heading2' => 'Überschrift 2',
@@ -566,6 +574,9 @@ return [
     ],
 
     'articles' => [
+        'editorTabs' => 'Bereiche des Editors',
+        'contentTab' => 'Inhalt',
+        'seoTab' => 'SEO',
         'title' => 'Artikel',
         'navLabel' => 'Artikel',
         'description' => 'Artikel und Neuigkeiten schreiben, übersetzen, planen und veröffentlichen.',
@@ -1858,6 +1869,8 @@ return [
             'autoReplyHelp' => 'Sendet den Text aus dem Abschnitt „Texte“ in der Sprache des Absenders. Die Antwort wiederholt nie die gesendete Nachricht.',
             'leadReminder' => 'Erinnerung an unbeantwortete Nachrichten',
             'leadReminderHelp' => 'Wird einmal an Werktagen gesendet, solange die Nachricht den Status „Neu“ hat.',
+            'defaultContentFormat' => 'Standard-Inhaltseditor',
+            'defaultContentFormatHelp' => 'Der Editor, mit dem neue Seiten und Artikel geöffnet werden. Gespeicherte Inhalte behalten ihr Format.',
             'autoReplyText' => 'Text der automatischen Antwort',
             'autoReplyTextHelp' => 'Wird gesendet, wenn die automatische Antwort aktiv ist. Bis zu 1000 Zeichen; leer = Ersatzsprache.',
             'announcementDisplay' => 'Darstellung',

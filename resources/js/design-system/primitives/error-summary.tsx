@@ -20,12 +20,15 @@ export type ErrorSummaryProps = {
      * same non-empty `items` (e.g. the user typing) do not steal focus again.
      */
     autoFocus?: boolean;
+    /** Runs before a link moves focus, e.g. to show the tab of the field. */
+    onSelect?: (fieldId: string) => void;
 };
 
 export function ErrorSummary({
     title,
     items,
     autoFocus = true,
+    onSelect,
 }: ErrorSummaryProps) {
     const hasFocusedRef = useRef(false);
 
@@ -68,6 +71,7 @@ export function ErrorSummary({
                             className="text-foreground underline underline-offset-4 hover:no-underline"
                             onClick={(event) => {
                                 event.preventDefault();
+                                onSelect?.(item.fieldId);
                                 document.getElementById(item.fieldId)?.focus();
                             }}
                         >

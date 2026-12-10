@@ -177,6 +177,7 @@ return [
         'paginationSummary' => 'Strona :page z :total',
     ],
     'contact' => [
+        'close' => 'Zamknij formularz',
         'selectPlaceholder' => 'Wybierz…',
         'title' => 'Skontaktuj się z nami',
         'description' => 'Wyślij wiadomość, a odpowiemy na podany adres e-mail.',

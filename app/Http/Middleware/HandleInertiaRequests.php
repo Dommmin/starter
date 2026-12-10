@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Actions\Seo\BuildFeed;
 use App\Data\Consent\ConsentData;
+use App\Data\Contact\ContactFormData;
 use App\Data\Navigation\NavigationData;
 use App\Data\Seo\SeoDefaultsData;
 use App\Data\Seo\SeoOrganizationData;
@@ -16,6 +17,7 @@ use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\SiteSetting;
 use App\Models\User;
+use App\Repositories\Contact\ContactFormRepository;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Consent\CookieConsent;
 use App\Services\Localization\LocalizationManager;
@@ -25,7 +27,9 @@ use App\Services\Newsletter\NewsletterSignup;
 use App\Services\Turnstile\TurnstileVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Inertia\OptionalProp;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -46,6 +50,7 @@ class HandleInertiaRequests extends Middleware
     private const TRANSLATED_PARAMETER_ROUTES = ['pages.show', 'articles.show', 'services.show', 'projects.show'];
 
     public function __construct(
+        private readonly ContactFormRepository $contactForms,
         protected LocalizationManager $localization,
         protected LocalizedUrlGenerator $urlGenerator,
         protected SiteSettingsRepository $siteSettings,
@@ -120,6 +125,7 @@ class HandleInertiaRequests extends Middleware
             'site' => fn () => $this->siteSettings->current(),
             ...$this->themeProps(),
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
+            ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
@@ -161,6 +167,21 @@ class HandleInertiaRequests extends Middleware
         }
 
         return ['navigation' => fn () => $this->navigation->shared($locale)];
+    }
+
+    /**
+     * Contact form of the dialog that public pages open from a contact link.
+     * Optional: sent, with a fresh token, only when the dialog asks for it.
+     *
+     * @return array{contactModal?: OptionalProp}
+     */
+    protected function contactModal(string $area, string $locale): array
+    {
+        if ($area !== 'public') {
+            return [];
+        }
+
+        return ['contactModal' => Inertia::optional(fn (): ContactFormData => $this->contactForms->dialogForm($locale))];
     }
 
     /**

@@ -177,6 +177,7 @@ return [
         'paginationSummary' => 'Page :page of :total',
     ],
     'contact' => [
+        'close' => 'Close the form',
         'selectPlaceholder' => 'Choose…',
         'title' => 'Contact us',
         'description' => 'Send us a message and we will get back to you by email.',

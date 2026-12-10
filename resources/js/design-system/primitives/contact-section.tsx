@@ -113,6 +113,11 @@ export type ContactSectionProps = {
     aside?: ReactNode;
     /** Band background, e.g. to alternate with the neighbouring sections. */
     tone?: 'default' | 'subtle';
+    /**
+     * Only the form (or the success message), without the section band and
+     * heading: for a `Dialog`, which brings its own title.
+     */
+    embedded?: boolean;
     /** Configured fields after the message, in order. */
     extraFields?: ContactSectionExtraField[];
 };
@@ -135,6 +140,7 @@ export function ContactSection({
     success,
     aside,
     tone = 'default',
+    embedded = false,
     extraFields = [],
 }: ContactSectionProps) {
     const reactId = useId();
@@ -308,6 +314,10 @@ export function ContactSection({
             </Button>
         </form>
     );
+
+    if (embedded) {
+        return content;
+    }
 
     if (aside) {
         return (

@@ -13,7 +13,6 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use JsonException;
 use Laravel\Ai\Exceptions\AiException;
-use Laravel\Ai\Responses\StructuredAgentResponse;
 
 /**
  * Eval of the contact message classification: runs a labelled dataset of
@@ -105,12 +104,10 @@ class EvaluateMessageClassificationCommand extends Command
             try {
                 $response = (new MessageClassificationAgent)->prompt($prompt, [], timeout: (int) config('assistant.timeout'));
 
-                if ($response instanceof StructuredAgentResponse) {
-                    $tokens += $response->usage->inputTokens + $response->usage->outputTokens;
-                    $model ??= $response->meta->model;
-                    $category = $response->structured['category'] ?? null;
-                    $actual = is_string($category) ? ContactMessageCategory::tryFrom($category) : null;
-                }
+                $tokens += $response->usage->inputTokens + $response->usage->outputTokens;
+                $model ??= $response->meta->model;
+                $category = $response->structured['category'] ?? null;
+                $actual = is_string($category) ? ContactMessageCategory::tryFrom($category) : null;
             } catch (AiException $exception) {
                 // Class only: the provider message may echo the prompt.
                 $error = class_basename($exception);

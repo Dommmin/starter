@@ -108,19 +108,20 @@ test('a lead marked as spam fails even when accuracy is high enough', function (
 });
 
 test('a provider failure and an unknown category count as wrong without the provider message', function () {
+    // The throwing response goes last: the fake only moves on after a call succeeds.
     MessageClassificationAgent::fake([
-        fn () => throw new ProviderOverloadedException('Overloaded: secret prompt echo'),
         evalClassificationResponse('urgent'),
+        fn () => throw new ProviderOverloadedException('Overloaded: secret prompt echo'),
     ]);
     $dataset = evalDataset([
-        ['id' => 'down', 'message' => 'Open on Sundays?', 'expected' => 'question'],
         ['id' => 'odd', 'message' => 'Do you deliver?', 'expected' => 'question'],
+        ['id' => 'down', 'message' => 'Open on Sundays?', 'expected' => 'question'],
     ]);
 
     $this->artisan('assistant:eval-classification', ['--dataset' => $dataset])
         ->expectsTable(['Case', 'Expected', 'Got'], [
-            ['down', 'question', 'ProviderOverloadedException'],
             ['odd', 'question', 'invalid output'],
+            ['down', 'question', 'ProviderOverloadedException'],
         ])
         ->doesntExpectOutputToContain('secret prompt echo')
         ->assertFailed();
@@ -185,7 +186,8 @@ test('the shipped dataset is valid, covers every category and holds no real cont
         preg_match_all('/@([\p{L}\p{N}.\-]+)/u', ($row['subject'] ?? '').' '.$row['message'], $domains);
 
         foreach ($domains[1] as $domain) {
-            expect($domain)->toEndWith('.test');
+            // The match may include the full stop that ends the sentence.
+            expect(rtrim($domain, '.-'))->toEndWith('.test');
         }
     }
 });

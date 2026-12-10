@@ -3,8 +3,20 @@
 return [
     'title' => 'Settings',
     'description' => 'Manage your profile and account settings',
+    'push' => [
+        'title' => 'Notifications on this device',
+        'description' => 'Get a push notification in this browser. On iPhone, first add the site to the home screen.',
+        'enable' => 'Enable notifications',
+        'disable' => 'Disable on this device',
+        'enabled' => 'Notifications enabled on this device.',
+        'disabled' => 'Notifications disabled on this device.',
+        'noSupport' => 'This browser does not support push notifications.',
+        'blocked' => 'Notifications are blocked. Allow them in the browser settings for this site.',
+        'failed' => 'Notifications could not be changed. Try again.',
+        'unsupported' => 'This browser’s push service is not supported.',
+    ],
     'profile' => [
-        'commentNotifications' => 'Email me about replies, mentions and comments to moderate',
+        'commentNotifications' => 'Notify me about replies, mentions and comments to moderate',
         'title' => 'Profile',
         'heading' => 'Profile information',
         'subheading' => 'Update your name and email address.',

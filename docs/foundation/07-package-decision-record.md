@@ -51,6 +51,12 @@ Zakres: faza 1.2 w [20 — modułach startera](20-starter-modules-and-blog-migra
 
 Alternatywy: shiki zamiast `highlight.js` (plan fazy 1.2 zostawiał to jako decyzję właściciela przy problemie z budżetem bundla; wymagałaby pomiaru chunka); własny parser markdown (koszt utrzymania i zgodności z GFM); edytor `@uiw/react-md-editor` (drugi zestaw zachowań poza Tiptapem i poza kontraktem DS) — odrzucony na rzecz `MarkdownField`.
 
+## Uzupełnienie 2026-12-10: powiadomienia push
+
+| Narzędzie | Decyzja / uzasadnienie | Kwalifikacja przed wdrożeniem |
+| --- | --- | --- |
+| `laravel-notification-channels/webpush` `^13.0` (MIT), pod spodem `minishlink/web-push` 11 (MIT; ext-curl, ext-mbstring, ext-openssl) | Zaakceptowane przez właściciela 2026-12-10. Push jest zwykłym kanałem powiadomień Laravel, pakiet obsługuje szyfrowanie, VAPID i usuwanie wygasłych subskrypcji. Alternatywy: sama biblioteka `minishlink/web-push` z własnym kanałem — więcej kodu do utrzymania; zewnętrzna usługa (OneSignal, FCM SDK) — dane u trzeciej strony. Klucze VAPID powstają w panelu (`push_settings`, klucz prywatny szyfrowany), a endpointy subskrypcji są ograniczone allowlistą hostów w `config/webpush.php` (SSRF). Service worker `public/sw.js` nie ma `fetch` ani cache | `tests/Feature/Push/WebPushTest.php` na SQLite, MySQL i PostgreSQL; dostarczenie na prawdziwym urządzeniu (w tym zainstalowana PWA na iOS) wymaga ręcznej weryfikacji |
+
 ## Metoda i granice dowodów
 
 Uzupełnienie 2026-09-11: [11 — katalog komponentów](11-component-catalog.md) nie przewiduje zakupu ani adaptacji płatnych zestawów komponentów. Advanced Tables, Custom Dashboards, Relaticle Custom Fields, Shadcn Admin Kit, Shadcnblocks, Tailwind Plus i Shopify Polaris są wyłącznie wzorcami funkcjonalnymi. Własne komponenty powstają w tym repo; nie instalujemy pełnych kitów, nie kopiujemy kodu ani nie uzależniamy publicznego API od tych produktów. Plugin Filament nie jest bezpośrednią zależnością UI React.

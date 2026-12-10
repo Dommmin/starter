@@ -6,6 +6,7 @@ use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\Push\PushConfig;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,15 @@ class ProfileController extends Controller
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, PushConfig $push): Response
     {
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             // Null hides the switch while the module is off.
             'commentNotifications' => Module::Comments->isEnabled() ? $request->user()->comment_notifications : null,
+            // Null hides the device switch while push is off.
+            'pushPublicKey' => $request->user()->hasVerifiedEmail() ? $push->publicKey() : null,
         ]);
     }
 

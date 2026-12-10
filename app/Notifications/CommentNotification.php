@@ -5,10 +5,13 @@ namespace App\Notifications;
 use App\Enums\CommentStatus;
 use App\Models\Comment;
 use App\Models\User;
+use App\Notifications\Channels\PushChannel;
+use App\Services\Push\PushConfig;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * A queued mail about one comment, sent after the transaction commits. The
@@ -50,7 +53,9 @@ abstract class CommentNotification extends Notification implements ShouldQueue
      */
     public function via(User $notifiable): array
     {
-        return ['mail'];
+        return app(PushConfig::class)->isEnabled() && $notifiable->pushSubscriptions()->exists()
+            ? ['mail', PushChannel::class]
+            : ['mail'];
     }
 
     public function shouldSend(User $notifiable, string $channel): bool
@@ -62,12 +67,23 @@ abstract class CommentNotification extends Notification implements ShouldQueue
             ->exists();
     }
 
+    public function toWebPush(User $notifiable): WebPushMessage
+    {
+        $locale = $notifiable->admin_locale ?: $this->comment->locale;
+
+        $prefix = 'public.comments.mail.'.$this->key();
+
+        return (new WebPushMessage)
+            ->title((string) config('app.name'))
+            ->body(__("{$prefix}.line", $this->replacements(), $locale))
+            ->tag('comment-'.$this->comment->id)
+            ->data(['url' => $this->url]);
+    }
+
     public function toMail(User $notifiable): MailMessage
     {
         $locale = $notifiable->admin_locale ?: $this->comment->locale;
-        // The name is typed by the author and mail lines are markdown.
-        $name = trim((string) preg_replace('/[\[\]()<>*_`#!|~\\\\]|:\/\//u', ' ', (string) $this->comment->author?->name));
-        $replace = ['name' => $name, 'app' => (string) config('app.name')];
+        $replace = $this->replacements();
         $prefix = 'public.comments.mail.'.$this->key();
 
         return (new MailMessage)
@@ -75,5 +91,16 @@ abstract class CommentNotification extends Notification implements ShouldQueue
             ->line(__("{$prefix}.line", $replace, $locale))
             ->action(__("{$prefix}.action", $replace, $locale), $this->url)
             ->line(__('public.comments.mail.optOut', ['url' => route('profile.edit')], $locale));
+    }
+
+    /**
+     * @return array{name: string, app: string}
+     */
+    private function replacements(): array
+    {
+        // The name is typed by the author and mail lines are markdown.
+        $name = trim((string) preg_replace('/[\[\]()<>*_`#!|~\\\\]|:\/\//u', ' ', (string) $this->comment->author?->name));
+
+        return ['name' => $name, 'app' => (string) config('app.name')];
     }
 }

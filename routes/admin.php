@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\Search\AdminSearchController;
 use App\Http\Controllers\Admin\Search\SearchStatsController;
 use App\Http\Controllers\Admin\Services\ServiceController;
 use App\Http\Controllers\Admin\Settings\AiSettingsController;
+use App\Http\Controllers\Admin\Settings\PushSettingsController;
 use App\Http\Controllers\Admin\Settings\SearchConsoleSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
@@ -121,6 +122,14 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->middleware('password.confirm');
         Route::delete('/system/ai', [AiSettingsController::class, 'destroy'])
             ->name('system.ai.destroy')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::put('/system/push', [PushSettingsController::class, 'update'])
+            ->name('system.push.update')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::delete('/system/push', [PushSettingsController::class, 'destroy'])
+            ->name('system.push.destroy')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');
         Route::put('/system/turnstile', [TurnstileSettingsController::class, 'update'])

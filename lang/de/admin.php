@@ -554,6 +554,9 @@ return [
     ],
 
     'articles' => [
+        'editorTabs' => 'Bereiche des Editors',
+        'contentTab' => 'Inhalt',
+        'seoTab' => 'SEO',
         'title' => 'Artikel',
         'navLabel' => 'Artikel',
         'description' => 'Artikel und Neuigkeiten schreiben, übersetzen, planen und veröffentlichen.',

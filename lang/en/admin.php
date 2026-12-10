@@ -353,6 +353,14 @@ return [
         'unsavedChanges' => 'You have unsaved changes. Leave this page anyway?',
     ],
 
+    'contentFormat' => [
+        'label' => 'Content editor',
+        'hint' => 'Choose before writing. The editor cannot be changed after the content is saved.',
+        'hintWritten' => 'Clear the content to switch the editor.',
+        'tiptap' => 'Visual editor',
+        'markdown' => 'Markdown',
+    ],
+
     'richText' => [
         'toolbar' => 'Formatting',
         'heading2' => 'Heading 2',
@@ -1846,6 +1854,8 @@ return [
             'autoReplyHelp' => 'Sends the text from the “Texts” section in the sender’s language. The reply never repeats the submitted message.',
             'leadReminder' => 'Reminder about unanswered messages',
             'leadReminderHelp' => 'Sent once, on working days, while the message still has the status “New”.',
+            'defaultContentFormat' => 'Default content editor',
+            'defaultContentFormatHelp' => 'The editor new pages and articles open with. Saved content keeps its format.',
             'autoReplyText' => 'Automatic reply text',
             'autoReplyTextHelp' => 'Sent to the sender when the automatic reply is on. Up to 1000 characters; the fallback language is used when empty.',
             'announcementDisplay' => 'Display',

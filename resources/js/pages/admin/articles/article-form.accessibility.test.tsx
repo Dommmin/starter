@@ -177,6 +177,7 @@ function makeEditor(
         seriesOptions: [],
         maxTags: 10,
         trashDays: 30,
+        defaultContentFormat: 'markdown',
     };
 }
 

@@ -13,6 +13,7 @@ use App\Data\Settings\SiteSettingsData;
 use App\Data\Settings\SiteSocialLinkData;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\ContentFormat;
 use App\Enums\LeadReminderDelay;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
@@ -462,6 +463,15 @@ class SiteSettingsRepository
     public function leadReminderDelay(): LeadReminderDelay
     {
         return SiteSetting::query()->find(SiteSetting::SINGLETON_ID)->lead_reminder_hours ?? LeadReminderDelay::Day;
+    }
+
+    /**
+     * Editor offered for content that has not been written yet. Read from the
+     * database, not the cache: only the content editors ask.
+     */
+    public function defaultContentFormat(): ContentFormat
+    {
+        return SiteSetting::query()->find(SiteSetting::SINGLETON_ID)->default_content_format ?? ContentFormat::Tiptap;
     }
 
     /**

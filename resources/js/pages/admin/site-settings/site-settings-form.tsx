@@ -71,6 +71,7 @@ const SHARED_FIELDS = [
     'announcement_tone',
     'announcement_display',
     'lead_reminder_hours',
+    'default_content_format',
     'announcement_link_url',
     'announcement_starts_on',
     'announcement_ends_on',
@@ -235,6 +236,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         announcement_tone: settings.announcementTone,
         announcement_display: settings.announcementDisplay,
         lead_reminder_hours: String(settings.leadReminder),
+        default_content_format: settings.defaultContentFormat,
         announcement_link_url: settings.announcementLinkUrl ?? '',
         announcement_starts_on: settings.announcementStartsOn ?? '',
         announcement_ends_on: settings.announcementEndsOn ?? '',
@@ -424,6 +426,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             announcement_tone: data.announcement_tone,
             announcement_display: data.announcement_display,
             lead_reminder_hours: data.lead_reminder_hours,
+            default_content_format: data.default_content_format,
             announcement_link_url: nullable(data.announcement_link_url),
             announcement_starts_on: nullable(data.announcement_starts_on),
             announcement_ends_on: nullable(data.announcement_ends_on),
@@ -840,6 +843,22 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                     'admin.siteSettings.sections.article.description',
                 ),
                 fields: [
+                    {
+                        type: 'select',
+                        name: 'default_content_format',
+                        label: t(
+                            'admin.siteSettings.fields.defaultContentFormat',
+                        ),
+                        hint: t(
+                            'admin.siteSettings.fields.defaultContentFormatHelp',
+                        ),
+                        options: (['tiptap', 'markdown'] as const).map(
+                            (format) => ({
+                                value: format,
+                                label: t(`admin.contentFormat.${format}`),
+                            }),
+                        ),
+                    },
                     {
                         type: 'switch',
                         name: 'article_reading_time',

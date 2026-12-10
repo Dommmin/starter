@@ -170,6 +170,7 @@ function makeEditor(
         },
         previewUrls,
         trashDays: 30,
+        defaultContentFormat: 'markdown',
     };
 }
 
@@ -552,13 +553,19 @@ describe('PageForm', () => {
         editorProps = makeEditor();
         const container = await render(<AdminPagesCreate />);
 
-        const status = container.querySelector(
-            '[role="tabpanel"] button[role="combobox"]',
+        const labels = Array.from(
+            container.querySelectorAll(
+                '[role="tabpanel"] button[role="combobox"]',
+            ),
+            (select) =>
+                document.getElementById(
+                    select.getAttribute('aria-labelledby') ?? '',
+                )?.textContent,
         );
-        const labelIds = status?.getAttribute('aria-labelledby') ?? '';
-        expect(document.getElementById(labelIds)?.textContent).toBe(
+        expect(labels).toEqual([
+            'admin.contentFormat.label',
             'admin.pages.fields.status',
-        );
+        ]);
     });
 
     it('blocks the published status without the publish ability', async () => {
@@ -769,6 +776,61 @@ describe('PageForm', () => {
         });
     });
 
+    it('opens new content in the editor from the site settings', async () => {
+        editorProps = {
+            ...makeEditor(),
+            defaultContentFormat: 'tiptap',
+        };
+        const container = await render(<AdminPagesEdit />);
+
+        await waitFor(
+            () =>
+                container.querySelector(
+                    '[role="tabpanel"] [role="toolbar"]',
+                ) !== null,
+        );
+        expect(container.textContent).toContain('admin.contentFormat.label');
+        expect(
+            container.querySelector(
+                '[role="tabpanel"] textarea[name="body_markdown"]',
+            ),
+        ).toBeNull();
+
+        await submit(container);
+
+        expect(submitMock.mock.calls[0][1].translations.en).toMatchObject({
+            body: null,
+            body_markdown: null,
+        });
+        expect(submitMock.mock.calls[0][1].translations.en).not.toHaveProperty(
+            'content_format',
+        );
+    });
+
+    it('offers no editor choice once the content is saved', async () => {
+        editorProps = makeEditor(
+            {},
+            {
+                id: 5,
+                updatedAt: '2026-09-01T10:00:00+00:00',
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'About',
+                        slug: 'about',
+                        bodyMarkdown: 'Text.',
+                    },
+                    de: blankTranslation(),
+                },
+            },
+        );
+        const container = await render(<AdminPagesEdit />);
+
+        expect(container.textContent).not.toContain(
+            'admin.contentFormat.label',
+        );
+    });
+
     it('keeps the rich text field for a saved Tiptap body', async () => {
         const document = {
             type: 'doc',
@@ -832,6 +894,52 @@ describe('PageForm', () => {
                         title: 'About us',
                         body: { type: 'doc', content: [] },
                     },
+                    de: { ...blankTranslation(), bodyMarkdown: 'Alter Text.' },
+                },
+            },
+        );
+        const container = await render(<AdminPagesCreate />);
+        await selectTab(container, 'de');
+
+        await clickButton(translateButton(container)!);
+        await clickButton(
+            Array.from(
+                document.body.querySelectorAll<HTMLButtonElement>(
+                    '[role="dialog"] button',
+                ),
+            ).find(
+                (button) =>
+                    button.textContent ===
+                    'admin.assistant.translation.overwriteConfirm',
+            )!,
+        );
+
+        expect(httpPostMock).not.toHaveBeenCalled();
+        expect(
+            container.querySelector('[role="tabpanel"] [role="alert"]')
+                ?.textContent,
+        ).toContain('admin.pages.bodyFormatMismatch');
+    });
+
+    it('lets an empty tab take the editor of the translated source', async () => {
+        httpPostMock.mockResolvedValue(GERMAN_DRAFT);
+        editorProps = makeEditor(
+            { suggestTranslation: true },
+            {
+                translations: {
+                    en: {
+                        ...blankTranslation(),
+                        title: 'About us',
+                        body: {
+                            type: 'doc',
+                            content: [
+                                {
+                                    type: 'paragraph',
+                                    content: [{ type: 'text', text: 'Hello' }],
+                                },
+                            ],
+                        },
+                    },
                     de: blankTranslation(),
                 },
             },
@@ -840,12 +948,13 @@ describe('PageForm', () => {
         await selectTab(container, 'de');
 
         await clickButton(translateButton(container)!);
+        await submit(container);
 
-        expect(httpPostMock).not.toHaveBeenCalled();
-        expect(
-            container.querySelector('[role="tabpanel"] [role="alert"]')
-                ?.textContent,
-        ).toContain('admin.pages.bodyFormatMismatch');
+        // The tab opened in markdown and switched with the rich text draft.
+        expect(submitMock.mock.calls[0][1].translations.de).toMatchObject({
+            body: { type: 'doc' },
+            body_markdown: null,
+        });
     });
 
     it('asks before replacing an existing translation', async () => {

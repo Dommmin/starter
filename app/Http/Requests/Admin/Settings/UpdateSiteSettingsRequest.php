@@ -7,6 +7,7 @@ use App\Data\Settings\SiteSettingsInputData;
 use App\Data\Settings\SiteSettingTranslationInputData;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\ContentFormat;
 use App\Enums\LeadReminderDelay;
 use App\Enums\MediaStatus;
 use App\Enums\SocialNetwork;
@@ -121,6 +122,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             'contact_recipients.*' => ['required', 'string', 'max:254', $singleLine, 'email:rfc,strict', 'distinct:ignore_case'],
             'contact_auto_reply' => ['required', 'boolean'],
             'lead_reminder_hours' => ['sometimes', 'required', Rule::enum(LeadReminderDelay::class)],
+            'default_content_format' => ['sometimes', 'required', Rule::enum(ContentFormat::class)],
             'announcement_enabled' => ['required', 'boolean'],
             'article_display' => ['sometimes', 'array:'.implode(',', SiteSetting::ARTICLE_DISPLAY)],
             'article_display.*' => ['boolean'],
@@ -260,6 +262,9 @@ class UpdateSiteSettingsRequest extends FormRequest
             contactAutoReply: (bool) $validated['contact_auto_reply'],
             leadReminder: isset($validated['lead_reminder_hours'])
                 ? LeadReminderDelay::from((int) $validated['lead_reminder_hours'])
+                : null,
+            defaultContentFormat: isset($validated['default_content_format'])
+                ? ContentFormat::from((string) $validated['default_content_format'])
                 : null,
             announcementEnabled: (bool) $validated['announcement_enabled'],
             announcementTone: AnnouncementTone::from((string) $validated['announcement_tone']),

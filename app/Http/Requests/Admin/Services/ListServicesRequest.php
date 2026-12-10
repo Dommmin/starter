@@ -23,7 +23,7 @@ class ListServicesRequest extends FormRequest
     public function listQuery(): ListQuery
     {
         return ListQuery::make()
-            ->sortable(['created_at'], default: 'created_at', defaultDirection: 'desc')
+            ->sortable(['name', 'published', 'created_at'], default: 'created_at', defaultDirection: 'desc')
             ->perPage(15);
     }
 

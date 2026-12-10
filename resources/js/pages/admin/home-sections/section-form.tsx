@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     ConflictDialog,
@@ -11,6 +11,7 @@ import {
     type ResourceFormSection,
 } from '@/design-system/primitives';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { edit, index, update } from '@/routes/admin/home-sections';
 import {
@@ -81,26 +82,10 @@ export function SectionForm({
         .filter(([key]) => key === 'content' || key === 'updated_at')
         .map(([, message]) => message ?? '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.homeSections.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(
+        form.isDirty,
+        t('admin.homeSections.unsavedChanges'),
+    );
 
     function submit() {
         form.transform((data) => ({
@@ -762,6 +747,7 @@ export function SectionForm({
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={t('admin.homeSections.editTitle', {
                     section: typeLabel,
                 })}
@@ -779,6 +765,7 @@ export function SectionForm({
             )}
 
             <ResourceForm<SectionFormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>

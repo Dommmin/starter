@@ -19,7 +19,7 @@ class ListSubscribersRequest extends FormRequest
     {
         return ListQuery::make()
             ->searchable('email')
-            ->sortable(['created_at'], default: 'created_at', defaultDirection: 'desc')
+            ->sortable(['email', 'status', 'created_at'], default: 'created_at', defaultDirection: 'desc')
             ->filter('status', ['all', 'active', 'pending', 'unsubscribed'], default: 'all', apply: function (Builder $query, string $value): void {
                 $status = NewsletterStatus::tryFrom($value);
 

@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -10,6 +10,7 @@ import {
     type ResourceFormField,
     Stack,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { destroy, edit, index, store, update } from '@/routes/admin/navigation';
 
@@ -145,26 +146,7 @@ export function MenuItemForm({ editor }: MenuItemFormProps) {
             ?.native ?? item.locale;
     const menuQuery = { location: item.location, locale: item.locale };
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.navigation.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.navigation.unsavedChanges'));
 
     function submit() {
         form.transform((data) => ({
@@ -352,6 +334,7 @@ export function MenuItemForm({ editor }: MenuItemFormProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.navigation.createTitle')
@@ -364,7 +347,7 @@ export function MenuItemForm({ editor }: MenuItemFormProps) {
                 actions={
                     recordId !== null && can.delete ? (
                         <Button
-                            variant="destructive"
+                            variant="ghost"
                             onClick={() => setIsDeleteOpen(true)}
                         >
                             {t('admin.navigation.delete')}
@@ -396,6 +379,7 @@ export function MenuItemForm({ editor }: MenuItemFormProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>

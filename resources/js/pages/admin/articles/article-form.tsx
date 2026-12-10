@@ -1,7 +1,7 @@
 import type { FormDataConvertible } from '@inertiajs/core';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -24,6 +24,7 @@ import {
     useTranslationAssist,
     type TranslationDraft,
 } from '@/hooks/use-translation-assist';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { SeoInsights } from '@/components/admin/seo-section';
 import { documentText, firstParagraph, markdownText } from '@/lib/seo-analysis';
@@ -250,26 +251,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
         )
         .map((key) => errors[key] as string);
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.articles.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.articles.unsavedChanges'));
 
     function updateTranslation(
         code: string,
@@ -554,6 +536,11 @@ export function ArticleForm({ editor }: ArticleFormProps) {
         linkCancel: t('admin.richText.linkCancel'),
         linkClose: t('admin.richText.linkClose'),
         linkInvalid: t('admin.richText.linkInvalid'),
+        fullPreview: {
+            open: t('editor.fullPreview'),
+            title: t('editor.previewTitle'),
+            close: t('actions.close'),
+        },
     };
 
     const markdownLabels: MarkdownFieldLabels = {
@@ -598,6 +585,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     articleId === null
                         ? t('admin.articles.createTitle')
@@ -637,7 +625,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                             )}
                             {can.delete && (
                                 <Button
-                                    variant="destructive"
+                                    variant="ghost"
                                     onClick={() => setIsDeleteOpen(true)}
                                 >
                                     {t('admin.articles.delete')}
@@ -734,6 +722,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                     />
                                 )}
                                 <ResourceForm<TabValues>
+                                    stickyActions
                                     values={values}
                                     errors={{
                                         ...Object.fromEntries(
@@ -876,6 +865,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                         },
                                         {
                                             id: `cover-${code}`,
+                                            collapsible: true,
                                             title: t(
                                                 'admin.articles.coverSection',
                                             ),
@@ -915,6 +905,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                         },
                                         {
                                             id: `tags-${code}`,
+                                            collapsible: true,
                                             title: t(
                                                 'admin.articles.tagsSection',
                                             ),
@@ -964,6 +955,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                         },
                                         {
                                             id: `series-${code}`,
+                                            collapsible: true,
                                             title: t(
                                                 'admin.articles.seriesSection',
                                             ),
@@ -1014,6 +1006,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                         },
                                         {
                                             id: `seo-${code}`,
+                                            collapsible: true,
                                             title: t('admin.seo.title'),
                                             description: t(
                                                 'admin.seo.description',

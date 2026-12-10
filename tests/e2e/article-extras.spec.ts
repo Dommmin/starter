@@ -32,6 +32,9 @@ async function publishPart(
     await panel.getByRole('textbox', { name: 'Content' }).fill(BODY);
     await panel.getByRole('combobox', { name: 'Status' }).click();
     await admin.getByRole('option', { name: 'Published' }).click();
+    // Series and tags start folded.
+    await panel.getByRole('button', { name: /^Series/ }).click();
+    await panel.getByRole('button', { name: /^Tags/ }).click();
     await panel.getByRole('combobox', { name: 'Series' }).click();
     await admin.getByRole('option', { name: series }).click();
     await panel.getByLabel('Part number').fill(String(part));

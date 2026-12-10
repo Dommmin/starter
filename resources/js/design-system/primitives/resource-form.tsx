@@ -256,6 +256,8 @@ export type ResourceFormSection<Values extends ResourceFormValues> = {
     fields: ResourceFormField<Values>[];
     /** Read-only content under the fields, e.g. a preview of the result. */
     footer?: ReactNode;
+    /** Secondary settings: starts folded and unfolds on a validation error. */
+    collapsible?: boolean;
 };
 
 export type ResourceFormLabels = {
@@ -292,6 +294,11 @@ export type ResourceFormProps<Values extends ResourceFormValues> = {
      * `onSubmit` is never called. The backend still refuses every change.
      */
     readOnly?: boolean;
+    /**
+     * Keeps Save on screen while a long record form scrolls. Leave off for
+     * small forms inside a card, where a floating bar covers the content.
+     */
+    stickyActions?: boolean;
     className?: never;
     style?: never;
 };
@@ -313,6 +320,7 @@ export function ResourceForm<Values extends ResourceFormValues>({
     cancelHref,
     onCancel,
     readOnly = false,
+    stickyActions = false,
 }: ResourceFormProps<Values>) {
     const formId = useId();
     const submitLockRef = useRef(false);
@@ -399,6 +407,22 @@ export function ResourceForm<Values extends ResourceFormValues>({
         errors,
         isPending,
     );
+
+    function hasErrors(section: ResourceFormSection<Values>) {
+        const names = section.fields.flatMap((field) =>
+            field.type === 'localized'
+                ? field.locales.map((item) => item.name as string)
+                : [field.name as string],
+        );
+
+        return Object.entries(errors).some(
+            ([key, message]) =>
+                Boolean(message) &&
+                names.some(
+                    (name) => key === name || key.startsWith(`${name}.`),
+                ),
+        );
+    }
 
     function firstLocalized(section: ResourceFormSection<Values>) {
         return section.fields.find((field) => field.type === 'localized');
@@ -753,6 +777,8 @@ export function ResourceForm<Values extends ResourceFormValues>({
                         key={section.id}
                         title={section.title}
                         description={section.description}
+                        collapsible={section.collapsible}
+                        forceOpen={hasErrors(section)}
                     >
                         {section.fields.map((field) =>
                             renderField(
@@ -766,7 +792,7 @@ export function ResourceForm<Values extends ResourceFormValues>({
                     </FormSection>
                 ))}
 
-                <FormActions>
+                <FormActions sticky={stickyActions}>
                     {labels.cancel && (cancelHref || onCancel) && (
                         <Button
                             variant="outline"

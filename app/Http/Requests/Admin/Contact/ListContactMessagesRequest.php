@@ -27,7 +27,7 @@ class ListContactMessagesRequest extends FormRequest
     {
         return ListQuery::make()
             ->searchable('name', 'email')
-            ->sortable(['created_at'], default: 'created_at', defaultDirection: 'desc')
+            ->sortable(['name', 'email', 'status', 'created_at'], default: 'created_at', defaultDirection: 'desc')
             ->filter('status', ['all', ...ContactMessageStatus::values()], default: 'all', apply: function (Builder $query, string $value): void {
                 if ($value !== 'all') {
                     $query->where('status', $value);

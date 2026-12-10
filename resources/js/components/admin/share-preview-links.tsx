@@ -3,14 +3,13 @@ import { Link2 } from 'lucide-react';
 import { useState } from 'react';
 import {
     Button,
+    DisclosureCard,
     Heading,
-    Icon,
     Inline,
     ItemList,
     notify,
     SelectField,
     Stack,
-    Surface,
     Text,
     TextField,
 } from '@/design-system/primitives';
@@ -85,14 +84,8 @@ export function SharePreviewLinks({
     };
 
     return (
-        <Surface as="section" padding="default" border>
+        <DisclosureCard title={t('admin.previewLinks.title')} icon={Link2}>
             <Stack gap="default">
-                <Inline gap="tight" align="center">
-                    <Icon icon={Link2} tone="muted" />
-                    <Heading level={2} variant="group">
-                        {t('admin.previewLinks.title')}
-                    </Heading>
-                </Inline>
                 <Text variant="caption" tone="muted">
                     {t('admin.previewLinks.description')}
                 </Text>
@@ -187,6 +180,6 @@ export function SharePreviewLinks({
                     />
                 )}
             </Stack>
-        </Surface>
+        </DisclosureCard>
     );
 }

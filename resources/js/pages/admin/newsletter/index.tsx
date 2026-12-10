@@ -115,6 +115,7 @@ export default function AdminNewsletterIndex() {
                 columns={[
                     {
                         key: 'email',
+                        sortable: true,
                         priority: 'primary',
                         label: t('admin.newsletter.colEmail'),
                         render: (row) => row.email,
@@ -127,6 +128,7 @@ export default function AdminNewsletterIndex() {
                     },
                     {
                         key: 'status',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.newsletter.colStatus'),
                         render: (row) => (

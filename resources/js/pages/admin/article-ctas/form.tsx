@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -9,6 +9,7 @@ import {
     ResourceForm,
     Stack,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { multiSelectLabels } from '@/lib/multi-select-labels';
 import {
@@ -87,26 +88,7 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
         .map(([, message]) => message ?? '')
         .filter((message) => message !== '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.articleCtas.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.articleCtas.unsavedChanges'));
 
     function change(name: string, value: unknown) {
         form.setData((data) => ({ ...data, [name]: value }) as FormValues);
@@ -176,6 +158,7 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.articleCtas.createTitle')
@@ -185,7 +168,7 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
                 actions={
                     recordId !== null && editor.canDelete ? (
                         <Button
-                            variant="destructive"
+                            variant="ghost"
                             onClick={() => setIsDeleteOpen(true)}
                         >
                             {t('admin.articleCtas.delete')}
@@ -203,6 +186,7 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) => change(name, value)}

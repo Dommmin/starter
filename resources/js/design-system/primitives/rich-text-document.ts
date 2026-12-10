@@ -56,6 +56,8 @@ export type RichTextFieldLabels = {
     linkClose: string;
     /** Shown when the URL is not an absolute http(s) or mailto address. */
     linkInvalid: string;
+    /** Adds a button that opens the whole body in a dialog. */
+    fullPreview?: { open: string; title: string; close: string };
 };
 
 /** Only absolute http(s) and mailto links are accepted (mirrors the backend allowlist). */

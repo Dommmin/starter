@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import {
+    Briefcase,
     CircleHelp,
+    Inbox,
     ClipboardList,
     Newspaper,
     Palette,
@@ -15,7 +17,6 @@ import {
     ListTree,
     Waypoints,
     Mail,
-    Settings,
     ServerCog,
     SlidersHorizontal,
     Tags,
@@ -36,7 +37,7 @@ import { useAdminSearch } from '@/hooks/use-admin-search';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useNotificationCenter } from '@/hooks/use-notification-center';
 import { useTranslation } from '@/i18n';
-import { logout } from '@/routes';
+import { home, logout } from '@/routes';
 import { index as adminIndex } from '@/routes/admin';
 import { index as articlesIndex } from '@/routes/admin/articles';
 import { index as auditIndex } from '@/routes/admin/audit';
@@ -78,7 +79,7 @@ export default function AdminLayout({
     const notifications = useNotificationCenter();
     const { auth, site, designSystemUrl, demo, disabledModules } =
         usePage().props;
-    const { currentUrl, isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     const section = (
         id: string,
@@ -92,6 +93,10 @@ export default function AdminLayout({
         icon,
         isCurrent: isCurrentOrParentUrl(href),
     });
+
+    const when = (condition: unknown, item: AdminNavItem) =>
+        condition ? [item] : [];
+    const enabled = (module: string) => !disabledModules?.includes(module);
 
     const navGroups: AdminNavGroup[] = [
         {
@@ -107,15 +112,10 @@ export default function AdminLayout({
             ],
         },
         {
-            id: 'content',
-            label: t('admin.nav.content'),
+            id: 'blog',
+            label: t('admin.nav.blog'),
+            defaultOpen: true,
             items: [
-                section(
-                    'pages',
-                    t('admin.pages.navLabel'),
-                    pagesIndex(),
-                    FileText,
-                ),
                 section(
                     'articles',
                     t('admin.articles.navLabel'),
@@ -128,56 +128,34 @@ export default function AdminLayout({
                     articleSeriesIndex(),
                     ListOrdered,
                 ),
+                section('tags', t('admin.tags.navLabel'), tagsIndex(), Tags),
                 section(
                     'article-ctas',
                     t('admin.articleCtas.navLabel'),
                     articleCtasIndex(),
                     Megaphone,
                 ),
-                section('tags', t('admin.tags.navLabel'), tagsIndex(), Tags),
-                section(
-                    'media',
-                    t('admin.media.navLabel'),
-                    mediaIndex(),
-                    Images,
+                ...when(
+                    enabled('comments'),
+                    section(
+                        'comments',
+                        t('admin.comments.navLabel'),
+                        commentsIndex(),
+                        MessageSquare,
+                    ),
                 ),
-                ...(disabledModules?.includes('comments')
-                    ? []
-                    : [
-                          section(
-                              'comments',
-                              t('admin.comments.navLabel'),
-                              commentsIndex(),
-                              MessageSquare,
-                          ),
-                      ]),
-                // The list holds readers' addresses: administrators only.
-                ...(disabledModules?.includes('newsletter') ||
-                !auth.can.manageNewsletter
-                    ? []
-                    : [
-                          section(
-                              'newsletter',
-                              t('admin.newsletter.navLabel'),
-                              newsletterIndex(),
-                              Mail,
-                          ),
-                      ]),
-                ...(disabledModules?.includes('faq')
-                    ? []
-                    : [
-                          section(
-                              'faqs',
-                              t('admin.faqs.navLabel'),
-                              faqsIndex(),
-                              CircleHelp,
-                          ),
-                      ]),
+            ],
+        },
+        {
+            id: 'website',
+            label: t('admin.nav.website'),
+            defaultOpen: true,
+            items: [
                 section(
-                    'navigation',
-                    t('admin.navigation.navLabel'),
-                    navigationIndex(),
-                    ListTree,
+                    'pages',
+                    t('admin.pages.navLabel'),
+                    pagesIndex(),
+                    FileText,
                 ),
                 section(
                     'home-sections',
@@ -185,16 +163,18 @@ export default function AdminLayout({
                     homeSectionsIndex(),
                     LayoutTemplate,
                 ),
-                ...(auth.can.manageTrash
-                    ? [
-                          section(
-                              'trash',
-                              t('admin.trash.navLabel'),
-                              trashIndex(),
-                              Trash2,
-                          ),
-                      ]
-                    : []),
+                section(
+                    'navigation',
+                    t('admin.navigation.navLabel'),
+                    navigationIndex(),
+                    ListTree,
+                ),
+                section(
+                    'media',
+                    t('admin.media.navLabel'),
+                    mediaIndex(),
+                    Images,
+                ),
                 section(
                     'services',
                     t('admin.services.navLabel'),
@@ -205,9 +185,59 @@ export default function AdminLayout({
                     'projects',
                     t('admin.projects.navLabel'),
                     projectsIndex(),
-                    Boxes,
+                    Briefcase,
+                ),
+                ...when(
+                    enabled('faq'),
+                    section(
+                        'faqs',
+                        t('admin.faqs.navLabel'),
+                        faqsIndex(),
+                        CircleHelp,
+                    ),
                 ),
                 // app:make-resource: new navigation items
+            ],
+        },
+        {
+            id: 'communication',
+            label: t('admin.nav.communication'),
+            defaultOpen: true,
+            items: [
+                ...when(
+                    auth.can.viewContactMessages,
+                    section(
+                        'contact',
+                        t('admin.contact.navLabel'),
+                        contactIndex(),
+                        Inbox,
+                    ),
+                ),
+                ...when(
+                    auth.can.manageSiteSettings,
+                    section(
+                        'contact-forms',
+                        t('admin.contactForms.navLabel'),
+                        contactFormsIndex(),
+                        ClipboardList,
+                    ),
+                ),
+                // The list holds readers' addresses: administrators only.
+                ...when(
+                    enabled('newsletter') && auth.can.manageNewsletter,
+                    section(
+                        'newsletter',
+                        t('admin.newsletter.navLabel'),
+                        newsletterIndex(),
+                        Mail,
+                    ),
+                ),
+            ],
+        },
+        {
+            id: 'seo',
+            label: t('admin.nav.seo'),
+            items: [
                 section(
                     'search-stats',
                     t('admin.searchStats.navLabel'),
@@ -220,111 +250,75 @@ export default function AdminLayout({
                     qualityIndex(),
                     ListChecks,
                 ),
-            ],
-        },
-        {
-            id: 'communication',
-            label: t('admin.nav.communication'),
-            items: [
-                ...(auth.can.viewContactMessages
-                    ? [
-                          section(
-                              'contact',
-                              t('admin.contact.navLabel'),
-                              contactIndex(),
-                              Mail,
-                          ),
-                      ]
-                    : []),
-                ...(auth.can.manageSiteSettings
-                    ? [
-                          section(
-                              'contact-forms',
-                              t('admin.contactForms.navLabel'),
-                              contactFormsIndex(),
-                              ClipboardList,
-                          ),
-                      ]
-                    : []),
+                ...when(
+                    auth.can.manageSiteSettings && auth.can.manageRedirects,
+                    section(
+                        'redirects',
+                        t('admin.redirects.navLabel'),
+                        redirectsIndex(),
+                        Waypoints,
+                    ),
+                ),
             ],
         },
         {
             id: 'system',
             label: t('admin.nav.system'),
             items: [
-                ...(auth.can.manageUsers
+                ...when(
+                    auth.can.manageSiteSettings,
+                    section(
+                        'site-settings',
+                        t('admin.nav.siteSettings'),
+                        siteSettingsEdit(),
+                        SlidersHorizontal,
+                    ),
+                ),
+                ...when(
+                    auth.can.manageUsers,
+                    section(
+                        'users',
+                        t('admin.users.title'),
+                        usersIndex(),
+                        Users,
+                    ),
+                ),
+                ...when(
+                    auth.can.viewAudit,
+                    section(
+                        'audit',
+                        t('admin.audit.navLabel'),
+                        auditIndex(),
+                        History,
+                    ),
+                ),
+                ...when(
+                    auth.can.manageSiteSettings,
+                    section(
+                        'system',
+                        t('admin.platformBadge'),
+                        systemIndex(),
+                        ServerCog,
+                    ),
+                ),
+                ...(designSystemUrl
                     ? [
                           section(
-                              'users',
-                              t('admin.users.title'),
-                              usersIndex(),
-                              Users,
-                          ),
-                      ]
-                    : []),
-                ...(auth.can.viewAudit
-                    ? [
-                          section(
-                              'audit',
-                              t('admin.audit.navLabel'),
-                              auditIndex(),
-                              History,
-                          ),
-                      ]
-                    : []),
-                ...(auth.can.manageSiteSettings
-                    ? [
-                          ...(auth.can.manageRedirects
-                              ? [
-                                    section(
-                                        'redirects',
-                                        t('admin.redirects.navLabel'),
-                                        redirectsIndex(),
-                                        Waypoints,
-                                    ),
-                                ]
-                              : []),
-                          section(
-                              'site-settings',
-                              t('admin.nav.siteSettings'),
-                              siteSettingsEdit(),
-                              SlidersHorizontal,
-                          ),
-                          section(
-                              'system',
-                              t('admin.platformBadge'),
-                              systemIndex(),
-                              ServerCog,
+                              'design-system',
+                              t('admin.designSystem.navLabel'),
+                              designSystemUrl,
+                              Palette,
                           ),
                       ]
                     : []),
             ],
         },
-        {
-            id: 'developer',
-            label: t('admin.nav.developer'),
-            items: designSystemUrl
-                ? [
-                      section(
-                          'design-system',
-                          t('admin.designSystem.navLabel'),
-                          designSystemUrl,
-                          Palette,
-                      ),
-                  ]
-                : [],
-        },
     ].filter((group) => group.items.length > 0);
 
-    const footerItems: AdminNavItem[] = [
-        {
-            id: 'settings',
-            label: t('admin.nav.settings'),
-            href: editProfile(),
-            icon: Settings,
-            isCurrent: currentUrl.startsWith('/settings'),
-        },
-    ];
+    const footerItems: AdminNavItem[] = when(
+        auth.can.manageTrash,
+        section('trash', t('admin.trash.navLabel'), trashIndex(), Trash2),
+    );
 
     const shellBreadcrumbs: AdminBreadcrumb[] = breadcrumbs.map(
         (item, index) => ({
@@ -345,6 +339,7 @@ export default function AdminLayout({
             brandName={site?.name ?? appName}
             brandSubtitle={t('admin.nav.subtitle')}
             homeHref={adminIndex()}
+            siteHref={home.url()}
             navGroups={navGroups}
             footerItems={footerItems}
             breadcrumbs={shellBreadcrumbs}

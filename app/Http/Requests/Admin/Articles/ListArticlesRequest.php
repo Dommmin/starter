@@ -34,10 +34,14 @@ class ListArticlesRequest extends FormRequest
         return ListQuery::make()
             ->searchable('article_translations.title', 'article_translations.slug')
             ->sortable(
-                ['title', 'updated_at'],
+                ['title', 'status', 'published_at', 'updated_at'],
                 default: 'updated_at',
                 defaultDirection: 'desc',
-                columnMap: ['title' => 'article_translations.title'],
+                columnMap: [
+                    'title' => 'article_translations.title',
+                    'status' => 'article_translations.status',
+                    'published_at' => 'article_translations.published_at',
+                ],
             )
             ->filter('locale', $config->getPublicLocales(), default: $this->defaultContentLocale(), apply: function (Builder $query, string $locale): void {
                 $query->leftJoin('article_translations', function (JoinClause $join) use ($locale): void {

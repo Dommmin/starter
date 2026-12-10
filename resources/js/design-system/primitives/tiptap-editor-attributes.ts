@@ -29,7 +29,12 @@ export function useEditorAttributes({
             role: 'textbox',
             'aria-multiline': 'true',
             'aria-labelledby': labelId,
-            class: cn('min-h-40 px-3 py-2 outline-none', richTextTypography),
+            class: cn(
+                // A long body scrolls inside the editor, so the toolbar and
+                // the fields below it stay within reach.
+                'max-h-[min(32rem,60vh)] min-h-40 overflow-y-auto px-3 py-2 outline-none',
+                richTextTypography,
+            ),
         };
 
         if (describedBy) {

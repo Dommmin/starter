@@ -205,11 +205,14 @@ return [
         'modules' => 'Business Modules',
         'settings' => 'Account settings',
         'content' => 'Content',
-        'communication' => 'Communication',
-        'system' => 'System',
+        'communication' => 'Contact',
+        'system' => 'Settings',
         'subtitle' => 'Administration',
         'siteSettings' => 'Site settings',
         'developer' => 'Developer',
+        'blog' => 'Blog',
+        'website' => 'Website',
+        'seo' => 'SEO and quality',
     ],
 
     'contact_reminder' => [
@@ -245,6 +248,7 @@ return [
         'language' => 'Language',
         'roleAdmin' => 'Administrator',
         'roleEditor' => 'Editor',
+        'viewSite' => 'View site',
     ],
 
     'command' => [
@@ -1582,7 +1586,7 @@ return [
         'aiReplyBody' => 'Suggested reply body',
         'aiReplyError' => 'Could not generate a reply draft.',
         'title' => 'Contact messages',
-        'navLabel' => 'Contact',
+        'navLabel' => 'Messages',
         'description' => 'Messages sent through the public contact form and their delivery status.',
         'tableCaption' => 'Contact messages',
         'searchLabel' => 'Search messages',
@@ -2521,8 +2525,10 @@ return [
         ],
     ],
     'themes' => [
+        'active' => 'Active theme: :name',
+        'save' => 'Save theme',
         'title' => 'Theme',
-        'help' => 'Colours, fonts and decoration of the public site, sign-in and account pages. The admin panel keeps its own look.',
+        'help' => 'Colours, fonts and decoration of the public site, sign-in and account pages. The admin panel keeps its own look. Snow, bubbles and other animations are hidden for people who reduce motion in their system or accessibility settings.',
         'current' => 'Current',
         'unsaved' => 'Not saved yet',
         'choose' => 'Choose',

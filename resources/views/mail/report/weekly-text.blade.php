@@ -4,6 +4,15 @@
 
 {!! __('admin.weekly_report.contact.heading') !!}
 - {!! __('admin.weekly_report.contact.received', ['count' => $report['contact']['received']]) !!}
+@foreach ($report['contact']['channels'] as $channel => $count)
+  {!! __('admin.contact.source.channels.'.$channel) !!}: {{ $count }}
+@endforeach
+@if ($report['contact']['pages'] !== [])
+- {!! __('admin.weekly_report.contact.pages') !!}
+@foreach ($report['contact']['pages'] as $row)
+  {{ $row['path'] }} ({{ $row['count'] }})
+@endforeach
+@endif
 @if ($report['contact']['failed'] > 0)
 - {!! __('admin.weekly_report.contact.failed', ['count' => $report['contact']['failed']]) !!}
 @endif

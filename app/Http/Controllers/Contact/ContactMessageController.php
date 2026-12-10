@@ -30,6 +30,7 @@ class ContactMessageController extends Controller
                 locale: app()->getLocale(),
                 form: $form,
                 fields: $request->extraFields(),
+                source: $request->leadSource(),
             );
 
             // Technical fields only: never the name, e-mail, message or a database id.

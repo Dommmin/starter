@@ -85,7 +85,7 @@ class ContactMessageController extends Controller
         $validated = $request->validated();
         $maxRows = config()->integer('exports.contact.max_rows', self::EXPORT_MAX_ROWS);
 
-        $query = $listQuery->apply($this->contactMessages->adminListQuery()->addSelect(['message', 'contact_form_id', 'fields'])->with('form.fields'), $validated);
+        $query = $listQuery->apply($this->contactMessages->adminListQuery()->addSelect(['message', 'contact_form_id', 'fields', 'source_page', 'source_landing', 'source_referrer', 'source_utm_source', 'source_utm_medium', 'source_utm_campaign'])->with('form.fields'), $validated);
         $rows = (clone $query)->reorder()->count();
 
         if ($rows > $maxRows) {
@@ -118,6 +118,11 @@ class ContactMessageController extends Controller
                 __('admin.contact.fields.message'),
                 __('admin.contact.fields.form'),
                 __('admin.contact.fields.extraFields'),
+                __('admin.contact.source.channel'),
+                __('admin.contact.source.referrer'),
+                __('admin.contact.source.landing'),
+                __('admin.contact.source.page'),
+                __('admin.contact.source.campaign'),
             ], escape: '');
             $locale = app()->getLocale();
             $fallback = app(LocalizationConfig::class)->getPublicFallback();
@@ -137,6 +142,11 @@ class ContactMessageController extends Controller
                         fn (array $row): string => "{$row['label']}: {$row['value']}",
                         $contactMessage->extraFieldRows($locale, $fallback),
                     ))),
+                    CsvCell::safe($this->channelLabel($contactMessage)),
+                    CsvCell::safe($contactMessage->source_referrer),
+                    CsvCell::safe($contactMessage->source_landing),
+                    CsvCell::safe($contactMessage->source_page),
+                    CsvCell::safe($contactMessage->sourceCampaign()),
                 ], escape: '');
             }
 
@@ -144,6 +154,14 @@ class ContactMessageController extends Controller
         }, __('admin.contact.exportFilename', ['date' => now()->format('Y-m-d')]), [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function channelLabel(ContactMessage $contactMessage): ?string
+    {
+        $channel = $contactMessage->sourceChannel();
+        $label = $channel === null ? null : __("admin.contact.source.channels.{$channel->value}");
+
+        return is_string($label) ? $label : null;
     }
 
     /**

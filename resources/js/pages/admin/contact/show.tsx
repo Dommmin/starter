@@ -96,6 +96,25 @@ export default function AdminContactShow() {
 
     const paragraphs = contactMessage.message.split(/\r?\n/);
 
+    function sourceItems(
+        source: App.Data.Admin.Contact.ContactMessageSourceData,
+    ) {
+        return [
+            {
+                id: 'sourceChannel',
+                label: t('admin.contact.source.title'),
+                value: t(`admin.contact.source.channels.${source.channel}`),
+            },
+            ...(['referrer', 'landing', 'page', 'campaign'] as const).map(
+                (key) => ({
+                    id: `source-${key}`,
+                    label: t(`admin.contact.source.${key}`),
+                    value: source[key],
+                }),
+            ),
+        ];
+    }
+
     return (
         <>
             <Head title={t('admin.contact.showTitle')} />
@@ -192,6 +211,9 @@ export default function AdminContactShow() {
                                 value: field.value,
                             }),
                         ),
+                        ...(contactMessage.source
+                            ? sourceItems(contactMessage.source)
+                            : []),
                         ...(contactMessage.webhookStatus
                             ? [
                                   {

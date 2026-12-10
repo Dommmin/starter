@@ -8,6 +8,7 @@ use App\Models\ContactForm;
 use App\Models\ContactFormField;
 use App\Repositories\Contact\ContactFormRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Contact\LeadSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Http\FormRequest;
@@ -120,6 +121,15 @@ class StoreContactMessageRequest extends FormRequest
         }
 
         return $values;
+    }
+
+    /**
+     * Not validated on purpose: a bad value is dropped, never an error the
+     * visitor would see.
+     */
+    public function leadSource(): LeadSource
+    {
+        return LeadSource::fromInput($this->input('source'), $this->getHost());
     }
 
     /**

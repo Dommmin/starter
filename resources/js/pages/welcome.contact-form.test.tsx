@@ -21,6 +21,7 @@ type Fields = {
     form_token: string;
     form: string | null;
     fields: Record<string, string | boolean>;
+    source?: { page: string };
 };
 
 type SubmitOptions = {
@@ -43,6 +44,7 @@ vi.mock('@inertiajs/react', async () => {
         usePage: () => ({ props: {} }),
         useForm: (initial: Fields) => {
             const [data, setDataState] = useState(initial);
+            let transform = (current: Fields) => current;
 
             return {
                 data,
@@ -58,8 +60,11 @@ vi.mock('@inertiajs/react', async () => {
                             : { ...current, [keyOrUpdater]: value },
                     ),
                 reset: () => setDataState(initial),
+                transform: (callback: (current: Fields) => Fields) => {
+                    transform = callback;
+                },
                 submit: (route: { url: string }, options: SubmitOptions) =>
-                    submitMock(route, options, data),
+                    submitMock(route, options, transform(data)),
             };
         },
     };
@@ -275,6 +280,7 @@ describe('ContactForm', () => {
 
         const data = submitMock.mock.calls[0][2];
         expect(data.form).toBe('quote');
+        expect(data.source?.page).toBe(window.location.pathname);
         expect(data.fields).toEqual({ deadline: 'March' });
     });
 });

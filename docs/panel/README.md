@@ -262,6 +262,7 @@ Wiadomości z formularzy kontaktowych strony i status ich dostarczenia mailem do
 
 - Statusy: *Oczekuje* (w kolejce wysyłki), *Wysłano*, *Niepowodzenie* (po wyczerpaniu prób).
 - Kliknij wiadomość, aby zobaczyć treść, dane nadawcy, liczbę prób i ostatni błąd.
+- **Skąd przyszło:** w szczegółach widać kanał (wyszukiwarka, media społecznościowe, kampania, inna strona, wejście bezpośrednie), pierwszą stronę wizyty i stronę z formularzem. Bez ciasteczek: po przeładowaniu strony lub w nowej karcie wizyta liczy się od nowa, więc część zapytań pokaże się jako bezpośrednie. Starsze wiadomości nie mają tych danych. Te same dane są w eksporcie CSV, a liczby per kanał w raporcie tygodniowym.
 - Administrator: **Ponów wysyłkę** dla nieudanych, **Usuń**, **Eksport CSV** oraz zaznaczanie wielu wierszy na liście.
 - Wiadomości są automatycznie usuwane po okresie przechowywania (RODO, ustawienie serwera).
 

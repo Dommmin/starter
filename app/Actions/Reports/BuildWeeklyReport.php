@@ -26,6 +26,8 @@ class BuildWeeklyReport
 
     private const int TOP_BLOCKERS = 5;
 
+    private const int TOP_PAGES = 5;
+
     private const int TOP_PAGESPEED = 8;
 
     /** Slash-separated letters, digits and `_ . ~ -`, at most 80 characters. */
@@ -40,7 +42,7 @@ class BuildWeeklyReport
      * @return array{
      *     since: CarbonImmutable,
      *     until: CarbonImmutable,
-     *     contact: array{received: int, failed: int},
+     *     contact: array{received: int, failed: int, channels: array<string, int>, pages: list<array{path: string, count: int}>},
      *     newsletter: array{new: int, active: int}|null,
      *     comments: array{pending: int}|null,
      *     not_found: array{paths: int, top: list<array{path: string, hits: int}>},
@@ -60,6 +62,7 @@ class BuildWeeklyReport
             'contact' => [
                 'received' => ContactMessage::query()->where('created_at', '>=', $since)->count(),
                 'failed' => ContactMessage::query()->where('status', ContactMessageStatus::Failed)->count(),
+                ...$this->contactSources($since),
             ],
             'newsletter' => Module::Newsletter->isEnabled() ? [
                 'new' => NewsletterSubscriber::query()
@@ -76,6 +79,45 @@ class BuildWeeklyReport
             'seo' => $this->seo(),
             'pagespeed' => $this->pageSpeed($since),
         ];
+    }
+
+    /**
+     * Messages per channel and the pages whose form was used most. Referrers
+     * and campaign names come from the visitor, so they stay in the panel;
+     * a path follows the same rule as the 404 paths.
+     *
+     * @return array{channels: array<string, int>, pages: list<array{path: string, count: int}>}
+     */
+    private function contactSources(CarbonImmutable $since): array
+    {
+        $channels = [];
+        $pages = [];
+
+        $recent = ContactMessage::query()
+            ->where('created_at', '>=', $since)
+            ->select(['id', 'source_page', 'source_referrer', 'source_utm_source', 'source_utm_medium', 'source_utm_campaign']);
+
+        foreach ($recent->lazyById() as $message) {
+            $channel = $message->sourceChannel();
+
+            if ($channel !== null) {
+                $channels[$channel->value] = ($channels[$channel->value] ?? 0) + 1;
+            }
+
+            if ($message->source_page !== null && preg_match(self::PLAIN_PATH, $message->source_page) === 1) {
+                $pages[$message->source_page] = ($pages[$message->source_page] ?? 0) + 1;
+            }
+        }
+
+        arsort($channels);
+        arsort($pages);
+
+        $top = [];
+        foreach (array_slice($pages, 0, self::TOP_PAGES, true) as $path => $count) {
+            $top[] = ['path' => (string) $path, 'count' => $count];
+        }
+
+        return ['channels' => $channels, 'pages' => $top];
     }
 
     /**

@@ -38,10 +38,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ContactForm|null $form
  * @property ContactMessageCategory|null $category AI category; null until classified (stage 6).
  * @property CarbonImmutable|null $classified_at
+ * @property CarbonImmutable|null $reminded_at When the owner was reminded that nobody had replied.
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields'])]
+#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields', 'reminded_at'])]
 class ContactMessage extends Model
 {
     /** @use HasFactory<ContactMessageFactory> */
@@ -76,6 +77,7 @@ class ContactMessage extends Model
             'fields' => 'array',
             'category' => ContactMessageCategory::class,
             'classified_at' => 'datetime',
+            'reminded_at' => 'datetime',
         ];
     }
 

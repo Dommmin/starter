@@ -4,6 +4,7 @@ namespace App\Data\Settings;
 
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\LeadReminderDelay;
 use App\Enums\ThemePreference;
 use Carbon\CarbonImmutable;
 use Spatie\LaravelData\Data;
@@ -64,5 +65,6 @@ class SiteSettingsInputData extends Data
         public ?CarbonImmutable $announcementStartsAt = null,
         public ?CarbonImmutable $announcementEndsAt = null,
         public ?array $articleDisplay = null,
+        public ?LeadReminderDelay $leadReminder = null,
     ) {}
 }

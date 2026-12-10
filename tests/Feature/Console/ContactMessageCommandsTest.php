@@ -54,11 +54,11 @@ test('prune refuses an invalid retention period', function () {
     expect(ContactMessage::query()->count())->toBe(1);
 });
 
-test('both contact commands are scheduled on one server without overlapping', function () {
+test('every contact command is scheduled on one server without overlapping', function () {
     $events = collect(app(Schedule::class)->events())
         ->filter(fn ($event) => str_contains((string) $event->command, 'contact:'));
 
-    expect($events)->toHaveCount(2);
+    expect($events)->toHaveCount(3);
     $events->each(fn ($event) => expect($event->onOneServer)->toBeTrue()
         ->and($event->withoutOverlapping)->toBeTrue());
 });

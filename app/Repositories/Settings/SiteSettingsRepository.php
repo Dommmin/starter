@@ -13,6 +13,7 @@ use App\Data\Settings\SiteSettingsData;
 use App\Data\Settings\SiteSocialLinkData;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\LeadReminderDelay;
 use App\Enums\SocialNetwork;
 use App\Enums\ThemePreference;
 use App\Models\MediaAsset;
@@ -452,6 +453,15 @@ class SiteSettingsRepository
         }
 
         return [$snapshot['recipient'] ?? (string) config('contact.recipient')];
+    }
+
+    /**
+     * How long a new message may wait before a reminder. Read from the table,
+     * not the cache: only the scheduler asks.
+     */
+    public function leadReminderDelay(): LeadReminderDelay
+    {
+        return SiteSetting::query()->find(SiteSetting::SINGLETON_ID)->lead_reminder_hours ?? LeadReminderDelay::Day;
     }
 
     /**

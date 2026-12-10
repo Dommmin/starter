@@ -212,6 +212,11 @@ return [
         'developer' => 'Deweloper',
     ],
 
+    'contact_reminder' => [
+        'subject' => ':site: wiadomości czekające na odpowiedź (:count)',
+        'intro' => 'Te wiadomości nadal mają status „Nowa”:',
+        'outro' => 'Jeśli odpowiedź już poszła, zmień status w panelu. O każdej wiadomości przypominamy tylko raz.',
+    ],
     'notifications' => [
         'title' => 'Powiadomienia',
         'openUnread' => 'Powiadomienia, nieprzeczytane: :count',
@@ -225,6 +230,7 @@ return [
         'kinds' => [
             'contactReceived' => 'Nowa wiadomość z formularza',
             'contactFailed' => 'Nie udało się wysłać wiadomości z formularza',
+            'contactUnanswered' => 'Wiadomość wciąż czeka na odpowiedź',
             'commentPending' => 'Komentarz czeka na moderację',
             'mediaRejected' => 'Skaner antywirusowy odrzucił plik',
         ],
@@ -1681,6 +1687,12 @@ return [
         'testMailSentAt' => 'Wysłano (UTC)',
     ],
     'siteSettings' => [
+        'leadReminderDelays' => [
+            '0' => 'Wyłączone',
+            '24' => 'Po 24 godzinach',
+            '48' => 'Po 48 godzinach',
+            '72' => 'Po 72 godzinach',
+        ],
         'title' => 'Ustawienia strony',
         'navLabel' => 'Ustawienia strony',
         'description' => 'Marka, dane kontaktowe, profile społecznościowe i domyślne ustawienia wyszukiwarek dla strony publicznej.',
@@ -1815,6 +1827,8 @@ return [
             'recipientItem' => 'Odbiorca :position',
             'autoReply' => 'Automatyczna odpowiedź do nadawcy',
             'autoReplyHelp' => 'Wysyła tekst z sekcji „Teksty” w języku nadawcy. Odpowiedź nigdy nie powtarza treści wysłanej wiadomości.',
+            'leadReminder' => 'Przypomnienie o wiadomościach bez odpowiedzi',
+            'leadReminderHelp' => 'Wysyłane raz, w dni robocze, gdy wiadomość nadal ma status „Nowa”.',
             'autoReplyText' => 'Treść automatycznej odpowiedzi',
             'autoReplyTextHelp' => 'Wysyłana nadawcy, gdy automatyczna odpowiedź jest włączona. Do 1000 znaków; pusta = język zapasowy.',
             'announcementDisplay' => 'Sposób wyświetlania',

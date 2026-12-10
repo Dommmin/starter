@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\JsonArray;
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\LeadReminderDelay;
 use App\Enums\ThemePreference;
 use Carbon\CarbonImmutable;
 use Database\Factories\SiteSettingFactory;
@@ -60,6 +61,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $announcement_enabled
  * @property AnnouncementTone $announcement_tone
  * @property AnnouncementDisplay $announcement_display
+ * @property LeadReminderDelay $lead_reminder_hours
  * @property string|null $announcement_link_url Relative path or http(s) URL.
  * @property CarbonImmutable|null $announcement_starts_at Null = shown right away.
  * @property CarbonImmutable|null $announcement_ends_at Last moment shown; null = no end.
@@ -108,6 +110,7 @@ class SiteSetting extends Model
             'contact_recipient_email' => 'string',
             'contact_recipients' => JsonArray::class,
             'contact_auto_reply' => 'boolean',
+            'lead_reminder_hours' => LeadReminderDelay::class,
             'social_links' => JsonArray::class,
             'default_theme' => ThemePreference::class,
             'favicon_media_id' => 'integer',

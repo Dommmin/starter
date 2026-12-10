@@ -16,6 +16,7 @@ import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { rehypeBindShortWords } from '@/lib/markdown/rehype-bind-short-words';
 import { rehypeNormalizeHeadingIds } from '@/lib/markdown/rehype-normalize-heading-ids';
 import { remarkHeadingId } from '@/lib/markdown/remark-heading-id';
 import { remarkMediaImage } from '@/lib/markdown/remark-media-image';
@@ -182,6 +183,7 @@ export function MarkdownContent({
                     ],
                     [rehypeHighlight, { languages, detect: false }],
                     [rehypeSanitize, markdownSanitizeSchema],
+                    rehypeBindShortWords,
                 ]}
                 components={components}
             >

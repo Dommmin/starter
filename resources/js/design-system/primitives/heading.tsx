@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { bindShortWordsIn } from './short-words';
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 type HeadingVariant = 'display' | 'page' | 'section' | 'subsection' | 'group';
@@ -55,9 +56,14 @@ export function Heading({
     return (
         <Tag
             id={id}
-            className={cn(variantMap[variant], toneMap[tone], alignMap[align])}
+            className={cn(
+                'text-balance',
+                variantMap[variant],
+                toneMap[tone],
+                alignMap[align],
+            )}
         >
-            {children}
+            {bindShortWordsIn(children)}
         </Tag>
     );
 }

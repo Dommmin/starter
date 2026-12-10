@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vite-plus/test';
-import { ContentBody } from './content-body';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { ContentBody, preloadMarkdownContent } from './content-body';
 
 const labels = { copy: 'Copy', copied: 'Copied' };
 
@@ -17,11 +17,17 @@ function render(props: {
 }
 
 describe('ContentBody', () => {
+    // Loading the renderer transforms react-markdown and the rehype chain,
+    // which the page resolver does before a markdown page renders.
+    beforeAll(async () => {
+        await preloadMarkdownContent();
+    }, 30_000);
+
     it('renders markdown when the body was stored as markdown', () => {
         const container = render({ bodyHtml: null, bodyMarkdown: '## O nas' });
 
         expect(container.querySelector('h2')?.id).toBe('o-nas');
-        expect(container.querySelector('h2')?.textContent).toBe('O nas');
+        expect(container.querySelector('h2')?.textContent).toBe('O\u00A0nas');
     });
 
     it('renders the server HTML when the body is a Tiptap document', () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { bindShortWordsIn } from './short-words';
 
 type TextVariant = 'lead' | 'body' | 'label' | 'caption' | 'code' | 'figure';
 type TextTone =
@@ -23,8 +24,8 @@ export type TextProps = {
 };
 
 const variantMap: Record<TextVariant, string> = {
-    lead: 'text-lg sm:text-xl font-normal leading-relaxed',
-    body: 'text-sm sm:text-base font-normal leading-normal',
+    lead: 'text-lg sm:text-xl font-normal leading-relaxed text-pretty',
+    body: 'text-base font-normal leading-normal text-pretty',
     label: 'text-xs sm:text-sm font-medium tracking-normal',
     caption: 'text-xs font-normal text-muted-foreground',
     code: 'font-mono text-xs sm:text-sm',
@@ -59,7 +60,7 @@ export function Text({
         <Component
             className={cn(variantMap[variant], toneMap[tone], alignMap[align])}
         >
-            {children}
+            {bindShortWordsIn(children)}
         </Component>
     );
 }

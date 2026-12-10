@@ -84,7 +84,7 @@ export default function ArticleShow({
 
             <PublicChrome>
                 {preview && <ContentPreviewBar preview={preview} />}
-                <Section spacing="default" container="reading">
+                <Section spacing="default" container="prose">
                     <Stack gap="relaxed">
                         <article>
                             <Stack gap="default">

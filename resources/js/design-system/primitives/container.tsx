@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-type ContainerWidth = 'reading' | 'content' | 'wide' | 'full';
+type ContainerWidth = 'prose' | 'reading' | 'content' | 'wide' | 'full';
 type ContainerPadding = 'page' | 'compact' | 'none';
 
 export type ContainerProps = {
@@ -13,6 +13,8 @@ export type ContainerProps = {
 };
 
 const widthMap: Record<ContainerWidth, string> = {
+    // Long-form text: about 70–78 characters per line at the body size.
+    prose: 'max-w-2xl',
     reading: 'max-w-3xl',
     content: 'max-w-5xl',
     wide: 'max-w-6xl',

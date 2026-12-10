@@ -76,7 +76,7 @@ export default function PageShow({
                         <BackToTop />
                     </>
                 ) : (
-                    <Section spacing="default" container="reading">
+                    <Section spacing="default" container="prose">
                         <Stack gap="default">
                             <Stack gap="tight">
                                 <Heading level={1} variant="page">

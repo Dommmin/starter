@@ -110,6 +110,7 @@ export default function AdminProjectsIndex() {
                 columns={[
                     {
                         key: 'name',
+                        sortable: true,
                         priority: 'primary',
                         label: t('admin.projects.fields.name'),
                         render: (row) => (
@@ -126,6 +127,7 @@ export default function AdminProjectsIndex() {
                     },
                     {
                         key: 'published',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.projects.fields.published'),
                         render: (row) => (

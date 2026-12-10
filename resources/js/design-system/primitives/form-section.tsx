@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { DisclosureCard } from './disclosure-card';
 import { Heading } from './heading';
 import { Stack } from './stack';
 import { Text } from './text';
@@ -6,6 +7,10 @@ import { Text } from './text';
 export type FormSectionProps = {
     title: string;
     description?: string;
+    /** Secondary settings: the section starts folded. */
+    collapsible?: boolean;
+    /** Unfolds a collapsible section, e.g. while a field in it is invalid. */
+    forceOpen?: boolean;
     children: ReactNode;
     className?: never;
     style?: never;
@@ -14,9 +19,24 @@ export type FormSectionProps = {
 export function FormSection({
     title,
     description,
+    collapsible = false,
+    forceOpen = false,
     children,
 }: FormSectionProps) {
     const headingId = useId();
+
+    if (collapsible) {
+        return (
+            <DisclosureCard
+                title={title}
+                description={description}
+                level={3}
+                forceOpen={forceOpen}
+            >
+                {children}
+            </DisclosureCard>
+        );
+    }
 
     return (
         <section

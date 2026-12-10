@@ -344,6 +344,7 @@ export default function AdminMediaIndex() {
                         },
                         {
                             key: 'status',
+                            sortable: true,
                             priority: 'status',
                             label: t('admin.media.columnStatus'),
                             render: (row) => (

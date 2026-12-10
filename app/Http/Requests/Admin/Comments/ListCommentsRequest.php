@@ -21,7 +21,7 @@ class ListCommentsRequest extends FormRequest
     {
         return ListQuery::make()
             ->searchable('body')
-            ->sortable(['created_at'], default: 'created_at', defaultDirection: 'desc')
+            ->sortable(['status', 'created_at'], default: 'created_at', defaultDirection: 'desc')
             ->filter('status', ['pending', 'approved', 'hidden', 'all'], default: 'pending', apply: function (Builder $query, string $value): void {
                 $status = CommentStatus::tryFrom($value);
 

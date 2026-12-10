@@ -33,10 +33,13 @@ class ListPagesRequest extends FormRequest
         return ListQuery::make()
             ->searchable('page_translations.title', 'page_translations.slug')
             ->sortable(
-                ['title', 'updated_at'],
+                ['title', 'status', 'updated_at'],
                 default: 'updated_at',
                 defaultDirection: 'desc',
-                columnMap: ['title' => 'page_translations.title'],
+                columnMap: [
+                    'title' => 'page_translations.title',
+                    'status' => 'page_translations.status',
+                ],
             )
             ->filter('locale', $config->getPublicLocales(), default: $this->defaultContentLocale(), apply: function (Builder $query, string $locale): void {
                 $query->leftJoin('page_translations', function (JoinClause $join) use ($locale): void {

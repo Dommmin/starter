@@ -11,7 +11,8 @@ export type FilterBarProps = {
 export function FilterBar({ children, actions }: FilterBarProps) {
     return (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+            {/* Two columns on a phone, so the list starts on the first screen. */}
+            <div className="grid flex-1 grid-cols-2 items-end gap-3 sm:flex sm:flex-row sm:flex-wrap">
                 {children}
             </div>
             {actions && (

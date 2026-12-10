@@ -1,14 +1,15 @@
 import { router } from '@inertiajs/react';
+import { Palette } from 'lucide-react';
 import {
     Alert,
     AppearancePreview,
     Badge,
     Button,
+    DisclosureCard,
     Grid,
     Heading,
     Inline,
     Stack,
-    Surface,
     Text,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
@@ -27,6 +28,8 @@ type ThemePickerProps = {
     /** The theme this session previews. */
     previewTheme: string | null;
     onSelect: (theme: string) => void;
+    /** Submits the settings form with the chosen theme. */
+    onSave: () => void;
     disabled?: boolean;
 };
 
@@ -34,8 +37,8 @@ const MODES = ['light', 'dark'] as const;
 
 /**
  * Themes of the public site with a light and a dark sample of each. Choosing
- * one only fills the form; the form saves it. "Preview" shows it on the site
- * to this administrator alone.
+ * one fills the form and offers to save it on the same card. "Preview" shows
+ * it on the site to this administrator alone.
  */
 export function ThemePicker({
     themes,
@@ -43,23 +46,27 @@ export function ThemePicker({
     activeTheme,
     previewTheme,
     onSelect,
+    onSave,
     disabled = false,
 }: ThemePickerProps) {
     const { t } = useTranslation();
     const selected = value === '' ? activeTheme : value;
 
     return (
-        <Surface>
+        <DisclosureCard
+            title={t('admin.themes.title')}
+            icon={Palette}
+            description={t('admin.themes.active', {
+                name: t(`admin.themes.${activeTheme}.name`),
+            })}
+            defaultOpen={previewTheme !== null}
+            forceOpen={selected !== activeTheme}
+        >
             <link rel="stylesheet" href={styles.url()} />
             <Stack gap="default">
-                <Stack gap="tight">
-                    <Heading level={2} variant="group">
-                        {t('admin.themes.title')}
-                    </Heading>
-                    <Text variant="caption" tone="muted">
-                        {t('admin.themes.help')}
-                    </Text>
-                </Stack>
+                <Text variant="caption" tone="muted">
+                    {t('admin.themes.help')}
+                </Text>
 
                 {previewTheme !== null && (
                     <Alert
@@ -142,6 +149,15 @@ export function ThemePicker({
                                     {t(`admin.themes.${theme}.description`)}
                                 </Text>
                                 <Inline gap="tight">
+                                    {isApplied && !isSaved && (
+                                        <Button
+                                            size="sm"
+                                            disabled={disabled}
+                                            onClick={onSave}
+                                        >
+                                            {t('admin.themes.save')}
+                                        </Button>
+                                    )}
                                     {!isApplied && (
                                         <Button
                                             variant="outline"
@@ -178,6 +194,6 @@ export function ThemePicker({
                     })}
                 </Grid>
             </Stack>
-        </Surface>
+        </DisclosureCard>
     );
 }

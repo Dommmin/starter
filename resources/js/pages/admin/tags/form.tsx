@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -9,6 +9,7 @@ import {
     ResourceForm,
     Stack,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { slugify } from '@/lib/slug';
 import { destroy, edit, index, store, update } from '@/routes/admin/tags';
@@ -58,26 +59,7 @@ export function TagEditor({ editor }: TagEditorProps) {
         .map(([, message]) => message ?? '')
         .filter((message) => message !== '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.tags.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.tags.unsavedChanges'));
 
     function change(name: string, value: string) {
         form.setData((data) => {
@@ -148,6 +130,7 @@ export function TagEditor({ editor }: TagEditorProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.tags.createTitle')
@@ -157,7 +140,7 @@ export function TagEditor({ editor }: TagEditorProps) {
                 actions={
                     recordId !== null && editor.canDelete ? (
                         <Button
-                            variant="destructive"
+                            variant="ghost"
                             onClick={() => setIsDeleteOpen(true)}
                         >
                             {t('admin.tags.delete')}
@@ -175,6 +158,7 @@ export function TagEditor({ editor }: TagEditorProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) => change(name, value)}

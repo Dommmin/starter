@@ -1,9 +1,11 @@
+import { Maximize2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import type {
     MarkdownGuardReason,
     MarkdownGuardResult,
 } from '@/lib/markdown/markdown-guard';
 import { cn } from '@/lib/utils';
+import { Dialog } from './dialog';
 import { MarkdownContent } from './markdown-content';
 import type { MarkdownMedia } from './markdown-media-image';
 import type {
@@ -122,6 +124,7 @@ export function MarkdownField({
     const decidedRef = useRef(false);
     const lastEmittedRef = useRef<string | null>(null);
     const preview = useDebouncedValue(value, PREVIEW_DELAY);
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
     useEffect(() => {
         setIsMounted(true);
@@ -233,6 +236,18 @@ export function MarkdownField({
                 >
                     {labels.source}
                 </button>
+                {labels.fullPreview && (
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        disabled={value.trim() === ''}
+                        onClick={() => setIsPreviewOpen(true)}
+                        className={cn(modeButton, 'ml-auto gap-2')}
+                    >
+                        <Maximize2 className="size-4" aria-hidden="true" />
+                        {labels.fullPreview.open}
+                    </button>
+                )}
             </div>
             {mode === 'source' ? (
                 <>
@@ -251,7 +266,9 @@ export function MarkdownField({
                     {preview.trim() !== '' && (
                         <section
                             aria-label={labels.preview}
-                            className="rounded-md border border-input bg-surface-subtle px-3 py-2"
+                            // Focusable, so the keyboard can scroll it.
+                            tabIndex={0}
+                            className="max-h-[min(32rem,60vh)] overflow-y-auto rounded-md border border-input bg-surface-subtle px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                             <MarkdownContent
                                 markdown={preview}
@@ -321,6 +338,21 @@ export function MarkdownField({
                         </p>
                     )}
                 </>
+            )}
+            {labels.fullPreview && (
+                <Dialog
+                    open={isPreviewOpen}
+                    onOpenChange={setIsPreviewOpen}
+                    title={labels.fullPreview.title}
+                    closeLabel={labels.fullPreview.close}
+                    size="wide"
+                >
+                    <MarkdownContent
+                        markdown={value}
+                        media={media}
+                        labels={{ copy: labels.copy, copied: labels.copied }}
+                    />
+                </Dialog>
             )}
             {isBlocked && (
                 <p id={blockedId} className="text-xs text-muted-foreground">

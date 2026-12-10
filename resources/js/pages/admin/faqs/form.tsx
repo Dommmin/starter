@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -10,6 +10,7 @@ import {
     ResourceForm,
     Stack,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import {
     destroy,
@@ -81,26 +82,7 @@ export function FaqForm({ editor }: FaqFormProps) {
         .map((key) => errors[key] ?? '')
         .filter((message) => message !== '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.faqs.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.faqs.unsavedChanges'));
 
     function submit() {
         form.transform((data) => ({
@@ -167,6 +149,7 @@ export function FaqForm({ editor }: FaqFormProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.faqs.createTitle')
@@ -187,7 +170,7 @@ export function FaqForm({ editor }: FaqFormProps) {
                             )}
                             {can.delete && (
                                 <Button
-                                    variant="destructive"
+                                    variant="ghost"
                                     onClick={() => setIsDeleteOpen(true)}
                                 >
                                     {t('admin.faqs.delete')}
@@ -207,6 +190,7 @@ export function FaqForm({ editor }: FaqFormProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>

@@ -82,8 +82,14 @@ test.describe('comments', () => {
 
         // Votes: the first pair of thumbs on the page belongs to the article.
         const like = reader.getByRole('button', { name: /^Like \(/ }).first();
+        // The button reads as pressed before the vote is stored, so wait for
+        // the server: a reload would otherwise cancel the request.
+        const saved = reader.waitForResponse(
+            (response) => response.request().method() === 'PUT',
+        );
         await like.click();
         await expect(like).toHaveAttribute('aria-pressed', 'true');
+        await saved;
         await reader.reload();
         await expect(like).toHaveAccessibleName('Like (1)');
         await expect(like).toHaveAttribute('aria-pressed', 'true');

@@ -127,6 +127,14 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": "False positive: Packagist lists '>=12.45.0|<13.27.0', GHSA-5wcm-3v2w-8362 is fixed in 13.27.0. Remove once the range is corrected.",
+                    "PKSA-8qx3-n5y5-vvnd": "False positive: Packagist lists '<11.44.1|>=12|<12.1.1', GHSA-78fx-h6xr-vch4 is fixed in 12.1.1. Remove once the range is corrected."
+                }
+            }
         }
     },
     "minimum-stability": "stable",

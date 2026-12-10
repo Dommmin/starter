@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -11,6 +11,7 @@ import {
     type ResourceFormRepeaterItem,
     type ResourceFormRepeaterItemField,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import {
     destroy,
@@ -106,26 +107,10 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
         .map(([, message]) => message ?? '')
         .filter((message) => message !== '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.contactForms.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(
+        form.isDirty,
+        t('admin.contactForms.unsavedChanges'),
+    );
 
     function submit() {
         form.transform((data) => ({
@@ -240,6 +225,7 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.contactForms.createTitle')
@@ -249,7 +235,7 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
                 actions={
                     recordId !== null && editor.canDelete ? (
                         <Button
-                            variant="destructive"
+                            variant="ghost"
                             onClick={() => setIsDeleteOpen(true)}
                         >
                             {t('admin.contactForms.delete')}
@@ -267,6 +253,7 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>

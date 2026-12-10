@@ -1,7 +1,7 @@
 import type { FormDataConvertible } from '@inertiajs/core';
 import { router, useForm } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -25,6 +25,7 @@ import {
     useTranslationAssist,
     type TranslationDraft,
 } from '@/hooks/use-translation-assist';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { SeoInsights } from '@/components/admin/seo-section';
 import { documentText, firstParagraph, markdownText } from '@/lib/seo-analysis';
@@ -216,26 +217,7 @@ export function PageForm({ editor }: PageFormProps) {
         )
         .map((key) => errors[key] as string);
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.pages.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.pages.unsavedChanges'));
 
     function updateTranslation(
         code: string,
@@ -470,6 +452,11 @@ export function PageForm({ editor }: PageFormProps) {
         linkCancel: t('admin.richText.linkCancel'),
         linkClose: t('admin.richText.linkClose'),
         linkInvalid: t('admin.richText.linkInvalid'),
+        fullPreview: {
+            open: t('editor.fullPreview'),
+            title: t('editor.previewTitle'),
+            close: t('actions.close'),
+        },
     };
 
     const markdownLabels: MarkdownFieldLabels = {
@@ -514,6 +501,7 @@ export function PageForm({ editor }: PageFormProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     pageId === null
                         ? t('admin.pages.createTitle')
@@ -561,7 +549,7 @@ export function PageForm({ editor }: PageFormProps) {
                             )}
                             {can.delete && (
                                 <Button
-                                    variant="destructive"
+                                    variant="ghost"
                                     onClick={() => setIsDeleteOpen(true)}
                                 >
                                     {t('admin.pages.delete')}
@@ -676,6 +664,7 @@ export function PageForm({ editor }: PageFormProps) {
                                     />
                                 )}
                                 <ResourceForm<TranslationValues>
+                                    stickyActions
                                     values={values}
                                     errors={Object.fromEntries(
                                         TRANSLATION_FIELDS.map((field) => [
@@ -778,6 +767,7 @@ export function PageForm({ editor }: PageFormProps) {
                                         },
                                         {
                                             id: `seo-${code}`,
+                                            collapsible: true,
                                             title: t('admin.seo.title'),
                                             description: t(
                                                 'admin.seo.description',

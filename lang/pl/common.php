@@ -6,6 +6,10 @@ return [
         'firstPart' => 'Punkt',
         'secondPart' => 'Startowy',
     ],
+    'editor' => [
+        'fullPreview' => 'Pełny podgląd',
+        'previewTitle' => 'Podgląd treści',
+    ],
     'a11y' => [
         'openSearch' => 'Szukaj w serwisie',
         'backToTop' => 'Wróć na górę strony',

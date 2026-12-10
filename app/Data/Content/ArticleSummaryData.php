@@ -24,14 +24,16 @@ class ArticleSummaryData extends Data
         public ?MediaImageData $cover,
         public string $coverAlt,
         public array $tags = [],
+        public ?int $readingMinutes = null,
     ) {}
 
     /**
      * Requires `article.cover` to be eager loaded.
      *
      * @param  list<PublicTagData>  $tags
+     * @param  MediaImageData|null  $drawn  Shown when the article has no cover of its own.
      */
-    public static function fromTranslation(ArticleTranslation $translation, string $url, array $tags = []): self
+    public static function fromTranslation(ArticleTranslation $translation, string $url, array $tags = [], ?int $readingMinutes = null, ?MediaImageData $drawn = null): self
     {
         $cover = $translation->article->cover;
 
@@ -40,9 +42,10 @@ class ArticleSummaryData extends Data
             url: $url,
             excerpt: $translation->excerpt,
             publishedAt: $translation->published_at?->toIso8601String(),
-            cover: $cover === null ? null : MediaImageData::fromAsset($cover),
+            cover: $cover === null ? $drawn : MediaImageData::fromAsset($cover),
             coverAlt: $cover->alt ?? '',
             tags: $tags,
+            readingMinutes: $readingMinutes,
         );
     }
 }

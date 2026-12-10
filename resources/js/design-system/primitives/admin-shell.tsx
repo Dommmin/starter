@@ -4,6 +4,8 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import type { LucideIcon } from 'lucide-react';
 import {
     ChevronDown,
+    ChevronRight,
+    ExternalLink,
     LogOut,
     Menu,
     Monitor,
@@ -54,6 +56,8 @@ export type AdminNavGroup = {
     id: string;
     /** Omit for the ungrouped first entry (dashboard). */
     label?: string;
+    /** A labelled group starts folded unless this is set or it holds the current page. */
+    defaultOpen?: boolean;
     items: AdminNavItem[];
 };
 
@@ -73,6 +77,8 @@ export type AdminShellProps = {
     brandName: string;
     brandSubtitle: string;
     homeHref: Href;
+    /** The public site, opened in a new tab from the topbar. */
+    siteHref: string;
     navGroups: AdminNavGroup[];
     footerItems: AdminNavItem[];
     breadcrumbs: AdminBreadcrumb[];
@@ -137,6 +143,59 @@ function NavLink({
     );
 }
 
+const NAV_GROUPS_KEY = 'admin-nav-groups';
+
+function storedNavGroups(): Record<string, boolean> {
+    try {
+        return JSON.parse(
+            window.localStorage.getItem(NAV_GROUPS_KEY) ?? '{}',
+        ) as Record<string, boolean>;
+    } catch {
+        return {};
+    }
+}
+
+/** Which groups the administrator folded or unfolded, kept per browser. */
+function useNavGroups(navGroups: AdminNavGroup[]) {
+    const [choices, setChoices] = useState<Record<string, boolean>>({});
+    const currentGroupId = navGroups.find((group) =>
+        group.items.some((item) => item.isCurrent),
+    )?.id;
+
+    useEffect(() => setChoices(storedNavGroups()), []);
+
+    // Arriving on a page unfolds its group, even one folded earlier.
+    useEffect(() => {
+        if (currentGroupId) {
+            setChoices((previous) =>
+                Object.fromEntries(
+                    Object.entries(previous).filter(
+                        ([id]) => id !== currentGroupId,
+                    ),
+                ),
+            );
+        }
+    }, [currentGroupId]);
+
+    return {
+        isOpen: (group: AdminNavGroup) =>
+            choices[group.id] ??
+            (group.defaultOpen === true || group.id === currentGroupId),
+        setOpen: (id: string, open: boolean) => {
+            setChoices((previous) => ({ ...previous, [id]: open }));
+
+            try {
+                window.localStorage.setItem(
+                    NAV_GROUPS_KEY,
+                    JSON.stringify({ ...storedNavGroups(), [id]: open }),
+                );
+            } catch {
+                // Private mode: the choice lasts until the page is reloaded.
+            }
+        },
+    };
+}
+
 type SidebarContentProps = Pick<
     AdminShellProps,
     'brandName' | 'brandSubtitle' | 'homeHref' | 'navGroups' | 'footerItems'
@@ -157,6 +216,7 @@ function SidebarContent({
     closeButton,
 }: SidebarContentProps) {
     const { t } = useTranslation();
+    const groups = useNavGroups(navGroups);
 
     return (
         <>
@@ -211,10 +271,11 @@ function SidebarContent({
 
             <nav
                 aria-label={t('admin.shell.modulesLabel')}
-                className="grid flex-1 content-start gap-3.5 overflow-y-auto px-3 pt-1 pb-3"
+                className="grid flex-1 content-start gap-2 overflow-y-auto px-3 pt-1 pb-3"
             >
                 {navGroups.map((group) => {
                     const labelId = `admin-nav-${group.id}`;
+                    const isOpen = !group.label || groups.isOpen(group);
 
                     return (
                         <div
@@ -224,20 +285,36 @@ function SidebarContent({
                             className="grid gap-px"
                         >
                             {group.label && (
-                                <div
+                                <button
+                                    type="button"
                                     id={labelId}
-                                    className="px-2 pb-1 text-xs font-medium text-text-subtle"
+                                    aria-expanded={isOpen}
+                                    onClick={() =>
+                                        groups.setOpen(group.id, !isOpen)
+                                    }
+                                    className={cn(
+                                        'flex h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-xs font-medium text-text-subtle hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11 pointer-coarse:h-11',
+                                        focusRing,
+                                    )}
                                 >
                                     {group.label}
-                                </div>
+                                    <ChevronRight
+                                        className={cn(
+                                            'size-3.5 shrink-0 transition-transform motion-reduce:transition-none',
+                                            isOpen && 'rotate-90',
+                                        )}
+                                        aria-hidden="true"
+                                    />
+                                </button>
                             )}
-                            {group.items.map((item) => (
-                                <NavLink
-                                    key={item.id}
-                                    item={item}
-                                    onNavigate={onNavigate}
-                                />
-                            ))}
+                            {isOpen &&
+                                group.items.map((item) => (
+                                    <NavLink
+                                        key={item.id}
+                                        item={item}
+                                        onNavigate={onNavigate}
+                                    />
+                                ))}
                         </div>
                     );
                 })}
@@ -450,6 +527,7 @@ export function AdminShell({
     brandName,
     brandSubtitle,
     homeHref,
+    siteHref,
     navGroups,
     footerItems,
     breadcrumbs,
@@ -586,6 +664,27 @@ export function AdminShell({
                         >
                             <Search className="size-4" aria-hidden="true" />
                         </button>
+                        <a
+                            href={siteHref}
+                            target="_blank"
+                            rel="noopener"
+                            className={cn(
+                                'flex h-(--admin-control-height) min-w-(--admin-control-height) items-center justify-center gap-2 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground md:px-2.5',
+                                focusRing,
+                            )}
+                        >
+                            <ExternalLink
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            <span className="max-md:sr-only">
+                                {t('admin.shell.viewSite')}
+                            </span>
+                            <span className="sr-only">
+                                {' '}
+                                ({t('a11y.opensInNewTab')})
+                            </span>
+                        </a>
                         {notifications && (
                             <NotificationCenter {...notifications} />
                         )}

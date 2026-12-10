@@ -1355,6 +1355,7 @@ declare namespace App {
                 cover: App.Data.Media.MediaImageData | null;
                 coverAlt: string;
                 tags: App.Data.Content.PublicTagData[];
+                readingMinutes: number | null;
             };
             export type ComingSoonPageData = {
                 contactEmail: string | null;

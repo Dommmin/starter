@@ -123,6 +123,7 @@ export default function AdminCommentsIndex() {
                     },
                     {
                         key: 'status',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.comments.colStatus'),
                         render: (row) => (

@@ -1,5 +1,6 @@
 import { Link as InertiaLink } from '@inertiajs/react';
 import { useId } from 'react';
+import { usePrefetch } from './prefetch';
 
 export type ArticleSeriesBoxPart = {
     part: number;
@@ -25,6 +26,7 @@ const linkStyles =
  * Parts of an article series; the one being read is marked and not a link.
  */
 export function ArticleSeriesBox({ title, parts }: ArticleSeriesBoxProps) {
+    const prefetch = usePrefetch();
     const headingId = useId();
 
     return (
@@ -46,7 +48,11 @@ export function ArticleSeriesBox({ title, parts }: ArticleSeriesBoxProps) {
                                 {item.title}
                             </span>
                         ) : (
-                            <InertiaLink href={item.url} className={linkStyles}>
+                            <InertiaLink
+                                prefetch={prefetch}
+                                href={item.url}
+                                className={linkStyles}
+                            >
                                 {item.title}
                             </InertiaLink>
                         )}

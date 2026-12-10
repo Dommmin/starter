@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Alert } from './alert';
 import { Button, type ButtonProps } from './button';
 import { CheckboxField } from './checkbox-field';
@@ -36,6 +37,7 @@ import {
     type RichTextImagePicker,
 } from './rich-text-field';
 import { SelectField, type SelectFieldOption } from './select-field';
+import { Tabs } from './tabs';
 import { Stack } from './stack';
 import { SwitchField } from './switch-field';
 import type { FieldAssistProp } from './field-assist';
@@ -256,6 +258,16 @@ export type ResourceFormSection<Values extends ResourceFormValues> = {
     fields: ResourceFormField<Values>[];
     /** Read-only content under the fields, e.g. a preview of the result. */
     footer?: ReactNode;
+    /** Secondary settings: starts folded and unfolds on a validation error. */
+    collapsible?: boolean;
+    /** Id of the tab showing this section; the first tab without it. */
+    tab?: string;
+};
+
+export type ResourceFormTabs = {
+    /** Translated accessible label of the tab list. */
+    label: string;
+    items: { id: string; label: string }[];
 };
 
 export type ResourceFormLabels = {
@@ -292,6 +304,16 @@ export type ResourceFormProps<Values extends ResourceFormValues> = {
      * `onSubmit` is never called. The backend still refuses every change.
      */
     readOnly?: boolean;
+    /**
+     * Keeps Save on screen while a long record form scrolls. Leave off for
+     * small forms inside a card, where a floating bar covers the content.
+     */
+    stickyActions?: boolean;
+    /**
+     * Splits the sections between tabs. A failed save opens the tab of the
+     * first invalid field.
+     */
+    tabs?: ResourceFormTabs;
     className?: never;
     style?: never;
 };
@@ -313,6 +335,8 @@ export function ResourceForm<Values extends ResourceFormValues>({
     cancelHref,
     onCancel,
     readOnly = false,
+    stickyActions = false,
+    tabs,
 }: ResourceFormProps<Values>) {
     const formId = useId();
     const submitLockRef = useRef(false);
@@ -399,6 +423,75 @@ export function ResourceForm<Values extends ResourceFormValues>({
         errors,
         isPending,
     );
+
+    function hasErrors(section: ResourceFormSection<Values>) {
+        const names = section.fields.flatMap((field) =>
+            field.type === 'localized'
+                ? field.locales.map((item) => item.name as string)
+                : [field.name as string],
+        );
+
+        return Object.entries(errors).some(
+            ([key, message]) =>
+                Boolean(message) &&
+                names.some(
+                    (name) => key === name || key.startsWith(`${name}.`),
+                ),
+        );
+    }
+
+    const tabOf = (section: ResourceFormSection<Values>) =>
+        section.tab ?? tabs?.items[0]?.id;
+    const invalidSection = sections.find(hasErrors);
+    const invalidTab = invalidSection && tabOf(invalidSection);
+    const [tab, setTab] = useState(invalidTab ?? tabs?.items[0]?.id);
+    const [seenInvalidTab, setSeenInvalidTab] = useState(invalidTab);
+
+    // During render for the same reason as the language above.
+    if (invalidTab !== seenInvalidTab) {
+        setSeenInvalidTab(invalidTab);
+
+        if (invalidTab !== undefined) {
+            setTab(invalidTab);
+        }
+    }
+
+    function showTabOfField(id: string) {
+        const section = sections.find((candidate) =>
+            candidate.fields.some((field) =>
+                field.type === 'localized'
+                    ? field.locales.some((item) => id === fieldId(item.name))
+                    : id === fieldId(field.name) ||
+                      id.startsWith(`${fieldId(field.name)}-`),
+            ),
+        );
+
+        if (section) {
+            flushSync(() => setTab(tabOf(section)));
+        }
+    }
+
+    function renderSection(section: ResourceFormSection<Values>) {
+        return (
+            <FormSection
+                key={section.id}
+                title={section.title}
+                description={section.description}
+                collapsible={section.collapsible}
+                forceOpen={hasErrors(section)}
+            >
+                {section.fields.map((field) =>
+                    renderField(
+                        field,
+                        field === firstLocalized(section)
+                            ? localizedTabs(section)
+                            : undefined,
+                    ),
+                )}
+                {section.footer}
+            </FormSection>
+        );
+    }
 
     function firstLocalized(section: ResourceFormSection<Values>) {
         return section.fields.find((field) => field.type === 'localized');
@@ -742,31 +835,39 @@ export function ResourceForm<Values extends ResourceFormValues>({
                 <ErrorSummary
                     title={labels.errorSummaryTitle}
                     items={summaryItems}
+                    onSelect={tabs ? showTabOfField : undefined}
                 />
 
                 {recentlySuccessful && labels.saved && (
                     <Alert tone="success" title={labels.saved} />
                 )}
 
-                {sections.map((section) => (
-                    <FormSection
-                        key={section.id}
-                        title={section.title}
-                        description={section.description}
-                    >
-                        {section.fields.map((field) =>
-                            renderField(
-                                field,
-                                field === firstLocalized(section)
-                                    ? localizedTabs(section)
-                                    : undefined,
+                {tabs ? (
+                    <Tabs
+                        keepMounted
+                        ariaLabel={tabs.label}
+                        value={tab}
+                        onValueChange={setTab}
+                        items={tabs.items.map((item) => ({
+                            value: item.id,
+                            label: item.label,
+                            content: (
+                                <Stack gap="default">
+                                    {sections
+                                        .filter(
+                                            (section) =>
+                                                tabOf(section) === item.id,
+                                        )
+                                        .map(renderSection)}
+                                </Stack>
                             ),
-                        )}
-                        {section.footer}
-                    </FormSection>
-                ))}
+                        }))}
+                    />
+                ) : (
+                    sections.map(renderSection)
+                )}
 
-                <FormActions>
+                <FormActions sticky={stickyActions}>
                     {labels.cancel && (cancelHref || onCancel) && (
                         <Button
                             variant="outline"

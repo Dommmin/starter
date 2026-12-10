@@ -168,6 +168,7 @@ export default function AdminPagesIndex() {
                     },
                     {
                         key: 'status',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.pages.columnStatus'),
                         render: (row) => (

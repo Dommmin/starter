@@ -37,6 +37,7 @@ export * from './date-field';
 export * from './date-range-field';
 export * from './description-list';
 export * from './dialog';
+export * from './disclosure-card';
 export * from './distribution-bar';
 export * from './empty-state';
 export * from './error-screen';

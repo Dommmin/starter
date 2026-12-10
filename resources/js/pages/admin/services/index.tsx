@@ -119,6 +119,7 @@ export default function AdminServicesIndex() {
                 columns={[
                     {
                         key: 'name',
+                        sortable: true,
                         priority: 'primary',
                         label: t('admin.services.fields.name'),
                         render: (row) => (
@@ -135,6 +136,7 @@ export default function AdminServicesIndex() {
                     },
                     {
                         key: 'published',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.services.fields.published'),
                         render: (row) => (

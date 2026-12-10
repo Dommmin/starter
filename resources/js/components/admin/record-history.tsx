@@ -1,13 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { History } from 'lucide-react';
 import {
-    Heading,
-    Icon,
-    Inline,
+    DisclosureCard,
     ItemList,
     Link,
     Stack,
-    Surface,
     Text,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
@@ -31,14 +28,8 @@ export function RecordHistory() {
     }
 
     return (
-        <Surface as="section" padding="default" border>
+        <DisclosureCard title={t('admin.history.title')} icon={History}>
             <Stack gap="default">
-                <Inline gap="tight" align="center">
-                    <Icon icon={History} tone="muted" />
-                    <Heading level={2} variant="group">
-                        {t('admin.history.title')}
-                    </Heading>
-                </Inline>
                 {recordHistory.entries.length === 0 ? (
                     <Text variant="caption" tone="muted">
                         {t('admin.history.empty')}
@@ -86,6 +77,6 @@ export function RecordHistory() {
                     {t('admin.history.all')}
                 </Link>
             </Stack>
-        </Surface>
+        </DisclosureCard>
     );
 }

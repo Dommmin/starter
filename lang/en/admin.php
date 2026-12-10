@@ -205,11 +205,14 @@ return [
         'modules' => 'Business Modules',
         'settings' => 'Account settings',
         'content' => 'Content',
-        'communication' => 'Communication',
-        'system' => 'System',
+        'communication' => 'Contact',
+        'system' => 'Settings',
         'subtitle' => 'Administration',
         'siteSettings' => 'Site settings',
         'developer' => 'Developer',
+        'blog' => 'Blog',
+        'website' => 'Website',
+        'seo' => 'SEO and quality',
     ],
 
     'contact_reminder' => [
@@ -245,6 +248,7 @@ return [
         'language' => 'Language',
         'roleAdmin' => 'Administrator',
         'roleEditor' => 'Editor',
+        'viewSite' => 'View site',
     ],
 
     'command' => [
@@ -550,6 +554,9 @@ return [
     ],
 
     'articles' => [
+        'editorTabs' => 'Editor sections',
+        'contentTab' => 'Content',
+        'seoTab' => 'SEO',
         'title' => 'Articles',
         'navLabel' => 'Articles',
         'description' => 'Write, translate, schedule, and publish articles and news.',
@@ -1279,7 +1286,7 @@ return [
         ],
         'title' => 'Content quality',
         'navLabel' => 'Content quality',
-        'description' => 'Problems in published content and images. Open a name to fix it in the editor.',
+        'description' => 'Problems in published content, links and images. Open a name to fix it.',
         'truncated' => 'Showing :shown of :total issues.',
         'emptyTitle' => 'No issues',
         'emptyDescription' => 'Published content and images passed the checks.',
@@ -1582,7 +1589,7 @@ return [
         'aiReplyBody' => 'Suggested reply body',
         'aiReplyError' => 'Could not generate a reply draft.',
         'title' => 'Contact messages',
-        'navLabel' => 'Contact',
+        'navLabel' => 'Messages',
         'description' => 'Messages sent through the public contact form and their delivery status.',
         'tableCaption' => 'Contact messages',
         'searchLabel' => 'Search messages',
@@ -2521,8 +2528,10 @@ return [
         ],
     ],
     'themes' => [
+        'active' => 'Active theme: :name',
+        'save' => 'Save theme',
         'title' => 'Theme',
-        'help' => 'Colours, fonts and decoration of the public site, sign-in and account pages. The admin panel keeps its own look.',
+        'help' => 'Colours, fonts and decoration of the public site, sign-in and account pages. The admin panel keeps its own look. Snow, bubbles and other animations are hidden for people who reduce motion in their system or accessibility settings.',
         'current' => 'Current',
         'unsaved' => 'Not saved yet',
         'choose' => 'Choose',

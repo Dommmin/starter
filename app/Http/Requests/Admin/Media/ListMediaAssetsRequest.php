@@ -27,7 +27,7 @@ class ListMediaAssetsRequest extends FormRequest
     {
         return ListQuery::make()
             ->searchable('original_name')
-            ->sortable(['original_name', 'size', 'created_at'], default: 'created_at', defaultDirection: 'desc')
+            ->sortable(['original_name', 'status', 'size', 'created_at'], default: 'created_at', defaultDirection: 'desc')
             ->filter('status', ['all', ...array_column(MediaStatus::cases(), 'value')], default: 'all', apply: function (Builder $query, string $value): void {
                 if ($value !== 'all') {
                     $query->where('status', $value);

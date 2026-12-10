@@ -18,6 +18,8 @@ export type DialogProps = {
     children: ReactNode;
     /** Trailing action buttons; stacked on phones, right-aligned from `sm`. */
     actions?: ReactNode;
+    /** `wide` for long content or a form with fields side by side. */
+    size?: 'default' | 'wide';
     /** Blocks closing (Escape, outside click, close button) while true. */
     isPending?: boolean;
     className?: never;
@@ -39,6 +41,7 @@ export function Dialog({
     children,
     actions,
     isPending = false,
+    size = 'default',
 }: DialogProps) {
     const returnFocus = useReturnFocus();
     const preventWhilePending = (event: Event) => {
@@ -70,7 +73,8 @@ export function Dialog({
                     onPointerDownOutside={preventWhilePending}
                     onInteractOutside={preventWhilePending}
                     className={cn(
-                        'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-border-subtle bg-background p-6 shadow-lg',
+                        'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-border-subtle bg-background p-6 shadow-lg',
+                        size === 'wide' ? 'max-w-3xl' : 'max-w-md',
                         'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
                     )}
                 >

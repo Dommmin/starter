@@ -2,6 +2,7 @@
 
 namespace App\Services\Seo;
 
+use App\Data\Media\MediaImageData;
 use App\Models\ArticleTranslation;
 use App\Repositories\Settings\SiteSettingsRepository;
 use GdImage;
@@ -57,6 +58,22 @@ class ArticleOgImage
         $path = $this->path($translation);
 
         return $this->disk()->exists($path) ? $this->disk()->url($path) : null;
+    }
+
+    /**
+     * The same image as a picture for article cards, when it is ready.
+     */
+    public function picture(ArticleTranslation $translation): ?MediaImageData
+    {
+        $url = $this->url($translation);
+
+        return $url === null ? null : new MediaImageData(
+            sources: [],
+            src: $url,
+            srcset: $url.' '.self::WIDTH.'w',
+            width: self::WIDTH,
+            height: self::HEIGHT,
+        );
     }
 
     /**

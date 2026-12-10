@@ -5,12 +5,10 @@ import { RevisionChanges } from '@/components/admin/revision-changes';
 import {
     Button,
     ConfirmDialog,
-    Heading,
-    Icon,
+    DisclosureCard,
     Inline,
     ItemList,
     Stack,
-    Surface,
     Text,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
@@ -64,14 +62,8 @@ export function ContentRevisions({
     };
 
     return (
-        <Surface as="section" padding="default" border>
+        <DisclosureCard title={t('admin.revisions.title')} icon={RotateCcw}>
             <Stack gap="default">
-                <Inline gap="tight" align="center">
-                    <Icon icon={RotateCcw} tone="muted" />
-                    <Heading level={2} variant="group">
-                        {t('admin.revisions.title')}
-                    </Heading>
-                </Inline>
                 {revisions.length === 0 ? (
                     <Text variant="caption" tone="muted">
                         {t('admin.revisions.empty')}
@@ -154,6 +146,6 @@ export function ContentRevisions({
                 onConfirm={restore}
                 isPending={isRestoring}
             />
-        </Surface>
+        </DisclosureCard>
     );
 }

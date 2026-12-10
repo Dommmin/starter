@@ -378,47 +378,55 @@ export function ResourceTable<Row>({
                     }
                 >
                     {searchable && (
-                        <SearchInput
-                            name="search"
-                            label={labels.searchLabel ?? labels.caption}
-                            placeholder={labels.searchPlaceholder}
-                            clearLabel={
-                                labels.searchClear ?? labels.clearFilters
-                            }
-                            value={filters.search}
-                            onChange={(search) => visit({ search }, true)}
-                        />
+                        <div className="col-span-2 sm:contents">
+                            <SearchInput
+                                name="search"
+                                label={labels.searchLabel ?? labels.caption}
+                                placeholder={labels.searchPlaceholder}
+                                clearLabel={
+                                    labels.searchClear ?? labels.clearFilters
+                                }
+                                value={filters.search}
+                                onChange={(search) => visit({ search }, true)}
+                            />
+                        </div>
                     )}
                     {filterFields.map((field) =>
                         field.kind === 'dateRange' ? (
-                            <DateRangeField
+                            <div
                                 key={field.name}
-                                name={field.name}
-                                label={field.label}
-                                labels={field.labels}
-                                value={{
-                                    from: filterValues[`${field.name}_from`],
-                                    to: filterValues[`${field.name}_to`],
-                                }}
-                                onChange={(range) => {
-                                    // A typed date can bypass the inputs'
-                                    // min/max; swap an inverted range so the
-                                    // list request stays valid.
-                                    const [from, to] =
-                                        range.from &&
-                                        range.to &&
-                                        range.from > range.to
-                                            ? [range.to, range.from]
-                                            : [range.from, range.to];
+                                className="col-span-2 sm:contents"
+                            >
+                                <DateRangeField
+                                    name={field.name}
+                                    label={field.label}
+                                    labels={field.labels}
+                                    value={{
+                                        from: filterValues[
+                                            `${field.name}_from`
+                                        ],
+                                        to: filterValues[`${field.name}_to`],
+                                    }}
+                                    onChange={(range) => {
+                                        // A typed date can bypass the inputs'
+                                        // min/max; swap an inverted range so the
+                                        // list request stays valid.
+                                        const [from, to] =
+                                            range.from &&
+                                            range.to &&
+                                            range.from > range.to
+                                                ? [range.to, range.from]
+                                                : [range.from, range.to];
 
-                                    visit({
-                                        filters: {
-                                            [`${field.name}_from`]: from,
-                                            [`${field.name}_to`]: to,
-                                        },
-                                    });
-                                }}
-                            />
+                                        visit({
+                                            filters: {
+                                                [`${field.name}_from`]: from,
+                                                [`${field.name}_to`]: to,
+                                            },
+                                        });
+                                    }}
+                                />
+                            </div>
                         ) : (
                             <SelectField
                                 key={field.name}

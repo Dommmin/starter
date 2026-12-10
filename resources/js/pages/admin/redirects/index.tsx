@@ -174,6 +174,7 @@ export default function AdminRedirectsIndex() {
                     },
                     {
                         key: 'is_active',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.redirects.fields.is_active'),
                         render: (row) => (

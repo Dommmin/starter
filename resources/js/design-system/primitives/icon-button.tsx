@@ -4,6 +4,7 @@ import type { ComponentPropsWithRef, ReactElement } from 'react';
 import { cn } from '@/lib/utils';
 
 import type { RouteDefinition } from '@/wayfinder';
+import { usePrefetch } from './prefetch';
 
 type IconButtonVariant =
     | 'primary'
@@ -67,10 +68,11 @@ function IconButtonImpl({
     isPending = false,
     disabled = false,
     type = 'button',
-    prefetch = false,
+    prefetch,
     onClick,
     ...composedProps
 }: IconButtonProps & ComposedTriggerProps) {
+    const shouldPrefetch = usePrefetch(prefetch);
     const baseClasses = cn(
         'inline-flex items-center justify-center rounded-(--control-radius) transition-all duration-150',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
@@ -94,7 +96,7 @@ function IconButtonImpl({
             <Link
                 {...(composedProps as object)}
                 href={targetHref}
-                prefetch={prefetch}
+                prefetch={shouldPrefetch}
                 aria-label={ariaLabel}
                 className={baseClasses}
                 onClick={onClick}

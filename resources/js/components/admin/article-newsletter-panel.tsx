@@ -4,12 +4,11 @@ import { useState } from 'react';
 import {
     Button,
     ConfirmDialog,
-    Heading,
+    DisclosureCard,
     Icon,
     ItemList,
     notify,
     Stack,
-    Surface,
     Text,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
@@ -56,18 +55,13 @@ export function ArticleNewsletterPanel({ sendUrl }: { sendUrl: string }) {
     }
 
     return (
-        <Surface tone="default" padding="default" radius="default" border>
+        <DisclosureCard title={t('admin.newsletter.sendTitle')} icon={Send}>
             <Stack gap="default">
-                <Stack gap="tight">
-                    <Heading level={2} variant="group">
-                        {t('admin.newsletter.sendTitle')}
-                    </Heading>
-                    <Text variant="caption" tone="muted">
-                        {newsletterSend.length === 0
-                            ? t('admin.newsletter.sendUnpublished')
-                            : t('admin.newsletter.sendDescription')}
-                    </Text>
-                </Stack>
+                <Text variant="caption" tone="muted">
+                    {newsletterSend.length === 0
+                        ? t('admin.newsletter.sendUnpublished')
+                        : t('admin.newsletter.sendDescription')}
+                </Text>
                 {newsletterSend.length > 0 && (
                     <ItemList
                         items={newsletterSend.map((entry) => ({
@@ -118,6 +112,6 @@ export function ArticleNewsletterPanel({ sendUrl }: { sendUrl: string }) {
                 isPending={isSending}
                 onConfirm={send}
             />
-        </Surface>
+        </DisclosureCard>
     );
 }

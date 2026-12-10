@@ -138,6 +138,8 @@ task('deploy:remember_healthy', function (): void {
  * from the new release).
  */
 task('deploy:restart_workers', function (): void {
+    // Stored pages were rendered by the previous release.
+    run('cd {{current_path}} && php artisan responsecache:clear --no-interaction');
     run('cd {{current_path}} && php artisan horizon:terminate --no-interaction');
     run('cd {{current_path}} && php artisan schedule:interrupt --no-interaction');
     run('cd {{current_path}} && (php artisan inertia:stop-ssr --no-interaction || true)');

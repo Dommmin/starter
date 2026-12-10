@@ -171,6 +171,7 @@ export default function AdminArticlesIndex() {
                     },
                     {
                         key: 'status',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.articles.columnStatus'),
                         render: (row) => (
@@ -191,6 +192,7 @@ export default function AdminArticlesIndex() {
                     },
                     {
                         key: 'published_at',
+                        sortable: true,
                         priority: 'secondary',
                         label: t('admin.articles.columnPublishedAt'),
                         render: (row) =>

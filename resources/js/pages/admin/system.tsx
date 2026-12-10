@@ -20,6 +20,7 @@ import {
     Stack,
     Surface,
     Text,
+    DisclosureCard,
 } from '@/design-system/primitives';
 import { exportMethod as exportContent } from '@/routes/admin/system';
 import { AiSettingsPanel } from '@/components/admin/ai-settings-panel';
@@ -143,218 +144,179 @@ export default function AdminSystem() {
 
                 <PushSettingsPanel push={push} />
 
-                <Surface
-                    tone="default"
-                    padding="default"
-                    radius="default"
-                    border
+                <DisclosureCard
+                    title={t('admin.systemStatus.title')}
+                    description={t('admin.systemStatus.description')}
                 >
-                    <Stack gap="default">
-                        <Stack gap="tight">
-                            <Heading level={3} variant="group">
-                                {t('admin.systemStatus.title')}
-                            </Heading>
-                            <Text variant="caption" tone="muted">
-                                {t('admin.systemStatus.description')}
-                            </Text>
-                        </Stack>
+                    <Grid layout="cards" gap="tight">
+                        <Surface
+                            tone="subtle"
+                            padding="compact"
+                            radius="default"
+                            border={false}
+                        >
+                            <Stack gap="tight">
+                                <Icon
+                                    icon={Server}
+                                    size="default"
+                                    tone="primary"
+                                />
+                                <Text variant="caption" tone="muted">
+                                    {t('admin.systemStatus.environment')}
+                                </Text>
+                                <Text variant="label" tone="default">
+                                    {system.environment}
+                                </Text>
+                                <Badge
+                                    tone={
+                                        system.debugMode ? 'outline' : 'neutral'
+                                    }
+                                >
+                                    {system.debugMode
+                                        ? t('admin.systemStatus.debugEnabled')
+                                        : t('admin.systemStatus.debugDisabled')}
+                                </Badge>
+                            </Stack>
+                        </Surface>
 
-                        <Grid layout="cards" gap="tight">
-                            <Surface
-                                tone="subtle"
-                                padding="compact"
-                                radius="default"
-                                border={false}
-                            >
-                                <Stack gap="tight">
-                                    <Icon
-                                        icon={Server}
-                                        size="default"
-                                        tone="primary"
-                                    />
-                                    <Text variant="caption" tone="muted">
-                                        {t('admin.systemStatus.environment')}
-                                    </Text>
-                                    <Text variant="label" tone="default">
-                                        {system.environment}
-                                    </Text>
-                                    <Badge
-                                        tone={
-                                            system.debugMode
-                                                ? 'outline'
-                                                : 'neutral'
-                                        }
-                                    >
-                                        {system.debugMode
-                                            ? t(
-                                                  'admin.systemStatus.debugEnabled',
-                                              )
-                                            : t(
-                                                  'admin.systemStatus.debugDisabled',
-                                              )}
-                                    </Badge>
-                                </Stack>
-                            </Surface>
+                        <Surface
+                            tone="subtle"
+                            padding="compact"
+                            radius="default"
+                            border={false}
+                        >
+                            <Stack gap="tight">
+                                <Icon
+                                    icon={Database}
+                                    size="default"
+                                    tone="primary"
+                                />
+                                <Text variant="caption" tone="muted">
+                                    {t('admin.systemStatus.database')}
+                                </Text>
+                                <Text variant="label" tone="default">
+                                    {system.databaseDriver}
+                                </Text>
+                                <Badge tone="neutral">
+                                    {system.databaseDriver.toUpperCase()}
+                                </Badge>
+                            </Stack>
+                        </Surface>
 
-                            <Surface
-                                tone="subtle"
-                                padding="compact"
-                                radius="default"
-                                border={false}
-                            >
-                                <Stack gap="tight">
-                                    <Icon
-                                        icon={Database}
-                                        size="default"
-                                        tone="primary"
-                                    />
-                                    <Text variant="caption" tone="muted">
-                                        {t('admin.systemStatus.database')}
-                                    </Text>
-                                    <Text variant="label" tone="default">
-                                        {system.databaseDriver}
-                                    </Text>
-                                    <Badge tone="neutral">
-                                        {system.databaseDriver.toUpperCase()}
-                                    </Badge>
-                                </Stack>
-                            </Surface>
+                        <Surface
+                            tone="subtle"
+                            padding="compact"
+                            radius="default"
+                            border={false}
+                        >
+                            <Stack gap="tight">
+                                <Icon
+                                    icon={Activity}
+                                    size="default"
+                                    tone="primary"
+                                />
+                                <Text variant="caption" tone="muted">
+                                    {t('admin.systemStatus.cache')}
+                                </Text>
+                                <Text variant="label" tone="default">
+                                    {system.cacheDriver}
+                                </Text>
+                                <Badge tone="neutral">
+                                    {t('admin.systemStatus.queue')}:{' '}
+                                    {system.queueDriver}
+                                </Badge>
+                            </Stack>
+                        </Surface>
+                    </Grid>
+                </DisclosureCard>
 
-                            <Surface
-                                tone="subtle"
-                                padding="compact"
-                                radius="default"
-                                border={false}
-                            >
-                                <Stack gap="tight">
-                                    <Icon
-                                        icon={Activity}
-                                        size="default"
-                                        tone="primary"
-                                    />
-                                    <Text variant="caption" tone="muted">
-                                        {t('admin.systemStatus.cache')}
-                                    </Text>
-                                    <Text variant="label" tone="default">
-                                        {system.cacheDriver}
-                                    </Text>
-                                    <Badge tone="neutral">
-                                        {t('admin.systemStatus.queue')}:{' '}
-                                        {system.queueDriver}
-                                    </Badge>
-                                </Stack>
-                            </Surface>
-                        </Grid>
-                    </Stack>
-                </Surface>
-
-                <Surface
-                    tone="default"
-                    padding="default"
-                    radius="default"
-                    border
+                <DisclosureCard
+                    title={t('admin.security.title')}
+                    description={t('admin.security.description')}
+                    // A risk stays in sight; a healthy setup stays folded.
+                    defaultOpen={
+                        !security.requireTwoFactorForAdmin ||
+                        !security.httpsEnabled
+                    }
                 >
-                    <Stack gap="default">
-                        <Stack gap="tight">
-                            <Heading level={3} variant="group">
-                                {t('admin.security.title')}
-                            </Heading>
-                            <Text variant="caption" tone="muted">
-                                {t('admin.security.description')}
-                            </Text>
-                        </Stack>
+                    <Grid layout="cards" gap="tight">
+                        <Surface
+                            tone="subtle"
+                            padding="compact"
+                            radius="default"
+                            border={false}
+                        >
+                            <Stack gap="tight">
+                                <Icon
+                                    icon={Lock}
+                                    size="default"
+                                    tone="primary"
+                                />
+                                <Text variant="caption" tone="muted">
+                                    {t('admin.security.admin2fa')}
+                                </Text>
+                                <RiskBadge
+                                    safe={security.requireTwoFactorForAdmin}
+                                    label={
+                                        security.requireTwoFactorForAdmin
+                                            ? t('admin.security.enforced')
+                                            : t('admin.security.optional')
+                                    }
+                                />
+                            </Stack>
+                        </Surface>
 
-                        <Grid layout="cards" gap="tight">
-                            <Surface
-                                tone="subtle"
-                                padding="compact"
-                                radius="default"
-                                border={false}
-                            >
-                                <Stack gap="tight">
-                                    <Icon
-                                        icon={Lock}
-                                        size="default"
-                                        tone="primary"
-                                    />
-                                    <Text variant="caption" tone="muted">
-                                        {t('admin.security.admin2fa')}
-                                    </Text>
-                                    <RiskBadge
-                                        safe={security.requireTwoFactorForAdmin}
-                                        label={
-                                            security.requireTwoFactorForAdmin
-                                                ? t('admin.security.enforced')
-                                                : t('admin.security.optional')
-                                        }
-                                    />
-                                </Stack>
-                            </Surface>
+                        <Surface
+                            tone="subtle"
+                            padding="compact"
+                            radius="default"
+                            border={false}
+                        >
+                            <Stack gap="tight">
+                                <Text variant="caption" tone="muted">
+                                    {t('admin.security.sessionLifetime')}
+                                </Text>
+                                <Text variant="label" tone="default">
+                                    {t('admin.security.sessionMinutes', {
+                                        minutes: security.sessionLifetime,
+                                    })}
+                                </Text>
+                                <RiskBadge
+                                    safe={security.httpsEnabled}
+                                    label={
+                                        security.httpsEnabled
+                                            ? t('admin.security.httpsActive')
+                                            : t('admin.security.httpsInactive')
+                                    }
+                                />
+                            </Stack>
+                        </Surface>
 
-                            <Surface
-                                tone="subtle"
-                                padding="compact"
-                                radius="default"
-                                border={false}
-                            >
-                                <Stack gap="tight">
-                                    <Text variant="caption" tone="muted">
-                                        {t('admin.security.sessionLifetime')}
-                                    </Text>
-                                    <Text variant="label" tone="default">
-                                        {t('admin.security.sessionMinutes', {
-                                            minutes: security.sessionLifetime,
-                                        })}
-                                    </Text>
-                                    <RiskBadge
-                                        safe={security.httpsEnabled}
-                                        label={
-                                            security.httpsEnabled
-                                                ? t(
-                                                      'admin.security.httpsActive',
-                                                  )
-                                                : t(
-                                                      'admin.security.httpsInactive',
-                                                  )
-                                        }
-                                    />
-                                </Stack>
-                            </Surface>
+                        <Surface
+                            tone="subtle"
+                            padding="compact"
+                            radius="default"
+                            border={false}
+                        >
+                            <Stack gap="tight">
+                                <Text variant="caption" tone="muted">
+                                    {t('admin.platformSettings.fallbackLabel')}
+                                </Text>
+                                <Text variant="label" tone="default">
+                                    {adminSettings.defaultAdminLocale.toUpperCase()}
+                                </Text>
+                                <Badge tone="outline">
+                                    {t('admin.platformSettings.fallbackBadge')}
+                                </Badge>
+                            </Stack>
+                        </Surface>
+                    </Grid>
+                </DisclosureCard>
 
-                            <Surface
-                                tone="subtle"
-                                padding="compact"
-                                radius="default"
-                                border={false}
-                            >
-                                <Stack gap="tight">
-                                    <Text variant="caption" tone="muted">
-                                        {t(
-                                            'admin.platformSettings.fallbackLabel',
-                                        )}
-                                    </Text>
-                                    <Text variant="label" tone="default">
-                                        {adminSettings.defaultAdminLocale.toUpperCase()}
-                                    </Text>
-                                    <Badge tone="outline">
-                                        {t(
-                                            'admin.platformSettings.fallbackBadge',
-                                        )}
-                                    </Badge>
-                                </Stack>
-                            </Surface>
-                        </Grid>
-                    </Stack>
-                </Surface>
-
-                <Stack gap="tight">
-                    <Heading level={3} variant="group">
-                        {t('admin.modules.title')}
-                    </Heading>
-                    <Text variant="caption" tone="muted">
-                        {t('admin.modules.description')}
-                    </Text>
-
+                <DisclosureCard
+                    title={t('admin.modules.title')}
+                    description={t('admin.modules.description')}
+                >
                     <Grid layout="cards" gap="tight">
                         {modules.map((item) => {
                             const ModuleIcon = moduleIconMap[item.key];
@@ -407,7 +369,7 @@ export default function AdminSystem() {
                             );
                         })}
                     </Grid>
-                </Stack>
+                </DisclosureCard>
             </Stack>
         </>
     );

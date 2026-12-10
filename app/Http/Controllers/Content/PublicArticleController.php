@@ -10,12 +10,17 @@ use App\Data\Content\PublicArticleData;
 use App\Data\Content\PublicArticleListData;
 use App\Data\Content\PublicTagData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\ContentFormat;
 use App\Enums\Module;
 use App\Enums\ReactionTarget;
 use App\Http\Controllers\Controller;
+use App\Models\ArticleTranslation;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\TagRepository;
+use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Content\ContentBodyPayload;
+use App\Services\Content\ReadingTime;
+use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -40,6 +45,9 @@ class PublicArticleController extends Controller
         private readonly BuildArticleExtras $extras,
         private readonly BuildReactions $reactions,
         private readonly ArticleOgImage $ogImages,
+        private readonly ReadingTime $readingTime,
+        private readonly SiteSettingsRepository $settings,
+        private readonly RichTextRenderer $richText,
     ) {}
 
     /**
@@ -64,12 +72,16 @@ class PublicArticleController extends Controller
 
         abort_if($paginator->currentPage() > max(1, $paginator->lastPage()), 404);
 
+        $showReadingTime = $this->settings->articleDisplay()['reading_time'];
+
         $items = [];
         foreach ($paginator->items() as $translation) {
             $items[] = ArticleSummaryData::fromTranslation(
                 $translation,
                 $this->urls->url('articles.show', ['slug' => $translation->slug], $locale),
                 PublicTagData::listOf($translation->article->tags, $locale, $fallback, $listUrl),
+                $showReadingTime ? $this->minutes($translation) : null,
+                $this->ogImages->picture($translation),
             );
         }
 
@@ -171,5 +183,13 @@ class PublicArticleController extends Controller
             extras: $this->extras->handle($translation, $body['bodyHtml'], $body['bodyMarkdown']),
             generatedImage: $this->ogImages->url($translation),
         ));
+    }
+
+    /** The body without the media lookup the article page needs. */
+    private function minutes(ArticleTranslation $translation): int
+    {
+        return $translation->contentFormat() === ContentFormat::Tiptap
+            ? $this->readingTime->minutes($this->richText->toHtml($translation->body), null)
+            : $this->readingTime->minutes(null, $translation->body_markdown);
     }
 }

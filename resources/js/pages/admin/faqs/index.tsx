@@ -159,6 +159,7 @@ export default function AdminFaqsIndex() {
                     },
                     {
                         key: 'published',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.faqs.fields.published'),
                         render: (row) => (

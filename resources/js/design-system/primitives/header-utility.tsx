@@ -23,6 +23,8 @@ export type HeaderUtilityProps = {
      * a typical site name fits next to the remaining controls at 360 px.
      */
     switchersInMobileMenu?: boolean;
+    /** The accessibility button in the bar; off where the page has its own. */
+    accessibility?: boolean;
     /**
      * Transparent bar laid over the top of the page's opening photo (a hero
      * with `layout="overlay"`): light text, no border, and the content is
@@ -39,6 +41,7 @@ export function HeaderUtility({
     logo,
     brandName,
     switchersInMobileMenu = false,
+    accessibility = true,
     overlay = false,
 }: HeaderUtilityProps) {
     const { t } = useTranslation();
@@ -86,7 +89,7 @@ export function HeaderUtility({
                             switchersInMobileMenu ? 'hidden sm:flex' : 'flex',
                         )}
                     >
-                        <AccessibilitySwitcher />
+                        {accessibility && <AccessibilitySwitcher />}
                         <LocaleSwitcher />
                     </div>
                     {children}

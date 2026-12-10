@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Badge,
@@ -10,6 +10,7 @@ import {
     ResourceForm,
     Stack,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { destroy, edit, index, store, update } from '@/routes/admin/users';
 
@@ -61,26 +62,7 @@ export function UserForm({ editor }: UserFormProps) {
         .map((key) => errors[key] ?? '')
         .filter((message) => message !== '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.users.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(form.isDirty, t('admin.users.unsavedChanges'));
 
     function submit() {
         form.transform((data) => ({
@@ -142,6 +124,7 @@ export function UserForm({ editor }: UserFormProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.users.createTitle')
@@ -151,7 +134,7 @@ export function UserForm({ editor }: UserFormProps) {
                 actions={
                     recordId !== null && can.delete ? (
                         <Button
-                            variant="destructive"
+                            variant="ghost"
                             onClick={() => setIsDeleteOpen(true)}
                         >
                             {t('admin.users.delete')}
@@ -188,6 +171,7 @@ export function UserForm({ editor }: UserFormProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) =>

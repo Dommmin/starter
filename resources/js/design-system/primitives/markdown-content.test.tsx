@@ -45,6 +45,31 @@ describe('MarkdownContent', () => {
         expect(container.querySelector('h2')?.textContent).toBe('O nas');
     });
 
+    // Inertia looks an anchor up by the percent-encoded hash, so an id with
+    // other than ASCII characters is never found and the page jumps to the top.
+    it('builds ASCII ids and points links written in the text at them', () => {
+        const container = render(
+            [
+                '[w tekście](#sprawdź-ścieżkę) [zakodowany](#sprawd%C5%BA-%C5%9Bcie%C5%BCk%C4%99)',
+                '## Sprawdź ścieżkę',
+                '## Łąka',
+                '## Laka',
+            ].join('\n\n'),
+        );
+
+        expect(
+            Array.from(container.querySelectorAll('h2'), (node) => node.id),
+        ).toEqual(['sprawdz-sciezke', 'laka-1', 'laka']);
+        expect(
+            Array.from(container.querySelectorAll('p a'), (link) =>
+                link.getAttribute('href'),
+            ),
+        ).toEqual(['#sprawdz-sciezke', '#sprawdz-sciezke']);
+        expect(container.querySelector('h2 a')?.getAttribute('href')).toBe(
+            '#sprawdz-sciezke',
+        );
+    });
+
     it('drops the address of a link outside the allowlist', () => {
         const container = render('[click](javascript:alert(1))');
 

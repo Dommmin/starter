@@ -4,6 +4,7 @@ namespace App\Data\Settings;
 
 use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementTone;
+use App\Enums\ContentFormat;
 use App\Enums\LeadReminderDelay;
 use App\Enums\ThemePreference;
 use Carbon\CarbonImmutable;
@@ -66,5 +67,6 @@ class SiteSettingsInputData extends Data
         public ?CarbonImmutable $announcementEndsAt = null,
         public ?array $articleDisplay = null,
         public ?LeadReminderDelay $leadReminder = null,
+        public ?ContentFormat $defaultContentFormat = null,
     ) {}
 }

@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydrationProblems, signedInPage, uniqueId } from './support';
+import {
+    hydrationProblems,
+    signedInPage,
+    uniqueId,
+    writeMarkdownSource,
+} from './support';
 
 const BODY = [
     '## First step',
@@ -25,10 +30,7 @@ async function publishPart(
     const panel = admin.getByRole('tabpanel');
     await panel.getByRole('textbox', { name: 'Title', exact: true }).fill(slug);
     await expect(panel.getByLabel('Slug')).toHaveValue(slug);
-    await panel
-        .getByRole('group', { name: 'Editing mode' })
-        .getByRole('button', { name: 'Source' })
-        .click();
+    await writeMarkdownSource(admin);
     await panel.getByRole('textbox', { name: 'Content' }).fill(BODY);
     await panel.getByRole('combobox', { name: 'Status' }).click();
     await admin.getByRole('option', { name: 'Published' }).click();

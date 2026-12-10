@@ -1,4 +1,7 @@
+import { Maximize2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import { Button } from './button';
+import { Dialog } from './dialog';
 import type {
     RichTextDocument,
     RichTextFieldLabels,
@@ -41,6 +44,8 @@ export type RichTextFieldProps = {
     style?: never;
 };
 
+const RichTextPreview = lazy(() => import('./rich-text-preview'));
+
 const RichTextEditor = lazy(() =>
     import('./rich-text-editor').then((module) => ({
         default: module.RichTextEditor,
@@ -77,6 +82,7 @@ export function RichTextField({
     const describedBy =
         [hintId, errorId].filter(Boolean).join(' ') || undefined;
     const [isMounted, setIsMounted] = useState(false);
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
     useEffect(() => {
         setIsMounted(true);
@@ -93,17 +99,29 @@ export function RichTextField({
 
     return (
         <div className="flex flex-col gap-1.5">
-            <span id={labelId} className="text-sm leading-snug font-medium">
-                {label}
-                {required && (
-                    <span
-                        className="ml-0.5 text-status-danger"
-                        aria-hidden="true"
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span id={labelId} className="text-sm leading-snug font-medium">
+                    {label}
+                    {required && (
+                        <span
+                            className="ml-0.5 text-status-danger"
+                            aria-hidden="true"
+                        >
+                            *
+                        </span>
+                    )}
+                </span>
+                {labels.fullPreview && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsPreviewOpen(true)}
                     >
-                        *
-                    </span>
+                        <Maximize2 className="size-4" aria-hidden="true" />
+                        {labels.fullPreview.open}
+                    </Button>
                 )}
-            </span>
+            </div>
             {isMounted ? (
                 <Suspense fallback={fallback}>
                     <RichTextEditor
@@ -128,6 +146,22 @@ export function RichTextField({
                 <p id={hintId} className="text-xs text-muted-foreground">
                     {hint}
                 </p>
+            )}
+            {labels.fullPreview && (
+                <Dialog
+                    open={isPreviewOpen}
+                    onOpenChange={setIsPreviewOpen}
+                    title={labels.fullPreview.title}
+                    closeLabel={labels.fullPreview.close}
+                    size="wide"
+                >
+                    <Suspense fallback={<Skeleton shape="text" lines={6} />}>
+                        <RichTextPreview
+                            value={value}
+                            previewUrl={imagePicker?.previewUrl}
+                        />
+                    </Suspense>
+                </Dialog>
             )}
             {error && (
                 <p

@@ -25,7 +25,7 @@ class ListFaqsRequest extends FormRequest
     {
         return ListQuery::make()
             ->searchable('question')
-            ->sortable(['question', 'position', 'created_at'], default: 'created_at', defaultDirection: 'desc')
+            ->sortable(['question', 'position', 'published', 'created_at'], default: 'created_at', defaultDirection: 'desc')
             ->filter('published', ['all', 'yes', 'no'], default: 'all', apply: function (Builder $query, string $value): void {
                 match ($value) {
                     'yes' => $query->where('published', true),

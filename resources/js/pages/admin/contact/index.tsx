@@ -137,6 +137,7 @@ export default function AdminContactIndex() {
                 columns={[
                     {
                         key: 'name',
+                        sortable: true,
                         priority: 'primary',
                         label: t('admin.contact.fields.name'),
                         render: (row) => (
@@ -147,12 +148,14 @@ export default function AdminContactIndex() {
                     },
                     {
                         key: 'email',
+                        sortable: true,
                         priority: 'card',
                         label: t('admin.contact.fields.email'),
                         render: (row) => row.email,
                     },
                     {
                         key: 'status',
+                        sortable: true,
                         priority: 'status',
                         label: t('admin.contact.fields.status'),
                         render: (row) => (

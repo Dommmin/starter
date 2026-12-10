@@ -1,17 +1,12 @@
 import { router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
-    Badge,
     Button,
     ConfirmDialog,
+    DisclosureCard,
     FormActions,
-    Heading,
-    Icon,
-    Inline,
     PasswordField,
     Stack,
-    Surface,
     Text,
     TextField,
 } from '@/design-system/primitives';
@@ -66,86 +61,65 @@ export function TurnstileSettingsPanel({
     }
 
     return (
-        <Surface tone="default" padding="default" radius="default" border>
-            <Stack gap="default">
-                <Stack gap="tight">
-                    <Heading level={2} variant="group">
-                        {t('admin.turnstile.title')}
-                    </Heading>
-                    <Text variant="caption" tone="muted">
-                        {t('admin.turnstile.description')}
-                    </Text>
-                    <Inline gap="tight">
-                        <Badge tone={turnstile.enabled ? 'success' : 'neutral'}>
-                            <Inline gap="tight" align="center">
-                                <Icon
-                                    icon={
-                                        turnstile.enabled
-                                            ? CheckCircle2
-                                            : AlertTriangle
-                                    }
-                                    size="sm"
-                                />
-                                {turnstile.enabled
-                                    ? t('admin.turnstile.statusOn')
-                                    : t('admin.turnstile.statusOff')}
-                            </Inline>
-                        </Badge>
-                    </Inline>
-                </Stack>
+        <DisclosureCard
+            title={t('admin.turnstile.title')}
+            description={
+                turnstile.enabled
+                    ? t('admin.turnstile.statusOn')
+                    : t('admin.turnstile.statusOff')
+            }
+        >
+            <Text variant="caption" tone="muted">
+                {t('admin.turnstile.description')}
+            </Text>
 
-                <form onSubmit={submit} noValidate>
-                    <Stack gap="default">
-                        <TextField
-                            name="site_key"
-                            label={t('admin.turnstile.siteKey')}
-                            value={form.data.site_key}
-                            onChange={(value) =>
-                                form.setData('site_key', value)
-                            }
-                            description={t('admin.turnstile.siteKeyHint')}
-                            error={form.errors.site_key}
-                            required
-                            autoComplete="off"
-                        />
-                        <PasswordField
-                            name="secret_key"
-                            label={t('admin.turnstile.secretKey')}
-                            value={form.data.secret_key}
-                            onChange={(value) =>
-                                form.setData('secret_key', value)
-                            }
-                            description={
-                                turnstile.hasSecret
-                                    ? t('admin.turnstile.secretKeyHint')
-                                    : t('admin.turnstile.secretKeyRequiredHint')
-                            }
-                            error={form.errors.secret_key}
-                            required={!turnstile.hasSecret}
-                            autoComplete="off"
-                            showPasswordLabel={t('auth.passwordField.show')}
-                            hidePasswordLabel={t('auth.passwordField.hide')}
-                        />
-                        <FormActions align={stored ? 'between' : 'end'}>
-                            {stored && (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setConfirmOpen(true)}
-                                >
-                                    {t('admin.turnstile.remove')}
-                                </Button>
-                            )}
+            <form onSubmit={submit} noValidate>
+                <Stack gap="default">
+                    <TextField
+                        name="site_key"
+                        label={t('admin.turnstile.siteKey')}
+                        value={form.data.site_key}
+                        onChange={(value) => form.setData('site_key', value)}
+                        description={t('admin.turnstile.siteKeyHint')}
+                        error={form.errors.site_key}
+                        required
+                        autoComplete="off"
+                    />
+                    <PasswordField
+                        name="secret_key"
+                        label={t('admin.turnstile.secretKey')}
+                        value={form.data.secret_key}
+                        onChange={(value) => form.setData('secret_key', value)}
+                        description={
+                            turnstile.hasSecret
+                                ? t('admin.turnstile.secretKeyHint')
+                                : t('admin.turnstile.secretKeyRequiredHint')
+                        }
+                        error={form.errors.secret_key}
+                        required={!turnstile.hasSecret}
+                        autoComplete="off"
+                        showPasswordLabel={t('auth.passwordField.show')}
+                        hidePasswordLabel={t('auth.passwordField.hide')}
+                    />
+                    <FormActions align={stored ? 'between' : 'end'}>
+                        {stored && (
                             <Button
-                                type="submit"
-                                isPending={form.processing}
-                                disabled={form.processing}
+                                variant="outline"
+                                onClick={() => setConfirmOpen(true)}
                             >
-                                {t('admin.turnstile.save')}
+                                {t('admin.turnstile.remove')}
                             </Button>
-                        </FormActions>
-                    </Stack>
-                </form>
-            </Stack>
+                        )}
+                        <Button
+                            type="submit"
+                            isPending={form.processing}
+                            disabled={form.processing}
+                        >
+                            {t('admin.turnstile.save')}
+                        </Button>
+                    </FormActions>
+                </Stack>
+            </form>
 
             <ConfirmDialog
                 open={confirmOpen}
@@ -159,6 +133,6 @@ export function TurnstileSettingsPanel({
                 tone="destructive"
                 isPending={isRemoving}
             />
-        </Surface>
+        </DisclosureCard>
     );
 }

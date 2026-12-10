@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -9,6 +9,7 @@ import {
     ResourceForm,
     Stack,
 } from '@/design-system/primitives';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import {
     destroy,
@@ -58,26 +59,10 @@ export function ArticleSeriesEditor({ editor }: ArticleSeriesEditorProps) {
         .map(([, message]) => message ?? '')
         .filter((message) => message !== '');
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.articleSeries.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(
+        form.isDirty,
+        t('admin.articleSeries.unsavedChanges'),
+    );
 
     function change(name: string, value: string) {
         form.setData((data) => ({ ...data, [name]: value }) as FormValues);
@@ -135,6 +120,7 @@ export function ArticleSeriesEditor({ editor }: ArticleSeriesEditorProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={
                     recordId === null
                         ? t('admin.articleSeries.createTitle')
@@ -144,7 +130,7 @@ export function ArticleSeriesEditor({ editor }: ArticleSeriesEditorProps) {
                 actions={
                     recordId !== null && editor.canDelete ? (
                         <Button
-                            variant="destructive"
+                            variant="ghost"
                             onClick={() => setIsDeleteOpen(true)}
                         >
                             {t('admin.articleSeries.delete')}
@@ -162,6 +148,7 @@ export function ArticleSeriesEditor({ editor }: ArticleSeriesEditorProps) {
             )}
 
             <ResourceForm<FormValues>
+                stickyActions
                 values={form.data}
                 errors={errors}
                 onChange={(name, value) => change(name, value)}

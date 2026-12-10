@@ -1,16 +1,11 @@
 import { router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
-    Badge,
     Button,
     ConfirmDialog,
+    DisclosureCard,
     FormActions,
-    Heading,
-    Icon,
-    Inline,
     Stack,
-    Surface,
     Text,
     TextField,
 } from '@/design-system/primitives';
@@ -49,78 +44,61 @@ export function PushSettingsPanel({ push }: PushSettingsPanelProps) {
     }
 
     return (
-        <Surface tone="default" padding="default" radius="default" border>
-            <Stack gap="default">
-                <Stack gap="tight">
-                    <Heading level={2} variant="group">
-                        {t('admin.push.title')}
-                    </Heading>
-                    <Text variant="caption" tone="muted">
-                        {t('admin.push.description')}
-                    </Text>
-                    <Inline gap="tight">
-                        <Badge tone={push.enabled ? 'success' : 'neutral'}>
-                            <Inline gap="tight" align="center">
-                                <Icon
-                                    icon={
-                                        push.enabled
-                                            ? CheckCircle2
-                                            : AlertTriangle
-                                    }
-                                    size="sm"
-                                />
-                                {push.enabled
-                                    ? t('admin.push.statusOn')
-                                    : t('admin.push.statusOff')}
-                            </Inline>
-                        </Badge>
-                    </Inline>
-                    {push.enabled && (
-                        <Text variant="caption" tone="muted">
-                            {t('admin.push.devices', {
-                                count: String(push.devices),
-                            })}
-                        </Text>
-                    )}
-                </Stack>
+        <DisclosureCard
+            title={t('admin.push.title')}
+            description={
+                push.enabled
+                    ? t('admin.push.statusOn')
+                    : t('admin.push.statusOff')
+            }
+        >
+            <Text variant="caption" tone="muted">
+                {t('admin.push.description')}
+            </Text>
+            {push.enabled && (
+                <Text variant="caption" tone="muted">
+                    {t('admin.push.devices', {
+                        count: String(push.devices),
+                    })}
+                </Text>
+            )}
 
-                <form onSubmit={submit} noValidate>
-                    <Stack gap="default">
-                        <TextField
-                            name="contact_email"
-                            type="email"
-                            label={t('admin.push.contactEmail')}
-                            value={form.data.contact_email}
-                            onChange={(value) =>
-                                form.setData('contact_email', value)
-                            }
-                            description={t('admin.push.contactEmailHint')}
-                            error={form.errors.contact_email}
-                            required
-                            autoComplete="email"
-                        />
-                        <FormActions align={push.enabled ? 'between' : 'end'}>
-                            {push.enabled && (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setConfirmOpen(true)}
-                                >
-                                    {t('admin.push.remove')}
-                                </Button>
-                            )}
+            <form onSubmit={submit} noValidate>
+                <Stack gap="default">
+                    <TextField
+                        name="contact_email"
+                        type="email"
+                        label={t('admin.push.contactEmail')}
+                        value={form.data.contact_email}
+                        onChange={(value) =>
+                            form.setData('contact_email', value)
+                        }
+                        description={t('admin.push.contactEmailHint')}
+                        error={form.errors.contact_email}
+                        required
+                        autoComplete="email"
+                    />
+                    <FormActions align={push.enabled ? 'between' : 'end'}>
+                        {push.enabled && (
                             <Button
-                                type="submit"
-                                isPending={form.processing}
-                                disabled={form.processing}
+                                variant="outline"
+                                onClick={() => setConfirmOpen(true)}
                             >
-                                {push.enabled
-                                    ? t('admin.push.save')
-                                    : t('admin.push.enable')}
+                                {t('admin.push.remove')}
                             </Button>
-                        </FormActions>
-                    </Stack>
-                </form>
-            </Stack>
+                        )}
+                        <Button
+                            type="submit"
+                            isPending={form.processing}
+                            disabled={form.processing}
+                        >
+                            {push.enabled
+                                ? t('admin.push.save')
+                                : t('admin.push.enable')}
+                        </Button>
+                    </FormActions>
+                </Stack>
+            </form>
 
             <ConfirmDialog
                 open={confirmOpen}
@@ -134,6 +112,6 @@ export function PushSettingsPanel({ push }: PushSettingsPanelProps) {
                 tone="destructive"
                 isPending={isRemoving}
             />
-        </Surface>
+        </DisclosureCard>
     );
 }

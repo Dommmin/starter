@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert,
     ConflictDialog,
@@ -13,6 +13,7 @@ import {
     type ResourceFormSection,
 } from '@/design-system/primitives';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { index as systemIndex } from '@/routes/admin/system';
@@ -297,26 +298,10 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         ...locales.available.map((locale) => locale.code),
     ];
 
-    useEffect(() => {
-        if (!form.isDirty) {
-            return;
-        }
-
-        return router.on('before', (event) => {
-            const visit = event.detail.visit;
-
-            if (
-                visit.method !== 'get' ||
-                visit.url.pathname === window.location.pathname
-            ) {
-                return;
-            }
-
-            if (!window.confirm(t('admin.siteSettings.unsavedChanges'))) {
-                event.preventDefault();
-            }
-        });
-    }, [form.isDirty, t]);
+    useUnsavedChangesGuard(
+        form.isDirty,
+        t('admin.siteSettings.unsavedChanges'),
+    );
 
     function handleChange(
         code: string,
@@ -552,6 +537,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'appearance',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.appearance.title'),
                 description: t(
                     'admin.siteSettings.sections.appearance.description',
@@ -588,6 +574,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'contact',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.contact.title'),
                 description: t(
                     'admin.siteSettings.sections.contact.description',
@@ -664,6 +651,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'hours',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.hours.title'),
                 description: t('admin.siteSettings.sections.hours.description'),
                 fields: WEEKDAYS.flatMap((day) => [
@@ -687,6 +675,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'social',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.social.title'),
                 description: t(
                     'admin.siteSettings.sections.social.description',
@@ -704,6 +693,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'seo',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.seo.title'),
                 description: t('admin.siteSettings.sections.seo.description'),
                 fields: [
@@ -791,6 +781,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'notifications',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.notifications.title'),
                 description: t(
                     'admin.siteSettings.sections.notifications.description',
@@ -843,6 +834,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'article',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.article.title'),
                 description: t(
                     'admin.siteSettings.sections.article.description',
@@ -876,6 +868,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             },
             {
                 id: 'announcement',
+                collapsible: true,
                 title: t('admin.siteSettings.sections.announcement.title'),
                 description: t(
                     'admin.siteSettings.sections.announcement.description',
@@ -965,6 +958,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         return [
             {
                 id: `texts-${locale.code}`,
+                collapsible: true,
                 title: t('admin.siteSettings.sections.texts.title', {
                     language: locale.native,
                 }),
@@ -1035,6 +1029,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
     return (
         <Stack gap="relaxed">
             <PageHeader
+                density="compact"
                 title={t('admin.siteSettings.title')}
                 description={t('admin.siteSettings.description')}
             />
@@ -1063,6 +1058,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 previewTheme={editor.previewTheme}
                 disabled={form.processing}
                 onSelect={(theme) => form.setData('theme', theme)}
+                onSave={submit}
             />
 
             <Alert
@@ -1134,6 +1130,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         }),
                         content: (
                             <ResourceForm<TabValues>
+                                stickyActions
                                 values={values}
                                 errors={{
                                     ...errors,

@@ -25,7 +25,7 @@ class ListRedirectsRequest extends FormRequest
     {
         return ListQuery::make()
             ->searchable('source_path', 'target')
-            ->sortable(['source_path', 'hits', 'last_hit_at', 'updated_at'], default: 'source_path', defaultDirection: 'asc')
+            ->sortable(['source_path', 'is_active', 'hits', 'last_hit_at', 'updated_at'], default: 'source_path', defaultDirection: 'asc')
             ->filter('is_active', ['all', 'yes', 'no'], default: 'all', apply: function (Builder $query, string $value): void {
                 match ($value) {
                     'yes' => $query->where('is_active', true),

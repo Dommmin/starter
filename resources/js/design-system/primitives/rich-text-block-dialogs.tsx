@@ -44,7 +44,7 @@ export function RichTextBlockDialogs({
     }
 
     function insert(node: { type: string; attrs: Record<string, string> }) {
-        editor?.chain().focus().insertContent(node).run();
+        editor?.chain().focus().insertBlock(node).run();
         close();
     }
 

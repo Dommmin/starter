@@ -697,15 +697,18 @@ export function TiptapToolbar({
                         }
                         onInsert={(attrs) => {
                             const chain = editor?.chain().focus();
+                            const node = { type: 'image', attrs };
 
                             if (imageTarget === 'gallery') {
                                 chain?.addGalleryImage(attrs).run();
                                 return;
                             }
 
-                            chain
-                                ?.insertContent({ type: 'image', attrs })
-                                .run();
+                            // The markdown editor has no block commands.
+                            (blocks
+                                ? chain?.insertBlock(node)
+                                : chain?.insertContent(node)
+                            )?.run();
                         }}
                     />
                 </Suspense>

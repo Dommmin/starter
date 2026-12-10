@@ -1,4 +1,10 @@
-import { mergeAttributes, Node } from '@tiptap/core';
+import {
+    Extension,
+    mergeAttributes,
+    Node,
+    type JSONContent,
+} from '@tiptap/core';
+import { NodeSelection } from '@tiptap/pm/state';
 import { parseVideoUrl, type VideoReference } from '@/lib/markdown/video-url';
 
 /**
@@ -15,6 +21,10 @@ function toTone(value: unknown): CalloutTone {
 
 declare module '@tiptap/core' {
     interface Commands<ReturnType> {
+        insertBlock: {
+            /** Insert a block, after the selected one instead of over it. */
+            insertBlock: (content: JSONContent) => ReturnType;
+        };
         callout: {
             /** Wrap in a callout, change its tone, or unwrap the active one. */
             toggleCallout: (tone: CalloutTone) => ReturnType;
@@ -28,6 +38,25 @@ declare module '@tiptap/core' {
         };
     }
 }
+
+/**
+ * An inserted image, button or video stays selected, so a plain
+ * `insertContent` would replace it with the next one.
+ */
+const InsertBlock = Extension.create({
+    name: 'insertBlock',
+
+    addCommands() {
+        return {
+            insertBlock:
+                (content) =>
+                ({ state, commands }) =>
+                    state.selection instanceof NodeSelection
+                        ? commands.insertContentAt(state.selection.to, content)
+                        : commands.insertContent(content),
+        };
+    },
+});
 
 export const Callout = Node.create({
     name: 'callout',
@@ -99,12 +128,34 @@ export const Gallery = Node.create({
                     const { $from } = state.selection;
 
                     if ($from.parent.type.name !== this.name) {
-                        return chain()
-                            .insertContent({
-                                type: this.name,
-                                content: [node],
-                            })
-                            .run();
+                        return (
+                            chain()
+                                .insertBlock({
+                                    type: this.name,
+                                    content: [node],
+                                })
+                                // Select the new image, so the next one joins it.
+                                .command(({ tr, commands }) => {
+                                    let position: number | null = null;
+                                    tr.doc.descendants((child, at) => {
+                                        if (
+                                            child.type.name === 'image' &&
+                                            child.attrs.mediaId ===
+                                                image.mediaId &&
+                                            tr.doc.resolve(at).parent.type
+                                                .name === this.name &&
+                                            at <= tr.selection.to
+                                        ) {
+                                            position = at;
+                                        }
+                                    });
+
+                                    return position === null
+                                        ? true
+                                        : commands.setNodeSelection(position);
+                                })
+                                .run()
+                        );
                     }
 
                     const end = $from.end();
@@ -216,4 +267,10 @@ export const Video = Node.create({
     },
 });
 
-export const richTextBlockExtensions = [Callout, Gallery, CtaButton, Video];
+export const richTextBlockExtensions = [
+    InsertBlock,
+    Callout,
+    Gallery,
+    CtaButton,
+    Video,
+];

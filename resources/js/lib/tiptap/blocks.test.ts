@@ -86,7 +86,6 @@ describe('rich text blocks', () => {
         const current = createEditor();
 
         current.commands.addGalleryImage({ mediaId: 1, alt: 'a' });
-        current.commands.setNodeSelection(1);
         current.commands.addGalleryImage({ mediaId: 2, alt: 'b' });
 
         const galleries = (
@@ -96,6 +95,33 @@ describe('rich text blocks', () => {
         expect(
             galleries[0].content?.map((node) => node.attrs?.mediaId),
         ).toEqual([1, 2]);
+    });
+
+    it('keeps the previous block when the next one is inserted', () => {
+        const current = createEditor();
+
+        current.commands.insertBlock({
+            type: 'ctaButton',
+            attrs: { href: '/contact', label: 'Write' },
+        });
+        current.commands.insertBlock({
+            type: 'video',
+            attrs: { provider: 'youtube', videoId: 'dQw4w9WgXcQ' },
+        });
+        current.commands.insertBlock({
+            type: 'image',
+            attrs: { mediaId: 1, alt: 'a' },
+        });
+        current.commands.insertBlock({
+            type: 'image',
+            attrs: { mediaId: 2, alt: 'b' },
+        });
+
+        expect(
+            ((current.getJSON() as JSONContent).content ?? [])
+                .map((node) => node.type)
+                .filter((type) => type !== 'paragraph'),
+        ).toEqual(['ctaButton', 'video', 'image', 'image']);
     });
 
     it('accepts site paths and web addresses for a button only', () => {

@@ -17,7 +17,6 @@ import {
     useLazyModule,
     type LazyPopupTriggerProps,
 } from './lazy-popup';
-import { AccessibilitySwitcher } from './accessibility-switcher';
 import { LocaleSwitcher } from './locale-switcher';
 import { MobileNav } from './mobile-nav';
 import { SiteSearch } from './site-search';
@@ -236,6 +235,8 @@ export function PublicHeader({
 
     return (
         <HeaderUtility
+            // The page frame has a floating button instead.
+            accessibility={false}
             logo={logo}
             brandName={brandName}
             switchersInMobileMenu
@@ -286,7 +287,6 @@ export function PublicHeader({
                         <>
                             <ThemeSwitcher variant="labelled" />
                             <LocaleSwitcher variant="labelled" />
-                            <AccessibilitySwitcher variant="labelled" />
                         </>
                     }
                     footer={

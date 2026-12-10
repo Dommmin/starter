@@ -5,6 +5,7 @@ import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 import type { RouteDefinition } from '@/wayfinder';
+import { usePrefetch } from './prefetch';
 
 type ButtonVariant =
     | 'primary'
@@ -86,10 +87,11 @@ export function Button({
     disabled = false,
     type = 'button',
     ariaLabel,
-    prefetch = false,
+    prefetch,
     responsiveLabel = false,
     onClick,
 }: ButtonProps) {
+    const shouldPrefetch = usePrefetch(prefetch);
     const baseClasses = cn(
         'group inline-flex items-center justify-center font-medium transition-all duration-150',
         // Child icons (raw Lucide SVGs default to 24px) follow the label size.
@@ -170,7 +172,7 @@ export function Button({
         return (
             <Link
                 href={targetHref}
-                prefetch={prefetch}
+                prefetch={shouldPrefetch}
                 aria-label={ariaLabel}
                 className={baseClasses}
                 data-slot="button"

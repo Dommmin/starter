@@ -1,5 +1,6 @@
 import { Link as InertiaLink } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
+import { usePrefetch } from './prefetch';
 
 export type ArticleNeighbour = {
     /** Translated "Previous article" / "Next article". */
@@ -29,6 +30,7 @@ export function ArticleNeighbours({
     previous,
     next,
 }: ArticleNeighboursProps) {
+    const prefetch = usePrefetch();
     if (!previous && !next) {
         return null;
     }
@@ -37,6 +39,7 @@ export function ArticleNeighbours({
         <nav aria-label={label} className="grid gap-3 sm:grid-cols-2">
             {previous && (
                 <InertiaLink
+                    prefetch={prefetch}
                     href={previous.url}
                     rel="prev"
                     className={cardStyles}
@@ -49,6 +52,7 @@ export function ArticleNeighbours({
             )}
             {next && (
                 <InertiaLink
+                    prefetch={prefetch}
                     href={next.url}
                     rel="next"
                     className={cn(cardStyles, 'sm:col-start-2 sm:text-right')}

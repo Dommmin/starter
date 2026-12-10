@@ -128,3 +128,14 @@ test('nothing is drawn when the feature is off', function () {
 
     expect(ogFiles())->toBe([]);
 });
+
+test('the article list shows the drawn image of an article without a cover', function () {
+    ogTranslation(['title' => 'No cover', 'slug' => 'no-cover']);
+    $url = Storage::disk('public')->url(ogFiles()[0]);
+
+    $this->get('/articles')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('items.0.cover.src', $url)
+            ->where('items.0.cover.width', 1200)
+            ->where('items.0.cover.height', 630));
+});

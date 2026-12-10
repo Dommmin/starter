@@ -1,5 +1,6 @@
 import type { ResolvedComponent } from '@inertiajs/react';
 import type { ComponentType, ReactNode } from 'react';
+import ContactModalLayout from '@/layouts/contact-modal-layout';
 
 type PageModule = { default: ResolvedComponent };
 type LayoutComponent = ComponentType<{ children: ReactNode }>;
@@ -117,8 +118,9 @@ export function resolveLayout(
 ): LayoutComponent | LayoutComponent[] | null {
     const group = layoutGroup(name);
 
+    // Public pages render their own frame; the layout only adds the contact dialog.
     if (group === 'none') {
-        return null;
+        return ContactModalLayout;
     }
 
     const layouts = loadedLayouts.get(group);

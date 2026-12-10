@@ -26,6 +26,8 @@ declare module '@inertiajs/core' {
             navigation?: App.Data.Navigation.NavigationData;
             /** Public area only (lazy shared prop): cookie banner state. */
             consent?: App.Data.Consent.ConsentData;
+            /** Public area, only when the contact dialog asks for it. */
+            contactModal?: App.Data.Contact.ContactFormData;
             /** Admin area in the local environment only (design-system showcase). */
             designSystemUrl?: string;
             /** Public area with a configured provider: show the sign-up form. */

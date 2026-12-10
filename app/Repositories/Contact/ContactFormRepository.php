@@ -2,8 +2,13 @@
 
 namespace App\Repositories\Contact;
 
+use App\Data\Contact\ContactFormData;
 use App\Data\Contact\PublicContactFormData;
+use App\Data\Home\ContactContentData;
+use App\Enums\HomeSectionType;
+use App\Http\Requests\Contact\StoreContactMessageRequest;
 use App\Models\ContactForm;
+use App\Models\HomeSection;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -38,6 +43,24 @@ class ContactFormRepository
         return $form === null
             ? null
             : PublicContactFormData::fromForm($form, $locale, $this->localization->getPublicFallback());
+    }
+
+    /**
+     * State of the contact dialog: the form chosen in the home page's
+     * contact section, with a fresh token.
+     */
+    public function dialogForm(string $locale): ContactFormData
+    {
+        $content = HomeSection::query()
+            ->where('locale', $locale)
+            ->where('type', HomeSectionType::Contact)
+            ->first()
+            ?->content;
+
+        return new ContactFormData(
+            token: StoreContactMessageRequest::issueFormToken(),
+            form: $this->publicForm($content instanceof ContactContentData ? $content->formKey : null, $locale),
+        );
     }
 
     /**

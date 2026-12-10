@@ -51,6 +51,47 @@ test.describe('public website', () => {
         ).toBeVisible();
     });
 
+    test('a contact link on another page opens the form in a dialog', async ({
+        page,
+    }) => {
+        await page.goto('/articles', { waitUntil: 'networkidle' });
+        // Same markup as a contact link written in a page or article body.
+        await page.evaluate(() => {
+            document
+                .querySelector('main')
+                ?.insertAdjacentHTML(
+                    'afterbegin',
+                    '<a href="/#contact">Talk about your project</a>',
+                );
+        });
+
+        await page
+            .getByRole('link', { name: 'Talk about your project' })
+            .click();
+
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.getByLabel('Message')).toBeVisible();
+        await expect(page).toHaveURL(/\/articles$/);
+        await page.screenshot({ path: 'test-results/contact-dialog.png' });
+
+        await dialog.getByLabel('Name').fill('E2E Visitor');
+        await dialog
+            .getByLabel('Email')
+            .fill(`e2e-dialog-${uniqueId()}@example.test`);
+        await dialog
+            .getByLabel('Message')
+            .fill('Synthetic message sent from the contact dialog.');
+        // Faster submissions than contact.min_fill_seconds are discarded.
+        await page.waitForTimeout(3_500);
+        await dialog.getByRole('button', { name: 'Send message' }).click();
+
+        await expect(dialog.getByText('Message received')).toBeVisible();
+        await expect(page).toHaveURL(/\/articles$/);
+
+        await dialog.getByRole('button', { name: 'Close the form' }).click();
+        await expect(dialog).toBeHidden();
+    });
+
     test('contact form submission shows the success message and is delivered to the mail sink', async ({
         page,
         request,

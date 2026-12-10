@@ -22,6 +22,8 @@ type ContactFormProps = {
     aside?: ReactNode;
     /** Band background, see `ContactSection`. */
     tone?: 'default' | 'subtle';
+    /** Only the form, for a container with its own heading (a dialog). */
+    embedded?: boolean;
 };
 
 type ContactFormFields = {
@@ -63,6 +65,7 @@ export function ContactForm({
     description,
     aside,
     tone,
+    embedded,
 }: ContactFormProps) {
     const { t, locale, defaultLocale } = useTranslation();
     const [isSent, setIsSent] = useState(false);
@@ -193,6 +196,7 @@ export function ContactForm({
             }}
             aside={aside}
             tone={tone}
+            embedded={embedded}
             submitLabel={t('contact.submit')}
             isPending={form.processing}
             success={

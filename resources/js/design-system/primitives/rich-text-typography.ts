@@ -3,11 +3,13 @@ import { cn } from '@/lib/utils';
 /**
  * Internal typography for rich text rendered from the closed Tiptap schema
  * (headings 2–4, paragraphs, lists, blockquote, inline code, code blocks,
- * links, rules, tables, text alignment, DAM images).
+ * links, rules, tables, text alignment, DAM images). The layout blocks are
+ * styled by `rich-text-blocks.css` through the `rich-text` class.
  * Shared by `RichTextField` (editing surface) and `RichTextContent` (published
  * output) so both look the same. Not part of the public DS API.
  */
 export const richTextTypography = cn(
+    'rich-text',
     'text-base leading-7 break-words text-foreground',
     '[&>*+*]:mt-4',
     '[&_h2]:text-2xl [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-tight',

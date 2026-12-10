@@ -94,3 +94,25 @@ test('a renderer without the media repository accepts no images', function () {
     expect($renderer->violations(imageDoc([imageNode(['mediaId' => $asset->id])])))->toBe(['invalid_image'])
         ->and($renderer->toHtml(imageDoc([imageNode(['mediaId' => $asset->id])])))->toBe('');
 });
+
+test('a gallery renders its images and a caption is escaped under its picture', function () {
+    $asset = MediaAsset::factory()->withVariants()->create();
+    $renderer = app(RichTextRenderer::class);
+    $document = imageDoc([
+        imageNode(['mediaId' => $asset->id, 'alt' => 'a', 'caption' => ' Team <b>2026</b> ']),
+        ['type' => 'gallery', 'content' => [
+            imageNode(['mediaId' => $asset->id, 'alt' => 'one']),
+            imageNode(['mediaId' => $asset->id, 'alt' => 'two']),
+        ]],
+    ]);
+
+    $html = $renderer->toHtml($document);
+
+    expect($renderer->violations($document))->toBe([])
+        ->and($html)->toStartWith('<figure><picture>')
+        ->toContain('<figcaption>Team &lt;b&gt;2026&lt;/b&gt;</figcaption></figure>')
+        ->toContain('<div data-gallery="true"><picture>')
+        ->and(substr_count($html, '<picture>'))->toBe(3)
+        ->and($renderer->violations(imageDoc([imageNode(['mediaId' => $asset->id, 'caption' => str_repeat('x', 301)])])))
+        ->toBe(['invalid_image']);
+});

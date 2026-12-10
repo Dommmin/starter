@@ -7,6 +7,9 @@ import {
     FoldHorizontal,
     FoldVertical,
     Grid2x2X,
+    Images,
+    Info,
+    MousePointerClick,
     Heading2,
     Heading3,
     Heading4,
@@ -24,13 +27,16 @@ import {
     TextAlignCenter,
     TextAlignEnd,
     TextAlignStart,
+    TriangleAlert,
     Underline,
+    Video,
     Unlink,
     type LucideIcon,
 } from 'lucide-react';
 import { lazy, Suspense, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { FormDialog } from './form-dialog';
+import type { RichTextBlockDialog } from './rich-text-block-dialogs';
 import {
     isAllowedRichTextHref,
     type RichTextFieldLabels,
@@ -41,6 +47,12 @@ import { TextField } from './text-field';
 const RichTextImageDialog = lazy(() =>
     import('./rich-text-image-dialog').then((module) => ({
         default: module.RichTextImageDialog,
+    })),
+);
+
+const RichTextBlockDialogs = lazy(() =>
+    import('./rich-text-block-dialogs').then((module) => ({
+        default: module.RichTextBlockDialogs,
     })),
 );
 
@@ -70,7 +82,15 @@ type ToolKey =
     | 'tableDelete'
     | 'link'
     | 'unlink'
-    | 'image';
+    | 'image'
+    | BlockToolKey;
+
+type BlockToolKey =
+    | 'calloutInfo'
+    | 'calloutWarning'
+    | 'ctaButton'
+    | 'gallery'
+    | 'video';
 
 type ToolbarItem = {
     key: ToolKey;
@@ -99,7 +119,9 @@ type ActiveState = Record<
     | 'orderedList'
     | 'blockquote'
     | 'table'
-    | 'link',
+    | 'link'
+    | 'calloutInfo'
+    | 'calloutWarning',
     boolean
 >;
 
@@ -125,6 +147,8 @@ function selectActiveState(editor: Editor | null): ActiveState | null {
         blockquote: editor.isActive('blockquote'),
         table: editor.isActive('table'),
         link: editor.isActive('link'),
+        calloutInfo: editor.isActive('callout', { tone: 'info' }),
+        calloutWarning: editor.isActive('callout', { tone: 'warning' }),
     };
 }
 
@@ -172,6 +196,26 @@ export function TiptapToolbar({
     const [imageDialogOpen, setImageDialogOpen] = useState(false);
     /** The picker chunk is fetched on first use and then stays mounted. */
     const [imageDialogLoaded, setImageDialogLoaded] = useState(false);
+    /** Where the picked image goes: on its own or into a gallery. */
+    const [imageTarget, setImageTarget] = useState<'image' | 'gallery'>(
+        'image',
+    );
+    const [blockDialog, setBlockDialog] = useState<RichTextBlockDialog | null>(
+        null,
+    );
+    const [blockDialogLoaded, setBlockDialogLoaded] = useState(false);
+    const blocks = extended ? labels.blocks : undefined;
+
+    function openImageDialog(target: 'image' | 'gallery') {
+        setImageTarget(target);
+        setImageDialogLoaded(true);
+        setImageDialogOpen(true);
+    }
+
+    function openBlockDialog(dialog: RichTextBlockDialog) {
+        setBlockDialog(dialog);
+        setBlockDialogLoaded(true);
+    }
     const [linkUrl, setLinkUrl] = useState('');
     const [linkError, setLinkError] = useState<string | undefined>();
 
@@ -442,15 +486,77 @@ export function TiptapToolbar({
                           key: 'image' as const,
                           icon: ImagePlus,
                           opensDialog: true,
-                          run: () => {
-                              setImageDialogLoaded(true);
-                              setImageDialogOpen(true);
-                          },
+                          run: () => openImageDialog('image'),
+                      },
+                      ...(blocks
+                          ? [
+                                {
+                                    key: 'gallery' as const,
+                                    icon: Images,
+                                    opensDialog: true,
+                                    run: () => openImageDialog('gallery'),
+                                },
+                            ]
+                          : []),
+                  ],
+              ]
+            : []),
+        ...(blocks
+            ? [
+                  [
+                      {
+                          key: 'calloutInfo' as const,
+                          icon: Info,
+                          pressed: active?.calloutInfo ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .toggleCallout('info')
+                                  .run(),
+                      },
+                      {
+                          key: 'calloutWarning' as const,
+                          icon: TriangleAlert,
+                          pressed: active?.calloutWarning ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .toggleCallout('warning')
+                                  .run(),
+                      },
+                      {
+                          key: 'ctaButton' as const,
+                          icon: MousePointerClick,
+                          opensDialog: true,
+                          run: () => openBlockDialog('ctaButton'),
+                      },
+                      {
+                          key: 'video' as const,
+                          icon: Video,
+                          opensDialog: true,
+                          run: () => openBlockDialog('video'),
                       },
                   ],
               ]
             : []),
     ];
+
+    function labelOf(key: ToolKey): string {
+        switch (key) {
+            case 'image':
+                return imagePicker?.labels.image ?? '';
+            case 'calloutInfo':
+            case 'calloutWarning':
+            case 'ctaButton':
+            case 'gallery':
+            case 'video':
+                return blocks?.[key] ?? '';
+            default:
+                return labels[key];
+        }
+    }
 
     const toolbarDisabled = disabled || !editor;
     const enabledKeys = items
@@ -511,10 +617,7 @@ export function TiptapToolbar({
                         )}
                         {group.map((item) => {
                             const Icon = item.icon;
-                            const itemLabel =
-                                item.key === 'image'
-                                    ? (imagePicker?.labels.image ?? '')
-                                    : labels[item.key];
+                            const itemLabel = labelOf(item.key);
 
                             return (
                                 <button
@@ -586,16 +689,39 @@ export function TiptapToolbar({
                         onOpenChange={setImageDialogOpen}
                         name={name}
                         picker={imagePicker}
-                        onInsert={({ mediaId, alt }) => {
-                            editor
-                                ?.chain()
-                                .focus()
-                                .insertContent({
-                                    type: 'image',
-                                    attrs: { mediaId, alt },
-                                })
-                                .run();
+                        caption={
+                            blocks && {
+                                label: blocks.captionLabel,
+                                hint: blocks.captionHint,
+                            }
+                        }
+                        onInsert={(attrs) => {
+                            const chain = editor?.chain().focus();
+                            const node = { type: 'image', attrs };
+
+                            if (imageTarget === 'gallery') {
+                                chain?.addGalleryImage(attrs).run();
+                                return;
+                            }
+
+                            // The markdown editor has no block commands.
+                            (blocks
+                                ? chain?.insertBlock(node)
+                                : chain?.insertContent(node)
+                            )?.run();
                         }}
+                    />
+                </Suspense>
+            )}
+            {blocks && blockDialogLoaded && (
+                <Suspense fallback={null}>
+                    <RichTextBlockDialogs
+                        editor={editor}
+                        name={name}
+                        open={blockDialog}
+                        onClose={() => setBlockDialog(null)}
+                        labels={labels}
+                        blocks={blocks}
                     />
                 </Suspense>
             )}

@@ -196,3 +196,63 @@ test('code blocks keep plain text only and underline renders', function () {
         ->and($renderer->violations(doc([['type' => 'codeBlock', 'content' => [['type' => 'hardBreak']]]])))
         ->toBe(['invalid_structure']);
 });
+
+test('callouts, buttons and videos render from validated values only', function () {
+    $renderer = new RichTextRenderer(null);
+    $text = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'note']]];
+    $document = doc([
+        ['type' => 'callout', 'attrs' => ['tone' => 'warning'], 'content' => [$text]],
+        ['type' => 'ctaButton', 'attrs' => ['href' => '/contact', 'label' => 'Write to us']],
+        ['type' => 'video', 'attrs' => ['provider' => 'youtube', 'videoId' => 'dQw4w9WgXcQ']],
+    ]);
+
+    expect($renderer->violations($document))->toBe([])
+        ->and($renderer->toHtml($document))->toBe(
+            '<div data-callout="warning"><p>note</p></div>'
+            .'<p data-button="true"><a href="/contact" rel="noopener noreferrer">Write to us</a></p>'
+            .'<div data-video="youtube" data-video-id="dQw4w9WgXcQ">'
+            .'<a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" rel="noopener noreferrer">https://www.youtube.com/watch?v=dQw4w9WgXcQ</a></div>'
+        );
+});
+
+test('unsafe button addresses are rejected and dropped', function (string $href) {
+    $renderer = new RichTextRenderer(null);
+    $document = doc([['type' => 'ctaButton', 'attrs' => ['href' => $href, 'label' => 'Go']]]);
+
+    expect($renderer->violations($document))->toBe(['invalid_button'])
+        ->and($renderer->toHtml($document))->toBe('');
+})->with([
+    'script' => 'javascript:alert(1)',
+    'protocol relative' => '//evil.example',
+    'backslash' => '/\\evil.example',
+    'data' => 'data:text/html,x',
+    'relative' => 'contact',
+    'newline' => "/a\nb",
+]);
+
+test('a video takes only a known provider with a well-formed id', function (string $provider, string $videoId) {
+    $renderer = new RichTextRenderer(null);
+    $document = doc([['type' => 'video', 'attrs' => ['provider' => $provider, 'videoId' => $videoId]]]);
+
+    expect($renderer->violations($document))->toBe(['invalid_video'])
+        ->and($renderer->toHtml($document))->toBe('');
+})->with([
+    'unknown provider' => ['dailymotion', 'dQw4w9WgXcQ'],
+    'markup in id' => ['youtube', '"><script>'],
+    'address as id' => ['youtube', 'https://evil.example'],
+    'trailing newline' => ['vimeo', "1234567\n"],
+]);
+
+test('layout blocks stay at the top level and hold only their own children', function () {
+    $renderer = new RichTextRenderer(null);
+    $text = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'kept']]];
+    $button = ['type' => 'ctaButton', 'attrs' => ['href' => '/a', 'label' => 'A']];
+    $document = doc([
+        ['type' => 'blockquote', 'content' => [$button, $text]],
+        ['type' => 'callout', 'attrs' => ['tone' => 'info'], 'content' => [$button]],
+        ['type' => 'gallery', 'content' => [$text]],
+    ]);
+
+    expect($renderer->violations($document))->toBe(['invalid_structure'])
+        ->and($renderer->toHtml($document))->toBe('<blockquote><p>kept</p></blockquote>');
+});

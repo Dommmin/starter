@@ -1,6 +1,6 @@
 import type { ResolvedComponent } from '@inertiajs/react';
 import type { ComponentType, ReactNode } from 'react';
-import { preloadMarkdownContent } from '@/design-system/primitives/content-body';
+import { preloadMarkdownContent } from '@/design-system/primitives/markdown-renderer';
 import ContactModalLayout from '@/layouts/contact-modal-layout';
 
 type PageModule = { default: ResolvedComponent };

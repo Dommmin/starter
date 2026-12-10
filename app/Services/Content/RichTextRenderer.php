@@ -5,7 +5,13 @@ namespace App\Services\Content;
 use App\Data\Media\MediaImageData;
 use App\Models\MediaAsset;
 use App\Repositories\Media\MediaAssetRepository;
+use App\Services\Content\RichText\Callout;
+use App\Services\Content\RichText\CtaButton;
+use App\Services\Content\RichText\Gallery;
 use App\Services\Content\RichText\MediaImage;
+use App\Services\Content\RichText\ScrollableTable;
+use App\Services\Content\RichText\TextAlign;
+use App\Services\Content\RichText\Video;
 use Illuminate\Support\Str;
 use Tiptap\Editor;
 use Tiptap\Marks\Bold;
@@ -13,8 +19,10 @@ use Tiptap\Marks\Code;
 use Tiptap\Marks\Italic;
 use Tiptap\Marks\Link;
 use Tiptap\Marks\Strike;
+use Tiptap\Marks\Underline;
 use Tiptap\Nodes\Blockquote;
 use Tiptap\Nodes\BulletList;
+use Tiptap\Nodes\CodeBlock;
 use Tiptap\Nodes\Document;
 use Tiptap\Nodes\HardBreak;
 use Tiptap\Nodes\Heading;
@@ -22,14 +30,21 @@ use Tiptap\Nodes\HorizontalRule;
 use Tiptap\Nodes\ListItem;
 use Tiptap\Nodes\OrderedList;
 use Tiptap\Nodes\Paragraph;
+use Tiptap\Nodes\TableCell;
+use Tiptap\Nodes\TableHeader;
+use Tiptap\Nodes\TableRow;
 use Tiptap\Nodes\Text;
 
 /**
  * Closed rich text schema shared by validation, storage and rendering.
  *
  * Content is stored as a Tiptap JSON document. Only the allowlisted nodes,
- * marks and attributes below survive: no embeds, raw HTML, inline styles,
- * classes or event handler attributes. Images exist only as block `image`
+ * marks and attributes below survive: no arbitrary embeds, raw HTML, inline
+ * styles, classes or event handler attributes. Callouts, galleries, buttons
+ * and videos exist only at the top level; a video is a YouTube or Vimeo id,
+ * never an address or markup. Tables keep their row/cell structure
+ * and bounded spans only; alignment is a closed `textAlign` value rendered as
+ * `data-align`. Images exist only as block `image`
  * nodes referencing a clean DAM image (`mediaId` + `alt`); URLs are never
  * stored and the `<picture>` markup is built from the current variants.
  * Rendering always sanitizes first, so HTML output never depends on the
@@ -55,11 +70,73 @@ final class RichTextRenderer
         'blockquote',
         'hardBreak',
         'horizontalRule',
+        'codeBlock',
+        'table',
+        'tableRow',
+        'tableHeader',
+        'tableCell',
         'image',
+        'callout',
+        'gallery',
+        'ctaButton',
+        'video',
     ];
 
     /** Nodes that may contain block content, and therefore images. */
-    public const IMAGE_PARENTS = ['doc', 'blockquote', 'listItem'];
+    public const IMAGE_PARENTS = ['doc', 'blockquote', 'listItem', 'tableHeader', 'tableCell', 'gallery'];
+
+    /**
+     * Nodes restricted to certain parents.
+     *
+     * @var array<string, list<string>>
+     */
+    public const NODE_PARENTS = [
+        'tableRow' => ['table'],
+        'tableHeader' => ['tableRow'],
+        'tableCell' => ['tableRow'],
+        'callout' => ['doc'],
+        'gallery' => ['doc'],
+        'ctaButton' => ['doc'],
+        'video' => ['doc'],
+    ];
+
+    /**
+     * Containers restricted to certain children; an empty one is dropped.
+     *
+     * @var array<string, list<string>>
+     */
+    public const NODE_CHILDREN = [
+        'table' => ['tableRow'],
+        'tableRow' => ['tableHeader', 'tableCell'],
+        'callout' => ['paragraph', 'bulletList', 'orderedList'],
+        'gallery' => ['image'],
+    ];
+
+    /** @var list<string> */
+    public const CALLOUT_TONES = ['info', 'warning'];
+
+    /**
+     * Video providers and the shape of their ids.
+     *
+     * @var array<string, string>
+     */
+    public const VIDEO_IDS = [
+        'youtube' => '/^[A-Za-z0-9_-]{11}$/D',
+        'vimeo' => '/^\d{6,12}$/D',
+    ];
+
+    public const MAX_BUTTON_LABEL_LENGTH = 80;
+
+    public const MAX_CAPTION_LENGTH = 300;
+
+    /** Largest `colspan`/`rowspan` of a table cell. */
+    public const MAX_CELL_SPAN = 20;
+
+    /** Nodes that carry the `textAlign` attribute. */
+    public const ALIGNED_NODES = ['paragraph', 'heading'];
+
+    /** Stored alignments; left is the default and is not stored. */
+    public const TEXT_ALIGNMENTS = ['center', 'right'];
 
     /** Maximum number of images in one document. */
     public const MAX_IMAGES = 100;
@@ -70,7 +147,7 @@ final class RichTextRenderer
     public const IMAGE_SIZES = '(min-width: 48rem) 48rem, 100vw';
 
     /** @var list<string> */
-    public const MARK_TYPES = ['bold', 'italic', 'strike', 'code', 'link'];
+    public const MARK_TYPES = ['bold', 'italic', 'underline', 'strike', 'code', 'link'];
 
     /** @var list<int> */
     public const HEADING_LEVELS = [2, 3, 4];
@@ -215,8 +292,23 @@ final class RichTextRenderer
                 new Blockquote,
                 new HardBreak,
                 new HorizontalRule,
+                new CodeBlock,
+                new ScrollableTable,
+                new TableRow,
+                new TableHeader,
+                new TableCell,
+                new Callout,
+                new Gallery,
+                new CtaButton([
+                    'render' => fn (object $attributes): string => $this->renderButton($attributes),
+                ]),
+                new Video([
+                    'render' => fn (object $attributes): string => $this->renderVideo($attributes),
+                ]),
+                new TextAlign(['alignments' => self::TEXT_ALIGNMENTS]),
                 new Bold,
                 new Italic,
+                new Underline,
                 new Strike,
                 new Code,
                 new Link([
@@ -261,6 +353,19 @@ final class RichTextRenderer
     }
 
     /**
+     * Buttons take the link allowlist plus a path on this site (`/contact`),
+     * but never a protocol-relative address.
+     */
+    public function isAllowedButtonHref(mixed $href): bool
+    {
+        if (is_string($href) && preg_match('#^/(?![/\\\\])[^\x00-\x20\x7F\\\\]*$#D', $href) === 1) {
+            return strlen($href) <= self::MAX_HREF_LENGTH;
+        }
+
+        return $this->isAllowedHref($href);
+    }
+
+    /**
      * @param  array<mixed>  $node
      * @param  list<string>  $violations
      */
@@ -296,6 +401,30 @@ final class RichTextRenderer
 
         if ($type === 'image' && ! $this->isValidImage($node, $parentType)) {
             $violations[] = 'invalid_image';
+        }
+
+        if (! $this->isAllowedIn($type, $parentType)) {
+            $violations[] = 'invalid_structure';
+        }
+
+        if ($type === 'callout' && ! in_array($node['attrs']['tone'] ?? null, self::CALLOUT_TONES, true)) {
+            $violations[] = 'invalid_callout';
+        }
+
+        if ($type === 'ctaButton' && ! $this->isValidButton($node)) {
+            $violations[] = 'invalid_button';
+        }
+
+        if ($type === 'video' && ! $this->isValidVideo($node['attrs'] ?? null)) {
+            $violations[] = 'invalid_video';
+        }
+
+        if (in_array($type, self::ALIGNED_NODES, true)) {
+            $alignment = $node['attrs']['textAlign'] ?? null;
+
+            if ($alignment !== null && $alignment !== 'left' && ! in_array($alignment, self::TEXT_ALIGNMENTS, true)) {
+                $violations[] = 'invalid_align';
+            }
         }
 
         foreach ($this->listOrEmpty($node['marks'] ?? null, $violations) as $mark) {
@@ -381,17 +510,42 @@ final class RichTextRenderer
             return null;
         }
 
+        if (! $this->isAllowedIn($type, $parentType)) {
+            return null;
+        }
+
         if ($type === 'image') {
             if (! $this->isValidImage($node, $parentType)) {
                 return null;
             }
 
             $alt = $node['attrs']['alt'] ?? null;
+            $caption = $node['attrs']['caption'] ?? null;
+            $caption = is_string($caption) ? trim($caption) : '';
 
             return ['type' => 'image', 'attrs' => [
                 'mediaId' => $node['attrs']['mediaId'],
                 'alt' => is_string($alt) ? trim($alt) : '',
+                ...($caption === '' ? [] : ['caption' => $caption]),
             ]];
+        }
+
+        if ($type === 'ctaButton') {
+            return $this->isValidButton($node)
+                ? ['type' => 'ctaButton', 'attrs' => [
+                    'href' => $node['attrs']['href'],
+                    'label' => trim($node['attrs']['label']),
+                ]]
+                : null;
+        }
+
+        if ($type === 'video') {
+            return $this->isValidVideo($node['attrs'] ?? null)
+                ? ['type' => 'video', 'attrs' => [
+                    'provider' => $node['attrs']['provider'],
+                    'videoId' => $node['attrs']['videoId'],
+                ]]
+                : null;
         }
 
         if ($type === 'text') {
@@ -401,7 +555,7 @@ final class RichTextRenderer
                 return null;
             }
 
-            $marks = $this->sanitizeMarks($node['marks'] ?? null);
+            $marks = $parentType === 'codeBlock' ? [] : $this->sanitizeMarks($node['marks'] ?? null);
 
             return $marks === []
                 ? ['type' => 'text', 'text' => $text]
@@ -425,6 +579,34 @@ final class RichTextRenderer
             }
         }
 
+        if (in_array($type, self::ALIGNED_NODES, true)
+            && in_array($node['attrs']['textAlign'] ?? null, self::TEXT_ALIGNMENTS, true)) {
+            $sanitized['attrs'] = [...$sanitized['attrs'] ?? [], 'textAlign' => $node['attrs']['textAlign']];
+        }
+
+        if ($type === 'callout') {
+            $tone = $node['attrs']['tone'] ?? null;
+            $sanitized['attrs'] = [
+                'tone' => in_array($tone, self::CALLOUT_TONES, true) ? $tone : self::CALLOUT_TONES[0],
+            ];
+        }
+
+        if (in_array($type, ['tableHeader', 'tableCell'], true)) {
+            $spans = [];
+
+            foreach (['colspan', 'rowspan'] as $span) {
+                $value = $node['attrs'][$span] ?? null;
+
+                if (is_int($value) && $value > 1 && $value <= self::MAX_CELL_SPAN) {
+                    $spans[$span] = $value;
+                }
+            }
+
+            if ($spans !== []) {
+                $sanitized['attrs'] = $spans;
+            }
+        }
+
         if (in_array($type, ['hardBreak', 'horizontalRule'], true)) {
             return $sanitized;
         }
@@ -432,7 +614,77 @@ final class RichTextRenderer
         $content = is_array($node['content'] ?? null) ? $node['content'] : [];
         $sanitized['content'] = $this->sanitizeChildren($content, $depth + 1, $type);
 
+        if (isset(self::NODE_CHILDREN[$type]) && $sanitized['content'] === []) {
+            return null;
+        }
+
         return $sanitized;
+    }
+
+    /**
+     * Structure of the schema: rows only inside a table, cells only inside a
+     * row, layout blocks only at the top level, and containers hold only
+     * their listed children. Code blocks hold plain text only.
+     */
+    private function isAllowedIn(string $type, ?string $parentType): bool
+    {
+        if (isset(self::NODE_PARENTS[$type]) && ! in_array($parentType, self::NODE_PARENTS[$type], true)) {
+            return false;
+        }
+
+        if ($parentType === 'codeBlock') {
+            return $type === 'text';
+        }
+
+        return $parentType === null
+            || ! isset(self::NODE_CHILDREN[$parentType])
+            || in_array($type, self::NODE_CHILDREN[$parentType], true);
+    }
+
+    /**
+     * @param  array<mixed>  $node
+     */
+    private function isValidButton(array $node): bool
+    {
+        $label = $node['attrs']['label'] ?? null;
+
+        return is_string($label)
+            && trim($label) !== ''
+            && mb_strlen($label) <= self::MAX_BUTTON_LABEL_LENGTH
+            && $this->isAllowedButtonHref($node['attrs']['href'] ?? null);
+    }
+
+    private function isValidVideo(mixed $attrs): bool
+    {
+        $provider = is_array($attrs) ? ($attrs['provider'] ?? null) : null;
+        $videoId = is_array($attrs) ? ($attrs['videoId'] ?? null) : null;
+
+        return is_string($provider)
+            && isset(self::VIDEO_IDS[$provider])
+            && is_string($videoId)
+            && preg_match(self::VIDEO_IDS[$provider], $videoId) === 1;
+    }
+
+    private function renderButton(object $attributes): string
+    {
+        return '<p data-button="true"><a href="'.e($attributes->href ?? '').'" rel="noopener noreferrer">'
+            .e($attributes->label ?? '').'</a></p>';
+    }
+
+    /**
+     * A plain link to the video; the public page replaces this exact markup
+     * with the click-to-load player (`RichTextContent`).
+     */
+    private function renderVideo(object $attributes): string
+    {
+        $provider = (string) ($attributes->provider ?? '');
+        $videoId = (string) ($attributes->videoId ?? '');
+        $url = $provider === 'vimeo'
+            ? "https://vimeo.com/{$videoId}"
+            : "https://www.youtube.com/watch?v={$videoId}";
+
+        return '<div data-video="'.e($provider).'" data-video-id="'.e($videoId).'">'
+            .'<a href="'.e($url).'" rel="noopener noreferrer">'.e($url).'</a></div>';
     }
 
     /**
@@ -494,6 +746,12 @@ final class RichTextRenderer
         $alt = $attrs['alt'] ?? null;
 
         if ($alt !== null && (! is_string($alt) || mb_strlen($alt) > self::MAX_ALT_LENGTH)) {
+            return false;
+        }
+
+        $caption = $attrs['caption'] ?? null;
+
+        if ($caption !== null && (! is_string($caption) || mb_strlen($caption) > self::MAX_CAPTION_LENGTH)) {
             return false;
         }
 
@@ -580,8 +838,11 @@ final class RichTextRenderer
             $html .= '<source type="'.e($source->type).'" srcset="'.e($source->srcset).'" sizes="'.$sizes.'">';
         }
 
-        return $html.'<img src="'.e($image->src).'" srcset="'.e($image->srcset).'" sizes="'.$sizes.'"'
+        $html .= '<img src="'.e($image->src).'" srcset="'.e($image->srcset).'" sizes="'.$sizes.'"'
             .' width="'.$image->width.'" height="'.$image->height.'" alt="'.e($alt).'"'
             .' loading="lazy" decoding="async"></picture>';
+        $caption = is_string($attributes->caption ?? null) ? $attributes->caption : '';
+
+        return $caption === '' ? $html : '<figure>'.$html.'<figcaption>'.e($caption).'</figcaption></figure>';
     }
 }

@@ -18,7 +18,13 @@ export type RichTextImageDialogProps = {
     onOpenChange: (open: boolean) => void;
     name: string;
     picker: RichTextImagePicker;
-    onInsert: (image: { mediaId: number; alt: string }) => void;
+    onInsert: (image: {
+        mediaId: number;
+        alt: string;
+        caption?: string;
+    }) => void;
+    /** Adds an optional caption field (rich text images only). */
+    caption?: { label: string; hint: string };
     /**
      * Ask for alternative text (rich text images). Covers and other images
      * whose text comes from the asset pass `false`; `alt` is then the asset's.
@@ -40,6 +46,7 @@ export function RichTextImageDialog({
     picker,
     onInsert,
     withAlt = true,
+    caption,
 }: RichTextImageDialogProps) {
     const { labels } = picker;
     const [search, setSearch] = useState('');
@@ -47,6 +54,7 @@ export function RichTextImageDialog({
     const [state, setState] = useState<LoadState>('loading');
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [alt, setAlt] = useState('');
+    const [captionText, setCaptionText] = useState('');
     const [error, setError] = useState<string | undefined>();
     const requestRef = useRef(0);
     const loadRef = useRef(picker.load);
@@ -79,6 +87,7 @@ export function RichTextImageDialog({
             setSearch('');
             setSelectedId(null);
             setAlt('');
+            setCaptionText('');
             setError(undefined);
             load('');
         }
@@ -96,7 +105,13 @@ export function RichTextImageDialog({
             return;
         }
 
-        onInsert({ mediaId: selectedId, alt: alt.trim() });
+        onInsert({
+            mediaId: selectedId,
+            alt: alt.trim(),
+            ...(caption && captionText.trim() !== ''
+                ? { caption: captionText.trim() }
+                : {}),
+        });
         onOpenChange(false);
     }
 
@@ -163,6 +178,16 @@ export function RichTextImageDialog({
                         description={labels.altHint}
                         value={alt}
                         onChange={setAlt}
+                        disabled={selectedId === null}
+                    />
+                )}
+                {caption && (
+                    <TextField
+                        name={`${name}-image-caption`}
+                        label={caption.label}
+                        description={caption.hint}
+                        value={captionText}
+                        onChange={setCaptionText}
                         disabled={selectedId === null}
                     />
                 )}

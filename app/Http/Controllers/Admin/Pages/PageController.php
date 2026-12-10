@@ -26,6 +26,7 @@ use App\Http\Requests\Admin\Pages\UpdatePageRequest;
 use App\Models\Page;
 use App\Models\User;
 use App\Repositories\Content\PageRepository;
+use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Content\ContentPreviewLinks;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class PageController extends Controller
         private readonly PageRepository $pages,
         private readonly ContentPreviewLinks $previewLinks,
         private readonly LocalizationConfig $localization,
+        private readonly SiteSettingsRepository $settings,
     ) {}
 
     /**
@@ -81,6 +83,7 @@ class PageController extends Controller
             locales: ContentLocalesData::fromConfig($this->localization),
             can: $this->abilities($request, null),
             trashDays: (int) config('content.trash_days'),
+            defaultContentFormat: $this->settings->defaultContentFormat(),
         ));
     }
 
@@ -116,6 +119,7 @@ class PageController extends Controller
             can: $this->abilities($request, $page),
             previewUrls: $this->previewLinks->forPage($page, $this->localization->getPublicLocales()),
             trashDays: (int) config('content.trash_days'),
+            defaultContentFormat: $this->settings->defaultContentFormat(),
         ));
     }
 

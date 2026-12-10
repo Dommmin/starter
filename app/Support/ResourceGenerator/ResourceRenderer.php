@@ -25,8 +25,10 @@ final class ResourceRenderer
      * Rich text labels shared with the article and page editors (`admin.richText.*`).
      */
     private const array RICH_TEXT_LABELS = [
-        'toolbar', 'heading2', 'heading3', 'heading4', 'bold', 'italic', 'strike', 'code', 'bulletList',
-        'orderedList', 'blockquote', 'horizontalRule', 'link', 'unlink', 'linkDialogTitle', 'linkUrlLabel',
+        'toolbar', 'heading2', 'heading3', 'heading4', 'bold', 'italic', 'underline', 'strike', 'code',
+        'codeBlock', 'alignLeft', 'alignCenter', 'alignRight', 'bulletList', 'orderedList', 'blockquote',
+        'horizontalRule', 'table', 'tableAddRow', 'tableAddColumn', 'tableDeleteRow', 'tableDeleteColumn',
+        'tableToggleHeader', 'tableDelete', 'link', 'unlink', 'linkDialogTitle', 'linkUrlLabel',
         'linkUrlHint', 'linkSubmit', 'linkCancel', 'linkClose', 'linkInvalid',
     ];
 

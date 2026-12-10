@@ -1,5 +1,7 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useMemo, useRef } from 'react';
+import '../../../css/rich-text-blocks.css';
+import { compactDocument } from '@/lib/tiptap/compact-document';
 import { createRichTextExtensions } from '@/lib/tiptap/extensions';
 import type {
     RichTextDocument,
@@ -35,9 +37,10 @@ export type RichTextEditorProps = {
 };
 
 /**
- * Tiptap v3 editor behind `RichTextField`: closed schema, labelled toolbar
- * (roving tab stop, `aria-pressed` toggles, Tiptap keyboard shortcuts) and a
- * link dialog accepting http(s)/mailto only. Loaded lazily on the client, so
+ * Tiptap v3 editor behind `RichTextField`: closed schema (including tables,
+ * code blocks, underline and alignment), labelled toolbar (roving tab stop,
+ * `aria-pressed` toggles, Tiptap keyboard shortcuts) and a link dialog
+ * accepting http(s)/mailto only. Loaded lazily on the client, so
  * Tiptap never lands in the initial or SSR-critical bundle of other screens.
  */
 export function RichTextEditor({
@@ -86,7 +89,7 @@ export function RichTextEditor({
         immediatelyRender: false,
         editorProps,
         onUpdate: ({ editor: current }) => {
-            const next = current.getJSON() as RichTextDocument;
+            const next = compactDocument(current.getJSON() as RichTextDocument);
             lastEmittedRef.current = next;
             onChangeRef.current(next);
         },
@@ -101,7 +104,10 @@ export function RichTextEditor({
 
         const next = normalizeDocument(value);
 
-        if (JSON.stringify(next) !== JSON.stringify(editor.getJSON())) {
+        if (
+            JSON.stringify(next) !==
+            JSON.stringify(compactDocument(editor.getJSON()))
+        ) {
             editor.commands.setContent(next, { emitUpdate: false });
         }
     }, [editor, value]);
@@ -121,6 +127,7 @@ export function RichTextEditor({
                 labels={labels}
                 imagePicker={imagePicker}
                 disabled={disabled}
+                extended
             />
             {editor ? (
                 <EditorContent editor={editor} />

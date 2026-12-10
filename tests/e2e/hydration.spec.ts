@@ -4,6 +4,7 @@ import {
     publishPage,
     signedInPage,
     uniqueId,
+    writeMarkdownSource,
 } from './support';
 
 test.describe('server-side rendering', () => {
@@ -78,10 +79,7 @@ test.describe('server-side rendering', () => {
             .getByRole('textbox', { name: 'Title', exact: true })
             .fill(slug);
         await expect(panel.getByLabel('Slug')).toHaveValue(slug);
-        await panel
-            .getByRole('group', { name: 'Editing mode' })
-            .getByRole('button', { name: 'Source' })
-            .click();
+        await writeMarkdownSource(admin);
         await panel.getByRole('textbox', { name: 'Content' }).fill(markdown);
         await panel.getByRole('combobox', { name: 'Status' }).click();
         await admin.getByRole('option', { name: 'Published' }).click();

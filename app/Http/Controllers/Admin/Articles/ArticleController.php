@@ -33,6 +33,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\TagRepository;
+use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Content\ContentPreviewLinks;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,7 @@ class ArticleController extends Controller
         private readonly TagRepository $tags,
         private readonly ContentPreviewLinks $previewLinks,
         private readonly LocalizationConfig $localization,
+        private readonly SiteSettingsRepository $settings,
     ) {}
 
     /**
@@ -110,6 +112,7 @@ class ArticleController extends Controller
             seriesOptions: $this->seriesOptions(),
             maxTags: ArticleInputRules::MAX_TAGS,
             trashDays: (int) config('content.trash_days'),
+            defaultContentFormat: $this->settings->defaultContentFormat(),
         ));
     }
 
@@ -159,6 +162,7 @@ class ArticleController extends Controller
             seriesOptions: $this->seriesOptions(),
             maxTags: ArticleInputRules::MAX_TAGS,
             trashDays: (int) config('content.trash_days'),
+            defaultContentFormat: $this->settings->defaultContentFormat(),
         ));
     }
 

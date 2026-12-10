@@ -1,7 +1,15 @@
 import { useEditorState, type Editor } from '@tiptap/react';
 import {
+    BetweenHorizontalEnd,
+    BetweenVerticalEnd,
     Bold,
     Code,
+    FoldHorizontal,
+    FoldVertical,
+    Grid2x2X,
+    Images,
+    Info,
+    MousePointerClick,
     Heading2,
     Heading3,
     Heading4,
@@ -11,14 +19,24 @@ import {
     List,
     ListOrdered,
     Minus,
+    PanelTop,
     Quote,
+    SquareCode,
     Strikethrough,
+    Table,
+    TextAlignCenter,
+    TextAlignEnd,
+    TextAlignStart,
+    TriangleAlert,
+    Underline,
+    Video,
     Unlink,
     type LucideIcon,
 } from 'lucide-react';
 import { lazy, Suspense, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { FormDialog } from './form-dialog';
+import type { RichTextBlockDialog } from './rich-text-block-dialogs';
 import {
     isAllowedRichTextHref,
     type RichTextFieldLabels,
@@ -32,21 +50,47 @@ const RichTextImageDialog = lazy(() =>
     })),
 );
 
+const RichTextBlockDialogs = lazy(() =>
+    import('./rich-text-block-dialogs').then((module) => ({
+        default: module.RichTextBlockDialogs,
+    })),
+);
+
 type ToolKey =
     | 'heading2'
     | 'heading3'
     | 'heading4'
     | 'bold'
     | 'italic'
+    | 'underline'
     | 'strike'
     | 'code'
+    | 'codeBlock'
+    | 'alignLeft'
+    | 'alignCenter'
+    | 'alignRight'
     | 'bulletList'
     | 'orderedList'
     | 'blockquote'
     | 'horizontalRule'
+    | 'table'
+    | 'tableAddRow'
+    | 'tableAddColumn'
+    | 'tableDeleteRow'
+    | 'tableDeleteColumn'
+    | 'tableToggleHeader'
+    | 'tableDelete'
     | 'link'
     | 'unlink'
-    | 'image';
+    | 'image'
+    | BlockToolKey;
+
+type BlockToolKey =
+    | 'calloutInfo'
+    | 'calloutWarning'
+    | 'ctaButton'
+    | 'gallery'
+    | 'video';
 
 type ToolbarItem = {
     key: ToolKey;
@@ -60,7 +104,24 @@ type ToolbarItem = {
 };
 
 type ActiveState = Record<
-    Exclude<ToolKey, 'horizontalRule' | 'unlink' | 'image'>,
+    | 'heading2'
+    | 'heading3'
+    | 'heading4'
+    | 'bold'
+    | 'italic'
+    | 'underline'
+    | 'strike'
+    | 'code'
+    | 'codeBlock'
+    | 'alignCenter'
+    | 'alignRight'
+    | 'bulletList'
+    | 'orderedList'
+    | 'blockquote'
+    | 'table'
+    | 'link'
+    | 'calloutInfo'
+    | 'calloutWarning',
     boolean
 >;
 
@@ -75,12 +136,19 @@ function selectActiveState(editor: Editor | null): ActiveState | null {
         heading4: editor.isActive('heading', { level: 4 }),
         bold: editor.isActive('bold'),
         italic: editor.isActive('italic'),
+        underline: editor.isActive('underline'),
         strike: editor.isActive('strike'),
         code: editor.isActive('code'),
+        codeBlock: editor.isActive('codeBlock'),
+        alignCenter: editor.isActive({ textAlign: 'center' }),
+        alignRight: editor.isActive({ textAlign: 'right' }),
         bulletList: editor.isActive('bulletList'),
         orderedList: editor.isActive('orderedList'),
         blockquote: editor.isActive('blockquote'),
+        table: editor.isActive('table'),
         link: editor.isActive('link'),
+        calloutInfo: editor.isActive('callout', { tone: 'info' }),
+        calloutWarning: editor.isActive('callout', { tone: 'warning' }),
     };
 }
 
@@ -94,6 +162,11 @@ export type TiptapToolbarProps = {
     labels: RichTextFieldLabels;
     imagePicker?: RichTextImagePicker;
     disabled: boolean;
+    /**
+     * Adds the tools of the rich text schema that markdown cannot store:
+     * underline, code block, alignment and tables. Off by default.
+     */
+    extended?: boolean;
 };
 
 /**
@@ -101,7 +174,9 @@ export type TiptapToolbarProps = {
  * buttons with a roving tab stop, `aria-pressed` toggles, Tiptap keyboard
  * shortcuts, a link dialog accepting http(s)/mailto only and the DAM image
  * picker. It offers headings 2-4 in both editors; other levels stay in the
- * markdown source.
+ * markdown source. The rich text editor (`extended`) also gets underline, code
+ * block, alignment and table tools; the table editing group appears while the
+ * selection is inside a table.
  */
 export function TiptapToolbar({
     editor,
@@ -110,6 +185,7 @@ export function TiptapToolbar({
     labels,
     imagePicker,
     disabled,
+    extended = false,
 }: TiptapToolbarProps) {
     const active = useEditorState({
         editor,
@@ -120,6 +196,26 @@ export function TiptapToolbar({
     const [imageDialogOpen, setImageDialogOpen] = useState(false);
     /** The picker chunk is fetched on first use and then stays mounted. */
     const [imageDialogLoaded, setImageDialogLoaded] = useState(false);
+    /** Where the picked image goes: on its own or into a gallery. */
+    const [imageTarget, setImageTarget] = useState<'image' | 'gallery'>(
+        'image',
+    );
+    const [blockDialog, setBlockDialog] = useState<RichTextBlockDialog | null>(
+        null,
+    );
+    const [blockDialogLoaded, setBlockDialogLoaded] = useState(false);
+    const blocks = extended ? labels.blocks : undefined;
+
+    function openImageDialog(target: 'image' | 'gallery') {
+        setImageTarget(target);
+        setImageDialogLoaded(true);
+        setImageDialogOpen(true);
+    }
+
+    function openBlockDialog(dialog: RichTextBlockDialog) {
+        setBlockDialog(dialog);
+        setBlockDialogLoaded(true);
+    }
     const [linkUrl, setLinkUrl] = useState('');
     const [linkError, setLinkError] = useState<string | undefined>();
 
@@ -194,6 +290,18 @@ export function TiptapToolbar({
                 shortcut: 'Control+I Meta+I',
                 run: (current) => current.chain().focus().toggleItalic().run(),
             },
+            ...(extended
+                ? [
+                      {
+                          key: 'underline' as const,
+                          icon: Underline,
+                          pressed: active?.underline ?? false,
+                          shortcut: 'Control+U Meta+U',
+                          run: (current: Editor) =>
+                              current.chain().focus().toggleUnderline().run(),
+                      },
+                  ]
+                : []),
             {
                 key: 'strike',
                 icon: Strikethrough,
@@ -208,7 +316,56 @@ export function TiptapToolbar({
                 shortcut: 'Control+E Meta+E',
                 run: (current) => current.chain().focus().toggleCode().run(),
             },
+            ...(extended
+                ? [
+                      {
+                          key: 'codeBlock' as const,
+                          icon: SquareCode,
+                          pressed: active?.codeBlock ?? false,
+                          shortcut: 'Control+Alt+C Meta+Alt+C',
+                          run: (current: Editor) =>
+                              current.chain().focus().toggleCodeBlock().run(),
+                      },
+                  ]
+                : []),
         ],
+        ...(extended
+            ? [
+                  [
+                      {
+                          key: 'alignLeft' as const,
+                          icon: TextAlignStart,
+                          pressed:
+                              !(active?.alignCenter ?? false) &&
+                              !(active?.alignRight ?? false),
+                          run: (current: Editor) =>
+                              current.chain().focus().setTextAlign(null).run(),
+                      },
+                      {
+                          key: 'alignCenter' as const,
+                          icon: TextAlignCenter,
+                          pressed: active?.alignCenter ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .setTextAlign('center')
+                                  .run(),
+                      },
+                      {
+                          key: 'alignRight' as const,
+                          icon: TextAlignEnd,
+                          pressed: active?.alignRight ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .setTextAlign('right')
+                                  .run(),
+                      },
+                  ],
+              ]
+            : []),
         [
             {
                 key: 'bulletList',
@@ -240,6 +397,25 @@ export function TiptapToolbar({
                 run: (current) =>
                     current.chain().focus().setHorizontalRule().run(),
             },
+            ...(extended
+                ? [
+                      {
+                          key: 'table' as const,
+                          icon: Table,
+                          disabled: active?.table ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .insertTable({
+                                      rows: 3,
+                                      cols: 3,
+                                      withHeaderRow: true,
+                                  })
+                                  .run(),
+                      },
+                  ]
+                : []),
         ],
         [
             {
@@ -261,6 +437,48 @@ export function TiptapToolbar({
                         .run(),
             },
         ],
+        ...(extended && (active?.table ?? false)
+            ? [
+                  [
+                      {
+                          key: 'tableAddRow' as const,
+                          icon: BetweenHorizontalEnd,
+                          run: (current: Editor) =>
+                              current.chain().focus().addRowAfter().run(),
+                      },
+                      {
+                          key: 'tableAddColumn' as const,
+                          icon: BetweenVerticalEnd,
+                          run: (current: Editor) =>
+                              current.chain().focus().addColumnAfter().run(),
+                      },
+                      {
+                          key: 'tableDeleteRow' as const,
+                          icon: FoldVertical,
+                          run: (current: Editor) =>
+                              current.chain().focus().deleteRow().run(),
+                      },
+                      {
+                          key: 'tableDeleteColumn' as const,
+                          icon: FoldHorizontal,
+                          run: (current: Editor) =>
+                              current.chain().focus().deleteColumn().run(),
+                      },
+                      {
+                          key: 'tableToggleHeader' as const,
+                          icon: PanelTop,
+                          run: (current: Editor) =>
+                              current.chain().focus().toggleHeaderRow().run(),
+                      },
+                      {
+                          key: 'tableDelete' as const,
+                          icon: Grid2x2X,
+                          run: (current: Editor) =>
+                              current.chain().focus().deleteTable().run(),
+                      },
+                  ],
+              ]
+            : []),
         ...(imagePicker
             ? [
                   [
@@ -268,15 +486,77 @@ export function TiptapToolbar({
                           key: 'image' as const,
                           icon: ImagePlus,
                           opensDialog: true,
-                          run: () => {
-                              setImageDialogLoaded(true);
-                              setImageDialogOpen(true);
-                          },
+                          run: () => openImageDialog('image'),
+                      },
+                      ...(blocks
+                          ? [
+                                {
+                                    key: 'gallery' as const,
+                                    icon: Images,
+                                    opensDialog: true,
+                                    run: () => openImageDialog('gallery'),
+                                },
+                            ]
+                          : []),
+                  ],
+              ]
+            : []),
+        ...(blocks
+            ? [
+                  [
+                      {
+                          key: 'calloutInfo' as const,
+                          icon: Info,
+                          pressed: active?.calloutInfo ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .toggleCallout('info')
+                                  .run(),
+                      },
+                      {
+                          key: 'calloutWarning' as const,
+                          icon: TriangleAlert,
+                          pressed: active?.calloutWarning ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .toggleCallout('warning')
+                                  .run(),
+                      },
+                      {
+                          key: 'ctaButton' as const,
+                          icon: MousePointerClick,
+                          opensDialog: true,
+                          run: () => openBlockDialog('ctaButton'),
+                      },
+                      {
+                          key: 'video' as const,
+                          icon: Video,
+                          opensDialog: true,
+                          run: () => openBlockDialog('video'),
                       },
                   ],
               ]
             : []),
     ];
+
+    function labelOf(key: ToolKey): string {
+        switch (key) {
+            case 'image':
+                return imagePicker?.labels.image ?? '';
+            case 'calloutInfo':
+            case 'calloutWarning':
+            case 'ctaButton':
+            case 'gallery':
+            case 'video':
+                return blocks?.[key] ?? '';
+            default:
+                return labels[key];
+        }
+    }
 
     const toolbarDisabled = disabled || !editor;
     const enabledKeys = items
@@ -337,10 +617,7 @@ export function TiptapToolbar({
                         )}
                         {group.map((item) => {
                             const Icon = item.icon;
-                            const itemLabel =
-                                item.key === 'image'
-                                    ? (imagePicker?.labels.image ?? '')
-                                    : labels[item.key];
+                            const itemLabel = labelOf(item.key);
 
                             return (
                                 <button
@@ -412,16 +689,39 @@ export function TiptapToolbar({
                         onOpenChange={setImageDialogOpen}
                         name={name}
                         picker={imagePicker}
-                        onInsert={({ mediaId, alt }) => {
-                            editor
-                                ?.chain()
-                                .focus()
-                                .insertContent({
-                                    type: 'image',
-                                    attrs: { mediaId, alt },
-                                })
-                                .run();
+                        caption={
+                            blocks && {
+                                label: blocks.captionLabel,
+                                hint: blocks.captionHint,
+                            }
+                        }
+                        onInsert={(attrs) => {
+                            const chain = editor?.chain().focus();
+                            const node = { type: 'image', attrs };
+
+                            if (imageTarget === 'gallery') {
+                                chain?.addGalleryImage(attrs).run();
+                                return;
+                            }
+
+                            // The markdown editor has no block commands.
+                            (blocks
+                                ? chain?.insertBlock(node)
+                                : chain?.insertContent(node)
+                            )?.run();
                         }}
+                    />
+                </Suspense>
+            )}
+            {blocks && blockDialogLoaded && (
+                <Suspense fallback={null}>
+                    <RichTextBlockDialogs
+                        editor={editor}
+                        name={name}
+                        open={blockDialog}
+                        onClose={() => setBlockDialog(null)}
+                        labels={labels}
+                        blocks={blocks}
                     />
                 </Suspense>
             )}

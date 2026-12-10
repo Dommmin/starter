@@ -470,3 +470,29 @@ test('a square clean image of at least 512 px is saved as the app icon', functio
     $this->actingAs($admin)->get(route('admin.site-settings.edit'))
         ->assertInertia(fn (Assert $inertia) => $inertia->where('settings.appIconMediaId', $icon->id));
 });
+
+test('new content opens in the editor chosen in the settings, rich text by default', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    foreach (['admin.pages.create', 'admin.articles.create'] as $screen) {
+        $this->get(route($screen))->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('defaultContentFormat', 'tiptap'));
+    }
+
+    $this->put(route('admin.site-settings.update'), siteSettingsPayload(['default_content_format' => 'markdown']))
+        ->assertSessionHasNoErrors();
+
+    foreach (['admin.pages.create', 'admin.articles.create'] as $screen) {
+        $this->get(route($screen))->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('defaultContentFormat', 'markdown'));
+    }
+});
+
+test('an unknown content format is rejected and nothing is saved', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['default_content_format' => 'html']))
+        ->assertSessionHasErrors('default_content_format');
+
+    expect(SiteSetting::query()->exists())->toBeFalse();
+});

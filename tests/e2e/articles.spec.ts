@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signedInPage, uniqueId } from './support';
+import { signedInPage, uniqueId, writeMarkdownSource } from './support';
 
 type ArticleTranslation = { title: string; slug: string; body: string };
 
@@ -249,8 +249,8 @@ test.describe('articles', () => {
 
         // The source mode edits the raw markdown; the visual mode is offered
         // only for a body the editor would store unchanged.
+        await writeMarkdownSource(page);
         const mode = panel.getByRole('group', { name: 'Editing mode' });
-        await mode.getByRole('button', { name: 'Source' }).click();
         await panel.getByRole('textbox', { name: 'Content' }).fill(markdown);
         await expect(
             mode.getByRole('button', { name: 'Visual' }),

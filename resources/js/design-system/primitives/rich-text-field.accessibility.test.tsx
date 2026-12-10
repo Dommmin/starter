@@ -27,12 +27,24 @@ const labels: RichTextFieldLabels = {
     heading4: 'Heading 4',
     bold: 'Bold',
     italic: 'Italic',
+    underline: 'Underline',
     strike: 'Strikethrough',
     code: 'Inline code',
+    codeBlock: 'Code block',
+    alignLeft: 'Align left',
+    alignCenter: 'Align center',
+    alignRight: 'Align right',
     bulletList: 'Bulleted list',
     orderedList: 'Numbered list',
     blockquote: 'Quote',
     horizontalRule: 'Divider',
+    table: 'Insert table',
+    tableAddRow: 'Add row below',
+    tableAddColumn: 'Add column to the right',
+    tableDeleteRow: 'Delete row',
+    tableDeleteColumn: 'Delete column',
+    tableToggleHeader: 'Toggle header row',
+    tableDelete: 'Delete table',
     link: 'Add link',
     unlink: 'Remove link',
     linkDialogTitle: 'Link',
@@ -269,22 +281,100 @@ describe('RichTextField', () => {
         });
     });
 
-    it('keeps the schema closed: no level-1 headings, images or code blocks', async () => {
+    it('keeps the schema closed: no level-1 headings, foreign images or inline styles', async () => {
         const container = await render(<RichTextField {...props()} />);
         const editor = editorOf(container);
 
         await act(async () => {
             editor.commands.setContent(
-                '<h1>Title</h1><img src="https://example.test/a.png"><pre><code>x</code></pre><p><a href="javascript:alert(1)">bad</a> <a href="https://example.test">ok</a></p>',
+                '<h1>Title</h1><img src="https://example.test/a.png"><p style="color:red"><span style="font-size:40px">big</span> <a href="javascript:alert(1)">bad</a> <a href="https://example.test">ok</a></p>',
             );
         });
 
         const json = JSON.stringify(editor.getJSON());
         expect(json).not.toContain('"level":1');
         expect(json).not.toContain('image');
-        expect(json).not.toContain('codeBlock');
+        expect(json).not.toContain('color');
+        expect(json).not.toContain('font-size');
         expect(json).not.toContain('javascript:');
         expect(json).toContain('https://example.test');
+    });
+
+    it('aligns text through a data attribute and stores it only when set', async () => {
+        const onChange = vi.fn();
+        const container = await render(
+            <RichTextField {...props({ onChange })} />,
+        );
+
+        await act(async () => {
+            button(container, 'Align center').click();
+        });
+
+        expect(onChange).toHaveBeenLastCalledWith({
+            type: 'doc',
+            content: [
+                {
+                    type: 'paragraph',
+                    attrs: { textAlign: 'center' },
+                    content: [{ type: 'text', text: 'Hello' }],
+                },
+            ],
+        });
+        const paragraph = editorSurface(container).querySelector('p')!;
+        expect(paragraph.getAttribute('data-align')).toBe('center');
+        expect(paragraph.hasAttribute('style')).toBe(false);
+        expect(
+            button(container, 'Align center').getAttribute('aria-pressed'),
+        ).toBe('true');
+
+        await act(async () => {
+            button(container, 'Align left').click();
+        });
+
+        expect(onChange).toHaveBeenLastCalledWith(helloDocument);
+    });
+
+    it('inserts a table without inline styles and edits it with the table tools', async () => {
+        const onChange = vi.fn();
+        const container = await render(
+            <RichTextField {...props({ onChange })} />,
+        );
+
+        expect(button(container, 'Add row below')).toBeNull();
+
+        await act(async () => {
+            button(container, 'Insert table').click();
+        });
+
+        const table = editorSurface(container).querySelector('table')!;
+        expect(table.parentElement?.getAttribute('data-table')).toBe('true');
+        expect(table.querySelectorAll('tr')).toHaveLength(3);
+        expect(table.querySelectorAll('th')).toHaveLength(3);
+        expect(
+            editorSurface(container).querySelector('[style], colgroup'),
+        ).toBeNull();
+
+        const stored = onChange.mock.lastCall?.[0] as RichTextDocument;
+        const storedTable = stored.content?.find(
+            (node) => node.type === 'table',
+        );
+        expect(storedTable?.content?.[0]?.content?.[0]).toEqual({
+            type: 'tableHeader',
+            content: [{ type: 'paragraph' }],
+        });
+
+        await act(async () => {
+            button(container, 'Add row below').click();
+        });
+        expect(
+            editorSurface(container).querySelectorAll('table tr'),
+        ).toHaveLength(4);
+
+        await act(async () => {
+            button(container, 'Delete table').click();
+        });
+        expect(editorSurface(container).querySelector('table')).toBeNull();
+        expect(button(container, 'Add row below')).toBeNull();
     });
 
     it('applies external value changes without echoing onChange', async () => {
@@ -578,7 +668,7 @@ describe('RichTextField image picker', () => {
             (node) => node.type === 'image',
         );
         expect(images).toEqual([
-            { type: 'image', attrs: { mediaId: 3, alt: 'Kept' } },
+            { type: 'image', attrs: { mediaId: 3, alt: 'Kept', caption: '' } },
         ]);
     });
 

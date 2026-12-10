@@ -81,6 +81,7 @@ declare namespace App {
                     maxTags: number;
                     trashDays: number;
                     seriesOptions: App.Data.Listing.RecordOptionData[];
+                    defaultContentFormat: App.Enums.ContentFormat;
                 };
                 export type ArticleFormData = {
                     id: number | null;
@@ -718,6 +719,7 @@ declare namespace App {
                     can: App.Data.Admin.Pages.PageAbilitiesData;
                     previewUrls: Record<string, string>;
                     trashDays: number;
+                    defaultContentFormat: App.Enums.ContentFormat;
                 };
                 export type PageFormData = {
                     id: number | null;
@@ -1116,6 +1118,7 @@ declare namespace App {
                     contactRecipients: string[];
                     contactAutoReply: boolean;
                     leadReminder: App.Enums.LeadReminderDelay;
+                    defaultContentFormat: App.Enums.ContentFormat;
                     announcementEnabled: boolean;
                     articleDisplay: {
                         reading_time: boolean;

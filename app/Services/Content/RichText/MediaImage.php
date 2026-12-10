@@ -7,7 +7,7 @@ use Tiptap\Core\Node;
 
 /**
  * Block image node of the closed rich text schema. It stores only a DAM
- * reference (`mediaId`) and alternative text; the markup (`<picture>` with
+ * reference (`mediaId`), alternative text and an optional caption; the markup (`<picture>` with
  * AVIF/WebP sources and a fallback) is produced by the `render` option from
  * the current variants, never from stored URLs.
  */
@@ -46,6 +46,7 @@ class MediaImage extends Node
         return [
             'mediaId' => ['renderHTML' => fn (): null => null],
             'alt' => ['renderHTML' => fn (): null => null],
+            'caption' => ['renderHTML' => fn (): null => null],
         ];
     }
 

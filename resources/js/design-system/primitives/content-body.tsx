@@ -1,29 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { MarkdownCodeBlockLabels } from './markdown-code-block';
 import type { MarkdownMedia } from './markdown-media-image';
+import {
+    loadedMarkdownRenderer,
+    preloadMarkdownContent,
+    type MarkdownRenderer,
+} from './markdown-renderer';
 import { RichTextContent } from './rich-text-content';
 
-type MarkdownRenderer = typeof import('./markdown-content').MarkdownContent;
-
-let markdownRenderer: MarkdownRenderer | null = null;
-
-/**
- * Load the markdown renderer (react-markdown, rehype, highlight.js) ahead of
- * rendering. The page resolver awaits it for a page whose props carry a
- * markdown body, on the server and before hydration, so the body is in the
- * first HTML while pages without markdown never download the renderer.
- */
-export async function preloadMarkdownContent(): Promise<void> {
-    markdownRenderer ??= (await import('./markdown-content')).MarkdownContent;
-}
+export { preloadMarkdownContent };
 
 /**
  * The preloaded renderer, or the one loaded after mount when a markdown body
  * arrives without a page resolve (a partial reload, a showcase).
  */
 function useMarkdownRenderer(needed: boolean): MarkdownRenderer | null {
-    const [renderer, setRenderer] = useState<MarkdownRenderer | null>(
-        () => markdownRenderer,
+    const [renderer, setRenderer] = useState<MarkdownRenderer | null>(() =>
+        loadedMarkdownRenderer(),
     );
 
     useEffect(() => {
@@ -35,7 +28,7 @@ function useMarkdownRenderer(needed: boolean): MarkdownRenderer | null {
 
         void preloadMarkdownContent().then(() => {
             if (active) {
-                setRenderer(() => markdownRenderer);
+                setRenderer(() => loadedMarkdownRenderer());
             }
         });
 

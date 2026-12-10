@@ -2,6 +2,8 @@ import type { AnyExtension } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { isAllowedHref } from '@/lib/markdown/allowed-href';
 import { MediaImage } from './media-image';
+import { richTextTableExtensions } from './table';
+import { TextAlign } from './text-align';
 
 const link = {
     openOnClick: false,
@@ -18,21 +20,22 @@ const link = {
 
 /**
  * Closed schema of the rich text field: paragraph, heading (2-4), bold,
- * italic, strike, code, bulletList, orderedList, listItem, blockquote,
- * hardBreak, horizontalRule, link and block `image` (DAM reference). Code
- * blocks and underline are disabled; anything else pasted into the editor is
- * dropped by the schema.
+ * italic, underline, strike, code, codeBlock, bulletList, orderedList,
+ * listItem, blockquote, hardBreak, horizontalRule, link, table (rows, header
+ * and body cells), block `image` (DAM reference) and the `textAlign`
+ * attribute of paragraphs and headings. Anything else pasted into the editor
+ * is dropped by the schema; the server validates the same allowlist.
  */
 export function createRichTextExtensions(
     previewUrl: (mediaId: number) => string,
 ): AnyExtension[] {
     return [
         StarterKit.configure({
-            codeBlock: false,
-            underline: false,
             heading: { levels: [2, 3, 4] },
             link,
         }),
+        TextAlign,
+        ...richTextTableExtensions,
         MediaImage.configure({ previewUrl }),
     ];
 }

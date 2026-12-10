@@ -1,7 +1,12 @@
 import { useEditorState, type Editor } from '@tiptap/react';
 import {
+    BetweenHorizontalEnd,
+    BetweenVerticalEnd,
     Bold,
     Code,
+    FoldHorizontal,
+    FoldVertical,
+    Grid2x2X,
     Heading2,
     Heading3,
     Heading4,
@@ -11,8 +16,15 @@ import {
     List,
     ListOrdered,
     Minus,
+    PanelTop,
     Quote,
+    SquareCode,
     Strikethrough,
+    Table,
+    TextAlignCenter,
+    TextAlignEnd,
+    TextAlignStart,
+    Underline,
     Unlink,
     type LucideIcon,
 } from 'lucide-react';
@@ -38,12 +50,24 @@ type ToolKey =
     | 'heading4'
     | 'bold'
     | 'italic'
+    | 'underline'
     | 'strike'
     | 'code'
+    | 'codeBlock'
+    | 'alignLeft'
+    | 'alignCenter'
+    | 'alignRight'
     | 'bulletList'
     | 'orderedList'
     | 'blockquote'
     | 'horizontalRule'
+    | 'table'
+    | 'tableAddRow'
+    | 'tableAddColumn'
+    | 'tableDeleteRow'
+    | 'tableDeleteColumn'
+    | 'tableToggleHeader'
+    | 'tableDelete'
     | 'link'
     | 'unlink'
     | 'image';
@@ -60,7 +84,22 @@ type ToolbarItem = {
 };
 
 type ActiveState = Record<
-    Exclude<ToolKey, 'horizontalRule' | 'unlink' | 'image'>,
+    | 'heading2'
+    | 'heading3'
+    | 'heading4'
+    | 'bold'
+    | 'italic'
+    | 'underline'
+    | 'strike'
+    | 'code'
+    | 'codeBlock'
+    | 'alignCenter'
+    | 'alignRight'
+    | 'bulletList'
+    | 'orderedList'
+    | 'blockquote'
+    | 'table'
+    | 'link',
     boolean
 >;
 
@@ -75,11 +114,16 @@ function selectActiveState(editor: Editor | null): ActiveState | null {
         heading4: editor.isActive('heading', { level: 4 }),
         bold: editor.isActive('bold'),
         italic: editor.isActive('italic'),
+        underline: editor.isActive('underline'),
         strike: editor.isActive('strike'),
         code: editor.isActive('code'),
+        codeBlock: editor.isActive('codeBlock'),
+        alignCenter: editor.isActive({ textAlign: 'center' }),
+        alignRight: editor.isActive({ textAlign: 'right' }),
         bulletList: editor.isActive('bulletList'),
         orderedList: editor.isActive('orderedList'),
         blockquote: editor.isActive('blockquote'),
+        table: editor.isActive('table'),
         link: editor.isActive('link'),
     };
 }
@@ -94,6 +138,11 @@ export type TiptapToolbarProps = {
     labels: RichTextFieldLabels;
     imagePicker?: RichTextImagePicker;
     disabled: boolean;
+    /**
+     * Adds the tools of the rich text schema that markdown cannot store:
+     * underline, code block, alignment and tables. Off by default.
+     */
+    extended?: boolean;
 };
 
 /**
@@ -101,7 +150,9 @@ export type TiptapToolbarProps = {
  * buttons with a roving tab stop, `aria-pressed` toggles, Tiptap keyboard
  * shortcuts, a link dialog accepting http(s)/mailto only and the DAM image
  * picker. It offers headings 2-4 in both editors; other levels stay in the
- * markdown source.
+ * markdown source. The rich text editor (`extended`) also gets underline, code
+ * block, alignment and table tools; the table editing group appears while the
+ * selection is inside a table.
  */
 export function TiptapToolbar({
     editor,
@@ -110,6 +161,7 @@ export function TiptapToolbar({
     labels,
     imagePicker,
     disabled,
+    extended = false,
 }: TiptapToolbarProps) {
     const active = useEditorState({
         editor,
@@ -194,6 +246,18 @@ export function TiptapToolbar({
                 shortcut: 'Control+I Meta+I',
                 run: (current) => current.chain().focus().toggleItalic().run(),
             },
+            ...(extended
+                ? [
+                      {
+                          key: 'underline' as const,
+                          icon: Underline,
+                          pressed: active?.underline ?? false,
+                          shortcut: 'Control+U Meta+U',
+                          run: (current: Editor) =>
+                              current.chain().focus().toggleUnderline().run(),
+                      },
+                  ]
+                : []),
             {
                 key: 'strike',
                 icon: Strikethrough,
@@ -208,7 +272,56 @@ export function TiptapToolbar({
                 shortcut: 'Control+E Meta+E',
                 run: (current) => current.chain().focus().toggleCode().run(),
             },
+            ...(extended
+                ? [
+                      {
+                          key: 'codeBlock' as const,
+                          icon: SquareCode,
+                          pressed: active?.codeBlock ?? false,
+                          shortcut: 'Control+Alt+C Meta+Alt+C',
+                          run: (current: Editor) =>
+                              current.chain().focus().toggleCodeBlock().run(),
+                      },
+                  ]
+                : []),
         ],
+        ...(extended
+            ? [
+                  [
+                      {
+                          key: 'alignLeft' as const,
+                          icon: TextAlignStart,
+                          pressed:
+                              !(active?.alignCenter ?? false) &&
+                              !(active?.alignRight ?? false),
+                          run: (current: Editor) =>
+                              current.chain().focus().setTextAlign(null).run(),
+                      },
+                      {
+                          key: 'alignCenter' as const,
+                          icon: TextAlignCenter,
+                          pressed: active?.alignCenter ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .setTextAlign('center')
+                                  .run(),
+                      },
+                      {
+                          key: 'alignRight' as const,
+                          icon: TextAlignEnd,
+                          pressed: active?.alignRight ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .setTextAlign('right')
+                                  .run(),
+                      },
+                  ],
+              ]
+            : []),
         [
             {
                 key: 'bulletList',
@@ -240,6 +353,25 @@ export function TiptapToolbar({
                 run: (current) =>
                     current.chain().focus().setHorizontalRule().run(),
             },
+            ...(extended
+                ? [
+                      {
+                          key: 'table' as const,
+                          icon: Table,
+                          disabled: active?.table ?? false,
+                          run: (current: Editor) =>
+                              current
+                                  .chain()
+                                  .focus()
+                                  .insertTable({
+                                      rows: 3,
+                                      cols: 3,
+                                      withHeaderRow: true,
+                                  })
+                                  .run(),
+                      },
+                  ]
+                : []),
         ],
         [
             {
@@ -261,6 +393,48 @@ export function TiptapToolbar({
                         .run(),
             },
         ],
+        ...(extended && (active?.table ?? false)
+            ? [
+                  [
+                      {
+                          key: 'tableAddRow' as const,
+                          icon: BetweenHorizontalEnd,
+                          run: (current: Editor) =>
+                              current.chain().focus().addRowAfter().run(),
+                      },
+                      {
+                          key: 'tableAddColumn' as const,
+                          icon: BetweenVerticalEnd,
+                          run: (current: Editor) =>
+                              current.chain().focus().addColumnAfter().run(),
+                      },
+                      {
+                          key: 'tableDeleteRow' as const,
+                          icon: FoldVertical,
+                          run: (current: Editor) =>
+                              current.chain().focus().deleteRow().run(),
+                      },
+                      {
+                          key: 'tableDeleteColumn' as const,
+                          icon: FoldHorizontal,
+                          run: (current: Editor) =>
+                              current.chain().focus().deleteColumn().run(),
+                      },
+                      {
+                          key: 'tableToggleHeader' as const,
+                          icon: PanelTop,
+                          run: (current: Editor) =>
+                              current.chain().focus().toggleHeaderRow().run(),
+                      },
+                      {
+                          key: 'tableDelete' as const,
+                          icon: Grid2x2X,
+                          run: (current: Editor) =>
+                              current.chain().focus().deleteTable().run(),
+                      },
+                  ],
+              ]
+            : []),
         ...(imagePicker
             ? [
                   [

@@ -268,7 +268,7 @@ test.describe('articles', () => {
             visitor.getByRole('listitem').filter({ hasText: 'first item' }),
         ).toBeVisible();
         await expect(
-            visitor.getByRole('link', { name: 'link' }),
+            visitor.getByRole('link', { name: 'link', exact: true }),
         ).toHaveAttribute('href', 'https://example.com');
         await expect(visitor.locator('pre code')).toContainText('echo 1;');
         await visitor.close();

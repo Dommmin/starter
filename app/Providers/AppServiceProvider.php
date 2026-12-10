@@ -17,6 +17,7 @@ use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
+use App\Services\ResponseCache\PageCache;
 use App\Support\Assistant\AiCredentials;
 use App\Support\Assistant\GuardAiEndpointRequests;
 use Carbon\CarbonImmutable;
@@ -84,6 +85,23 @@ class AppServiceProvider extends ServiceProvider
 
         $this->forgetSiteSettingsWhenMediaChanges();
         $this->configureNavigationCache();
+        $this->clearPageCacheWhenContentChanges();
+    }
+
+    /**
+     * Saving anything visitors can see empties the full-page cache, whether
+     * the change comes from the panel, a command or a queued job.
+     */
+    protected function clearPageCacheWhenContentChanges(): void
+    {
+        Event::listen(
+            ['eloquent.saved: *', 'eloquent.deleted: *', 'eloquent.restored: *'],
+            function (string $event, array $payload): void {
+                if (($payload[0] ?? null) instanceof Model) {
+                    PageCache::clearForModel($payload[0]);
+                }
+            },
+        );
     }
 
     /**

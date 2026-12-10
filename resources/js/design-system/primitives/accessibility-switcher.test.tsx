@@ -38,7 +38,7 @@ const root = document.documentElement;
 const mountedRoots: Root[] = [];
 
 async function renderSwitcher(
-    variant?: 'icon' | 'labelled',
+    variant?: 'icon' | 'floating',
 ): Promise<HTMLButtonElement> {
     const container = document.createElement('div');
     document.body.append(container);
@@ -150,11 +150,11 @@ describe('AccessibilitySwitcher', () => {
         expect(trigger.textContent).toBe('');
     });
 
-    it('is named by its visible caption in the labelled variant', async () => {
-        const trigger = await renderSwitcher('labelled');
+    it('floats in the corner of the page with the same accessible name', async () => {
+        const trigger = await renderSwitcher('floating');
 
-        expect(trigger.hasAttribute('aria-label')).toBe(false);
-        expect(trigger.textContent).toBe('accessibility.open');
+        expect(trigger.getAttribute('aria-label')).toBe('accessibility.open');
+        expect(trigger.className).toContain('fixed');
     });
 
     it('applies a choice at once, remembers it and restores the defaults', async () => {

@@ -1,5 +1,6 @@
 import { Link as InertiaLink } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
+import { usePrefetch } from './prefetch';
 
 export type TagListItem = {
     /** Stable key, e.g. the tag slug. */
@@ -33,6 +34,7 @@ const sizeMap = {
  * An empty list renders nothing.
  */
 export function TagList({ label, items, variant = 'inline' }: TagListProps) {
+    const prefetch = usePrefetch();
     if (items.length === 0) {
         return null;
     }
@@ -45,6 +47,7 @@ export function TagList({ label, items, variant = 'inline' }: TagListProps) {
             {items.map((item) => (
                 <li key={item.id}>
                     <InertiaLink
+                        prefetch={prefetch}
                         href={item.href}
                         aria-current={item.current ? 'page' : undefined}
                         className={cn(

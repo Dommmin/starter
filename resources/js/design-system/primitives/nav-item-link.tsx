@@ -2,6 +2,7 @@ import { Link as InertiaLink, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from '@/i18n';
 import type { NavItem } from './nav-item';
+import { usePrefetch } from './prefetch';
 
 /*
  * Internal to the design system (not re-exported from the barrel): screens
@@ -60,11 +61,13 @@ export function NavItemLink({ item, classes, onNavigate }: NavItemLinkProps) {
     const { t, locale } = useTranslation();
     const { url } = usePage();
     const isCurrent = isCurrentNavItem(item, url, locale);
+    const prefetch = usePrefetch();
 
     if (item.kind === 'internal' && !item.newTab) {
         return (
             <InertiaLink
                 href={item.href}
+                prefetch={prefetch}
                 className={classes}
                 aria-current={isCurrent ? 'page' : undefined}
                 onClick={onNavigate}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 import type { RouteDefinition } from '@/wayfinder';
+import { usePrefetch } from './prefetch';
 
 type LinkTone = 'default' | 'muted' | 'primary';
 
@@ -28,10 +29,11 @@ export function Link({
     children,
     href,
     tone = 'default',
-    prefetch = false,
+    prefetch,
     ariaLabel,
     external = false,
 }: LinkProps) {
+    const shouldPrefetch = usePrefetch(prefetch);
     const targetHref =
         typeof href === 'object' && href !== null && 'url' in href
             ? href.url
@@ -59,7 +61,7 @@ export function Link({
     return (
         <InertiaLink
             href={targetHref}
-            prefetch={prefetch}
+            prefetch={shouldPrefetch}
             aria-label={ariaLabel}
             className={classes}
         >

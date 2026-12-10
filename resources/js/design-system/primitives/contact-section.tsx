@@ -248,29 +248,38 @@ export function ContactSection({
         >
             {formError && <Alert title={formError} tone="danger" />}
             <ErrorSummary title={errorSummaryTitle} items={summaryItems} />
-            <TextField
-                id={nameFieldId}
-                name="name"
-                label={labels.name}
-                value={values.name}
-                onChange={(name) => onChange({ ...values, name })}
-                error={errors.name}
-                autoComplete="name"
-                disabled={isPending}
-                required
-            />
-            <TextField
-                id={emailFieldId}
-                name="email"
-                type="email"
-                label={labels.email}
-                value={values.email}
-                onChange={(email) => onChange({ ...values, email })}
-                error={errors.email}
-                autoComplete="email"
-                disabled={isPending}
-                required
-            />
+            {/* The wide dialog has room for both on one line. */}
+            <div
+                className={
+                    embedded
+                        ? 'grid items-start gap-4 sm:grid-cols-2'
+                        : 'contents'
+                }
+            >
+                <TextField
+                    id={nameFieldId}
+                    name="name"
+                    label={labels.name}
+                    value={values.name}
+                    onChange={(name) => onChange({ ...values, name })}
+                    error={errors.name}
+                    autoComplete="name"
+                    disabled={isPending}
+                    required
+                />
+                <TextField
+                    id={emailFieldId}
+                    name="email"
+                    type="email"
+                    label={labels.email}
+                    value={values.email}
+                    onChange={(email) => onChange({ ...values, email })}
+                    error={errors.email}
+                    autoComplete="email"
+                    disabled={isPending}
+                    required
+                />
+            </div>
             <TextareaField
                 id={messageFieldId}
                 name="message"

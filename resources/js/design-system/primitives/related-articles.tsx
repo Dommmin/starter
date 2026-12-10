@@ -1,5 +1,6 @@
 import { Link as InertiaLink } from '@inertiajs/react';
 import { useId } from 'react';
+import { usePrefetch } from './prefetch';
 
 export type RelatedArticle = {
     title: string;
@@ -17,6 +18,7 @@ export type RelatedArticlesProps = {
 
 /** Links to related articles. An empty list renders nothing. */
 export function RelatedArticles({ title, items }: RelatedArticlesProps) {
+    const prefetch = usePrefetch();
     const headingId = useId();
 
     if (items.length === 0) {
@@ -32,6 +34,7 @@ export function RelatedArticles({ title, items }: RelatedArticlesProps) {
                 {items.map((item) => (
                     <li key={item.url}>
                         <InertiaLink
+                            prefetch={prefetch}
                             href={item.url}
                             className="flex h-full flex-col gap-1 rounded-lg border border-border-subtle p-4 transition-colors duration-150 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >

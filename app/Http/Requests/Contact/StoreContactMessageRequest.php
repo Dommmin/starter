@@ -8,6 +8,7 @@ use App\Models\ContactForm;
 use App\Models\ContactFormField;
 use App\Repositories\Contact\ContactFormRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Services\ResponseCache\FormTokenReplacer;
 use App\Support\Contact\LeadSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -237,7 +238,10 @@ class StoreContactMessageRequest extends FormRequest
      */
     public static function issueFormToken(?CarbonImmutable $renderedAt = null): string
     {
-        return encrypt(($renderedAt ?? now())->getTimestamp());
+        $token = encrypt(($renderedAt ?? now())->getTimestamp());
+        FormTokenReplacer::remember($token);
+
+        return $token;
     }
 
     private function renderedAt(): ?int

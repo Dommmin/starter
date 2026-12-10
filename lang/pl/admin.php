@@ -1283,7 +1283,7 @@ return [
         ],
         'title' => 'Jakość treści',
         'navLabel' => 'Jakość treści',
-        'description' => 'Problemy w opublikowanych treściach i obrazach. Kliknij nazwę, aby poprawić je w edytorze.',
+        'description' => 'Problemy w opublikowanych treściach, linkach i obrazach. Kliknij nazwę, aby je poprawić.',
         'truncated' => 'Pokazano :shown z :total problemów.',
         'emptyTitle' => 'Brak problemów',
         'emptyDescription' => 'Opublikowane treści i obrazy przeszły kontrolę.',

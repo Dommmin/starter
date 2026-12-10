@@ -4,20 +4,28 @@ namespace App\Services\Content;
 
 use App\Data\Admin\Quality\ContentIssueData;
 use App\Data\Admin\Quality\ContentQualityData;
+use App\Data\Home\PortfolioContentData;
 use App\Enums\ContentFormat;
 use App\Enums\ContentIssueType;
+use App\Enums\HomeSectionType;
 use App\Enums\MediaStatus;
+use App\Enums\MenuItemType;
+use App\Models\ArticleCta;
 use App\Models\ArticleTranslation;
+use App\Models\HomeSection;
 use App\Models\MediaAsset;
+use App\Models\MenuItem;
 use App\Models\PageSection;
 use App\Models\PageTranslation;
 use App\Repositories\Media\MediaAssetRepository;
+use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Str;
 
 /**
  * Problems visitors or search engines would notice. Checks published
- * translations (drafts are unfinished by nature) and clean images of the
- * media library. Links inside page sections are not checked.
+ * translations (drafts are unfinished by nature), clean images of the media
+ * library and addresses typed by hand into call to action boxes, menus and
+ * portfolio projects. Links inside page sections are not checked.
  */
 class ContentQualityReport
 {
@@ -27,6 +35,7 @@ class ContentQualityReport
         private readonly InternalLinkChecker $links,
         private readonly MarkdownText $markdown,
         private readonly MediaAssetRepository $media,
+        private readonly LocalizationConfig $localization,
     ) {}
 
     public function build(): ContentQualityData
@@ -36,6 +45,9 @@ class ContentQualityReport
 
         $this->translations(PageTranslation::query()->published()->with('page')->lazyById(200), 'admin.pages.edit', 'page_id', $found);
         $this->translations(ArticleTranslation::query()->published()->lazyById(200), 'admin.articles.edit', 'article_id', $found);
+        $this->callsToAction($found);
+        $this->menuItems($found);
+        $this->portfolioProjects($found);
         $this->images($found);
 
         $issues = [];
@@ -94,6 +106,90 @@ class ContentQualityReport
             }
             $titles[$key] = true;
         }
+    }
+
+    /**
+     * @param  array<string, list<ContentIssueData>>  $found
+     */
+    private function callsToAction(array &$found): void
+    {
+        $fallback = $this->localization->getPublicDefault();
+
+        foreach (ArticleCta::query()->where('enabled', true)->lazyById(200) as $cta) {
+            foreach ($cta->content as $locale => $content) {
+                $this->typedAddress(
+                    $content['url'],
+                    'cta:'.$cta->id.':'.$locale,
+                    $content['title'] ?: $cta->titleIn($locale, $fallback),
+                    $locale,
+                    route('admin.article-ctas.edit', $cta),
+                    $found,
+                );
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, list<ContentIssueData>>  $found
+     */
+    private function menuItems(array &$found): void
+    {
+        foreach (MenuItem::query()->where('type', MenuItemType::External)->lazyById(200) as $item) {
+            $this->typedAddress(
+                (string) $item->url,
+                'menu:'.$item->id,
+                $item->label ?: (string) $item->url,
+                $item->locale,
+                route('admin.navigation.edit', $item),
+                $found,
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, list<ContentIssueData>>  $found
+     */
+    private function portfolioProjects(array &$found): void
+    {
+        $sections = HomeSection::query()
+            ->where('type', HomeSectionType::Portfolio)
+            ->where('enabled', true)
+            ->lazyById(200);
+
+        foreach ($sections as $section) {
+            /** @var PortfolioContentData $content */
+            $content = $section->content;
+
+            foreach ($content->items as $index => $project) {
+                $this->typedAddress(
+                    (string) $project->url,
+                    'portfolio:'.$section->id.':'.$index,
+                    $project->title,
+                    $section->locale,
+                    route('admin.home-sections.edit', $section),
+                    $found,
+                );
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, list<ContentIssueData>>  $found
+     */
+    private function typedAddress(string $href, string $key, string $label, string $locale, string $editUrl, array &$found): void
+    {
+        if (! $this->links->isBroken($href)) {
+            return;
+        }
+
+        $found[ContentIssueType::BrokenLink->value][] = new ContentIssueData(
+            id: ContentIssueType::BrokenLink->value.':'.$key,
+            type: ContentIssueType::BrokenLink,
+            label: $label,
+            locale: $locale,
+            editUrl: $editUrl,
+            detail: Str::limit($href, 200),
+        );
     }
 
     private function isEmpty(PageTranslation|ArticleTranslation $translation): bool

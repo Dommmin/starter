@@ -1283,7 +1283,7 @@ return [
         ],
         'title' => 'Content quality',
         'navLabel' => 'Content quality',
-        'description' => 'Problems in published content and images. Open a name to fix it in the editor.',
+        'description' => 'Problems in published content, links and images. Open a name to fix it.',
         'truncated' => 'Showing :shown of :total issues.',
         'emptyTitle' => 'No issues',
         'emptyDescription' => 'Published content and images passed the checks.',

@@ -86,6 +86,35 @@ test('a user cannot remove the subscription of somebody else', function () {
     expect($owner->pushSubscriptions()->count())->toBe(1);
 });
 
+test('knowing the endpoint is not enough to take over a subscription', function (array $keys) {
+    PushSetting::factory()->create();
+    $owner = User::factory()->create();
+    $owner->updatePushSubscription(pushPayload()['endpoint'], pushPayload()['public_key'], pushPayload()['auth_token']);
+    $intruder = User::factory()->create();
+
+    $this->actingAs($intruder)
+        ->post(route('push-subscription.store'), [...pushPayload(), ...$keys])
+        ->assertSessionHasErrors('endpoint');
+
+    expect($owner->pushSubscriptions()->count())->toBe(1)
+        ->and($intruder->pushSubscriptions()->count())->toBe(0);
+})->with([
+    'other public key' => [['public_key' => 'BOtherKey']],
+    'other auth token' => [['auth_token' => 'otherToken']],
+]);
+
+test('the same browser moves its subscription to the account now signed in', function () {
+    PushSetting::factory()->create();
+    $first = User::factory()->create();
+    $first->updatePushSubscription(pushPayload()['endpoint'], pushPayload()['public_key'], pushPayload()['auth_token']);
+    $second = User::factory()->create();
+
+    $this->actingAs($second)->post(route('push-subscription.store'), pushPayload())->assertSessionHasNoErrors();
+
+    expect($first->pushSubscriptions()->count())->toBe(0)
+        ->and($second->pushSubscriptions()->count())->toBe(1);
+});
+
 test('deleting an account removes its subscriptions', function () {
     $user = User::factory()->create();
     $user->updatePushSubscription(pushPayload()['endpoint'], 'key', 'token');

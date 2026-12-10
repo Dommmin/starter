@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
+import { AccessibilitySwitcher } from './accessibility-switcher';
 import { AnnouncementBar } from './announcement-bar';
 import { AnnouncementPopup } from './announcement-popup';
 import type { BrandLogoImage } from './brand-logo';
@@ -13,6 +14,7 @@ import { PublicHeader } from './public-header';
 import { useSiteBrand } from './site-brand';
 import { ThemeDecor, ThemePreviewNotice } from './theme-decor';
 import { ThemeSwitcher } from './theme-switcher';
+import { PrefetchByDefault } from './prefetch';
 
 export type PublicChromeFooter = {
     /**
@@ -125,91 +127,97 @@ export function PublicChrome({
         }));
 
     return (
-        <div className="flex min-h-svh flex-col">
-            {announcement?.display === 'popup' && (
-                <AnnouncementPopup
-                    message={announcement.message}
-                    title={t('announcement.label')}
-                    closeLabel={t('announcement.close')}
-                    paused={
-                        cookieConsent.isActive && cookieConsent.granted === null
+        <PrefetchByDefault value>
+            <div className="flex min-h-svh flex-col">
+                {announcement?.display === 'popup' && (
+                    <AnnouncementPopup
+                        message={announcement.message}
+                        title={t('announcement.label')}
+                        closeLabel={t('announcement.close')}
+                        paused={
+                            cookieConsent.isActive &&
+                            cookieConsent.granted === null
+                        }
+                        link={
+                            announcement.linkUrl && announcement.linkLabel
+                                ? {
+                                      href: announcement.linkUrl,
+                                      label: announcement.linkLabel,
+                                  }
+                                : undefined
+                        }
+                    />
+                )}
+                {announcement && announcement.display !== 'popup' && (
+                    <AnnouncementBar
+                        message={announcement.message}
+                        tone={announcement.tone}
+                        link={
+                            announcement.linkUrl && announcement.linkLabel
+                                ? {
+                                      href: announcement.linkUrl,
+                                      label: announcement.linkLabel,
+                                  }
+                                : undefined
+                        }
+                        regionLabel={t('announcement.label')}
+                    />
+                )}
+
+                <PublicHeader
+                    navItems={navItems ?? navigation?.header}
+                    logo={resolvedLogo}
+                    brandName={brandName}
+                    overlay={headerOverlay}
+                />
+                {!headerOverlay && (
+                    <ThemeDecor effect={theme?.effect} place="header" />
+                )}
+
+                {consent && (
+                    <CookieConsent consent={consent} state={cookieConsent} />
+                )}
+
+                <main id="main-content" className="flex-1">
+                    {children}
+                </main>
+
+                <NewsletterSignup
+                    privacyUrl={consent?.policyUrl}
+                    localePrefix={
+                        i18n && i18n.locale !== i18n.defaultLocale
+                            ? i18n.locale
+                            : null
                     }
-                    link={
-                        announcement.linkUrl && announcement.linkLabel
+                />
+
+                <Footer
+                    copyright={copyright}
+                    groups={footer?.groups ?? navigation?.footer}
+                    contact={contact}
+                    social={social}
+                    logo={resolvedLogo}
+                    brandName={brandName}
+                    description={withoutNull(site?.tagline)}
+                    trailing={
+                        auth?.user ? undefined : (
+                            <ThemeSwitcher variant="inline" />
+                        )
+                    }
+                    cookieSettings={
+                        cookieConsent.isActive
                             ? {
-                                  href: announcement.linkUrl,
-                                  label: announcement.linkLabel,
+                                  label: t('cookies.footerLink'),
+                                  onOpen: cookieConsent.openSettings,
                               }
                             : undefined
                     }
                 />
-            )}
-            {announcement && announcement.display !== 'popup' && (
-                <AnnouncementBar
-                    message={announcement.message}
-                    tone={announcement.tone}
-                    link={
-                        announcement.linkUrl && announcement.linkLabel
-                            ? {
-                                  href: announcement.linkUrl,
-                                  label: announcement.linkLabel,
-                              }
-                            : undefined
-                    }
-                    regionLabel={t('announcement.label')}
-                />
-            )}
 
-            <PublicHeader
-                navItems={navItems ?? navigation?.header}
-                logo={resolvedLogo}
-                brandName={brandName}
-                overlay={headerOverlay}
-            />
-            {!headerOverlay && (
-                <ThemeDecor effect={theme?.effect} place="header" />
-            )}
-
-            {consent && (
-                <CookieConsent consent={consent} state={cookieConsent} />
-            )}
-
-            <main id="main-content" className="flex-1">
-                {children}
-            </main>
-
-            <NewsletterSignup
-                privacyUrl={consent?.policyUrl}
-                localePrefix={
-                    i18n && i18n.locale !== i18n.defaultLocale
-                        ? i18n.locale
-                        : null
-                }
-            />
-
-            <Footer
-                copyright={copyright}
-                groups={footer?.groups ?? navigation?.footer}
-                contact={contact}
-                social={social}
-                logo={resolvedLogo}
-                brandName={brandName}
-                description={withoutNull(site?.tagline)}
-                trailing={
-                    auth?.user ? undefined : <ThemeSwitcher variant="inline" />
-                }
-                cookieSettings={
-                    cookieConsent.isActive
-                        ? {
-                              label: t('cookies.footerLink'),
-                              onOpen: cookieConsent.openSettings,
-                          }
-                        : undefined
-                }
-            />
-
-            <ThemeDecor effect={theme?.effect} place="page" />
-            {theme?.preview && <ThemePreviewNotice />}
-        </div>
+                <AccessibilitySwitcher variant="floating" />
+                <ThemeDecor effect={theme?.effect} place="page" />
+                {theme?.preview && <ThemePreviewNotice />}
+            </div>
+        </PrefetchByDefault>
     );
 }

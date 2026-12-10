@@ -25,6 +25,7 @@ export default function ContactModal({
             title={t('contact.title')}
             description={t('contact.description')}
             closeLabel={t('contact.close')}
+            size="wide"
         >
             <ContactForm contactForm={contactForm} embedded />
         </Dialog>

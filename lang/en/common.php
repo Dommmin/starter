@@ -61,6 +61,37 @@ return [
         ],
     ],
 
+    'share' => [
+        'label' => 'Share',
+        'device' => 'Share',
+        'on' => 'Share on :network',
+        'email' => 'Share by e-mail',
+        'emailShort' => 'E-mail',
+        'copy' => 'Copy link',
+        'copied' => 'Link copied',
+    ],
+
+    'video' => [
+        'title' => 'Video',
+        'notice' => 'The video comes from :provider. Once loaded, the provider receives your connection data and may set cookies.',
+        'load' => 'Load the :provider video',
+        'openDirectly' => 'Watch on :provider',
+    ],
+
+    'gallery' => [
+        'open' => 'Open image :number of :total',
+        'title' => 'Image :number of :total',
+        'previous' => 'Previous image',
+        'next' => 'Next image',
+        'close' => 'Close',
+    ],
+
+    'map' => [
+        'load' => 'Load the map',
+        'notice' => 'The map comes from OpenStreetMap. Once loaded, the provider receives your connection data and may set cookies.',
+        'openDirectly' => 'Open the map on OpenStreetMap',
+    ],
+
     'booking' => [
         'title' => 'Book an appointment',
         'notice' => 'The calendar comes from :provider. Once loaded, the provider receives your connection data and may set cookies.',

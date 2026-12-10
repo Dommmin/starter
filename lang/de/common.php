@@ -61,6 +61,37 @@ return [
         ],
     ],
 
+    'share' => [
+        'label' => 'Teilen',
+        'device' => 'Teilen',
+        'on' => 'Auf :network teilen',
+        'email' => 'Per E-Mail teilen',
+        'emailShort' => 'E-Mail',
+        'copy' => 'Link kopieren',
+        'copied' => 'Link kopiert',
+    ],
+
+    'video' => [
+        'title' => 'Video',
+        'notice' => 'Das Video stammt von :provider. Nach dem Laden erhält der Anbieter Ihre Verbindungsdaten und kann Cookies setzen.',
+        'load' => 'Video von :provider laden',
+        'openDirectly' => 'Auf :provider ansehen',
+    ],
+
+    'gallery' => [
+        'open' => 'Bild :number von :total öffnen',
+        'title' => 'Bild :number von :total',
+        'previous' => 'Vorheriges Bild',
+        'next' => 'Nächstes Bild',
+        'close' => 'Schließen',
+    ],
+
+    'map' => [
+        'load' => 'Karte laden',
+        'notice' => 'Die Karte stammt von OpenStreetMap. Nach dem Laden erhält der Anbieter Ihre Verbindungsdaten und kann Cookies setzen.',
+        'openDirectly' => 'Karte auf OpenStreetMap öffnen',
+    ],
+
     'booking' => [
         'title' => 'Termin buchen',
         'notice' => 'Der Kalender stammt von :provider. Nach dem Laden erhält der Anbieter Ihre Verbindungsdaten und kann Cookies setzen.',

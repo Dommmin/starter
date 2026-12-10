@@ -138,6 +138,8 @@ function makeEditor(
             appIconMediaId: null,
             taxId: null,
             mapUrl: null,
+            mapLatitude: null,
+            mapLongitude: null,
             openingHours: {
                 monday: { opens: '', closes: '' },
                 tuesday: { opens: '', closes: '' },

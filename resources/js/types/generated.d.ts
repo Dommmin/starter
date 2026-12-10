@@ -1056,6 +1056,8 @@ declare namespace App {
                     appIconMediaId: number | null;
                     taxId: string | null;
                     mapUrl: string | null;
+                    mapLatitude: number | null;
+                    mapLongitude: number | null;
                     openingHours: {
                         [day in App.Enums.Weekday]: {
                             opens: string;
@@ -1746,6 +1748,7 @@ declare namespace App {
                 defaultDescription: string | null;
                 organization: App.Data.Seo.SeoOrganizationData;
                 noindex: boolean;
+                feedUrl: string | null;
             };
             export type SeoOrganizationData = {
                 name: string;
@@ -1773,6 +1776,8 @@ declare namespace App {
                 taxId: string | null;
                 mapUrl: string | null;
                 openingHours: App.Data.Settings.OpeningHoursDayData[] | null;
+                mapLatitude: number | null;
+                mapLongitude: number | null;
             };
             export type SiteSettingsData = {
                 name: string;

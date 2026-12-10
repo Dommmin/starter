@@ -136,6 +136,8 @@ test('public pages share the site settings without the contact form recipient', 
                 'taxId' => null,
                 'mapUrl' => null,
                 'openingHours' => null,
+                'mapLatitude' => null,
+                'mapLongitude' => null,
             ],
             'social' => [
                 ['network' => 'facebook', 'label' => 'Facebook', 'url' => 'https://facebook.com/acme'],

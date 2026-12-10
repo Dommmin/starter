@@ -196,6 +196,11 @@ test('invalid settings are rejected without saving anything', function (Closure 
     'app icon in quarantine' => [fn () => ['app_icon_media_id' => MediaAsset::factory()->create(['width' => 1024, 'height' => 1024])->id], 'app_icon_media_id'],
     'tax id with markup' => [fn () => ['tax_id' => '<b>123</b>'], 'tax_id'],
     'plain http map link' => [fn () => ['map_url' => 'http://maps.example.com/acme'], 'map_url'],
+    'latitude without longitude' => [fn () => ['map_latitude' => '52.2297', 'map_longitude' => null], 'map_longitude'],
+    'longitude without latitude' => [fn () => ['map_latitude' => null, 'map_longitude' => '21.0122'], 'map_latitude'],
+    'latitude out of range' => [fn () => ['map_latitude' => '91', 'map_longitude' => '21.0122'], 'map_latitude'],
+    'longitude out of range' => [fn () => ['map_latitude' => '52.2297', 'map_longitude' => '-181'], 'map_longitude'],
+    'coordinates as text' => [fn () => ['map_latitude' => 'north', 'map_longitude' => 'east'], 'map_latitude'],
     'full meta tag as verification' => [fn () => ['google_site_verification' => '<meta name="google-site-verification" content="abc">'], 'google_site_verification'],
     'unknown weekday' => [fn () => ['opening_hours' => ['funday' => ['opens' => '09:00', 'closes' => '17:00']]], 'opening_hours'],
     'closing before opening' => [fn () => ['opening_hours' => ['monday' => ['opens' => '17:00', 'closes' => '09:00']]], 'opening_hours.monday.closes'],
@@ -344,6 +349,8 @@ test('appearance and company details are saved, audited and shown in the form', 
             'favicon_media_id' => $favicon->id,
             'tax_id' => 'PL 123-456-32-18',
             'map_url' => 'https://maps.example.com/acme',
+            'map_latitude' => '52.229676',
+            'map_longitude' => '21.012229',
             'google_site_verification' => 'abc_DEF-123',
             'opening_hours' => [
                 'monday' => ['opens' => '09:00', 'closes' => '17:00'],
@@ -361,10 +368,12 @@ test('appearance and company details are saved, audited and shown in the form', 
         ->and($settings->opening_hours)->toHaveCount(7)
         ->and($settings->opening_hours[0])->toBe(['day' => 'monday', 'opens' => '09:00', 'closes' => '17:00'])
         ->and($settings->opening_hours[1])->toBe(['day' => 'tuesday', 'opens' => null, 'closes' => null])
+        ->and($settings->map_latitude)->toBe(52.229676)
+        ->and($settings->map_longitude)->toBe(21.012229)
         ->and($settings->opening_hours[5])->toBe(['day' => 'saturday', 'opens' => '10:00', 'closes' => '14:00']);
 
     expect(AuditLog::query()->sole()->changes)
-        ->toHaveKeys(['theme', 'default_theme', 'favicon_media_id', 'tax_id', 'map_url', 'opening_hours', 'google_site_verification']);
+        ->toHaveKeys(['theme', 'default_theme', 'favicon_media_id', 'tax_id', 'map_url', 'map_latitude', 'map_longitude', 'opening_hours', 'google_site_verification']);
 
     $this->actingAs($admin)->get(route('admin.site-settings.edit'))
         ->assertInertia(fn (Assert $inertia) => $inertia

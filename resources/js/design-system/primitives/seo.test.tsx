@@ -23,6 +23,7 @@ vi.mock('@inertiajs/react', () => ({
                     logo: null,
                 },
                 noindex: seoState.noindex,
+                feedUrl: 'https://example.test/feed.xml',
             },
         },
     }),
@@ -148,6 +149,7 @@ describe('Seo', () => {
         expect(html).toContain('name="robots" content="noindex,nofollow"');
         expect(html).not.toContain('rel="canonical"');
         expect(html).not.toContain('rel="alternate"');
+        expect(html).not.toContain('application/rss+xml');
     });
 
     it('renders JSON-LD that cannot break out of its script element', () => {
@@ -191,5 +193,12 @@ describe('Seo site-wide noindex', () => {
         } finally {
             seoState.noindex = false;
         }
+    });
+
+    it('advertises the RSS feed for autodiscovery', () => {
+        const { html } = renderHead(<Seo />);
+
+        expect(html).toContain('type="application/rss+xml"');
+        expect(html).toContain('href="https://example.test/feed.xml"');
     });
 });

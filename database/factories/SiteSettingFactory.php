@@ -40,6 +40,8 @@ class SiteSettingFactory extends Factory
             'app_icon_media_id' => null,
             'tax_id' => null,
             'map_url' => null,
+            'map_latitude' => null,
+            'map_longitude' => null,
             'opening_hours' => null,
             'google_site_verification' => null,
             'plausible_domain' => null,

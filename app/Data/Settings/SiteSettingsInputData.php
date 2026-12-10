@@ -45,6 +45,8 @@ class SiteSettingsInputData extends Data
         public ?int $appIconMediaId = null,
         public ?string $taxId = null,
         public ?string $mapUrl = null,
+        public ?float $mapLatitude = null,
+        public ?float $mapLongitude = null,
         public ?array $openingHours = null,
         public ?string $googleSiteVerification = null,
         public ?string $plausibleDomain = null,

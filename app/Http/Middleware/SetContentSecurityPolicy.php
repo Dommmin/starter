@@ -62,13 +62,18 @@ class SetContentSecurityPolicy
             'form-action' => ["'self'"],
         ];
 
-        // Without frame-src the default ('self') applies; the booking
-        // calendar and the Turnstile challenge are the only extra frames.
+        // Frames load only after a click: the video and map embeds (privacy-enhanced
+        // YouTube and Vimeo hosts, OpenStreetMap) and, when configured, the booking
+        // calendar; the Turnstile challenge frame only while it is on.
         $booking = BookingProvider::origin();
-        $frames = [...($booking !== null ? [$booking] : []), ...$turnstile];
-        if ($frames !== []) {
-            $directives['frame-src'] = ["'self'", ...$frames];
-        }
+        $directives['frame-src'] = [
+            "'self'",
+            'https://www.youtube-nocookie.com',
+            'https://player.vimeo.com',
+            'https://www.openstreetmap.org',
+            ...($booking !== null ? [$booking] : []),
+            ...$turnstile,
+        ];
 
         $reportUri = config('csp.report_uri');
         if (is_string($reportUri) && $reportUri !== '') {

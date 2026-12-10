@@ -61,6 +61,8 @@ class UpdateSiteSettings
         'app_icon_media_id',
         'tax_id',
         'map_url',
+        'map_latitude',
+        'map_longitude',
         'opening_hours',
         'google_site_verification',
         'plausible_domain',
@@ -137,6 +139,8 @@ class UpdateSiteSettings
                 'app_icon_media_id' => $input->appIconMediaId,
                 'tax_id' => $input->taxId,
                 'map_url' => $input->mapUrl,
+                'map_latitude' => $input->mapLatitude,
+                'map_longitude' => $input->mapLongitude,
                 'opening_hours' => $input->openingHours === null
                     ? null
                     : array_map(fn (OpeningHoursDayData $day): array => $day->toRow(), $input->openingHours),

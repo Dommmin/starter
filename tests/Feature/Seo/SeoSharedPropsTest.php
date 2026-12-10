@@ -30,6 +30,7 @@ test('the shared seo prop exposes site defaults and the canonical url without qu
                     'logo' => 'https://cdn.example.test/logo.png',
                 ],
                 'noindex' => false,
+                'feedUrl' => url('/pl/feed.xml'),
             ])
             ->where('i18n.alternateUrls', [
                 'en' => url('/'),

@@ -104,6 +104,8 @@ export function PublicChrome({
                   address: withoutNull(site.contact.address),
                   taxId: withoutNull(site.contact.taxId),
                   mapUrl: withoutNull(site.contact.mapUrl),
+                  mapLatitude: withoutNull(site.contact.mapLatitude),
+                  mapLongitude: withoutNull(site.contact.mapLongitude),
                   openingHours: site.contact.openingHours
                       ? groupOpeningHours(
                             site.contact.openingHours,

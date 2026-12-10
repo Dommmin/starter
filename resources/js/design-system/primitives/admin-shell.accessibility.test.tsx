@@ -67,6 +67,7 @@ const shellProps: Omit<AdminShellProps, 'children'> = {
     brandName: 'Starter',
     brandSubtitle: 'Administration',
     homeHref: '/admin',
+    siteHref: '/',
     navGroups: [
         {
             id: 'dashboard',

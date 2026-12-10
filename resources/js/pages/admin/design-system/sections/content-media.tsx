@@ -100,7 +100,7 @@ function ContentMediaSection() {
 
     const richTextLabels = Object.fromEntries(
         richTextLabelKeys.map((key) => [key, t(`admin.richText.${key}`)]),
-    ) as RichTextFieldLabels;
+    ) as Omit<RichTextFieldLabels, 'fullPreview'>;
 
     const markdownLabels = {
         ...richTextLabels,

@@ -193,9 +193,7 @@ export default function AdminLayout({
                         'faqs',
                         t('admin.faqs.navLabel'),
                         faqsIndex(),
-                        Briefcase,
                         CircleHelp,
-                        Inbox,
                     ),
                 ),
                 // app:make-resource: new navigation items

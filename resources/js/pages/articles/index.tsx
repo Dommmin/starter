@@ -154,23 +154,37 @@ export default function ArticlesIndex({
                                                         {article.title}
                                                     </Link>
                                                 </Heading>
-                                                {article.publishedAt && (
+                                                {(article.publishedAt ||
+                                                    article.readingMinutes) && (
                                                     <Text
                                                         variant="caption"
                                                         tone="muted"
                                                     >
-                                                        {t(
-                                                            'articles.publishedOn',
-                                                            {
-                                                                date: formatDate(
-                                                                    article.publishedAt,
+                                                        {[
+                                                            article.publishedAt &&
+                                                                t(
+                                                                    'articles.publishedOn',
                                                                     {
-                                                                        dateStyle:
-                                                                            'long',
+                                                                        date: formatDate(
+                                                                            article.publishedAt,
+                                                                            {
+                                                                                dateStyle:
+                                                                                    'long',
+                                                                            },
+                                                                        ),
                                                                     },
                                                                 ),
-                                                            },
-                                                        )}
+                                                            article.readingMinutes &&
+                                                                t(
+                                                                    'articles.readingTime',
+                                                                    {
+                                                                        minutes:
+                                                                            article.readingMinutes,
+                                                                    },
+                                                                ),
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' · ')}
                                                     </Text>
                                                 )}
                                                 {article.excerpt && (

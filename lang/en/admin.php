@@ -554,6 +554,9 @@ return [
     ],
 
     'articles' => [
+        'editorTabs' => 'Editor sections',
+        'contentTab' => 'Content',
+        'seoTab' => 'SEO',
         'title' => 'Articles',
         'navLabel' => 'Articles',
         'description' => 'Write, translate, schedule, and publish articles and news.',

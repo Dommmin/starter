@@ -3,8 +3,20 @@
 return [
     'title' => 'Ustawienia',
     'description' => 'Zarządzaj swoim profilem i preferencjami konta',
+    'push' => [
+        'title' => 'Powiadomienia na tym urządzeniu',
+        'description' => 'Otrzymuj powiadomienia push w tej przeglądarce. Na iPhonie najpierw dodaj stronę do ekranu początkowego.',
+        'enable' => 'Włącz powiadomienia',
+        'disable' => 'Wyłącz na tym urządzeniu',
+        'enabled' => 'Włączono powiadomienia na tym urządzeniu.',
+        'disabled' => 'Wyłączono powiadomienia na tym urządzeniu.',
+        'noSupport' => 'Ta przeglądarka nie obsługuje powiadomień push.',
+        'blocked' => 'Powiadomienia są zablokowane. Zezwól na nie w ustawieniach przeglądarki dla tej strony.',
+        'failed' => 'Nie udało się zmienić powiadomień. Spróbuj ponownie.',
+        'unsupported' => 'Usługa push tej przeglądarki nie jest obsługiwana.',
+    ],
     'profile' => [
-        'commentNotifications' => 'Wysyłaj e-maile o odpowiedziach, wzmiankach i komentarzach do moderacji',
+        'commentNotifications' => 'Powiadamiaj mnie o odpowiedziach, wzmiankach i komentarzach do moderacji',
         'title' => 'Profil',
         'heading' => 'Informacje profilu',
         'subheading' => 'Zaktualizuj swoje imię, nazwisko i adres e-mail.',

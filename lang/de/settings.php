@@ -3,8 +3,20 @@
 return [
     'title' => 'Einstellungen',
     'description' => 'Verwalten Sie Ihr Profil und Ihre Kontoeinstellungen',
+    'push' => [
+        'title' => 'Benachrichtigungen auf diesem Gerät',
+        'description' => 'Push-Benachrichtigungen in diesem Browser erhalten. Auf dem iPhone zuerst die Seite zum Home-Bildschirm hinzufügen.',
+        'enable' => 'Benachrichtigungen aktivieren',
+        'disable' => 'Auf diesem Gerät deaktivieren',
+        'enabled' => 'Benachrichtigungen auf diesem Gerät aktiviert.',
+        'disabled' => 'Benachrichtigungen auf diesem Gerät deaktiviert.',
+        'noSupport' => 'Dieser Browser unterstützt keine Push-Benachrichtigungen.',
+        'blocked' => 'Benachrichtigungen sind blockiert. Erlauben Sie sie in den Browsereinstellungen für diese Seite.',
+        'failed' => 'Benachrichtigungen konnten nicht geändert werden. Erneut versuchen.',
+        'unsupported' => 'Der Push-Dienst dieses Browsers wird nicht unterstützt.',
+    ],
     'profile' => [
-        'commentNotifications' => 'E-Mails zu Antworten, Erwähnungen und zu prüfenden Kommentaren senden',
+        'commentNotifications' => 'Über Antworten, Erwähnungen und zu moderierende Kommentare benachrichtigen',
         'title' => 'Profil',
         'heading' => 'Profilinformationen',
         'subheading' => 'Aktualisieren Sie Ihren Namen und Ihre E-Mail-Adresse.',

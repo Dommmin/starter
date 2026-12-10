@@ -1114,6 +1114,11 @@ declare namespace App {
                     key: App.Enums.LaunchCheck;
                     done: boolean;
                 };
+                export type PushSettingsData = {
+                    readonly enabled: boolean;
+                    readonly contactEmail: string | null;
+                    readonly devices: number;
+                };
                 export type SiteLaunchData = {
                     comingSoon: boolean;
                     noindex: boolean;
@@ -1882,6 +1887,7 @@ declare namespace App {
             | 'assistant.suggested'
             | 'ai_settings.updated'
             | 'turnstile_settings.updated'
+            | 'push_settings.updated'
             | 'search_console.updated'
             | 'newsletter.settings_updated'
             | 'newsletter.subscriber_deleted'

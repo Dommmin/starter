@@ -5,16 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Settings\BuildSiteLaunchChecklist;
 use App\Data\Admin\System\AiProviderOptionData;
 use App\Data\Admin\System\AiSettingsData;
+use App\Data\Admin\System\PushSettingsData;
 use App\Data\Admin\System\TurnstileSettingsData;
 use App\Enums\AiProvider;
 use App\Http\Controllers\Controller;
 use App\Models\AiSetting;
+use App\Models\PushSetting;
 use App\Models\TurnstileSetting;
 use App\Models\User;
 use App\Support\Assistant\AiCredentials;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use NotificationChannels\WebPush\PushSubscription;
 
 class SystemStatusController extends Controller
 {
@@ -29,6 +32,8 @@ class SystemStatusController extends Controller
         $user = $request->user();
         $aiSetting = AiSetting::query()->find(AiSetting::SINGLETON_ID);
         $turnstile = TurnstileSetting::query()->find(TurnstileSetting::SINGLETON_ID);
+
+        $pushSetting = PushSetting::query()->find(PushSetting::SINGLETON_ID);
 
         return Inertia::render('admin/system', [
             'system' => [
@@ -66,6 +71,11 @@ class SystemStatusController extends Controller
                 environmentConfigured: $aiCredentials->environmentConfigured(),
                 assistantEnabled: config('assistant.enabled') === true,
                 providers: array_map(AiProviderOptionData::fromProvider(...), AiProvider::cases()),
+            ),
+            'push' => new PushSettingsData(
+                enabled: $pushSetting?->isEnabled() ?? false,
+                contactEmail: $pushSetting?->contact_email,
+                devices: PushSubscription::query()->count(),
             ),
             'turnstile' => new TurnstileSettingsData(
                 siteKey: $turnstile?->site_key,

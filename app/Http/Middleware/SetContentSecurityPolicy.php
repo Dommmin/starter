@@ -56,6 +56,8 @@ class SetContentSecurityPolicy
             'img-src' => ["'self'", 'data:', 'blob:', ...$dev['http']],
             'font-src' => ["'self'", ...$dev['http']],
             'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$turnstile, ...$dev['http'], ...$dev['ws']],
+            // The push service worker (public/sw.js).
+            'worker-src' => ["'self'"],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
             'frame-ancestors' => ["'none'"],

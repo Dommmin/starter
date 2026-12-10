@@ -2,6 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
+import { PushDeviceSettings } from '@/components/push-device-settings';
 import {
     Alert,
     Button,
@@ -27,10 +28,12 @@ export default function Profile({
     mustVerifyEmail,
     status,
     commentNotifications = null,
+    pushPublicKey = null,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     commentNotifications?: boolean | null;
+    pushPublicKey?: string | null;
 }) {
     const { auth } = usePage<PageProps>().props;
     const { t } = useTranslation();
@@ -166,6 +169,10 @@ export default function Profile({
                         </Stack>
                     </form>
                 </Stack>
+
+                {pushPublicKey !== null && (
+                    <PushDeviceSettings publicKey={pushPublicKey} />
+                )}
 
                 <DeleteUser />
             </Stack>

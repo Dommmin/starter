@@ -49,6 +49,8 @@ class SubmitContactMessage
             DeliverContactWebhook::dispatch($contactMessage->id)->afterCommit();
         }
 
+        app(NotifyPanelAboutContactMessage::class)->handle($contactMessage);
+
         $this->queueClassification($contactMessage);
 
         return $contactMessage;

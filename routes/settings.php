@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\AdminLocaleController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\PushSubscriptionController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    Route::post('settings/push', [PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('push-subscription.store');
+    Route::delete('settings/push', [PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('push-subscription.destroy');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 });

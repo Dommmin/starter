@@ -212,6 +212,23 @@ return [
         'developer' => 'Developer',
     ],
 
+    'notifications' => [
+        'title' => 'Notifications',
+        'openUnread' => 'Notifications, unread: :count',
+        'unread' => 'Unread',
+        'empty' => 'No notifications yet.',
+        'loadError' => 'Notifications could not be loaded.',
+        'retry' => 'Try again',
+        'actionError' => 'The change could not be saved.',
+        'markAllRead' => 'Mark all as read',
+        'deleteRead' => 'Delete read',
+        'kinds' => [
+            'contactReceived' => 'New contact message',
+            'contactFailed' => 'A contact message could not be sent',
+            'commentPending' => 'A comment is waiting for moderation',
+            'mediaRejected' => 'The virus scanner rejected a file',
+        ],
+    ],
     'shell' => [
         'sidebarLabel' => 'Panel navigation',
         'modulesLabel' => 'Modules',

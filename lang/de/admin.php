@@ -212,6 +212,23 @@ return [
         'developer' => 'Entwicklung',
     ],
 
+    'notifications' => [
+        'title' => 'Benachrichtigungen',
+        'openUnread' => 'Benachrichtigungen, ungelesen: :count',
+        'unread' => 'Ungelesen',
+        'empty' => 'Noch keine Benachrichtigungen.',
+        'loadError' => 'Benachrichtigungen konnten nicht geladen werden.',
+        'retry' => 'Erneut versuchen',
+        'actionError' => 'Die Änderung konnte nicht gespeichert werden.',
+        'markAllRead' => 'Alle als gelesen markieren',
+        'deleteRead' => 'Gelesene löschen',
+        'kinds' => [
+            'contactReceived' => 'Neue Kontaktnachricht',
+            'contactFailed' => 'Eine Kontaktnachricht konnte nicht gesendet werden',
+            'commentPending' => 'Ein Kommentar wartet auf Moderation',
+            'mediaRejected' => 'Der Virenscanner hat eine Datei abgelehnt',
+        ],
+    ],
     'shell' => [
         'sidebarLabel' => 'Panel-Navigation',
         'modulesLabel' => 'Module',

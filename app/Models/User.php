@@ -52,9 +52,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     protected static function booted(): void
     {
-        // The subscription relation is polymorphic: no foreign key removes it.
+        // Both relations are polymorphic: no foreign key removes them.
         static::deleting(function (User $user): void {
             $user->pushSubscriptions()->delete();
+            $user->notifications()->delete();
         });
     }
 

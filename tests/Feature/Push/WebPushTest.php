@@ -212,7 +212,7 @@ test('no push is queued while push is off', function () {
 
     app(SubmitContactMessage::class)->handle('Jan', 'jan@example.com', 'Hello there', 'en');
 
-    Notification::assertNothingSent();
+    Notification::assertNotSentTo($admin, ContactMessageReceived::class);
 });
 
 test('the channel sends with the keys stored in the panel', function () {

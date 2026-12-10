@@ -741,6 +741,23 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                 )}
                                 <ResourceForm<TabValues>
                                     stickyActions
+                                    tabs={{
+                                        label: t('admin.articles.editorTabs'),
+                                        items: [
+                                            {
+                                                id: 'content',
+                                                label: t(
+                                                    'admin.articles.contentTab',
+                                                ),
+                                            },
+                                            {
+                                                id: 'seo',
+                                                label: t(
+                                                    'admin.articles.seoTab',
+                                                ),
+                                            },
+                                        ],
+                                    }}
                                     values={values}
                                     errors={{
                                         ...Object.fromEntries(
@@ -1038,7 +1055,7 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                                         },
                                         {
                                             id: `seo-${code}`,
-                                            collapsible: true,
+                                            tab: 'seo',
                                             title: t('admin.seo.title'),
                                             description: t(
                                                 'admin.seo.description',

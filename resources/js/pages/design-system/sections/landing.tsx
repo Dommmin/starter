@@ -163,6 +163,7 @@ function LandingSection() {
                               cover: demoMediaImage,
                               coverAlt: '',
                               tags: [],
+                              readingMinutes: null,
                           },
                           {
                               title: longName,
@@ -172,6 +173,7 @@ function LandingSection() {
                               cover: null,
                               coverAlt: '',
                               tags: [],
+                              readingMinutes: null,
                           },
                       ],
             },

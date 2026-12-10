@@ -562,6 +562,9 @@ return [
     ],
 
     'articles' => [
+        'editorTabs' => 'Części edytora',
+        'contentTab' => 'Treść',
+        'seoTab' => 'SEO',
         'title' => 'Artykuły',
         'navLabel' => 'Artykuły',
         'description' => 'Pisz, tłumacz, planuj i publikuj artykuły oraz aktualności.',

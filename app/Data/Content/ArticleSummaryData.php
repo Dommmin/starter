@@ -24,6 +24,7 @@ class ArticleSummaryData extends Data
         public ?MediaImageData $cover,
         public string $coverAlt,
         public array $tags = [],
+        public ?int $readingMinutes = null,
     ) {}
 
     /**
@@ -32,7 +33,7 @@ class ArticleSummaryData extends Data
      * @param  list<PublicTagData>  $tags
      * @param  MediaImageData|null  $drawn  Shown when the article has no cover of its own.
      */
-    public static function fromTranslation(ArticleTranslation $translation, string $url, array $tags = [], ?MediaImageData $drawn = null): self
+    public static function fromTranslation(ArticleTranslation $translation, string $url, array $tags = [], ?int $readingMinutes = null, ?MediaImageData $drawn = null): self
     {
         $cover = $translation->article->cover;
 
@@ -44,6 +45,7 @@ class ArticleSummaryData extends Data
             cover: $cover === null ? $drawn : MediaImageData::fromAsset($cover),
             coverAlt: $cover->alt ?? '',
             tags: $tags,
+            readingMinutes: $readingMinutes,
         );
     }
 }

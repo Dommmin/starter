@@ -143,6 +143,7 @@ const sections: Section[] = [
                     cover: null,
                     coverAlt: '',
                     tags: [],
+                    readingMinutes: null,
                 },
             ],
             listUrl: '/articles',

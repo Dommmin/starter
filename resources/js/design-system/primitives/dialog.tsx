@@ -18,7 +18,7 @@ export type DialogProps = {
     children: ReactNode;
     /** Trailing action buttons; stacked on phones, right-aligned from `sm`. */
     actions?: ReactNode;
-    /** `wide` for reading long content, e.g. the preview of an article. */
+    /** `wide` for long content or a form with fields side by side. */
     size?: 'default' | 'wide';
     /** Blocks closing (Escape, outside click, close button) while true. */
     isPending?: boolean;

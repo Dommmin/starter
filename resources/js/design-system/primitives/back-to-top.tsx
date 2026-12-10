@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { prefersReducedMotion } from '@/lib/reduced-motion';
 import { cn } from '@/lib/utils';
+import { aboveBottomBar, bottomBarOverlap, watchViewport } from './bottom-bar';
 import { IconButton } from './icon-button';
 
 export type BackToTopProps = {
@@ -14,20 +15,6 @@ export type BackToTopProps = {
 
 /** Scroll distance, in viewport heights, after which the button appears. */
 const THRESHOLD = 1.5;
-
-/**
- * Height of the viewport bottom covered by a bar marked `data-bottom-bar`
- * (the cookie banner), so the button can rise above it.
- */
-function bottomBarOverlap(): number {
-    const bar = document.querySelector<HTMLElement>('[data-bottom-bar]');
-
-    if (!bar) {
-        return 0;
-    }
-
-    return Math.max(0, window.innerHeight - bar.getBoundingClientRect().top);
-}
 
 /**
  * Floating "back to top" button in the bottom right corner. It appears
@@ -43,37 +30,14 @@ export function BackToTop({ targetId = 'main-content' }: BackToTopProps) {
     const [isVisible, setIsVisible] = useState(false);
     const [barOverlap, setBarOverlap] = useState(0);
 
-    useEffect(() => {
-        let frame = 0;
-
-        const update = () => {
-            frame = 0;
-            setIsVisible(window.scrollY > window.innerHeight * THRESHOLD);
-            setBarOverlap(bottomBarOverlap());
-        };
-        const onScroll = () => {
-            if (frame === 0) {
-                frame = window.requestAnimationFrame(update);
-            }
-        };
-
-        update();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll);
-        // The page height changes when the bar appears, resizes or closes.
-        const observer =
-            typeof ResizeObserver === 'undefined'
-                ? null
-                : new ResizeObserver(onScroll);
-        observer?.observe(document.body);
-
-        return () => {
-            window.removeEventListener('scroll', onScroll);
-            window.removeEventListener('resize', onScroll);
-            observer?.disconnect();
-            window.cancelAnimationFrame(frame);
-        };
-    }, []);
+    useEffect(
+        () =>
+            watchViewport(() => {
+                setIsVisible(window.scrollY > window.innerHeight * THRESHOLD);
+                setBarOverlap(bottomBarOverlap());
+            }),
+        [],
+    );
 
     function scrollToTop() {
         window.scrollTo({
@@ -93,13 +57,7 @@ export function BackToTop({ targetId = 'main-content' }: BackToTopProps) {
     return (
         <div
             inert={!isVisible}
-            style={
-                barOverlap > 0
-                    ? {
-                          bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${barOverlap}px)`,
-                      }
-                    : undefined
-            }
+            style={aboveBottomBar(barOverlap)}
             className={cn(
                 'fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-(--control-radius) shadow-lg sm:right-6',
                 'motion-safe:transition-[opacity,translate] motion-safe:duration-300',

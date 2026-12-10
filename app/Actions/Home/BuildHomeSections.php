@@ -39,6 +39,7 @@ use App\Repositories\Home\HomeSectionRepository;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Services\Home\HomeLinkResolver;
 use App\Services\Localization\LocalizedUrlGenerator;
+use App\Services\Seo\ArticleOgImage;
 use Illuminate\Database\Eloquent\Collection;
 use LogicException;
 
@@ -56,6 +57,7 @@ class BuildHomeSections
         private readonly HomeLinkResolver $links,
         private readonly LocalizedUrlGenerator $urls,
         private readonly MediaAssetRepository $media,
+        private readonly ArticleOgImage $ogImages,
     ) {}
 
     /**
@@ -187,6 +189,7 @@ class BuildHomeSections
             $items[] = ArticleSummaryData::fromTranslation(
                 $translation,
                 $this->urls->url('articles.show', ['slug' => $translation->slug], $locale),
+                drawn: $this->ogImages->picture($translation),
             );
         }
 

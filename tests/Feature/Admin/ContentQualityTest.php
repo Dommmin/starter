@@ -1,6 +1,12 @@
 <?php
 
+use App\Data\Home\PortfolioContentData;
+use App\Data\Home\PortfolioItemData;
+use App\Enums\HomeSectionType;
+use App\Models\ArticleCta;
+use App\Models\HomeSection;
 use App\Models\MediaAsset;
+use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageSlugRedirect;
 use App\Models\PageTranslation;
@@ -91,4 +97,38 @@ test('every panel user can open the report and others cannot', function () {
         ->assertInertia(fn (Assert $assert) => $assert->component('admin/quality/index')->where('total', 0));
 
     $this->actingAs(User::factory()->create())->get(route('admin.quality.index'))->assertForbidden();
+});
+
+test('addresses typed into call to action boxes, menus and portfolio projects are checked', function () {
+    qualityPage('live', ['meta_description' => 'Fine']);
+
+    $cta = ArticleCta::factory()->create(['content' => [
+        'en' => ['title' => 'Work with me', 'text' => 'Text', 'button_label' => 'Go', 'url' => 'https://site.test/gone-cta'],
+        'pl' => ['title' => 'Współpraca', 'text' => 'Tekst', 'button_label' => 'Dalej', 'url' => '/live'],
+    ]]);
+    ArticleCta::factory()->create(['enabled' => false]);
+
+    $menuItem = MenuItem::factory()->create(['label' => 'Old offer', 'url' => '/gone-menu']);
+    MenuItem::factory()->create(['url' => '/live']);
+
+    $section = HomeSection::factory()->ofType(HomeSectionType::Portfolio)->enabled()->create([
+        'content' => new PortfolioContentData(items: [
+            new PortfolioItemData(title: 'Shop', url: '/gone-project'),
+            new PortfolioItemData(title: 'Elsewhere', url: 'https://example.com/shop'),
+            new PortfolioItemData(title: 'No link'),
+        ]),
+    ]);
+    HomeSection::factory()->ofType(HomeSectionType::Portfolio)->create([
+        'locale' => 'pl',
+        'content' => new PortfolioContentData(items: [new PortfolioItemData(title: 'Hidden', url: '/gone-hidden')]),
+    ]);
+
+    $issues = app(ContentQualityReport::class)->build()->issues;
+    $found = array_map(fn ($issue): array => [$issue->type->value, $issue->label, $issue->locale, $issue->detail, $issue->editUrl], $issues);
+
+    expect($found)->toBe([
+        ['broken_link', 'Work with me', 'en', 'https://site.test/gone-cta', route('admin.article-ctas.edit', $cta)],
+        ['broken_link', 'Old offer', 'en', '/gone-menu', route('admin.navigation.edit', $menuItem)],
+        ['broken_link', 'Shop', 'en', '/gone-project', route('admin.home-sections.edit', $section)],
+    ]);
 });

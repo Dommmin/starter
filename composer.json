@@ -24,6 +24,7 @@
         "sentry/sentry-laravel": "^4.31",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-permission": "^8.6",
+        "spatie/laravel-responsecache": "^8.7",
         "ueberdosis/tiptap-php": "^2.2"
     },
     "require-dev": {

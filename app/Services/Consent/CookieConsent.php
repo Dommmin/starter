@@ -44,6 +44,19 @@ class CookieConsent
     }
 
     /**
+     * Short form of the visitor's choice: pages rendered for equal keys are
+     * the same.
+     */
+    public function choiceKey(Request $request): string
+    {
+        $granted = $this->granted($request->cookie(self::COOKIE), $this->offeredCategories());
+
+        return $granted === null
+            ? 'unasked'
+            : 'granted:'.implode(',', array_map(fn (ConsentCategory $category): string => $category->value, $granted));
+    }
+
+    /**
      * Optional categories with at least one configured service.
      *
      * @return list<ConsentCategory>

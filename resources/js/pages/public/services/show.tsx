@@ -29,6 +29,10 @@ export default function PublicServiceShow({
     updatedAt,
     cover,
     coverAlt,
+    seoTitle,
+    seoDescription,
+    noindex,
+    ogImage,
 }: App.Data.Content.PublicServiceData) {
     const { t, formatDate } = useTranslation();
     const direction = useVisualDirection();
@@ -36,8 +40,10 @@ export default function PublicServiceShow({
     return (
         <>
             <Seo
-                title={title}
-                description={summary ?? undefined}
+                title={seoTitle ?? title}
+                description={seoDescription ?? summary ?? undefined}
+                image={ogImage ?? undefined}
+                robots={noindex ? 'noindex,follow' : undefined}
                 canonical={canonical}
                 jsonLd={{
                     '@context': 'https://schema.org',

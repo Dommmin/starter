@@ -21,9 +21,10 @@ abstract class CatalogSitemapSource implements SitemapSource
     ) {}
 
     /**
-     * Published records with their translation slugs per language.
+     * Published records with their translation slugs per language; a version
+     * hidden from search engines is left out (`slug` null for the default).
      *
-     * @return iterable<array{slug: string, updatedAt: DateTimeInterface|null, translations: array<string, string>}>
+     * @return iterable<array{slug: string|null, updatedAt: DateTimeInterface|null, translations: array<string, string>}>
      */
     abstract protected function records(): iterable;
 
@@ -54,13 +55,19 @@ abstract class CatalogSitemapSource implements SitemapSource
         );
 
         foreach ($records as $record) {
+            $recordLocales = [...($record['slug'] === null ? [] : [$default]), ...array_keys($record['translations'])];
+
+            if ($recordLocales === []) {
+                continue;
+            }
+
             yield from $this->localized(
                 fn (string $locale): string => $this->urls->url(
                     $this->showRoute(),
-                    ['slug' => $locale === $default ? $record['slug'] : $record['translations'][$locale]],
+                    ['slug' => $locale === $default ? (string) $record['slug'] : $record['translations'][$locale]],
                     $locale,
                 ),
-                [$default, ...array_keys($record['translations'])],
+                $recordLocales,
                 $record['updatedAt']?->format(DateTimeInterface::ATOM),
             );
         }

@@ -34,7 +34,7 @@ class PublicServiceController extends Controller
     ) {}
 
     /**
-     * List published services, newest first. A page number beyond the
+     * List published services in the manual order, newest first by default. A page number beyond the
      * last page is a 404.
      */
     public function index(Request $request): Response
@@ -42,11 +42,12 @@ class PublicServiceController extends Controller
         $locale = $this->localization->getCurrentLocale($request);
         $isDefault = $locale === $this->config->getPublicDefault();
         $paginator = $isDefault
-            ? Service::query()->where('published', true)->with('cover')->latest('id')->paginate(self::PER_PAGE)
+            ? Service::query()->where('published', true)->with('cover')->orderBy('position')->latest('id')->paginate(self::PER_PAGE)
             : ServiceTranslation::query()
                 ->where('locale', $locale)
                 ->whereHas('service', fn ($query) => $query->where('published', true))
                 ->with('service.cover')
+                ->orderBy(Service::query()->select('position')->whereColumn('services.id', 'service_translations.service_id'))
                 ->latest('service_id')
                 ->paginate(self::PER_PAGE);
 
@@ -82,35 +83,42 @@ class PublicServiceController extends Controller
         $default = $this->config->getPublicDefault();
 
         if ($locale === $default) {
-            $service = Service::query()->where('published', true)->where('slug', $slug)->with('translations', 'cover')->firstOrFail();
+            $service = Service::query()->where('published', true)->where('slug', $slug)->with('translations', 'cover', 'ogImage')->firstOrFail();
             $title = $service->name;
             $summary = $service->description;
             $updatedAt = $service->updated_at;
+            $meta = $service;
         } else {
             $translation = ServiceTranslation::query()
                 ->where('locale', $locale)
                 ->where('slug', $slug)
                 ->whereHas('service', fn ($query) => $query->where('published', true))
-                ->with('service.translations', 'service.cover')
+                ->with('service.translations', 'service.cover', 'service.ogImage')
                 ->firstOrFail();
             $service = $translation->service;
             $title = $translation->name;
             $summary = $translation->description;
             $updatedAt = $translation->updated_at;
+            $meta = $translation;
         }
 
         // Languages that exist for this service; with only one there is nothing to link.
-        $alternates = [$default => $this->urls->url('services.show', ['slug' => $service->slug], $default)];
+        $alternates = $service->noindex ? [] : [$default => $this->urls->url('services.show', ['slug' => $service->slug], $default)];
         foreach ($service->translations as $other) {
-            if (in_array($other->locale, $this->config->getPublicLocales(), true)) {
+            if (! $other->noindex && in_array($other->locale, $this->config->getPublicLocales(), true)) {
                 $alternates[$other->locale] = $this->urls->url('services.show', ['slug' => $other->slug], $other->locale);
             }
         }
 
-        if (count($alternates) > 1) {
-            $alternates['x-default'] = $alternates[$default];
+        if (count($alternates) > 1 && ! $meta->noindex) {
+            if (isset($alternates[$default])) {
+                $alternates['x-default'] = $alternates[$default];
+            }
+
             Inertia::share('i18n.alternateUrls', $alternates);
         }
+
+        $shareImage = $service->ogImage ?? $service->cover;
 
         return Inertia::render('public/services/show', new PublicServiceData(
             title: $title,
@@ -122,6 +130,10 @@ class PublicServiceController extends Controller
             updatedAt: $updatedAt?->toIso8601String(),
             cover: $service->cover === null ? null : MediaImageData::fromAsset($service->cover),
             coverAlt: $service->cover->alt ?? '',
+            seoTitle: $meta->seo_title,
+            seoDescription: $meta->seo_description,
+            noindex: $meta->noindex,
+            ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
         ));
     }
 }

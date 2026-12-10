@@ -12,6 +12,12 @@ import {
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
+import {
+    CATALOG_SEO_FIELDS,
+    catalogSeoState,
+    nestCatalogTranslations,
+    type CatalogSeoState,
+} from '@/lib/catalog-seo';
 import { multiSelectLabels } from '@/lib/multi-select-labels';
 import { destroy, edit, index, store, update } from '@/routes/admin/projects';
 
@@ -32,7 +38,7 @@ type FormValues = {
 
 /** One extra language is flat in the form: `translations.<code>.<field>`. */
 type TranslationKey = `translations.${string}`;
-type FormState = FormValues & Record<TranslationKey, string>;
+type FormState = FormValues & CatalogSeoState & Record<TranslationKey, string>;
 
 const TRANSLATED_FIELDS = [
     'name',
@@ -40,6 +46,8 @@ const TRANSLATED_FIELDS = [
     'solution',
     'outcome',
     'slug',
+    'seo_title',
+    'seo_description',
 ] as const;
 
 const FIELD_NAMES: string[] = [
@@ -51,6 +59,7 @@ const FIELD_NAMES: string[] = [
     'slug',
     'published',
     'service_ids',
+    ...CATALOG_SEO_FIELDS,
 ];
 
 function toState(record: RecordData, extraLocales: string[]): FormState {
@@ -60,13 +69,20 @@ function toState(record: RecordData, extraLocales: string[]): FormState {
         const stored = record.translations.find((item) => item.locale === code);
 
         for (const field of TRANSLATED_FIELDS) {
-            translations[`translations.${code}.${field}`] =
-                stored?.[field] ?? '';
+            const value =
+                field === 'seo_title'
+                    ? stored?.seoTitle
+                    : field === 'seo_description'
+                      ? stored?.seoDescription
+                      : stored?.[field];
+
+            translations[`translations.${code}.${field}`] = value ?? '';
         }
     }
 
     return {
         ...translations,
+        ...catalogSeoState(record, extraLocales),
         name: record.name ?? '',
         problem: record.problem ?? '',
         solution: record.solution ?? '',
@@ -76,32 +92,6 @@ function toState(record: RecordData, extraLocales: string[]): FormState {
         slug: record.slug ?? '',
         published: record.published,
         service_ids: record.serviceIds.map(String),
-    };
-}
-
-/** Request payload: the flat translation keys become `translations[code][field]`. */
-function nestTranslations<T extends Record<string, unknown>>(
-    data: T,
-    extraLocales: string[],
-) {
-    const rest: Record<string, unknown> = {};
-    const translations: Record<string, Record<string, string>> = {};
-
-    for (const [key, value] of Object.entries(data)) {
-        const match = /^translations\.([^.]+)\.(.+)$/.exec(key);
-
-        if (match === null) {
-            rest[key] = value;
-        } else {
-            (translations[match[1]] ??= {})[match[2]] = String(value);
-        }
-    }
-
-    return {
-        ...rest,
-        translations: Object.fromEntries(
-            extraLocales.map((code) => [code, translations[code] ?? {}]),
-        ),
     };
 }
 
@@ -144,6 +134,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
             (key) =>
                 key !== 'conflict' &&
                 !FIELD_NAMES.includes(key) &&
+                !key.startsWith('noindex:') &&
                 !key.startsWith('translations.'),
         )
         .map((key) => errors[key] ?? '')
@@ -153,7 +144,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
 
     function submit() {
         form.transform((data) => ({
-            ...nestTranslations(data, extraLocales),
+            ...nestCatalogTranslations(data, extraLocales),
             ...(recordId !== null
                 ? { updated_at: record.updatedAt ?? '' }
                 : {}),
@@ -216,6 +207,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
         control: 'text' | 'textarea',
         label: string,
         rows?: number,
+        required = true,
     ) {
         return {
             type: 'localized' as const,
@@ -223,7 +215,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
             control,
             label,
             rows,
-            required: true,
+            required,
             labels: {
                 tabs: t('admin.projects.languageTabs'),
                 filled: t('admin.projects.languageFilled'),
@@ -366,6 +358,59 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                                       ? t('admin.projects.servicesEmpty')
                                       : undefined,
                             },
+                        ],
+                    },
+                    {
+                        id: 'seo',
+                        title: t('admin.seo.title'),
+                        description: t('admin.catalogSeo.description'),
+                        fields: [
+                            {
+                                ...localized(
+                                    'seo_title',
+                                    'text',
+                                    t('admin.seo.fields.title'),
+                                    undefined,
+                                    false,
+                                ),
+                                hint: t('admin.catalogSeo.titleHelp'),
+                            },
+                            {
+                                ...localized(
+                                    'seo_description',
+                                    'textarea',
+                                    t('admin.catalogSeo.metaDescription'),
+                                    3,
+                                    false,
+                                ),
+                                hint: t('admin.catalogSeo.metaDescriptionHelp'),
+                            },
+                            {
+                                type: 'image',
+                                name: 'og_image_media_id',
+                                label: t('admin.seo.fields.image'),
+                                hint: t('admin.seo.fields.imageHelp'),
+                                picker: imagePicker,
+                                labels: {
+                                    choose: t('admin.seo.image.choose'),
+                                    change: t('admin.seo.image.change'),
+                                    remove: t('admin.seo.image.remove'),
+                                    empty: t('admin.seo.image.empty'),
+                                    preview: t('admin.seo.image.preview'),
+                                },
+                            },
+                            ...languages.map((language) => ({
+                                type: 'switch' as const,
+                                name:
+                                    language.code === editor.locales.default
+                                        ? ('noindex' as const)
+                                        : (`noindex:${language.code}` as const),
+                                label:
+                                    languages.length > 1
+                                        ? `${t('admin.seo.fields.noindex')} (${language.label})`
+                                        : t('admin.seo.fields.noindex'),
+                                hint: t('admin.seo.fields.noindexHelp'),
+                            })),
                         ],
                     },
                 ]}

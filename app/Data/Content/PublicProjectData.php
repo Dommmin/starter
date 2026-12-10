@@ -25,5 +25,9 @@ class PublicProjectData extends Data
         public string $coverAlt,
         public ?string $solution = null,
         public ?string $outcome = null,
+        public ?string $seoTitle = null,
+        public ?string $seoDescription = null,
+        public bool $noindex = false,
+        public ?string $ogImage = null,
     ) {}
 }

@@ -35,14 +35,14 @@ describe('MarkdownContent', () => {
         expect(
             heading?.querySelector('a.heading-anchor')?.getAttribute('href'),
         ).toBe('#o-nas');
-        expect(heading?.textContent).toBe('O nas');
+        expect(heading?.textContent).toBe('O\u00A0nas');
     });
 
     it('keeps the id written in the heading source', () => {
         const container = render('## O nas {#zespol}');
 
         expect(container.querySelector('h2')?.id).toBe('zespol');
-        expect(container.querySelector('h2')?.textContent).toBe('O nas');
+        expect(container.querySelector('h2')?.textContent).toBe('O\u00A0nas');
     });
 
     // Inertia looks an anchor up by the percent-encoded hash, so an id with

@@ -1,5 +1,6 @@
 import type { ResolvedComponent } from '@inertiajs/react';
 import type { ComponentType, ReactNode } from 'react';
+import { preloadMarkdownContent } from '@/design-system/primitives/markdown-renderer';
 import ContactModalLayout from '@/layouts/contact-modal-layout';
 
 type PageModule = { default: ResolvedComponent };
@@ -91,7 +92,20 @@ export function syncSurface(name: string): void {
     }
 }
 
-export async function loadPage(name: string): Promise<ResolvedComponent> {
+/**
+ * A page whose props carry a markdown body needs the markdown renderer
+ * before it renders (SSR and hydration); see `preloadMarkdownContent`.
+ */
+function hasMarkdownBody(page?: { props?: Record<string, unknown> }): boolean {
+    const body = page?.props?.bodyMarkdown;
+
+    return typeof body === 'string' && body.trim() !== '';
+}
+
+export async function loadPage(
+    name: string,
+    page?: { props?: Record<string, unknown> },
+): Promise<ResolvedComponent> {
     const importPage = pages[`../pages/${name}.tsx`];
 
     if (!importPage) {
@@ -99,18 +113,19 @@ export async function loadPage(name: string): Promise<ResolvedComponent> {
     }
 
     const group = layoutGroup(name);
-    const [page, layouts] = await Promise.all([
+    const [module, layouts] = await Promise.all([
         importPage(),
         group === 'none' || loadedLayouts.has(group)
             ? Promise.resolve(null)
             : layoutLoaders[group](),
+        hasMarkdownBody(page) ? preloadMarkdownContent() : Promise.resolve(),
     ]);
 
     if (layouts) {
         loadedLayouts.set(group, layouts);
     }
 
-    return page.default;
+    return module.default;
 }
 
 export function resolveLayout(

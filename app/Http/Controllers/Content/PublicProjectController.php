@@ -34,7 +34,7 @@ class PublicProjectController extends Controller
     ) {}
 
     /**
-     * List published projects, newest first. A page number beyond the
+     * List published projects in the manual order, newest first by default. A page number beyond the
      * last page is a 404.
      */
     public function index(Request $request): Response
@@ -42,11 +42,12 @@ class PublicProjectController extends Controller
         $locale = $this->localization->getCurrentLocale($request);
         $isDefault = $locale === $this->config->getPublicDefault();
         $paginator = $isDefault
-            ? Project::query()->where('published', true)->with('cover')->latest('id')->paginate(self::PER_PAGE)
+            ? Project::query()->where('published', true)->with('cover')->orderBy('position')->latest('id')->paginate(self::PER_PAGE)
             : ProjectTranslation::query()
                 ->where('locale', $locale)
                 ->whereHas('project', fn ($query) => $query->where('published', true))
                 ->with('project.cover')
+                ->orderBy(Project::query()->select('position')->whereColumn('projects.id', 'project_translations.project_id'))
                 ->latest('project_id')
                 ->paginate(self::PER_PAGE);
 
@@ -82,18 +83,19 @@ class PublicProjectController extends Controller
         $default = $this->config->getPublicDefault();
 
         if ($locale === $default) {
-            $project = Project::query()->where('published', true)->where('slug', $slug)->with('translations', 'cover')->firstOrFail();
+            $project = Project::query()->where('published', true)->where('slug', $slug)->with('translations', 'cover', 'ogImage')->firstOrFail();
             $title = $project->name;
             $summary = $project->problem;
             $solution = $project->solution;
             $outcome = $project->outcome;
             $updatedAt = $project->updated_at;
+            $meta = $project;
         } else {
             $translation = ProjectTranslation::query()
                 ->where('locale', $locale)
                 ->where('slug', $slug)
                 ->whereHas('project', fn ($query) => $query->where('published', true))
-                ->with('project.translations', 'project.cover')
+                ->with('project.translations', 'project.cover', 'project.ogImage')
                 ->firstOrFail();
             $project = $translation->project;
             $title = $translation->name;
@@ -101,20 +103,26 @@ class PublicProjectController extends Controller
             $solution = $translation->solution;
             $outcome = $translation->outcome;
             $updatedAt = $translation->updated_at;
+            $meta = $translation;
         }
 
         // Languages that exist for this project; with only one there is nothing to link.
-        $alternates = [$default => $this->urls->url('projects.show', ['slug' => $project->slug], $default)];
+        $alternates = $project->noindex ? [] : [$default => $this->urls->url('projects.show', ['slug' => $project->slug], $default)];
         foreach ($project->translations as $other) {
-            if (in_array($other->locale, $this->config->getPublicLocales(), true)) {
+            if (! $other->noindex && in_array($other->locale, $this->config->getPublicLocales(), true)) {
                 $alternates[$other->locale] = $this->urls->url('projects.show', ['slug' => $other->slug], $other->locale);
             }
         }
 
-        if (count($alternates) > 1) {
-            $alternates['x-default'] = $alternates[$default];
+        if (count($alternates) > 1 && ! $meta->noindex) {
+            if (isset($alternates[$default])) {
+                $alternates['x-default'] = $alternates[$default];
+            }
+
             Inertia::share('i18n.alternateUrls', $alternates);
         }
+
+        $shareImage = $project->ogImage ?? $project->cover;
 
         return Inertia::render('public/projects/show', new PublicProjectData(
             title: $title,
@@ -126,6 +134,10 @@ class PublicProjectController extends Controller
             updatedAt: $updatedAt?->toIso8601String(),
             cover: $project->cover === null ? null : MediaImageData::fromAsset($project->cover),
             coverAlt: $project->cover->alt ?? '',
+            seoTitle: $meta->seo_title,
+            seoDescription: $meta->seo_description,
+            noindex: $meta->noindex,
+            ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
             solution: $solution,
             outcome: $outcome,
         ));

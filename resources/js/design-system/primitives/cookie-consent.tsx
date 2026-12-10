@@ -131,19 +131,55 @@ function rememberConversion(id: string): boolean {
     return true;
 }
 
+function ensureGtag(): NonNullable<Window['gtag']> {
+    window.dataLayer = window.dataLayer ?? [];
+    window.gtag =
+        window.gtag ??
+        function gtag() {
+            // gtag.js runs only `arguments` objects; a plain array is ignored.
+            // eslint-disable-next-line prefer-rest-params
+            window.dataLayer?.push(arguments);
+        };
+
+    return window.gtag;
+}
+
+let googleConsentSent: string | null = null;
+
+/**
+ * Google Consent Mode v2 signals for GA4 and GTM. Google tags load only
+ * after the analytics consent (basic mode); the signals tell them which
+ * storage and advertising uses the visitor allowed, as Google requires for
+ * visitors from the EEA. The first call sets the default before the tags
+ * load, later calls update it (a category granted afterwards).
+ */
+function sendGoogleConsent(granted: ConsentCategory[]): void {
+    const analytics = granted.includes('analytics') ? 'granted' : 'denied';
+    const marketing = granted.includes('marketing') ? 'granted' : 'denied';
+    const signature = `${analytics}:${marketing}`;
+
+    // The effect also re-runs on every visit; an unchanged choice is not resent.
+    if (googleConsentSent === signature) {
+        return;
+    }
+
+    ensureGtag()('consent', googleConsentSent === null ? 'default' : 'update', {
+        analytics_storage: analytics,
+        ad_storage: marketing,
+        ad_user_data: marketing,
+        ad_personalization: marketing,
+    });
+    googleConsentSent = signature;
+}
+
 function loadGa4(measurementId: string): void {
     if (document.getElementById(GA4_SCRIPT_ID)) {
         return;
     }
 
-    window.dataLayer = window.dataLayer ?? [];
-    window.gtag = function gtag() {
-        // gtag.js runs only `arguments` objects; a plain array is ignored.
-        // eslint-disable-next-line prefer-rest-params
-        window.dataLayer?.push(arguments);
-    };
-    window.gtag('js', new Date());
-    window.gtag('config', measurementId);
+    ensureGtag();
+    window.gtag?.('js', new Date());
+    window.gtag?.('config', measurementId);
 
     const script = document.createElement('script');
     script.id = GA4_SCRIPT_ID;
@@ -258,6 +294,9 @@ export function useCookieConsent(
             if (plausible) {
                 loadPlausible(plausible);
             }
+            if (integrations?.ga4Id || integrations?.gtmId) {
+                sendGoogleConsent(granted);
+            }
             if (integrations?.ga4Id) {
                 loadGa4(integrations.ga4Id);
             }
@@ -279,6 +318,32 @@ export function useCookieConsent(
             }
         }
     }, [plausible, integrations, granted]);
+
+    const pixelAllowed =
+        Boolean(integrations?.metaPixelId) &&
+        (granted?.includes('marketing') ?? false);
+
+    // The Pixel counts a page view when it loads; Inertia visits replace the
+    // page without a load, so each later visit is reported here.
+    useEffect(() => {
+        if (!pixelAllowed) {
+            return;
+        }
+
+        const currentUrl = () =>
+            window.location.pathname + window.location.search;
+        let trackedUrl = currentUrl();
+
+        return router.on('navigate', () => {
+            // Inertia also reports the page the Pixel already counted.
+            if (currentUrl() === trackedUrl) {
+                return;
+            }
+
+            trackedUrl = currentUrl();
+            window.fbq?.('track', 'PageView');
+        });
+    }, [pixelAllowed]);
 
     const conversionsAllowed =
         plausible !== null && (granted?.includes('analytics') ?? false);

@@ -17,6 +17,9 @@ class ServiceTranslationFormData extends Data
         public string $name,
         public string $description,
         public string $slug,
+        public ?string $seoTitle = null,
+        public ?string $seoDescription = null,
+        public bool $noindex = false,
     ) {}
 
     public static function fromModel(ServiceTranslation $translation): self
@@ -26,6 +29,9 @@ class ServiceTranslationFormData extends Data
             name: $translation->name,
             description: $translation->description,
             slug: $translation->slug,
+            seoTitle: $translation->seo_title,
+            seoDescription: $translation->seo_description,
+            noindex: $translation->noindex,
         );
     }
 }

@@ -19,6 +19,9 @@ class ProjectTranslationFormData extends Data
         public string $solution,
         public string $outcome,
         public string $slug,
+        public ?string $seoTitle = null,
+        public ?string $seoDescription = null,
+        public bool $noindex = false,
     ) {}
 
     public static function fromModel(ProjectTranslation $translation): self
@@ -30,6 +33,9 @@ class ProjectTranslationFormData extends Data
             solution: $translation->solution,
             outcome: $translation->outcome,
             slug: $translation->slug,
+            seoTitle: $translation->seo_title,
+            seoDescription: $translation->seo_description,
+            noindex: $translation->noindex,
         );
     }
 }

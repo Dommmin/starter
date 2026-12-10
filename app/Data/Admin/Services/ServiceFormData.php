@@ -25,6 +25,10 @@ class ServiceFormData extends Data
         public ?string $slug,
         public bool $published,
         public array $translations,
+        public ?string $seoTitle = null,
+        public ?string $seoDescription = null,
+        public bool $noindex = false,
+        public ?int $ogImageMediaId = null,
     ) {}
 
     public static function blank(): self
@@ -52,6 +56,10 @@ class ServiceFormData extends Data
             slug: $service->slug,
             published: $service->published,
             translations: array_values($service->translations->sortBy('locale')->map(ServiceTranslationFormData::fromModel(...))->all()),
+            seoTitle: $service->seo_title,
+            seoDescription: $service->seo_description,
+            noindex: $service->noindex,
+            ogImageMediaId: $service->og_image_media_id,
         );
     }
 }

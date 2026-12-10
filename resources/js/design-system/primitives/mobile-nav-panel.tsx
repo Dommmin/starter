@@ -85,11 +85,6 @@ export default function MobileNavPanel({
                             />
                         </DialogPrimitive.Close>
                     </div>
-                    {utilities && (
-                        <div className="flex flex-col gap-1 border-b border-border-subtle pb-4 sm:hidden">
-                            {utilities}
-                        </div>
-                    )}
                     {items.length > 0 && (
                         <nav aria-label={title} className="flex-1">
                             <ul className="flex flex-col gap-1">
@@ -131,6 +126,11 @@ export default function MobileNavPanel({
                                 })}
                             </ul>
                         </nav>
+                    )}
+                    {utilities && (
+                        <div className="flex flex-col gap-1 border-t border-border-subtle pt-4 sm:hidden">
+                            {utilities}
+                        </div>
                     )}
                     {footer && (
                         <div className="flex flex-col gap-2 border-t border-border-subtle pt-4">

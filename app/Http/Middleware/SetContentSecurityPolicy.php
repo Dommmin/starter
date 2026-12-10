@@ -48,14 +48,15 @@ class SetContentSecurityPolicy
         $dev = $this->devServerOrigins();
         $analytics = $this->plausibleOrigins();
         $turnstile = app(TurnstileVerifier::class)->isEnabled() ? [TurnstileVerifier::ORIGIN] : [];
+        $beacons = $this->marketingBeaconOrigins();
 
         $directives = [
             'default-src' => ["'self'"],
             'script-src' => ["'self'", "'nonce-{$nonce}'", ...$this->configuredOrigins('csp.script_src'), ...$analytics, ...$turnstile, ...$dev['http']],
             'style-src' => ["'self'", "'nonce-{$nonce}'", ...$dev['http']],
-            'img-src' => ["'self'", 'data:', 'blob:', ...$dev['http']],
+            'img-src' => ["'self'", 'data:', 'blob:', ...$beacons['img'], ...$dev['http']],
             'font-src' => ["'self'", ...$dev['http']],
-            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$turnstile, ...$dev['http'], ...$dev['ws']],
+            'connect-src' => ["'self'", ...$this->configuredOrigins('csp.connect_src'), ...$analytics, ...$beacons['connect'], ...$turnstile, ...$dev['http'], ...$dev['ws']],
             // The push service worker (public/sw.js).
             'worker-src' => ["'self'"],
             'object-src' => ["'none'"],
@@ -139,6 +140,33 @@ class SetContentSecurityPolicy
         }
 
         return array_values(array_unique($origins));
+    }
+
+    /**
+     * Hosts that receive measurement requests from the configured Google tags
+     * and Meta Pixel. The Google list follows the "Google Analytics without
+     * Ads features" section of Google's CSP guide
+     * (developers.google.com/tag-platform/security/guides/csp); advertising
+     * hosts are deliberately left out.
+     *
+     * @return array{img: list<string>, connect: list<string>}
+     */
+    protected function marketingBeaconOrigins(): array
+    {
+        $integrations = $this->settings->marketingIntegrations();
+        $img = [];
+        $connect = [];
+
+        if ($integrations?->ga4Id !== null || $integrations?->gtmId !== null) {
+            $img = ['https://www.googletagmanager.com', 'https://*.google-analytics.com'];
+            $connect = ['https://*.google-analytics.com', 'https://*.google.com'];
+        }
+
+        if ($integrations?->metaPixelId !== null) {
+            $img[] = 'https://www.facebook.com';
+        }
+
+        return ['img' => $img, 'connect' => $connect];
     }
 
     /**

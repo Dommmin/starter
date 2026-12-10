@@ -7,8 +7,9 @@ import { cn } from '@/lib/utils';
  * Tiptap content does not change. Not part of the public DS API.
  */
 export const markdownTypography = cn(
-    'text-base leading-7 break-words text-foreground',
+    'text-base leading-7 text-pretty break-words text-foreground',
     '[&>*+*]:mt-4',
+    '[&_h1]:font-heading [&_h1]:text-balance [&_h2]:font-heading [&_h2]:text-balance [&_h3]:text-balance',
     '[&_h1]:text-3xl [&_h1]:leading-tight [&_h1]:font-semibold [&_h1]:tracking-tight',
     '[&_h2]:text-2xl [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-tight',
     '[&_h3]:text-xl [&_h3]:leading-snug [&_h3]:font-semibold',

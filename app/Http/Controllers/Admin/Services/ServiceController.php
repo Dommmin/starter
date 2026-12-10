@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Admin\Services;
 
+use App\Actions\Content\ReorderCatalog;
 use App\Actions\Content\SyncTranslations;
 use App\Actions\Services\UpdateService;
+use App\Data\Admin\Content\CatalogOrderData;
+use App\Data\Admin\Content\CatalogOrderItemData;
 use App\Data\Admin\Services\ServiceAbilitiesData;
 use App\Data\Admin\Services\ServiceEditorData;
 use App\Data\Admin\Services\ServiceFormData;
@@ -16,6 +19,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Services\DestroyServicesRequest;
 use App\Http\Requests\Admin\Services\ListServicesRequest;
+use App\Http\Requests\Admin\Services\ReorderServicesRequest;
 use App\Http\Requests\Admin\Services\StoreServiceRequest;
 use App\Http\Requests\Admin\Services\UpdateServiceRequest;
 use App\Models\Service;
@@ -59,6 +63,30 @@ class ServiceController extends Controller
     }
 
     /**
+     * Show the public order of all services.
+     */
+    public function order(Request $request): Response
+    {
+        $items = array_values(Service::query()->orderBy('position')->latest('id')->get()
+            ->map(fn (Service $service): CatalogOrderItemData => new CatalogOrderItemData($service->id, $service->name, $service->published))
+            ->all());
+
+        return Inertia::render('admin/services/order', new CatalogOrderData(
+            items: $items,
+            canReorder: $request->user()?->can('reorder', Service::class) ?? false,
+        ));
+    }
+
+    public function reorder(ReorderServicesRequest $request, ReorderCatalog $reorderCatalog): RedirectResponse
+    {
+        $reorderCatalog->handle(Service::class, $request->ids());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.catalogOrder.saved')]);
+
+        return to_route('admin.services.order');
+    }
+
+    /**
      * Show the form for a new service.
      */
     public function create(Request $request): Response
@@ -96,7 +124,7 @@ class ServiceController extends Controller
      */
     public function update(UpdateServiceRequest $request, Service $service, UpdateService $updateService): RedirectResponse
     {
-        $updateService->handle($service, $request->fieldValues(), $request->expectedUpdatedAt(), $request->translationValues());
+        $updateService->handle($service, $request->fieldValues(), $request->expectedUpdatedAt(), $request->translationValues(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.updated')]);
 

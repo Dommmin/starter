@@ -24,13 +24,19 @@ use Laravel\Scout\Searchable;
  * @property int|null $cover_media_id
  * @property string $slug
  * @property bool $published
+ * @property string|null $seo_title
+ * @property string|null $seo_description
+ * @property bool $noindex
+ * @property int|null $og_image_media_id
+ * @property int $position
+ * @property-read MediaAsset|null $ogImage
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, ProjectTranslation> $translations
  * @property-read Collection<int, Service> $services
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'problem', 'solution', 'outcome', 'cover_media_id', 'slug', 'published'])]
+#[Fillable(['name', 'problem', 'solution', 'outcome', 'cover_media_id', 'slug', 'published', 'seo_title', 'seo_description', 'noindex', 'og_image_media_id'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
@@ -45,6 +51,8 @@ class Project extends Model
     {
         return [
             'published' => 'boolean',
+            'noindex' => 'boolean',
+            'position' => 'integer',
         ];
     }
 
@@ -62,6 +70,16 @@ class Project extends Model
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class, 'project_service');
+    }
+
+    /**
+     * Image of link previews; the cover when empty.
+     *
+     * @return BelongsTo<MediaAsset, $this>
+     */
+    public function ogImage(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'og_image_media_id');
     }
 
     /**

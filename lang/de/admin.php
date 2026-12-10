@@ -2649,6 +2649,27 @@ return [
         ],
     ],
 
+    'catalogOrder' => [
+        'open' => 'Reihenfolge ändern',
+        'title' => 'Reihenfolge auf der Website',
+        'description' => 'Der erste Eintrag steht in der öffentlichen Liste oben. Neue Einträge erscheinen oben, bis Sie sie verschieben.',
+        'listLabel' => 'Reihenfolge der Einträge',
+        'readOnly' => 'Sie können die Reihenfolge sehen, aber nicht ändern.',
+        'emptyTitle' => 'Noch nichts zu sortieren',
+        'emptyDescription' => 'Legen Sie den ersten Eintrag an, um die Liste zu ordnen.',
+        'published' => 'Veröffentlicht',
+        'hidden' => 'Ausgeblendet',
+        'saved' => 'Reihenfolge gespeichert.',
+        'conflict' => 'Die Liste wurde inzwischen geändert. Laden Sie die Seite neu und legen Sie die Reihenfolge erneut fest.',
+    ],
+
+    'catalogSeo' => [
+        'description' => 'So erscheint der Eintrag bei Google und in geteilten Links.',
+        'titleHelp' => 'Bis 70 Zeichen. Leer: der Name.',
+        'metaDescription' => 'Meta-Beschreibung',
+        'metaDescriptionHelp' => 'Bis 160 Zeichen. Leer: der Anfang des Textes.',
+    ],
+
     'weekly_report' => [
         'subject' => 'Wochenbericht für :site',
         'title' => 'Wochenbericht für :site',

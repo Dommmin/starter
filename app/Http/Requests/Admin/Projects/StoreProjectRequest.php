@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\Service;
 use App\Rules\DamImage;
+use App\Support\Content\CatalogSeo;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -82,6 +83,7 @@ class StoreProjectRequest extends FormRequest
             'problem' => ['required', 'string', 'max:20000'],
             'solution' => ['required', 'string', 'max:20000'],
             'outcome' => ['required', 'string', 'max:20000'],
+            ...CatalogSeo::languageRules(),
         ], $project?->id);
     }
 
@@ -129,6 +131,7 @@ class StoreProjectRequest extends FormRequest
             'cover_media_id' => ['nullable', 'integer', new DamImage],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique(Project::class, 'slug')->ignore($project)],
             'published' => ['required', 'boolean'],
+            ...CatalogSeo::fieldRules(),
             'service_ids' => ['nullable', 'array', 'list', 'max:'.RecordOptionData::LIMIT],
             'service_ids.*' => ['integer', 'distinct', Rule::exists(Service::class, 'id')],
         ];
@@ -143,7 +146,7 @@ class StoreProjectRequest extends FormRequest
     public static function blankOptionalInputsAsNull(array $input): array
     {
         $blank = [];
-        foreach (['cover_media_id'] as $name) {
+        foreach (['cover_media_id', 'og_image_media_id'] as $name) {
             if (is_string($input[$name] ?? null) && trim($input[$name]) === '') {
                 $blank[$name] = null;
             }

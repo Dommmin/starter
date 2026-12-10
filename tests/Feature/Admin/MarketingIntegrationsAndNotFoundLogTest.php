@@ -97,6 +97,40 @@ test('public response shares consent integrations and extends csp origins', func
     expect($csp)->toContain('https://client.crisp.chat');
 });
 
+test('csp lets measurement requests reach only the configured vendors', function (array $settings, array $allowed, array $absent) {
+    SiteSetting::factory()->create(['id' => SiteSetting::SINGLETON_ID, ...$settings]);
+    Cache::forget(SiteSettingsRepository::CACHE_KEY);
+
+    $response = $this->get('/')->assertOk();
+    $policy = (string) ($response->headers->get('Content-Security-Policy')
+        ?? $response->headers->get('Content-Security-Policy-Report-Only'));
+    $directives = collect(explode('; ', $policy))
+        ->mapWithKeys(fn (string $directive): array => [strtok($directive, ' ') => explode(' ', $directive)]);
+
+    foreach ($allowed as $directive => $hosts) {
+        expect($directives[$directive])->toContain(...$hosts);
+    }
+
+    foreach ($absent as $host) {
+        expect($policy)->not->toContain($host);
+    }
+})->with([
+    'google analytics' => [
+        ['ga4_id' => 'G-CSP123456'],
+        [
+            'img-src' => ['https://www.googletagmanager.com', 'https://*.google-analytics.com'],
+            'connect-src' => ['https://*.google-analytics.com', 'https://*.google.com'],
+        ],
+        ['facebook', 'doubleclick'],
+    ],
+    'meta pixel' => [
+        ['meta_pixel_id' => '987654321098765'],
+        ['img-src' => ['https://www.facebook.com']],
+        ['google'],
+    ],
+    'no integrations' => [[], [], ['google', 'facebook']],
+]);
+
 test('404 logger records meaningful paths, ignores asset noise, and admin can view or dismiss', function () {
     $recorder = app(RecordNotFoundHit::class);
     $recorder->handle(Request::create('/old-offer', 'GET', server: ['HTTP_REFERER' => 'https://google.com']));

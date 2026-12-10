@@ -10,8 +10,9 @@ import { cn } from '@/lib/utils';
  */
 export const richTextTypography = cn(
     'rich-text',
-    'text-base leading-7 break-words text-foreground',
+    'text-base leading-7 text-pretty break-words text-foreground',
     '[&>*+*]:mt-4',
+    '[&_h2]:font-heading [&_h2]:text-balance [&_h3]:text-balance',
     '[&_h2]:text-2xl [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-tight',
     '[&_h3]:text-xl [&_h3]:leading-snug [&_h3]:font-semibold',
     '[&_h4]:text-lg [&_h4]:leading-snug [&_h4]:font-semibold',

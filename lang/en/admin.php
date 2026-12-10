@@ -2649,6 +2649,27 @@ return [
         ],
     ],
 
+    'catalogOrder' => [
+        'open' => 'Change order',
+        'title' => 'Order on the site',
+        'description' => 'The first item shows first on the public list. New items appear at the top until you move them.',
+        'listLabel' => 'Order of items',
+        'readOnly' => 'You can see the order but not change it.',
+        'emptyTitle' => 'Nothing to order yet',
+        'emptyDescription' => 'Add the first item to arrange the list.',
+        'published' => 'Published',
+        'hidden' => 'Hidden',
+        'saved' => 'Order saved.',
+        'conflict' => 'The list changed in the meantime. Reload the page and set the order again.',
+    ],
+
+    'catalogSeo' => [
+        'description' => 'How this item looks in Google and in a shared link.',
+        'titleHelp' => 'Up to 70 characters. Empty: the name.',
+        'metaDescription' => 'Meta description',
+        'metaDescriptionHelp' => 'Up to 160 characters. Empty: the beginning of the text.',
+    ],
+
     'weekly_report' => [
         'subject' => 'Weekly report for :site',
         'title' => 'Weekly report for :site',

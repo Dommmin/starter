@@ -40,12 +40,25 @@ export type RichTextFieldLabels = {
     heading4: string;
     bold: string;
     italic: string;
+    underline: string;
     strike: string;
     code: string;
+    codeBlock: string;
+    alignLeft: string;
+    alignCenter: string;
+    alignRight: string;
     bulletList: string;
     orderedList: string;
     blockquote: string;
     horizontalRule: string;
+    /** Inserts a 3×3 table with a header row. */
+    table: string;
+    tableAddRow: string;
+    tableAddColumn: string;
+    tableDeleteRow: string;
+    tableDeleteColumn: string;
+    tableToggleHeader: string;
+    tableDelete: string;
     link: string;
     unlink: string;
     linkDialogTitle: string;

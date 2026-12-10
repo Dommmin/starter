@@ -2,8 +2,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * Internal typography for rich text rendered from the closed Tiptap schema
- * (headings 2–4, paragraphs, lists, blockquote, inline code, links, rules,
- * DAM images).
+ * (headings 2–4, paragraphs, lists, blockquote, inline code, code blocks,
+ * links, rules, tables, text alignment, DAM images).
  * Shared by `RichTextField` (editing surface) and `RichTextContent` (published
  * output) so both look the same. Not part of the public DS API.
  */
@@ -20,7 +20,16 @@ export const richTextTypography = cn(
     '[&_code]:rounded-sm [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm',
     '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:no-underline',
     '[&_hr]:my-6 [&_hr]:border-border',
-    '[&_s]:line-through [&_strong]:font-semibold',
+    '[&_s]:line-through [&_strong]:font-semibold [&_u]:underline [&_u]:underline-offset-4',
+    '[&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:leading-6',
+    '[&_pre_code]:rounded-none [&_pre_code]:bg-transparent [&_pre_code]:p-0',
+    '[&_[data-align=center]]:text-center [&_[data-align=right]]:text-right',
+    '[&_[data-table]]:overflow-x-auto [&_[data-table]]:rounded-md [&_[data-table]:focus-visible]:ring-2 [&_[data-table]:focus-visible]:ring-ring [&_[data-table]:focus-visible]:outline-none',
+    '[&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_table]:leading-6',
+    '[&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:align-top',
+    '[&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold',
+    '[&_td>*+*]:mt-2 [&_th>*+*]:mt-2',
+    '[&_.selectedCell]:bg-accent',
     '[&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_picture]:block',
     '[&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring',
 );

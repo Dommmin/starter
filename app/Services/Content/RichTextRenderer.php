@@ -6,6 +6,8 @@ use App\Data\Media\MediaImageData;
 use App\Models\MediaAsset;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Services\Content\RichText\MediaImage;
+use App\Services\Content\RichText\ScrollableTable;
+use App\Services\Content\RichText\TextAlign;
 use Illuminate\Support\Str;
 use Tiptap\Editor;
 use Tiptap\Marks\Bold;
@@ -13,8 +15,10 @@ use Tiptap\Marks\Code;
 use Tiptap\Marks\Italic;
 use Tiptap\Marks\Link;
 use Tiptap\Marks\Strike;
+use Tiptap\Marks\Underline;
 use Tiptap\Nodes\Blockquote;
 use Tiptap\Nodes\BulletList;
+use Tiptap\Nodes\CodeBlock;
 use Tiptap\Nodes\Document;
 use Tiptap\Nodes\HardBreak;
 use Tiptap\Nodes\Heading;
@@ -22,6 +26,9 @@ use Tiptap\Nodes\HorizontalRule;
 use Tiptap\Nodes\ListItem;
 use Tiptap\Nodes\OrderedList;
 use Tiptap\Nodes\Paragraph;
+use Tiptap\Nodes\TableCell;
+use Tiptap\Nodes\TableHeader;
+use Tiptap\Nodes\TableRow;
 use Tiptap\Nodes\Text;
 
 /**
@@ -29,7 +36,9 @@ use Tiptap\Nodes\Text;
  *
  * Content is stored as a Tiptap JSON document. Only the allowlisted nodes,
  * marks and attributes below survive: no embeds, raw HTML, inline styles,
- * classes or event handler attributes. Images exist only as block `image`
+ * classes or event handler attributes. Tables keep their row/cell structure
+ * and bounded spans only; alignment is a closed `textAlign` value rendered as
+ * `data-align`. Images exist only as block `image`
  * nodes referencing a clean DAM image (`mediaId` + `alt`); URLs are never
  * stored and the `<picture>` markup is built from the current variants.
  * Rendering always sanitizes first, so HTML output never depends on the
@@ -55,11 +64,46 @@ final class RichTextRenderer
         'blockquote',
         'hardBreak',
         'horizontalRule',
+        'codeBlock',
+        'table',
+        'tableRow',
+        'tableHeader',
+        'tableCell',
         'image',
     ];
 
     /** Nodes that may contain block content, and therefore images. */
-    public const IMAGE_PARENTS = ['doc', 'blockquote', 'listItem'];
+    public const IMAGE_PARENTS = ['doc', 'blockquote', 'listItem', 'tableHeader', 'tableCell'];
+
+    /**
+     * Table nodes and the only parents they may appear in.
+     *
+     * @var array<string, list<string>>
+     */
+    public const TABLE_PARENTS = [
+        'tableRow' => ['table'],
+        'tableHeader' => ['tableRow'],
+        'tableCell' => ['tableRow'],
+    ];
+
+    /**
+     * Table containers and the only children they may hold.
+     *
+     * @var array<string, list<string>>
+     */
+    public const TABLE_CHILDREN = [
+        'table' => ['tableRow'],
+        'tableRow' => ['tableHeader', 'tableCell'],
+    ];
+
+    /** Largest `colspan`/`rowspan` of a table cell. */
+    public const MAX_CELL_SPAN = 20;
+
+    /** Nodes that carry the `textAlign` attribute. */
+    public const ALIGNED_NODES = ['paragraph', 'heading'];
+
+    /** Stored alignments; left is the default and is not stored. */
+    public const TEXT_ALIGNMENTS = ['center', 'right'];
 
     /** Maximum number of images in one document. */
     public const MAX_IMAGES = 100;
@@ -70,7 +114,7 @@ final class RichTextRenderer
     public const IMAGE_SIZES = '(min-width: 48rem) 48rem, 100vw';
 
     /** @var list<string> */
-    public const MARK_TYPES = ['bold', 'italic', 'strike', 'code', 'link'];
+    public const MARK_TYPES = ['bold', 'italic', 'underline', 'strike', 'code', 'link'];
 
     /** @var list<int> */
     public const HEADING_LEVELS = [2, 3, 4];
@@ -215,8 +259,15 @@ final class RichTextRenderer
                 new Blockquote,
                 new HardBreak,
                 new HorizontalRule,
+                new CodeBlock,
+                new ScrollableTable,
+                new TableRow,
+                new TableHeader,
+                new TableCell,
+                new TextAlign(['alignments' => self::TEXT_ALIGNMENTS]),
                 new Bold,
                 new Italic,
+                new Underline,
                 new Strike,
                 new Code,
                 new Link([
@@ -296,6 +347,18 @@ final class RichTextRenderer
 
         if ($type === 'image' && ! $this->isValidImage($node, $parentType)) {
             $violations[] = 'invalid_image';
+        }
+
+        if (! $this->isAllowedIn($type, $parentType)) {
+            $violations[] = 'invalid_structure';
+        }
+
+        if (in_array($type, self::ALIGNED_NODES, true)) {
+            $alignment = $node['attrs']['textAlign'] ?? null;
+
+            if ($alignment !== null && $alignment !== 'left' && ! in_array($alignment, self::TEXT_ALIGNMENTS, true)) {
+                $violations[] = 'invalid_align';
+            }
         }
 
         foreach ($this->listOrEmpty($node['marks'] ?? null, $violations) as $mark) {
@@ -381,6 +444,10 @@ final class RichTextRenderer
             return null;
         }
 
+        if (! $this->isAllowedIn($type, $parentType)) {
+            return null;
+        }
+
         if ($type === 'image') {
             if (! $this->isValidImage($node, $parentType)) {
                 return null;
@@ -401,7 +468,7 @@ final class RichTextRenderer
                 return null;
             }
 
-            $marks = $this->sanitizeMarks($node['marks'] ?? null);
+            $marks = $parentType === 'codeBlock' ? [] : $this->sanitizeMarks($node['marks'] ?? null);
 
             return $marks === []
                 ? ['type' => 'text', 'text' => $text]
@@ -425,6 +492,27 @@ final class RichTextRenderer
             }
         }
 
+        if (in_array($type, self::ALIGNED_NODES, true)
+            && in_array($node['attrs']['textAlign'] ?? null, self::TEXT_ALIGNMENTS, true)) {
+            $sanitized['attrs'] = [...$sanitized['attrs'] ?? [], 'textAlign' => $node['attrs']['textAlign']];
+        }
+
+        if (in_array($type, ['tableHeader', 'tableCell'], true)) {
+            $spans = [];
+
+            foreach (['colspan', 'rowspan'] as $span) {
+                $value = $node['attrs'][$span] ?? null;
+
+                if (is_int($value) && $value > 1 && $value <= self::MAX_CELL_SPAN) {
+                    $spans[$span] = $value;
+                }
+            }
+
+            if ($spans !== []) {
+                $sanitized['attrs'] = $spans;
+            }
+        }
+
         if (in_array($type, ['hardBreak', 'horizontalRule'], true)) {
             return $sanitized;
         }
@@ -432,7 +520,31 @@ final class RichTextRenderer
         $content = is_array($node['content'] ?? null) ? $node['content'] : [];
         $sanitized['content'] = $this->sanitizeChildren($content, $depth + 1, $type);
 
+        if (isset(self::TABLE_CHILDREN[$type]) && $sanitized['content'] === []) {
+            return null;
+        }
+
         return $sanitized;
+    }
+
+    /**
+     * Table structure of the schema: rows only inside a table, cells only
+     * inside a row, and nothing else directly inside a table or a row. Code
+     * blocks hold plain text only.
+     */
+    private function isAllowedIn(string $type, ?string $parentType): bool
+    {
+        if (isset(self::TABLE_PARENTS[$type]) && ! in_array($parentType, self::TABLE_PARENTS[$type], true)) {
+            return false;
+        }
+
+        if ($parentType === 'codeBlock') {
+            return $type === 'text';
+        }
+
+        return $parentType === null
+            || ! isset(self::TABLE_CHILDREN[$parentType])
+            || in_array($type, self::TABLE_CHILDREN[$parentType], true);
     }
 
     /**

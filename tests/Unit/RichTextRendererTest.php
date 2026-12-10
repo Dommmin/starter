@@ -109,3 +109,90 @@ test('violations reject non documents, oversized and too deep documents', functi
         ->and($renderer->violations(doc([])))->toBe([])
         ->and($renderer->toHtml(null))->toBe('');
 });
+
+/**
+ * @param  array<string, mixed>  $attrs
+ * @return array<string, mixed>
+ */
+function cell(string $type, string $text, array $attrs = []): array
+{
+    return [
+        'type' => $type,
+        'attrs' => $attrs,
+        'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]],
+    ];
+}
+
+test('tables render in a scroll container with bounded spans only', function () {
+    $renderer = new RichTextRenderer(null);
+    $document = doc([[
+        'type' => 'table',
+        'content' => [
+            ['type' => 'tableRow', 'content' => [
+                cell('tableHeader', 'Plan', ['colspan' => 2, 'rowspan' => 1, 'colwidth' => [120], 'style' => 'width:9px']),
+            ]],
+            ['type' => 'tableRow', 'content' => [
+                cell('tableCell', 'Basic', ['colspan' => 1, 'rowspan' => 500]),
+                cell('tableCell', '10'),
+            ]],
+        ],
+    ]]);
+
+    expect($renderer->violations($document))->toBe([])
+        ->and($renderer->toHtml($document))->toBe(
+            '<div data-table="true" tabindex="0"><table>'
+            .'<tr><th colspan="2"><p>Plan</p></th></tr>'
+            .'<tr><td><p>Basic</p></td><td><p>10</p></td></tr>'
+            .'</table></div>'
+        );
+});
+
+test('table nodes outside the table structure are rejected and dropped', function () {
+    $renderer = new RichTextRenderer(null);
+    $paragraph = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'kept']]];
+    $document = doc([
+        cell('tableCell', 'stray cell'),
+        ['type' => 'tableRow', 'content' => [cell('tableCell', 'stray row')]],
+        ['type' => 'table', 'content' => [$paragraph]],
+        ['type' => 'table', 'content' => [['type' => 'tableRow', 'content' => [$paragraph]]]],
+        $paragraph,
+    ]);
+
+    expect($renderer->violations($document))->toBe(['invalid_structure'])
+        ->and($renderer->toHtml($document))->toBe('<p>kept</p>');
+});
+
+test('alignment renders as a data attribute and only for allowed values', function () {
+    $renderer = new RichTextRenderer(null);
+    $aligned = fn (string $type, mixed $align, array $attrs = []): array => [
+        'type' => $type,
+        'attrs' => [...$attrs, 'textAlign' => $align],
+        'content' => [['type' => 'text', 'text' => 'x']],
+    ];
+
+    expect($renderer->toHtml(doc([
+        $aligned('heading', 'center', ['level' => 2]),
+        $aligned('paragraph', 'right'),
+        $aligned('paragraph', 'left'),
+        $aligned('paragraph', null),
+    ])))->toBe('<h2 data-align="center">x</h2><p data-align="right">x</p><p>x</p><p>x</p>');
+
+    $unsafe = doc([$aligned('paragraph', 'center;background:url(//evil.example)')]);
+
+    expect($renderer->violations($unsafe))->toBe(['invalid_align'])
+        ->and($renderer->toHtml($unsafe))->toBe('<p>x</p>');
+});
+
+test('code blocks keep plain text only and underline renders', function () {
+    $renderer = new RichTextRenderer(null);
+    $document = doc([
+        ['type' => 'codeBlock', 'attrs' => ['language' => 'php"><script>'], 'content' => [
+            ['type' => 'text', 'text' => '<?php echo 1;', 'marks' => [['type' => 'bold']]],
+        ]],
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'u', 'marks' => [['type' => 'underline']]]]],
+    ]);
+
+    expect($renderer->toHtml($document))->toBe('<pre><code>&lt;?php echo 1;</code></pre><p><u>u</u></p>')
+        ->and($renderer->violations(doc([['type' => 'codeBlock', 'content' => [['type' => 'hardBreak']]]])))
+        ->toBe(['invalid_structure']);
+});

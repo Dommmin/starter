@@ -29,8 +29,8 @@ type MediaImageOptions = {
 };
 
 /**
- * Block image referencing a DAM asset. Only `mediaId` and `alt` are stored;
- * the preview `src` exists in the editor DOM only. HTML is parsed back only
+ * Block image referencing a DAM asset. Only `mediaId`, `alt` and, in rich
+ * text, an optional `caption` are stored; the preview `src` exists in the editor DOM only. HTML is parsed back only
  * from `img[data-media-id]` (copy/paste inside the editor); the server
  * accepts ids of clean DAM images only.
  *
@@ -71,6 +71,15 @@ export const MediaImage = Node.create<MediaImageOptions>({
                             : '',
                 }),
             },
+            caption: {
+                default: '',
+                parseHTML: (element) =>
+                    element.getAttribute('data-caption') ?? '',
+                renderHTML: (attributes) =>
+                    attributes.caption
+                        ? { 'data-caption': String(attributes.caption) }
+                        : {},
+            },
         };
     },
 
@@ -81,7 +90,7 @@ export const MediaImage = Node.create<MediaImageOptions>({
     renderHTML({ node, HTMLAttributes }) {
         const mediaId = node.attrs.mediaId as number | null;
 
-        return [
+        const image = [
             'img',
             mergeAttributes(HTMLAttributes, {
                 src: mediaId ? this.options.previewUrl(mediaId) : '',
@@ -89,7 +98,12 @@ export const MediaImage = Node.create<MediaImageOptions>({
                 decoding: 'async',
                 draggable: 'false',
             }),
-        ];
+        ] as const;
+        const caption = String(node.attrs.caption ?? '');
+
+        return caption
+            ? ['figure', {}, image, ['figcaption', {}, caption]]
+            : image;
     },
 
     parseMarkdown(token) {

@@ -69,9 +69,38 @@ export type RichTextFieldLabels = {
     linkClose: string;
     /** Shown when the URL is not an absolute http(s) or mailto address. */
     linkInvalid: string;
+    /** Enables callouts, buttons, galleries, video and image captions. */
+    blocks?: RichTextBlockLabels;
     /** Adds a button that opens the whole body in a dialog. */
     fullPreview?: { open: string; title: string; close: string };
 };
+
+/** Translated labels of the layout block tools and their dialogs. */
+export type RichTextBlockLabels = {
+    calloutInfo: string;
+    calloutWarning: string;
+    ctaButton: string;
+    gallery: string;
+    video: string;
+    captionLabel: string;
+    captionHint: string;
+    buttonDialogTitle: string;
+    buttonLabel: string;
+    buttonUrl: string;
+    buttonUrlHint: string;
+    buttonInvalid: string;
+    videoDialogTitle: string;
+    videoUrl: string;
+    videoUrlHint: string;
+    videoInvalid: string;
+    submit: string;
+};
+
+/** A button also takes a path on this site, but not `//host`. */
+export function isAllowedButtonHref(href: string): boolean {
+    // eslint-disable-next-line no-control-regex
+    return /^\/(?![/\\])[^\x00-\x20\x7f\\]*$/.test(href) || isAllowedHref(href);
+}
 
 /** Only absolute http(s) and mailto links are accepted (mirrors the backend allowlist). */
 export function isAllowedRichTextHref(href: string): boolean {

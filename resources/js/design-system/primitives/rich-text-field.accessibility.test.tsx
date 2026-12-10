@@ -668,7 +668,7 @@ describe('RichTextField image picker', () => {
             (node) => node.type === 'image',
         );
         expect(images).toEqual([
-            { type: 'image', attrs: { mediaId: 3, alt: 'Kept' } },
+            { type: 'image', attrs: { mediaId: 3, alt: 'Kept', caption: '' } },
         ]);
     });
 

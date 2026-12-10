@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { richTextBlockLabels } from '@/lib/rich-text-block-labels';
 import {
     Button,
     FileDropzone,
@@ -110,9 +111,12 @@ function ContentMediaSection() {
     const demo = (key: string, params?: Record<string, string>) =>
         t(`showcase.contentMedia.${key}`, params);
 
-    const richTextLabels = Object.fromEntries(
-        richTextLabelKeys.map((key) => [key, t(`admin.richText.${key}`)]),
-    ) as Omit<RichTextFieldLabels, 'fullPreview'>;
+    const richTextLabels = {
+        ...(Object.fromEntries(
+            richTextLabelKeys.map((key) => [key, t(`admin.richText.${key}`)]),
+        ) as Omit<RichTextFieldLabels, 'fullPreview' | 'blocks'>),
+        blocks: richTextBlockLabels(t),
+    };
 
     const markdownLabels = {
         ...richTextLabels,

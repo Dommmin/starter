@@ -5,16 +5,19 @@ namespace App\Services\Content\RichText;
 use InvalidArgumentException;
 
 /**
- * Text nodes of a Tiptap document as an ordered list of strings, and the
- * reverse: the same document with every text node replaced by a new string.
- * Only the `text` values change, so node types, attributes, marks and links
- * stay exactly as in the source (used by the AI translation, which never
- * sees the structure).
+ * Visible texts of a Tiptap document as an ordered list of strings, and the
+ * reverse: the same document with every one replaced by a new string. Only
+ * the `text` values, image captions and button labels change, so node types,
+ * other attributes, marks and links stay exactly as in the source (used by
+ * the AI translation, which never sees the structure).
  */
 final class TextSegments
 {
+    /** Node type => attribute holding text the reader sees. */
+    private const array TEXT_ATTRIBUTES = ['image' => 'caption', 'ctaButton' => 'label'];
+
     /**
-     * Texts of all text nodes, depth first in document order.
+     * All visible texts, depth first in document order.
      *
      * @param  array<string, mixed>  $document
      * @return list<string>
@@ -61,6 +64,12 @@ final class TextSegments
             return;
         }
 
+        $attribute = $this->textAttribute($node);
+
+        if ($attribute !== null) {
+            $segments[] = (string) $node['attrs'][$attribute];
+        }
+
         if (! is_array($node['content'] ?? null)) {
             return;
         }
@@ -86,6 +95,13 @@ final class TextSegments
             return $node;
         }
 
+        $attribute = $this->textAttribute($node);
+
+        if ($attribute !== null) {
+            $node['attrs'][$attribute] = $this->withSourceWhitespace((string) $node['attrs'][$attribute], $segments[$index]);
+            $index++;
+        }
+
         if (! is_array($node['content'] ?? null)) {
             return $node;
         }
@@ -97,6 +113,17 @@ final class TextSegments
         }
 
         return $node;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $node
+     */
+    private function textAttribute(array $node): ?string
+    {
+        $attribute = self::TEXT_ATTRIBUTES[$node['type'] ?? ''] ?? null;
+        $value = $attribute === null ? null : ($node['attrs'][$attribute] ?? null);
+
+        return is_string($value) && trim($value) !== '' ? $attribute : null;
     }
 
     private function withSourceWhitespace(string $source, string $translation): string

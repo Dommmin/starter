@@ -1,0 +1,64 @@
+/*
+ * Layout blocks of the rich text schema (captions, galleries, callouts,
+ * buttons, video). A separate file, imported by the rich text components, so
+ * these rules load only on screens that show content and stay out of the
+ * critical CSS.
+ */
+.rich-text figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+}
+
+.rich-text [data-gallery] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+    .rich-text [data-gallery] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.rich-text [data-gallery] img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+.rich-text [data-callout] {
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius);
+    background: var(--surface-subtle);
+    padding: 1rem;
+}
+
+.rich-text [data-callout] > * + * {
+    margin-top: 0.5rem;
+}
+
+.rich-text [data-callout='warning'] {
+    border-color: var(--status-warning);
+    background: var(--status-warning-subtle);
+}
+
+.rich-text [data-button] > * {
+    display: inline-block;
+    border-radius: var(--radius);
+    background: var(--primary);
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    color: var(--primary-foreground);
+    text-decoration: none;
+}
+
+.rich-text [data-video] {
+    overflow-wrap: anywhere;
+}
+
+.rich-text .ProseMirror-selectednode {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}

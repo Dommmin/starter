@@ -5,6 +5,7 @@ const DEFAULTS: Record<string, unknown> = {
     textAlign: null,
     language: null,
     colwidth: null,
+    caption: '',
     colspan: 1,
     rowspan: 1,
 };

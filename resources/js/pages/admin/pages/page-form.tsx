@@ -28,6 +28,7 @@ import {
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { SeoInsights } from '@/components/admin/seo-section';
+import { richTextBlockLabels } from '@/lib/rich-text-block-labels';
 import { contentFormatField, savedContentFormat } from '@/lib/content-format';
 import { documentText, firstParagraph, markdownText } from '@/lib/seo-analysis';
 import { fieldAssists } from '@/lib/field-assists';
@@ -451,6 +452,7 @@ export function PageForm({ editor }: PageFormProps) {
     }
 
     const richTextLabels: RichTextFieldLabels = {
+        blocks: richTextBlockLabels(t),
         toolbar: t('admin.richText.toolbar'),
         heading2: t('admin.richText.heading2'),
         heading3: t('admin.richText.heading3'),

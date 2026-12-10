@@ -1,5 +1,6 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useMemo, useRef } from 'react';
+import '../../../css/rich-text-blocks.css';
 import { compactDocument } from '@/lib/tiptap/compact-document';
 import { createRichTextExtensions } from '@/lib/tiptap/extensions';
 import type {

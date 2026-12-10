@@ -5,9 +5,13 @@ namespace App\Services\Content;
 use App\Data\Media\MediaImageData;
 use App\Models\MediaAsset;
 use App\Repositories\Media\MediaAssetRepository;
+use App\Services\Content\RichText\Callout;
+use App\Services\Content\RichText\CtaButton;
+use App\Services\Content\RichText\Gallery;
 use App\Services\Content\RichText\MediaImage;
 use App\Services\Content\RichText\ScrollableTable;
 use App\Services\Content\RichText\TextAlign;
+use App\Services\Content\RichText\Video;
 use Illuminate\Support\Str;
 use Tiptap\Editor;
 use Tiptap\Marks\Bold;
@@ -35,8 +39,10 @@ use Tiptap\Nodes\Text;
  * Closed rich text schema shared by validation, storage and rendering.
  *
  * Content is stored as a Tiptap JSON document. Only the allowlisted nodes,
- * marks and attributes below survive: no embeds, raw HTML, inline styles,
- * classes or event handler attributes. Tables keep their row/cell structure
+ * marks and attributes below survive: no arbitrary embeds, raw HTML, inline
+ * styles, classes or event handler attributes. Callouts, galleries, buttons
+ * and videos exist only at the top level; a video is a YouTube or Vimeo id,
+ * never an address or markup. Tables keep their row/cell structure
  * and bounded spans only; alignment is a closed `textAlign` value rendered as
  * `data-align`. Images exist only as block `image`
  * nodes referencing a clean DAM image (`mediaId` + `alt`); URLs are never
@@ -70,31 +76,58 @@ final class RichTextRenderer
         'tableHeader',
         'tableCell',
         'image',
+        'callout',
+        'gallery',
+        'ctaButton',
+        'video',
     ];
 
     /** Nodes that may contain block content, and therefore images. */
-    public const IMAGE_PARENTS = ['doc', 'blockquote', 'listItem', 'tableHeader', 'tableCell'];
+    public const IMAGE_PARENTS = ['doc', 'blockquote', 'listItem', 'tableHeader', 'tableCell', 'gallery'];
 
     /**
-     * Table nodes and the only parents they may appear in.
+     * Nodes restricted to certain parents.
      *
      * @var array<string, list<string>>
      */
-    public const TABLE_PARENTS = [
+    public const NODE_PARENTS = [
         'tableRow' => ['table'],
         'tableHeader' => ['tableRow'],
         'tableCell' => ['tableRow'],
+        'callout' => ['doc'],
+        'gallery' => ['doc'],
+        'ctaButton' => ['doc'],
+        'video' => ['doc'],
     ];
 
     /**
-     * Table containers and the only children they may hold.
+     * Containers restricted to certain children; an empty one is dropped.
      *
      * @var array<string, list<string>>
      */
-    public const TABLE_CHILDREN = [
+    public const NODE_CHILDREN = [
         'table' => ['tableRow'],
         'tableRow' => ['tableHeader', 'tableCell'],
+        'callout' => ['paragraph', 'bulletList', 'orderedList'],
+        'gallery' => ['image'],
     ];
+
+    /** @var list<string> */
+    public const CALLOUT_TONES = ['info', 'warning'];
+
+    /**
+     * Video providers and the shape of their ids.
+     *
+     * @var array<string, string>
+     */
+    public const VIDEO_IDS = [
+        'youtube' => '/^[A-Za-z0-9_-]{11}$/D',
+        'vimeo' => '/^\d{6,12}$/D',
+    ];
+
+    public const MAX_BUTTON_LABEL_LENGTH = 80;
+
+    public const MAX_CAPTION_LENGTH = 300;
 
     /** Largest `colspan`/`rowspan` of a table cell. */
     public const MAX_CELL_SPAN = 20;
@@ -264,6 +297,14 @@ final class RichTextRenderer
                 new TableRow,
                 new TableHeader,
                 new TableCell,
+                new Callout,
+                new Gallery,
+                new CtaButton([
+                    'render' => fn (object $attributes): string => $this->renderButton($attributes),
+                ]),
+                new Video([
+                    'render' => fn (object $attributes): string => $this->renderVideo($attributes),
+                ]),
                 new TextAlign(['alignments' => self::TEXT_ALIGNMENTS]),
                 new Bold,
                 new Italic,
@@ -312,6 +353,19 @@ final class RichTextRenderer
     }
 
     /**
+     * Buttons take the link allowlist plus a path on this site (`/contact`),
+     * but never a protocol-relative address.
+     */
+    public function isAllowedButtonHref(mixed $href): bool
+    {
+        if (is_string($href) && preg_match('#^/(?![/\\\\])[^\x00-\x20\x7F\\\\]*$#D', $href) === 1) {
+            return strlen($href) <= self::MAX_HREF_LENGTH;
+        }
+
+        return $this->isAllowedHref($href);
+    }
+
+    /**
      * @param  array<mixed>  $node
      * @param  list<string>  $violations
      */
@@ -351,6 +405,18 @@ final class RichTextRenderer
 
         if (! $this->isAllowedIn($type, $parentType)) {
             $violations[] = 'invalid_structure';
+        }
+
+        if ($type === 'callout' && ! in_array($node['attrs']['tone'] ?? null, self::CALLOUT_TONES, true)) {
+            $violations[] = 'invalid_callout';
+        }
+
+        if ($type === 'ctaButton' && ! $this->isValidButton($node)) {
+            $violations[] = 'invalid_button';
+        }
+
+        if ($type === 'video' && ! $this->isValidVideo($node['attrs'] ?? null)) {
+            $violations[] = 'invalid_video';
         }
 
         if (in_array($type, self::ALIGNED_NODES, true)) {
@@ -454,11 +520,32 @@ final class RichTextRenderer
             }
 
             $alt = $node['attrs']['alt'] ?? null;
+            $caption = $node['attrs']['caption'] ?? null;
+            $caption = is_string($caption) ? trim($caption) : '';
 
             return ['type' => 'image', 'attrs' => [
                 'mediaId' => $node['attrs']['mediaId'],
                 'alt' => is_string($alt) ? trim($alt) : '',
+                ...($caption === '' ? [] : ['caption' => $caption]),
             ]];
+        }
+
+        if ($type === 'ctaButton') {
+            return $this->isValidButton($node)
+                ? ['type' => 'ctaButton', 'attrs' => [
+                    'href' => $node['attrs']['href'],
+                    'label' => trim($node['attrs']['label']),
+                ]]
+                : null;
+        }
+
+        if ($type === 'video') {
+            return $this->isValidVideo($node['attrs'] ?? null)
+                ? ['type' => 'video', 'attrs' => [
+                    'provider' => $node['attrs']['provider'],
+                    'videoId' => $node['attrs']['videoId'],
+                ]]
+                : null;
         }
 
         if ($type === 'text') {
@@ -497,6 +584,13 @@ final class RichTextRenderer
             $sanitized['attrs'] = [...$sanitized['attrs'] ?? [], 'textAlign' => $node['attrs']['textAlign']];
         }
 
+        if ($type === 'callout') {
+            $tone = $node['attrs']['tone'] ?? null;
+            $sanitized['attrs'] = [
+                'tone' => in_array($tone, self::CALLOUT_TONES, true) ? $tone : self::CALLOUT_TONES[0],
+            ];
+        }
+
         if (in_array($type, ['tableHeader', 'tableCell'], true)) {
             $spans = [];
 
@@ -520,7 +614,7 @@ final class RichTextRenderer
         $content = is_array($node['content'] ?? null) ? $node['content'] : [];
         $sanitized['content'] = $this->sanitizeChildren($content, $depth + 1, $type);
 
-        if (isset(self::TABLE_CHILDREN[$type]) && $sanitized['content'] === []) {
+        if (isset(self::NODE_CHILDREN[$type]) && $sanitized['content'] === []) {
             return null;
         }
 
@@ -528,13 +622,13 @@ final class RichTextRenderer
     }
 
     /**
-     * Table structure of the schema: rows only inside a table, cells only
-     * inside a row, and nothing else directly inside a table or a row. Code
-     * blocks hold plain text only.
+     * Structure of the schema: rows only inside a table, cells only inside a
+     * row, layout blocks only at the top level, and containers hold only
+     * their listed children. Code blocks hold plain text only.
      */
     private function isAllowedIn(string $type, ?string $parentType): bool
     {
-        if (isset(self::TABLE_PARENTS[$type]) && ! in_array($parentType, self::TABLE_PARENTS[$type], true)) {
+        if (isset(self::NODE_PARENTS[$type]) && ! in_array($parentType, self::NODE_PARENTS[$type], true)) {
             return false;
         }
 
@@ -543,8 +637,54 @@ final class RichTextRenderer
         }
 
         return $parentType === null
-            || ! isset(self::TABLE_CHILDREN[$parentType])
-            || in_array($type, self::TABLE_CHILDREN[$parentType], true);
+            || ! isset(self::NODE_CHILDREN[$parentType])
+            || in_array($type, self::NODE_CHILDREN[$parentType], true);
+    }
+
+    /**
+     * @param  array<mixed>  $node
+     */
+    private function isValidButton(array $node): bool
+    {
+        $label = $node['attrs']['label'] ?? null;
+
+        return is_string($label)
+            && trim($label) !== ''
+            && mb_strlen($label) <= self::MAX_BUTTON_LABEL_LENGTH
+            && $this->isAllowedButtonHref($node['attrs']['href'] ?? null);
+    }
+
+    private function isValidVideo(mixed $attrs): bool
+    {
+        $provider = is_array($attrs) ? ($attrs['provider'] ?? null) : null;
+        $videoId = is_array($attrs) ? ($attrs['videoId'] ?? null) : null;
+
+        return is_string($provider)
+            && isset(self::VIDEO_IDS[$provider])
+            && is_string($videoId)
+            && preg_match(self::VIDEO_IDS[$provider], $videoId) === 1;
+    }
+
+    private function renderButton(object $attributes): string
+    {
+        return '<p data-button="true"><a href="'.e($attributes->href ?? '').'" rel="noopener noreferrer">'
+            .e($attributes->label ?? '').'</a></p>';
+    }
+
+    /**
+     * A plain link to the video; the public page replaces this exact markup
+     * with the click-to-load player (`RichTextContent`).
+     */
+    private function renderVideo(object $attributes): string
+    {
+        $provider = (string) ($attributes->provider ?? '');
+        $videoId = (string) ($attributes->videoId ?? '');
+        $url = $provider === 'vimeo'
+            ? "https://vimeo.com/{$videoId}"
+            : "https://www.youtube.com/watch?v={$videoId}";
+
+        return '<div data-video="'.e($provider).'" data-video-id="'.e($videoId).'">'
+            .'<a href="'.e($url).'" rel="noopener noreferrer">'.e($url).'</a></div>';
     }
 
     /**
@@ -606,6 +746,12 @@ final class RichTextRenderer
         $alt = $attrs['alt'] ?? null;
 
         if ($alt !== null && (! is_string($alt) || mb_strlen($alt) > self::MAX_ALT_LENGTH)) {
+            return false;
+        }
+
+        $caption = $attrs['caption'] ?? null;
+
+        if ($caption !== null && (! is_string($caption) || mb_strlen($caption) > self::MAX_CAPTION_LENGTH)) {
             return false;
         }
 
@@ -692,8 +838,11 @@ final class RichTextRenderer
             $html .= '<source type="'.e($source->type).'" srcset="'.e($source->srcset).'" sizes="'.$sizes.'">';
         }
 
-        return $html.'<img src="'.e($image->src).'" srcset="'.e($image->srcset).'" sizes="'.$sizes.'"'
+        $html .= '<img src="'.e($image->src).'" srcset="'.e($image->srcset).'" sizes="'.$sizes.'"'
             .' width="'.$image->width.'" height="'.$image->height.'" alt="'.e($alt).'"'
             .' loading="lazy" decoding="async"></picture>';
+        $caption = is_string($attributes->caption ?? null) ? $attributes->caption : '';
+
+        return $caption === '' ? $html : '<figure>'.$html.'<figcaption>'.e($caption).'</figcaption></figure>';
     }
 }

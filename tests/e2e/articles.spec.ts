@@ -231,6 +231,13 @@ test.describe('articles', () => {
             '```php',
             'echo 1;',
             '```',
+            '',
+            '[Skip down](#ścieżka-żądania)',
+            '',
+            ...Array.from({ length: 40 }, (_, line) => `Filler ${line}.\n`),
+            '## Ścieżka żądania',
+            '',
+            ...Array.from({ length: 40 }, (_, line) => `Closing ${line}.\n`),
         ].join('\n');
 
         await openNewArticleForm(page);
@@ -271,6 +278,14 @@ test.describe('articles', () => {
             visitor.getByRole('link', { name: 'link', exact: true }),
         ).toHaveAttribute('href', 'https://example.com');
         await expect(visitor.locator('pre code')).toContainText('echo 1;');
+        // An anchor to a heading with Polish letters moves the page there.
+        const target = visitor.getByRole('heading', {
+            name: 'Ścieżka żądania',
+        });
+        await expect(target).not.toBeInViewport();
+        await visitor.getByRole('link', { name: 'Skip down' }).click();
+        await expect(target).toBeInViewport();
+        await expect(visitor).toHaveURL(/#sciezka-zadania$/);
         await visitor.close();
 
         // A table has no node in the visual schema: the mode stays closed

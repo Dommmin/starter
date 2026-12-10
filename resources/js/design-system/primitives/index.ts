@@ -71,6 +71,7 @@ export * from './mobile-nav';
 export * from './multi-select-field';
 export * from './nav-item';
 export * from './not-found';
+export * from './notification-center';
 export * from './notify';
 export * from './number-field';
 export * from './numbered-list';

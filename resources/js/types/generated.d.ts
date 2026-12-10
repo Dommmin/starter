@@ -662,6 +662,20 @@ declare namespace App {
                     children: App.Data.Admin.Navigation.MenuTreeItemData[];
                 };
             }
+            namespace Notifications {
+                export type NotificationCenterData = {
+                    unread: number;
+                    items: App.Data.Admin.Notifications.PanelNotificationData[];
+                };
+                export type PanelNotificationData = {
+                    id: string;
+                    kind: App.Enums.PanelNotificationKind;
+                    label: string | null;
+                    url: string;
+                    read: boolean;
+                    createdAt: string;
+                };
+            }
             namespace Pages {
                 export type ContentBlockData = {
                     id: number;
@@ -2001,6 +2015,11 @@ declare namespace App {
             | 'newsletter'
             | 'search';
         export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
+        export type PanelNotificationKind =
+            | 'contactReceived'
+            | 'contactFailed'
+            | 'commentPending'
+            | 'mediaRejected';
         export type Permission =
             | 'panel.access'
             | 'horizon.view'

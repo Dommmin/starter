@@ -37,6 +37,8 @@ import type {
     CommandPaletteSearch,
 } from './command-palette';
 import { useReturnFocus } from './return-focus';
+import { NotificationCenter } from './notification-center';
+import type { NotificationCenterProps } from './notification-center';
 
 type Href = NonNullable<InertiaLinkProps['href']>;
 
@@ -79,6 +81,8 @@ export type AdminShellProps = {
     logoutHref: Href;
     /** Record search of the command palette (⌘K). */
     commandSearch?: CommandPaletteSearch;
+    /** The bell in the topbar. */
+    notifications?: NotificationCenterProps;
     children: ReactNode;
     className?: never;
     style?: never;
@@ -453,6 +457,7 @@ export function AdminShell({
     profileHref,
     logoutHref,
     commandSearch,
+    notifications,
     children,
 }: AdminShellProps) {
     const returnFocus = useReturnFocus();
@@ -581,6 +586,9 @@ export function AdminShell({
                         >
                             <Search className="size-4" aria-hidden="true" />
                         </button>
+                        {notifications && (
+                            <NotificationCenter {...notifications} />
+                        )}
                         <UserMenu
                             user={user}
                             profileHref={profileHref}

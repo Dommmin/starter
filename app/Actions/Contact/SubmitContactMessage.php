@@ -2,15 +2,18 @@
 
 namespace App\Actions\Contact;
 
+use App\Actions\Notifications\NotifyPanel;
 use App\Enums\AssistantFeature;
 use App\Enums\ContactMessageStatus;
 use App\Enums\ContactWebhookStatus;
+use App\Enums\PanelNotificationKind;
 use App\Jobs\ClassifyContactMessage;
 use App\Jobs\DeliverContactWebhook;
 use App\Jobs\SendContactAutoReply;
 use App\Jobs\SendContactMessage;
 use App\Models\ContactForm;
 use App\Models\ContactMessage;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -50,6 +53,11 @@ class SubmitContactMessage
         }
 
         app(NotifyPanelAboutContactMessage::class)->handle($contactMessage);
+        app(NotifyPanel::class)->handle(
+            PanelNotificationKind::ContactReceived,
+            $contactMessage->id,
+            $form === null ? null : fn (User $user): string => $form->titleIn((string) $user->preferredLocale(), 'en'),
+        );
 
         $this->queueClassification($contactMessage);
 

@@ -212,6 +212,23 @@ return [
         'developer' => 'Deweloper',
     ],
 
+    'notifications' => [
+        'title' => 'Powiadomienia',
+        'openUnread' => 'Powiadomienia, nieprzeczytane: :count',
+        'unread' => 'Nieprzeczytane',
+        'empty' => 'Nie masz jeszcze powiadomień.',
+        'loadError' => 'Nie udało się wczytać powiadomień.',
+        'retry' => 'Spróbuj ponownie',
+        'actionError' => 'Nie udało się zapisać zmiany.',
+        'markAllRead' => 'Oznacz wszystkie jako przeczytane',
+        'deleteRead' => 'Usuń przeczytane',
+        'kinds' => [
+            'contactReceived' => 'Nowa wiadomość z formularza',
+            'contactFailed' => 'Nie udało się wysłać wiadomości z formularza',
+            'commentPending' => 'Komentarz czeka na moderację',
+            'mediaRejected' => 'Skaner antywirusowy odrzucił plik',
+        ],
+    ],
     'shell' => [
         'sidebarLabel' => 'Nawigacja panelu',
         'modulesLabel' => 'Moduły',

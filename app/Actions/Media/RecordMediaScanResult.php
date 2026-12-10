@@ -3,9 +3,11 @@
 namespace App\Actions\Media;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Notifications\NotifyPanel;
 use App\Enums\AssistantFeature;
 use App\Enums\AuditAction;
 use App\Enums\MediaStatus;
+use App\Enums\PanelNotificationKind;
 use App\Jobs\GenerateImageVariants;
 use App\Jobs\GenerateMediaAltText;
 use App\Models\MediaAsset;
@@ -60,6 +62,7 @@ class RecordMediaScanResult
 
         if ($status === MediaStatus::Rejected) {
             Storage::disk($asset->disk)->deleteDirectory(dirname($asset->path));
+            app(NotifyPanel::class)->handle(PanelNotificationKind::MediaRejected, $asset->id);
         }
 
         if ($status === MediaStatus::Clean && $asset->isImage()) {

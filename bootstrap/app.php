@@ -3,6 +3,7 @@
 use App\Actions\Redirects\RecordNotFoundHit;
 use App\Data\Errors\ErrorPageData;
 use App\Http\Middleware\BlockChangesInDemo;
+use App\Http\Middleware\EdgeCacheable;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -57,6 +58,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Global, so error pages rendered outside the web group (404, 403)
         // carry the policy and the nonce used by their root template.
         $middleware->append(SetContentSecurityPolicy::class);
+
+        // First in the group, so it wraps the cookie and session middleware:
+        // a guest page marked for the edge cache is answered without them
+        // (config/edge-cache.php, off by default).
+        $middleware->web(prepend: [
+            EdgeCacheable::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,

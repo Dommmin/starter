@@ -265,6 +265,7 @@ Wiadomości z formularzy kontaktowych strony i status ich dostarczenia mailem do
 - **Skąd przyszło:** w szczegółach widać kanał (wyszukiwarka, media społecznościowe, kampania, inna strona, wejście bezpośrednie), pierwszą stronę wizyty i stronę z formularzem. Bez ciasteczek: po przeładowaniu strony lub w nowej karcie wizyta liczy się od nowa, więc część zapytań pokaże się jako bezpośrednie. Starsze wiadomości nie mają tych danych. Te same dane są w eksporcie CSV, a liczby per kanał w raporcie tygodniowym.
 - Administrator: **Ponów wysyłkę** dla nieudanych, **Usuń**, **Eksport CSV** oraz zaznaczanie wielu wierszy na liście.
 - Wiadomości są automatycznie usuwane po okresie przechowywania (RODO, ustawienie serwera).
+- **Przypomnienie:** gdy wiadomość dłużej niż 24 godziny ma status „Nowa”, odbiorcy dostają e-mail z linkiem, a w panelu pojawia się wpis pod dzwonkiem. Wysyłane w dni robocze rano, raz na wiadomość. Czas (24, 48, 72 godziny) albo wyłączenie ustawisz w **Ustawienia strony → Powiadomienia**. Po odpisaniu zmień status wiadomości.
 
 ![Wiadomości kontaktowe](img/13-kontakt.jpg)
 ![Szczegóły wiadomości](img/25-wiadomosc.jpg)

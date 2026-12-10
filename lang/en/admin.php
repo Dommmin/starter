@@ -212,6 +212,11 @@ return [
         'developer' => 'Developer',
     ],
 
+    'contact_reminder' => [
+        'subject' => ':site: messages waiting for a reply (:count)',
+        'intro' => 'These messages still have the status “New”:',
+        'outro' => 'If you have already replied, change the status in the panel. You are reminded about each message only once.',
+    ],
     'notifications' => [
         'title' => 'Notifications',
         'openUnread' => 'Notifications, unread: :count',
@@ -225,6 +230,7 @@ return [
         'kinds' => [
             'contactReceived' => 'New contact message',
             'contactFailed' => 'A contact message could not be sent',
+            'contactUnanswered' => 'A message is still waiting for a reply',
             'commentPending' => 'A comment is waiting for moderation',
             'mediaRejected' => 'The virus scanner rejected a file',
         ],
@@ -1694,6 +1700,12 @@ return [
         'testMailSentAt' => 'Sent at (UTC)',
     ],
     'siteSettings' => [
+        'leadReminderDelays' => [
+            '0' => 'Off',
+            '24' => 'After 24 hours',
+            '48' => 'After 48 hours',
+            '72' => 'After 72 hours',
+        ],
         'title' => 'Site settings',
         'navLabel' => 'Site settings',
         'description' => 'Brand, contact details, social profiles and search engine defaults of the public website.',
@@ -1828,6 +1840,8 @@ return [
             'recipientItem' => 'Recipient :position',
             'autoReply' => 'Automatic reply to the sender',
             'autoReplyHelp' => 'Sends the text from the “Texts” section in the sender’s language. The reply never repeats the submitted message.',
+            'leadReminder' => 'Reminder about unanswered messages',
+            'leadReminderHelp' => 'Sent once, on working days, while the message still has the status “New”.',
             'autoReplyText' => 'Automatic reply text',
             'autoReplyTextHelp' => 'Sent to the sender when the automatic reply is on. Up to 1000 characters; the fallback language is used when empty.',
             'announcementDisplay' => 'Display',

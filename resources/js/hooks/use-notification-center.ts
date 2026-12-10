@@ -1,6 +1,12 @@
 import { useHttp } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { FileWarning, Mail, MailWarning, MessageSquare } from 'lucide-react';
+import {
+    Clock,
+    FileWarning,
+    Mail,
+    MailWarning,
+    MessageSquare,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { notify } from '@/design-system/primitives';
 import type { NotificationCenterProps } from '@/design-system/primitives';
@@ -20,6 +26,7 @@ const POLL_MS = 60_000;
 const icons: Record<App.Enums.PanelNotificationKind, LucideIcon> = {
     contactReceived: Mail,
     contactFailed: MailWarning,
+    contactUnanswered: Clock,
     commentPending: MessageSquare,
     mediaRejected: FileWarning,
 };

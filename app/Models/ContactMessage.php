@@ -45,10 +45,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $source_utm_source
  * @property string|null $source_utm_medium
  * @property string|null $source_utm_campaign
+ * @property CarbonImmutable|null $reminded_at When the owner was reminded that nobody had replied.
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields', 'source_page', 'source_landing', 'source_referrer', 'source_utm_source', 'source_utm_medium', 'source_utm_campaign'])]
+#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields', 'source_page', 'source_landing', 'source_referrer', 'source_utm_source', 'source_utm_medium', 'source_utm_campaign', 'reminded_at'])]
 class ContactMessage extends Model
 {
     /** @use HasFactory<ContactMessageFactory> */
@@ -83,6 +84,7 @@ class ContactMessage extends Model
             'fields' => 'array',
             'category' => ContactMessageCategory::class,
             'classified_at' => 'datetime',
+            'reminded_at' => 'datetime',
         ];
     }
 

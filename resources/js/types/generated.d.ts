@@ -1090,6 +1090,7 @@ declare namespace App {
                     plausibleDomain: string | null;
                     contactRecipients: string[];
                     contactAutoReply: boolean;
+                    leadReminder: App.Enums.LeadReminderDelay;
                     announcementEnabled: boolean;
                     articleDisplay: {
                         reading_time: boolean;
@@ -2004,6 +2005,7 @@ declare namespace App {
             | 'social'
             | 'referral'
             | 'direct';
+        export type LeadReminderDelay = 0 | 24 | 48 | 72;
         export type LeadStatus = 'new' | 'in_progress' | 'replied' | 'archived';
         export type MaintenanceDuration =
             | 'unknown'
@@ -2032,6 +2034,7 @@ declare namespace App {
         export type PanelNotificationKind =
             | 'contactReceived'
             | 'contactFailed'
+            | 'contactUnanswered'
             | 'commentPending'
             | 'mediaRejected';
         export type Permission =

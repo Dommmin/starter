@@ -212,6 +212,11 @@ return [
         'developer' => 'Entwicklung',
     ],
 
+    'contact_reminder' => [
+        'subject' => ':site: Nachrichten warten auf Antwort (:count)',
+        'intro' => 'Diese Nachrichten haben noch den Status „Neu“:',
+        'outro' => 'Wenn Sie bereits geantwortet haben, ändern Sie den Status im Panel. An jede Nachricht erinnern wir nur einmal.',
+    ],
     'notifications' => [
         'title' => 'Benachrichtigungen',
         'openUnread' => 'Benachrichtigungen, ungelesen: :count',
@@ -225,6 +230,7 @@ return [
         'kinds' => [
             'contactReceived' => 'Neue Kontaktnachricht',
             'contactFailed' => 'Eine Kontaktnachricht konnte nicht gesendet werden',
+            'contactUnanswered' => 'Eine Nachricht wartet noch auf Antwort',
             'commentPending' => 'Ein Kommentar wartet auf Moderation',
             'mediaRejected' => 'Der Virenscanner hat eine Datei abgelehnt',
         ],
@@ -1694,6 +1700,12 @@ return [
         'testMailSentAt' => 'Gesendet (UTC)',
     ],
     'siteSettings' => [
+        'leadReminderDelays' => [
+            '0' => 'Aus',
+            '24' => 'Nach 24 Stunden',
+            '48' => 'Nach 48 Stunden',
+            '72' => 'Nach 72 Stunden',
+        ],
         'title' => 'Website-Einstellungen',
         'navLabel' => 'Website-Einstellungen',
         'description' => 'Marke, Kontaktdaten, Social-Media-Profile und Suchmaschinen-Standards der öffentlichen Website.',
@@ -1828,6 +1840,8 @@ return [
             'recipientItem' => 'Empfänger :position',
             'autoReply' => 'Automatische Antwort an den Absender',
             'autoReplyHelp' => 'Sendet den Text aus dem Abschnitt „Texte“ in der Sprache des Absenders. Die Antwort wiederholt nie die gesendete Nachricht.',
+            'leadReminder' => 'Erinnerung an unbeantwortete Nachrichten',
+            'leadReminderHelp' => 'Wird einmal an Werktagen gesendet, solange die Nachricht den Status „Neu“ hat.',
             'autoReplyText' => 'Text der automatischen Antwort',
             'autoReplyTextHelp' => 'Wird gesendet, wenn die automatische Antwort aktiv ist. Bis zu 1000 Zeichen; leer = Ersatzsprache.',
             'announcementDisplay' => 'Darstellung',

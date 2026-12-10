@@ -20,6 +20,13 @@ Schedule::command('contact:retry-failed')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Once per message; the hour is in the application timezone (UTC).
+Schedule::command('contact:remind-unanswered')
+    ->weekdays()
+    ->at('07:50')
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Schedule::command('contact:prune')
     ->daily()
     ->onOneServer()

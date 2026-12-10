@@ -14,6 +14,7 @@ enum PanelNotificationKind: string
 {
     case ContactReceived = 'contactReceived';
     case ContactFailed = 'contactFailed';
+    case ContactUnanswered = 'contactUnanswered';
     case CommentPending = 'commentPending';
     case MediaRejected = 'mediaRejected';
 
@@ -21,7 +22,7 @@ enum PanelNotificationKind: string
     public function permission(): Permission
     {
         return match ($this) {
-            self::ContactReceived, self::ContactFailed => Permission::ContactMessagesView,
+            self::ContactReceived, self::ContactFailed, self::ContactUnanswered => Permission::ContactMessagesView,
             self::CommentPending => Permission::CommentsModerate,
             self::MediaRejected => Permission::MediaAssetsView,
         };
@@ -36,7 +37,7 @@ enum PanelNotificationKind: string
     public function url(int $subjectId): string
     {
         return match ($this) {
-            self::ContactReceived, self::ContactFailed => route('admin.contact.show', $subjectId, absolute: false),
+            self::ContactReceived, self::ContactFailed, self::ContactUnanswered => route('admin.contact.show', $subjectId, absolute: false),
             self::CommentPending => route('admin.comments.index', absolute: false),
             self::MediaRejected => route('admin.media.edit', $subjectId, absolute: false),
         };

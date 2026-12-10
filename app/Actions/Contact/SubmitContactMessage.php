@@ -14,6 +14,7 @@ use App\Jobs\SendContactMessage;
 use App\Models\ContactForm;
 use App\Models\ContactMessage;
 use App\Models\User;
+use App\Support\Contact\LeadSource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -32,7 +33,7 @@ class SubmitContactMessage
     /**
      * @param  array<string, string|bool>  $fields  Validated extra values of `$form`.
      */
-    public function handle(string $name, string $email, string $message, string $locale, ?ContactForm $form = null, array $fields = []): ContactMessage
+    public function handle(string $name, string $email, string $message, string $locale, ?ContactForm $form = null, array $fields = [], ?LeadSource $source = null): ContactMessage
     {
         $contactMessage = DB::transaction(fn (): ContactMessage => ContactMessage::query()->create([
             'name' => $name,
@@ -41,6 +42,7 @@ class SubmitContactMessage
             'locale' => $locale,
             'contact_form_id' => $form?->id,
             'fields' => $fields === [] ? null : $fields,
+            ...($source?->toColumns() ?? []),
             'status' => ContactMessageStatus::Pending,
             'webhook_status' => DeliverContactWebhook::isConfigured() ? ContactWebhookStatus::Pending : null,
         ]));

@@ -35,6 +35,7 @@ class ContactMessageDetailData extends Data
         public array $extraFields = [],
         public LeadStatus $leadStatus = LeadStatus::New,
         public ?string $internalNotes = null,
+        public ?ContactMessageSourceData $source = null,
     ) {}
 
     /**
@@ -62,6 +63,7 @@ class ContactMessageDetailData extends Data
             ),
             leadStatus: $contactMessage->lead_status ?? LeadStatus::New,
             internalNotes: $contactMessage->internal_notes,
+            source: ContactMessageSourceData::fromModel($contactMessage),
         );
     }
 }

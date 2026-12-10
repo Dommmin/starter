@@ -211,6 +211,7 @@ declare namespace App {
                     extraFields: App.Data.Admin.Contact.ContactMessageExtraFieldData[];
                     leadStatus: App.Enums.LeadStatus;
                     internalNotes: string | null;
+                    source: App.Data.Admin.Contact.ContactMessageSourceData | null;
                 };
                 export type ContactMessageExtraFieldData = {
                     label: string;
@@ -248,6 +249,13 @@ declare namespace App {
                 export type ContactMessageShowData = {
                     contactMessage: App.Data.Admin.Contact.ContactMessageDetailData;
                     can: App.Data.Admin.Contact.ContactMessageAbilitiesData;
+                };
+                export type ContactMessageSourceData = {
+                    channel: App.Enums.LeadChannel;
+                    referrer: string | null;
+                    landing: string | null;
+                    page: string | null;
+                    campaign: string | null;
                 };
             }
             namespace ContactForms {
@@ -1991,6 +1999,12 @@ declare namespace App {
             | 'search_console'
             | 'analytics'
             | 'legal_pages';
+        export type LeadChannel =
+            | 'campaign'
+            | 'search'
+            | 'social'
+            | 'referral'
+            | 'direct';
         export type LeadReminderDelay = 0 | 24 | 48 | 72;
         export type LeadStatus = 'new' | 'in_progress' | 'replied' | 'archived';
         export type MaintenanceDuration =

@@ -1539,6 +1539,21 @@ return [
         ],
     ],
     'contact' => [
+        'source' => [
+            'title' => 'Source',
+            'channel' => 'Channel',
+            'referrer' => 'Came from',
+            'landing' => 'First page',
+            'page' => 'Form on',
+            'campaign' => 'Campaign',
+            'channels' => [
+                'campaign' => 'Campaign',
+                'search' => 'Search engine',
+                'social' => 'Social media',
+                'referral' => 'Another website',
+                'direct' => 'Direct',
+            ],
+        ],
         'export' => 'Export CSV',
         'exportFilename' => 'contact-messages-:date.csv',
         'exportTooLarge' => 'The export is limited to :max messages; narrow the filters.',
@@ -2589,6 +2604,7 @@ return [
         'title' => 'Weekly report for :site',
         'contact' => [
             'heading' => 'Contact messages',
+            'pages' => 'Pages that brought messages:',
             'received' => ':count new message(s) this week.',
             'failed' => ':count message(s) could not be delivered by e-mail; they are saved in the panel.',
         ],

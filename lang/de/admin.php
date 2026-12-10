@@ -1539,6 +1539,21 @@ return [
         ],
     ],
     'contact' => [
+        'source' => [
+            'title' => 'Herkunft',
+            'channel' => 'Kanal',
+            'referrer' => 'Verweisende Website',
+            'landing' => 'Erste Seite',
+            'page' => 'Formular auf Seite',
+            'campaign' => 'Kampagne',
+            'channels' => [
+                'campaign' => 'Kampagne',
+                'search' => 'Suchmaschine',
+                'social' => 'Soziale Medien',
+                'referral' => 'Andere Website',
+                'direct' => 'Direktaufruf',
+            ],
+        ],
         'export' => 'CSV exportieren',
         'exportFilename' => 'kontaktnachrichten-:date.csv',
         'exportTooLarge' => 'Der Export ist auf :max Nachrichten begrenzt; grenzen Sie die Filter ein.',
@@ -2589,6 +2604,7 @@ return [
         'title' => 'Wochenbericht für :site',
         'contact' => [
             'heading' => 'Kontaktnachrichten',
+            'pages' => 'Seiten mit Anfragen:',
             'received' => ':count neue Nachricht(en) in dieser Woche.',
             'failed' => ':count Nachricht(en) konnten nicht per E-Mail zugestellt werden; sie sind im Panel gespeichert.',
         ],

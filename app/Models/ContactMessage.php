@@ -6,6 +6,7 @@ use App\Enums\ContactFieldType;
 use App\Enums\ContactMessageCategory;
 use App\Enums\ContactMessageStatus;
 use App\Enums\ContactWebhookStatus;
+use App\Enums\LeadChannel;
 use App\Enums\LeadStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\ContactMessageFactory;
@@ -38,11 +39,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ContactForm|null $form
  * @property ContactMessageCategory|null $category AI category; null until classified (stage 6).
  * @property CarbonImmutable|null $classified_at
+ * @property string|null $source_page Path of the page with the form; null when the source is unknown.
+ * @property string|null $source_landing Path of the first page of the visit.
+ * @property string|null $source_referrer Host of the site the visitor came from.
+ * @property string|null $source_utm_source
+ * @property string|null $source_utm_medium
+ * @property string|null $source_utm_campaign
  * @property CarbonImmutable|null $reminded_at When the owner was reminded that nobody had replied.
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields', 'reminded_at'])]
+#[Fillable(['name', 'email', 'message', 'locale', 'status', 'lead_status', 'internal_notes', 'attempts', 'last_error', 'sent_at', 'webhook_status', 'contact_form_id', 'fields', 'source_page', 'source_landing', 'source_referrer', 'source_utm_source', 'source_utm_medium', 'source_utm_campaign', 'reminded_at'])]
 class ContactMessage extends Model
 {
     /** @use HasFactory<ContactMessageFactory> */
@@ -87,6 +94,31 @@ class ContactMessage extends Model
     public function form(): BelongsTo
     {
         return $this->belongsTo(ContactForm::class, 'contact_form_id');
+    }
+
+    /** Null for messages stored without any information about their source. */
+    public function sourceChannel(): ?LeadChannel
+    {
+        $hasCampaign = $this->source_utm_source !== null
+            || $this->source_utm_medium !== null
+            || $this->source_utm_campaign !== null;
+
+        if (! $hasCampaign && $this->source_page === null && $this->source_referrer === null) {
+            return null;
+        }
+
+        return LeadChannel::fromSource($this->source_referrer, $hasCampaign);
+    }
+
+    /** The campaign as `source / medium / name`, leaving out what is unknown. */
+    public function sourceCampaign(): ?string
+    {
+        $parts = array_filter(
+            [$this->source_utm_source, $this->source_utm_medium, $this->source_utm_campaign],
+            fn (?string $part): bool => $part !== null,
+        );
+
+        return $parts === [] ? null : implode(' / ', $parts);
     }
 
     /**

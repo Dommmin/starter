@@ -1539,6 +1539,21 @@ return [
         ],
     ],
     'contact' => [
+        'source' => [
+            'title' => 'Skąd przyszło',
+            'channel' => 'Kanał',
+            'referrer' => 'Strona odsyłająca',
+            'landing' => 'Pierwsza strona',
+            'page' => 'Formularz na stronie',
+            'campaign' => 'Kampania',
+            'channels' => [
+                'campaign' => 'Kampania',
+                'search' => 'Wyszukiwarka',
+                'social' => 'Media społecznościowe',
+                'referral' => 'Inna strona',
+                'direct' => 'Wejście bezpośrednie',
+            ],
+        ],
         'export' => 'Eksport CSV',
         'exportFilename' => 'wiadomosci-kontaktowe-:date.csv',
         'exportTooLarge' => 'Eksport obejmuje najwyżej :max wiadomości; zawęź filtry.',
@@ -2597,6 +2612,7 @@ return [
         'title' => 'Raport tygodniowy: :site',
         'contact' => [
             'heading' => 'Wiadomości z formularzy',
+            'pages' => 'Strony, z których przyszły zapytania:',
             'received' => 'Nowe wiadomości w tym tygodniu: :count.',
             'failed' => 'Wiadomości, których nie udało się dostarczyć e-mailem: :count. Są zapisane w panelu.',
         ],

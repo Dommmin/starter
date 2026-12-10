@@ -70,6 +70,7 @@ class PublicArticleController extends Controller
                 $translation,
                 $this->urls->url('articles.show', ['slug' => $translation->slug], $locale),
                 PublicTagData::listOf($translation->article->tags, $locale, $fallback, $listUrl),
+                $this->ogImages->picture($translation),
             );
         }
 

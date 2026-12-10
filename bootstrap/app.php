@@ -4,6 +4,7 @@ use App\Actions\Redirects\RecordNotFoundHit;
 use App\Data\Errors\ErrorPageData;
 use App\Http\Middleware\BlockChangesInDemo;
 use App\Http\Middleware\EnsureModuleEnabled;
+use App\Http\Middleware\FlushPageCacheAfterChanges;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreventIndexingOfPrivateAreas;
@@ -22,6 +23,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Sentry\Laravel\Integration;
+use Spatie\ResponseCache\Middlewares\CacheResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -66,6 +68,10 @@ return Application::configure(basePath: dirname(__DIR__))
             BlockChangesInDemo::class,
             ShowMaintenancePage::class,
             ShowComingSoonPage::class,
+            // After the maintenance and coming soon pages, so neither is
+            // stored and a stored page never hides them.
+            FlushPageCacheAfterChanges::class,
+            CacheResponse::class,
             // The HTML still carries every modulepreload tag; the header is
             // capped so a split bundle cannot overflow proxy/FastCGI header buffers.
             AddLinkHeadersForPreloadedAssets::using(20),

@@ -1,11 +1,10 @@
 import { Link } from '@inertiajs/react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as PopoverPrimitive from '@radix-ui/react-popover';
 import type { LucideIcon } from 'lucide-react';
-import { Bell, X } from 'lucide-react';
-import { useState } from 'react';
+import { Bell } from 'lucide-react';
+import { useId, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
-import { useReturnFocus } from './return-focus';
 import { Skeleton } from './skeleton';
 
 export type NotificationItem = {
@@ -29,7 +28,6 @@ export type NotificationCenterProps = {
         title: string;
         /** Accessible name of the bell, including the unread count. */
         open: string;
-        close: string;
         unread: string;
         empty: string;
         error: string;
@@ -49,8 +47,8 @@ const focusRing =
     'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none';
 
 /**
- * Bell of the admin topbar with the unread count; opens a side panel with
- * the latest events. Selecting one follows its link.
+ * Bell of the admin topbar with the unread count; opens a popover
+ * under it with the latest events. Selecting one follows its link.
  */
 export function NotificationCenter({
     status,
@@ -63,10 +61,10 @@ export function NotificationCenter({
     onDeleteRead,
 }: NotificationCenterProps) {
     const [open, setOpen] = useState(false);
-    const returnFocus = useReturnFocus();
+    const titleId = useId();
 
     return (
-        <DialogPrimitive.Root
+        <PopoverPrimitive.Root
             open={open}
             onOpenChange={(next) => {
                 setOpen(next);
@@ -76,10 +74,10 @@ export function NotificationCenter({
                 }
             }}
         >
-            <DialogPrimitive.Trigger
+            <PopoverPrimitive.Trigger
                 aria-label={labels.open}
                 className={cn(
-                    'relative grid size-(--admin-control-height) place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-11 pointer-coarse:size-11',
+                    'relative grid size-(--admin-control-height) place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground max-md:size-11 pointer-coarse:size-11',
                     focusRing,
                 )}
             >
@@ -92,32 +90,23 @@ export function NotificationCenter({
                         {unread > 9 ? '9+' : unread}
                     </span>
                 )}
-            </DialogPrimitive.Trigger>
-            <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
-                <DialogPrimitive.Content
-                    onOpenAutoFocus={returnFocus.onOpenAutoFocus}
-                    onCloseAutoFocus={returnFocus.onCloseAutoFocus}
-                    aria-describedby={undefined}
-                    className="fixed inset-y-0 right-0 z-50 flex w-96 max-w-full flex-col border-l border-border bg-card text-card-foreground shadow-(--admin-shadow-overlay) data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
+            </PopoverPrimitive.Trigger>
+            <PopoverPrimitive.Portal>
+                <PopoverPrimitive.Content
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={8}
+                    aria-labelledby={titleId}
+                    className="z-50 flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-(--admin-shadow-overlay) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
                 >
-                    <div className="flex items-center gap-2 border-b border-border py-2 pr-2 pl-4">
-                        <DialogPrimitive.Title className="text-base font-semibold">
-                            {labels.title}
-                        </DialogPrimitive.Title>
-                        <DialogPrimitive.Close
-                            aria-label={labels.close}
-                            className={cn(
-                                'ml-auto grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
-                                focusRing,
-                            )}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 pr-2 pl-4">
+                        <h2
+                            id={titleId}
+                            className="py-1 text-base font-semibold"
                         >
-                            <X className="size-4" aria-hidden="true" />
-                        </DialogPrimitive.Close>
-                    </div>
-
-                    {items.length > 0 && (
-                        <div className="flex flex-wrap gap-2 border-b border-border px-4 py-2">
+                            {labels.title}
+                        </h2>
+                        {items.length > 0 && (
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -126,16 +115,8 @@ export function NotificationCenter({
                             >
                                 {labels.markAllRead}
                             </Button>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={items.every((item) => !item.read)}
-                                onClick={onDeleteRead}
-                            >
-                                {labels.deleteRead}
-                            </Button>
-                        </div>
-                    )}
+                        )}
+                    </div>
 
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         {status === 'loading' && items.length === 0 ? (
@@ -217,8 +198,20 @@ export function NotificationCenter({
                             </ul>
                         )}
                     </div>
-                </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-        </DialogPrimitive.Root>
+
+                    {items.some((item) => item.read) && (
+                        <div className="flex justify-end border-t border-border p-2">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={onDeleteRead}
+                            >
+                                {labels.deleteRead}
+                            </Button>
+                        </div>
+                    )}
+                </PopoverPrimitive.Content>
+            </PopoverPrimitive.Portal>
+        </PopoverPrimitive.Root>
     );
 }

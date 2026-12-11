@@ -39,9 +39,14 @@ export type BarChartProps = {
         category: string;
         total: string;
     };
-    /** Shown instead of the plot when every value is zero. */
+    /**
+     * `area` draws each series as a smooth line from the shared baseline
+     * (not stacked); the first one is filled, a hatched one is dashed.
+     */
+    variant?: 'columns' | 'area';
+    /** Written over the empty axes when every value is zero. */
     empty?: ReactNode;
-    /** On phones only the last `compactCount` bars are drawn. */
+    /** On phones only the last `compactCount` columns are drawn. */
     compactCount?: number;
     formatValue?: (value: number) => string;
     className?: never;
@@ -51,6 +56,11 @@ export type BarChartProps = {
 const fillClasses: Record<BarChartTone, string> = {
     'chart-1': 'bg-chart-1',
     'chart-2': 'bg-chart-2',
+};
+
+const strokeClasses: Record<BarChartTone, string> = {
+    'chart-1': 'text-chart-1',
+    'chart-2': 'text-chart-2',
 };
 
 const hatch =
@@ -72,6 +82,99 @@ function niceMax(max: number): number {
 }
 
 /**
+ * Path through the points in a 0–100 box. Control points stay level with
+ * their ends, so the curve never dips below zero or overshoots a peak.
+ */
+function smoothPath(values: number[], max: number): string {
+    const points = values.map((value, index) => [
+        ((index + 0.5) / values.length) * 100,
+        100 - (value / max) * 100,
+    ]);
+
+    return points
+        .map(([x, y], index) => {
+            if (index === 0) {
+                return `M${x},${y}`;
+            }
+
+            const [previousX, previousY] = points[index - 1];
+            const middle = (previousX + x) / 2;
+
+            return `C${middle},${previousY} ${middle},${y} ${x},${y}`;
+        })
+        .join('');
+}
+
+function AreaLines({
+    series,
+    data,
+    max,
+    gradientId,
+}: {
+    series: BarChartSeries[];
+    data: BarChartDatum[];
+    max: number;
+    gradientId: string;
+}) {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        >
+            {series.map((item, index) => {
+                const line = smoothPath(
+                    data.map((datum) => datum.values[item.id] ?? 0),
+                    max,
+                );
+                const start = (0.5 / data.length) * 100;
+
+                return (
+                    <g key={item.id} className={strokeClasses[item.tone]}>
+                        {index === 0 && (
+                            <>
+                                <linearGradient
+                                    id={gradientId}
+                                    x1="0"
+                                    x2="0"
+                                    y1="0"
+                                    y2="1"
+                                >
+                                    <stop
+                                        offset="0"
+                                        stopColor="currentColor"
+                                        stopOpacity="0.28"
+                                    />
+                                    <stop
+                                        offset="1"
+                                        stopColor="currentColor"
+                                        stopOpacity="0"
+                                    />
+                                </linearGradient>
+                                <path
+                                    d={`${line}L${100 - start},100L${start},100Z`}
+                                    fill={`url(#${gradientId})`}
+                                />
+                            </>
+                        )}
+                        <path
+                            d={line}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeDasharray={item.hatched ? '6 5' : undefined}
+                            vectorEffect="non-scaling-stroke"
+                        />
+                    </g>
+                );
+            })}
+        </svg>
+    );
+}
+
+/**
  * Stacked column chart of a short time series (e.g. messages per day):
  * thin columns from one baseline with a surface gap between segments,
  * recessive gridlines, a legend for two or more series, a tooltip for
@@ -87,6 +190,7 @@ export function BarChart({
     labels,
     empty,
     compactCount,
+    variant = 'columns',
     formatValue = (value) => String(value),
 }: BarChartProps) {
     const id = useId();
@@ -95,11 +199,19 @@ export function BarChart({
     const totals = data.map((datum) =>
         series.reduce((sum, item) => sum + (datum.values[item.id] ?? 0), 0),
     );
-    const max = niceMax(Math.max(0, ...totals));
-    const ticks = [max, max / 2, 0];
+    const isArea = variant === 'area';
+    // Lines are not stacked, so their axis follows the highest single value.
+    const peak = isArea
+        ? Math.max(0, ...data.flatMap((datum) => Object.values(datum.values)))
+        : Math.max(0, ...totals);
     const isEmpty = totals.every((total) => total === 0);
+    // An all-zero plot keeps a readable axis instead of a lone "1".
+    const max = isEmpty ? 4 : niceMax(peak);
+    const ticks = [max, max / 2, 0];
     const firstCompact =
-        compactCount === undefined ? 0 : data.length - compactCount;
+        isArea || compactCount === undefined ? 0 : data.length - compactCount;
+    // A line shows the whole period on any width, so it labels fewer days.
+    const labelEvery = isArea ? Math.max(7, Math.ceil(data.length / 4)) : 7;
 
     function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
@@ -159,11 +271,7 @@ export function BarChart({
                 )}
             </div>
 
-            {isEmpty && empty ? (
-                <div className="rounded-lg border border-dashed border-border-subtle p-6 text-sm text-muted-foreground">
-                    {empty}
-                </div>
-            ) : (
+            <div className="relative">
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
                     <div
                         aria-hidden="true"
@@ -195,6 +303,23 @@ export function BarChart({
                                 style={{ top: `${100 - (tick / max) * 100}%` }}
                             />
                         ))}
+                        {isArea && !isEmpty && (
+                            <AreaLines
+                                series={series}
+                                data={data}
+                                max={max}
+                                gradientId={`${id}-fill`}
+                            />
+                        )}
+                        {isArea && active !== null && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-y-0 border-l border-border"
+                                style={{
+                                    left: `${((active + 0.5) / data.length) * 100}%`,
+                                }}
+                            />
+                        )}
                         <div className="relative flex h-full items-end gap-[2px]">
                             {data.map((datum, index) => (
                                 <div
@@ -207,7 +332,8 @@ export function BarChart({
                                 >
                                     <div
                                         className={cn(
-                                            'flex w-full max-w-6 flex-col-reverse gap-[2px] transition-opacity duration-150',
+                                            'w-full max-w-6 flex-col-reverse gap-[2px] transition-opacity duration-150',
+                                            isArea ? 'hidden' : 'flex',
                                             active !== null &&
                                                 active !== index &&
                                                 'opacity-50',
@@ -303,7 +429,8 @@ export function BarChart({
                                     className={cn(
                                         'min-w-0 flex-1 overflow-visible text-center whitespace-nowrap',
                                         index < firstCompact && 'max-sm:hidden',
-                                        fromEnd % 7 !== 0 && 'invisible',
+                                        fromEnd % labelEvery !== 0 &&
+                                            'invisible',
                                     )}
                                 >
                                     {datum.label}
@@ -312,7 +439,14 @@ export function BarChart({
                         })}
                     </div>
                 </div>
-            )}
+                {isEmpty && empty && (
+                    <div className="pointer-events-none absolute inset-x-0 top-0 grid h-44 place-items-center p-4">
+                        <p className="rounded-md bg-card px-3 py-2 text-center text-sm text-muted-foreground">
+                            {empty}
+                        </p>
+                    </div>
+                )}
+            </div>
 
             <div id={`${id}-table`} hidden={!showTable}>
                 <table className="w-full text-left text-sm">

@@ -23,7 +23,7 @@ export type SurfaceProps = {
 };
 
 const toneMap: Record<SurfaceTone, string> = {
-    default: 'bg-card text-card-foreground',
+    default: 'bg-card text-card-foreground shadow-(--admin-shadow-card)',
     subtle: 'bg-surface-subtle text-foreground',
     raised: 'bg-surface-raised text-foreground shadow-md',
     inverted: 'bg-surface-emphasis text-surface-emphasis-foreground shadow-xl',

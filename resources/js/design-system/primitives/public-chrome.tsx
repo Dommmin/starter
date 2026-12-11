@@ -15,6 +15,7 @@ import { useSiteBrand } from './site-brand';
 import { ThemeDecor, ThemePreviewNotice } from './theme-decor';
 import { ThemeSwitcher } from './theme-switcher';
 import { PrefetchByDefault } from './prefetch';
+import { useSpaLinks } from './use-spa-links';
 
 export type PublicChromeFooter = {
     /**
@@ -77,6 +78,7 @@ export function PublicChrome({
     headerOverlay = false,
     children,
 }: PublicChromeProps) {
+    useSpaLinks();
     const { t } = useTranslation();
     const {
         auth,

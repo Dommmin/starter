@@ -15,6 +15,7 @@ class ArticleExtrasData extends Data
     /**
      * @param  list<ArticleLinkData>  $related
      * @param  list<string>  $headings  Titles of the table of contents.
+     * @param  ?string  $updatedAt  Set only for a change worth telling the reader about.
      */
     public function __construct(
         public ?int $readingMinutes = null,
@@ -24,5 +25,7 @@ class ArticleExtrasData extends Data
         public ?ArticleLinkData $next = null,
         public array $headings = [],
         public ?ArticleCtaData $cta = null,
+        public ?string $updatedAt = null,
+        public bool $showAuthor = true,
     ) {}
 }

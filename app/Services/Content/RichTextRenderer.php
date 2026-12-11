@@ -353,10 +353,10 @@ final class RichTextRenderer
     }
 
     /**
-     * Buttons take the link allowlist plus a path on this site (`/contact`),
-     * but never a protocol-relative address.
+     * Links and buttons take absolute addresses plus a path on this site
+     * (`/contact`), but never a protocol-relative address.
      */
-    public function isAllowedButtonHref(mixed $href): bool
+    public function isAllowedSiteHref(mixed $href): bool
     {
         if (is_string($href) && preg_match('#^/(?![/\\\\])[^\x00-\x20\x7F\\\\]*$#D', $href) === 1) {
             return strlen($href) <= self::MAX_HREF_LENGTH;
@@ -436,7 +436,7 @@ final class RichTextRenderer
                 continue;
             }
 
-            if ($markType === 'link' && ! $this->isAllowedHref($mark['attrs']['href'] ?? null)) {
+            if ($markType === 'link' && ! $this->isAllowedSiteHref($mark['attrs']['href'] ?? null)) {
                 $violations[] = 'invalid_link';
             }
         }
@@ -651,7 +651,7 @@ final class RichTextRenderer
         return is_string($label)
             && trim($label) !== ''
             && mb_strlen($label) <= self::MAX_BUTTON_LABEL_LENGTH
-            && $this->isAllowedButtonHref($node['attrs']['href'] ?? null);
+            && $this->isAllowedSiteHref($node['attrs']['href'] ?? null);
     }
 
     private function isValidVideo(mixed $attrs): bool
@@ -709,7 +709,7 @@ final class RichTextRenderer
             if ($type === 'link') {
                 $href = $mark['attrs']['href'] ?? null;
 
-                if (! $this->isAllowedHref($href)) {
+                if (! $this->isAllowedSiteHref($href)) {
                     continue;
                 }
 

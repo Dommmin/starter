@@ -30,6 +30,10 @@ export type RichTextImageDialogProps = {
      * whose text comes from the asset pass `false`; `alt` is then the asset's.
      */
     withAlt?: boolean;
+    /** The inserted image being changed. */
+    initial?: { mediaId: number; alt: string; caption: string };
+    /** Replaces the submit label of the picker. */
+    submitLabel?: string;
 };
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -47,6 +51,8 @@ export function RichTextImageDialog({
     onInsert,
     withAlt = true,
     caption,
+    initial,
+    submitLabel,
 }: RichTextImageDialogProps) {
     const { labels } = picker;
     const [search, setSearch] = useState('');
@@ -58,9 +64,11 @@ export function RichTextImageDialog({
     const [error, setError] = useState<string | undefined>();
     const requestRef = useRef(0);
     const loadRef = useRef(picker.load);
+    const initialRef = useRef(initial);
 
     useEffect(() => {
         loadRef.current = picker.load;
+        initialRef.current = initial;
     });
 
     const load = useCallback((query: string) => {
@@ -85,9 +93,9 @@ export function RichTextImageDialog({
     useEffect(() => {
         if (open) {
             setSearch('');
-            setSelectedId(null);
-            setAlt('');
-            setCaptionText('');
+            setSelectedId(initialRef.current?.mediaId ?? null);
+            setAlt(initialRef.current?.alt ?? '');
+            setCaptionText(initialRef.current?.caption ?? '');
             setError(undefined);
             load('');
         }
@@ -96,6 +104,13 @@ export function RichTextImageDialog({
     function select(id: number) {
         setSelectedId(id);
         setError(undefined);
+
+        // Back to the image being edited: its own text, not the asset's.
+        if (id === initial?.mediaId) {
+            setAlt(initial.alt);
+            return;
+        }
+
         setAlt(items.find((item) => item.id === id)?.alt ?? '');
     }
 
@@ -121,7 +136,7 @@ export function RichTextImageDialog({
             onOpenChange={onOpenChange}
             title={labels.dialogTitle}
             description={labels.dialogDescription}
-            submitLabel={labels.submit}
+            submitLabel={submitLabel ?? labels.submit}
             cancelLabel={labels.cancel}
             closeLabel={labels.close}
             onSubmit={submit}

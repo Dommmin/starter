@@ -2622,6 +2622,10 @@ return [
             'name' => 'Winter',
             'description' => 'Navy, frost and red with snow, icicles and lights, for the festive season.',
         ],
+        'glass' => [
+            'name' => 'Glass',
+            'description' => 'Frosted glass over soft blue, violet and mint light.',
+        ],
     ],
     'seo' => [
         'title' => 'SEO and sharing',

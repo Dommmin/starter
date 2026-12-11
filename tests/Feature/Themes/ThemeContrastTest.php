@@ -111,10 +111,10 @@ test('every theme keeps AA contrast', function (string $slug, string $mode) {
     }
 
     expect($failures)->toBe([]);
-})->with(['studio', 'ocean', 'purple', 'holiday'])->with(['light', 'dark']);
+})->with(['studio', 'ocean', 'purple', 'holiday', 'glass'])->with(['light', 'dark']);
 
 test('the contrast dataset covers every registered theme', function () {
-    expect(array_keys(themeCatalogue()))->toEqualCanonicalizing(['studio', 'ocean', 'purple', 'holiday']);
+    expect(array_keys(themeCatalogue()))->toEqualCanonicalizing(['studio', 'ocean', 'purple', 'holiday', 'glass']);
 });
 
 test('button gradients of a theme only move away from the text colour', function (string $slug) {
@@ -123,4 +123,4 @@ test('button gradients of a theme only move away from the text colour', function
 
     expect($gradients[1])->not->toBeEmpty()
         ->each->not->toMatch('/\b(white|black)\b|--[a-z]+-(rose|foam|shallow|gold)/');
-})->with(['studio', 'ocean', 'purple', 'holiday']);
+})->with(['studio', 'ocean', 'purple', 'holiday', 'glass']);

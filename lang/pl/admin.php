@@ -2630,6 +2630,10 @@ return [
             'name' => 'Zimowy',
             'description' => 'Granat, szron i czerwień ze śniegiem, soplami i lampkami, na grudzień.',
         ],
+        'glass' => [
+            'name' => 'Szkło',
+            'description' => 'Matowe szkło na miękkim niebieskim, fioletowym i miętowym świetle.',
+        ],
     ],
     'seo' => [
         'title' => 'SEO i udostępnianie',

@@ -17,8 +17,8 @@ use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizedUrlGenerator;
 
 /**
- * Reading time, contents, series, related and neighbouring articles and the
- * call to action of one article translation. Only articles visible in the
+ * Reading time, update date, contents, series, related and neighbouring
+ * articles, author switch and call to action of one article translation. Only articles visible in the
  * same language are listed.
  */
 class BuildArticleExtras
@@ -45,8 +45,10 @@ class BuildArticleExtras
 
         $headings = $display['toc'] ? $this->headings->of($bodyHtml, $bodyMarkdown) : [];
 
+        $updatedAt = $display['updated_at'] ? $this->updatedAt($translation) : null;
+
         if ($preview) {
-            return new ArticleExtrasData(readingMinutes: $minutes, headings: $headings);
+            return new ArticleExtrasData(readingMinutes: $minutes, headings: $headings, updatedAt: $updatedAt, showAuthor: $display['author']);
         }
 
         $related = [];
@@ -67,7 +69,22 @@ class BuildArticleExtras
             next: $next === null ? null : $this->link($next),
             headings: $headings,
             cta: $this->cta($translation),
+            updatedAt: $updatedAt,
+            showAuthor: $display['author'],
         );
+    }
+
+    /**
+     * Fixes made within a day of publication are not an update.
+     */
+    private function updatedAt(ArticleTranslation $translation): ?string
+    {
+        $published = $translation->published_at;
+        $updated = $translation->updated_at;
+
+        return $published !== null && $updated !== null && $updated->greaterThan($published->addDay())
+            ? $updated->toIso8601String()
+            : null;
     }
 
     /**

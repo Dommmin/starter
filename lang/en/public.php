@@ -166,6 +166,8 @@ return [
         'empty' => 'No articles have been published yet.',
         'readMore' => 'Read article: :title',
         'publishedOn' => 'Published :date',
+        'updatedOn' => 'Updated on :date',
+        'author' => 'About the author',
         'backToList' => 'All articles',
         'tagsLabel' => 'Tags',
         'filterLabel' => 'Filter by tag',

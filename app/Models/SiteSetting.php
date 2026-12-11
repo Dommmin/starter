@@ -85,7 +85,7 @@ class SiteSetting extends Model
     public const int SINGLETON_ID = 1;
 
     /** Switchable elements of the public article page. */
-    public const array ARTICLE_DISPLAY = ['reading_time', 'toc', 'related', 'neighbours'];
+    public const array ARTICLE_DISPLAY = ['reading_time', 'toc', 'related', 'neighbours', 'updated_at', 'author'];
 
     public $incrementing = false;
 
@@ -148,7 +148,7 @@ class SiteSetting extends Model
     /**
      * Every switch of the article page; anything not saved is on.
      *
-     * @return array{reading_time: bool, toc: bool, related: bool, neighbours: bool}
+     * @return array{reading_time: bool, toc: bool, related: bool, neighbours: bool, updated_at: bool, author: bool}
      */
     public function articleDisplay(): array
     {
@@ -159,6 +159,8 @@ class SiteSetting extends Model
             'toc' => (bool) ($saved['toc'] ?? true),
             'related' => (bool) ($saved['related'] ?? true),
             'neighbours' => (bool) ($saved['neighbours'] ?? true),
+            'updated_at' => (bool) ($saved['updated_at'] ?? true),
+            'author' => (bool) ($saved['author'] ?? true),
         ];
     }
 

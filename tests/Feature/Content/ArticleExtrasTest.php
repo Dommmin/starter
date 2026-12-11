@@ -215,3 +215,27 @@ test('the article list shows the reading time of either body format and obeys th
     'switched on' => [true, 3],
     'switched off' => [false, null],
 ]);
+
+test('the updated date shows only for a change made more than a day after publication', function (int $hoursLater, bool $shown) {
+    $current = extrasArticle('Current', CarbonImmutable::parse('2026-01-10 10:00:00'));
+    $changedAt = CarbonImmutable::parse('2026-01-10 10:00:00')->addHours($hoursLater);
+    DB::table('article_translations')->where('id', $current->id)->update(['updated_at' => $changedAt]);
+
+    expect(extrasOf($current)['updatedAt'])->toBe($shown ? $changedAt->toIso8601String() : null);
+})->with([
+    'edited before publication' => [-48, false],
+    'fixed the same day' => [23, false],
+    'updated later' => [25, true],
+]);
+
+test('site settings switch the updated date and the author off', function () {
+    $current = extrasArticle('Current', now()->subDays(10));
+
+    expect(extrasOf($current))->toMatchArray(['showAuthor' => true])
+        ->and(extrasOf($current)['updatedAt'])->not->toBeNull();
+
+    SiteSetting::factory()->create()->forceFill(['article_display' => ['updated_at' => false, 'author' => false]])->save();
+    app(SiteSettingsRepository::class)->forget();
+
+    expect(extrasOf($current))->toMatchArray(['updatedAt' => null, 'showAuthor' => false]);
+});

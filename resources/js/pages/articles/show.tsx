@@ -1,8 +1,10 @@
+import { usePage } from '@inertiajs/react';
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import {
     ArticleCta,
     ArticleNeighbours,
     ArticleSeriesBox,
+    AuthorBox,
     CommentSection,
     ContentBody,
     Heading,
@@ -47,6 +49,9 @@ export default function ArticleShow({
 }: App.Data.Content.PublicArticleData) {
     const { t, formatDate } = useTranslation();
     const canonical = alternates[locale];
+    const site = usePage().props.site as
+        | App.Data.Settings.SiteSettingsData
+        | undefined;
 
     return (
         <>
@@ -95,13 +100,25 @@ export default function ArticleShow({
                                     <Heading level={1} variant="page">
                                         {title}
                                     </Heading>
-                                    {(publishedAt || extras.readingMinutes) && (
+                                    {(publishedAt ||
+                                        extras.updatedAt ||
+                                        extras.readingMinutes) && (
                                         <Text variant="caption" tone="muted">
                                             {[
                                                 publishedAt &&
                                                     t('articles.publishedOn', {
                                                         date: formatDate(
                                                             publishedAt,
+                                                            {
+                                                                dateStyle:
+                                                                    'long',
+                                                            },
+                                                        ),
+                                                    }),
+                                                extras.updatedAt &&
+                                                    t('articles.updatedOn', {
+                                                        date: formatDate(
+                                                            extras.updatedAt,
                                                             {
                                                                 dateStyle:
                                                                     'long',
@@ -188,6 +205,20 @@ export default function ArticleShow({
                             <ReactionBar
                                 reactions={reactions}
                                 reload="reactions"
+                            />
+                        )}
+                        {site && extras.showAuthor && (
+                            <AuthorBox
+                                label={t('articles.author')}
+                                name={site.name}
+                                description={site.tagline ?? undefined}
+                                links={site.social.map(
+                                    ({ network, label, url }) => ({
+                                        id: network,
+                                        label,
+                                        url,
+                                    }),
+                                )}
                             />
                         )}
                         {extras.cta && <ArticleCta {...extras.cta} />}

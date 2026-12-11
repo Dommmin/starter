@@ -7,6 +7,7 @@ import {
     PublicChrome,
     Section,
     Seo,
+    SplitLayout,
     Stack,
     Text,
 } from '@/design-system/primitives';
@@ -76,32 +77,45 @@ export default function PageShow({
                         <BackToTop />
                     </>
                 ) : (
-                    <Section spacing="default" container="prose">
-                        <Stack gap="default">
-                            <Stack gap="tight">
-                                <Heading level={1} variant="page">
-                                    {title}
-                                </Heading>
-                                {publishedAt ? (
-                                    <Text variant="caption" tone="muted">
-                                        {t('page.publishedOn', {
-                                            date: formatDate(publishedAt, {
-                                                dateStyle: 'long',
-                                            }),
-                                        })}
-                                    </Text>
-                                ) : null}
-                            </Stack>
-                            <ContentBody
-                                bodyHtml={bodyHtml}
-                                bodyMarkdown={bodyMarkdown}
-                                bodyMedia={bodyMedia}
-                                labels={{
-                                    copy: t('markdown.copy'),
-                                    copied: t('markdown.copied'),
-                                }}
+                    <Section spacing="default" container="wide">
+                        <article>
+                            <SplitLayout
+                                ratio="primary-narrow"
+                                gap="relaxed"
+                                stickyPrimary
+                                primary={
+                                    <Stack gap="tight">
+                                        <Heading level={1} variant="page">
+                                            {title}
+                                        </Heading>
+                                        {publishedAt ? (
+                                            <Text
+                                                variant="caption"
+                                                tone="muted"
+                                            >
+                                                {t('page.publishedOn', {
+                                                    date: formatDate(
+                                                        publishedAt,
+                                                        { dateStyle: 'long' },
+                                                    ),
+                                                })}
+                                            </Text>
+                                        ) : null}
+                                    </Stack>
+                                }
+                                secondary={
+                                    <ContentBody
+                                        bodyHtml={bodyHtml}
+                                        bodyMarkdown={bodyMarkdown}
+                                        bodyMedia={bodyMedia}
+                                        labels={{
+                                            copy: t('markdown.copy'),
+                                            copied: t('markdown.copied'),
+                                        }}
+                                    />
+                                }
                             />
-                        </Stack>
+                        </article>
                     </Section>
                 )}
             </PublicChrome>

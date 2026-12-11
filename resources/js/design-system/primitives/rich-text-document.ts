@@ -94,15 +94,53 @@ export type RichTextBlockLabels = {
     videoUrlHint: string;
     videoInvalid: string;
     submit: string;
+    /** Toolbar button shown while an image, button or video is selected. */
+    edit: string;
+    /** Submit label of a dialog that changes an inserted block. */
+    save: string;
 };
 
-/** A button also takes a path on this site, but not `//host`. */
-export function isAllowedButtonHref(href: string): boolean {
+/** Published page or article offered by the link search. */
+export type RichTextLinkOption = {
+    title: string;
+    /** Path on this site. */
+    url: string;
+    typeLabel: string;
+};
+
+/**
+ * Enables searching own content in the link and button dialogs of the rich
+ * text editor.
+ */
+export type RichTextLinkPicker = {
+    load: (
+        search: string,
+        signal: AbortSignal,
+    ) => Promise<RichTextLinkOption[]>;
+    labels: {
+        search: string;
+        clear: string;
+        results: string;
+        loading: string;
+        empty: string;
+        error: string;
+        /** Replaces the hint of the address field. */
+        urlHint: string;
+        /** Replaces the error of a rejected address. */
+        invalid: string;
+    };
+};
+
+/**
+ * Rich text links and buttons also take a path on this site, but not
+ * `//host` (mirrors the backend allowlist).
+ */
+export function isAllowedSiteHref(href: string): boolean {
     // eslint-disable-next-line no-control-regex
     return /^\/(?![/\\])[^\x00-\x20\x7f\\]*$/.test(href) || isAllowedHref(href);
 }
 
-/** Only absolute http(s) and mailto links are accepted (mirrors the backend allowlist). */
+/** Markdown links: absolute http(s) and mailto addresses only. */
 export function isAllowedRichTextHref(href: string): boolean {
     return isAllowedHref(href);
 }

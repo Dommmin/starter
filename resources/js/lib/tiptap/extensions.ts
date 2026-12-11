@@ -1,5 +1,6 @@
 import { Node, type AnyExtension } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
+import { isAllowedSiteHref } from '@/design-system/primitives/rich-text-document';
 import { isAllowedHref } from '@/lib/markdown/allowed-href';
 import { richTextBlockExtensions } from './blocks';
 import { MediaImage } from './media-image';
@@ -43,7 +44,7 @@ export function createRichTextExtensions(
         StarterKit.configure({
             document: false,
             heading: { levels: [2, 3, 4] },
-            link,
+            link: { ...link, isAllowedUri: isAllowedSiteHref },
         }),
         ...richTextBlockExtensions,
         TextAlign,

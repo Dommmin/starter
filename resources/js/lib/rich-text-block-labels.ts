@@ -18,6 +18,8 @@ const KEYS = [
     'videoUrlHint',
     'videoInvalid',
     'submit',
+    'edit',
+    'save',
 ] as const satisfies readonly (keyof RichTextBlockLabels)[];
 
 type Key = `admin.richText.blocks.${(typeof KEYS)[number]}`;

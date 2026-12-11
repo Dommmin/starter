@@ -35,6 +35,7 @@ import {
     type RichTextDocument,
     type RichTextFieldLabels,
     type RichTextImagePicker,
+    type RichTextLinkPicker,
 } from './rich-text-field';
 import { SelectField, type SelectFieldOption } from './select-field';
 import { Tabs } from './tabs';
@@ -213,6 +214,8 @@ export type ResourceFormField<Values extends ResourceFormValues> =
                   labels: RichTextFieldLabels;
                   /** Enables inserting images from the DAM picker. */
                   imagePicker?: RichTextImagePicker;
+                  /** Search of own content in the link dialog. */
+                  linkPicker?: RichTextLinkPicker;
               }
             | {
                   /**
@@ -803,6 +806,7 @@ export function ResourceForm<Values extends ResourceFormValues>({
                         required={field.required}
                         labels={field.labels}
                         imagePicker={field.imagePicker}
+                        linkPicker={field.linkPicker}
                         value={values[field.name] as RichTextDocument}
                         onChange={(value) =>
                             onChange(

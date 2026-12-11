@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
 use App\Http\Controllers\Admin\Search\AdminSearchController;
+use App\Http\Controllers\Admin\Search\ContentLinkSearchController;
 use App\Http\Controllers\Admin\Search\SearchStatsController;
 use App\Http\Controllers\Admin\Services\ServiceController;
 use App\Http\Controllers\Admin\Settings\AiSettingsController;
@@ -97,6 +98,9 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::get('/search', AdminSearchController::class)
             ->name('search')
             ->middleware('throttle:60,1');
+        Route::get('/content-links', ContentLinkSearchController::class)
+            ->name('content-links')
+            ->middleware('throttle:60,1,content-links');
         Route::post('/assistant/seo-meta', SeoMetaSuggestionController::class)
             ->name('assistant.seo-meta')
             ->middleware('throttle:assistant');

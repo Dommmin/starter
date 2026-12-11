@@ -7,6 +7,7 @@ import type {
     RichTextDocument,
     RichTextFieldLabels,
     RichTextImagePicker,
+    RichTextLinkPicker,
 } from './rich-text-document';
 import { richTextFrame } from './rich-text-typography';
 import { Skeleton } from './skeleton';
@@ -34,13 +35,14 @@ export type RichTextEditorProps = {
     onChange: (value: RichTextDocument) => void;
     labels: RichTextFieldLabels;
     imagePicker?: RichTextImagePicker;
+    linkPicker?: RichTextLinkPicker;
 };
 
 /**
  * Tiptap v3 editor behind `RichTextField`: closed schema (including tables,
  * code blocks, underline and alignment), labelled toolbar (roving tab stop,
  * `aria-pressed` toggles, Tiptap keyboard shortcuts) and a link dialog
- * accepting http(s)/mailto only. Loaded lazily on the client, so
+ * accepting http(s), mailto and site paths. Loaded lazily on the client, so
  * Tiptap never lands in the initial or SSR-critical bundle of other screens.
  */
 export function RichTextEditor({
@@ -55,6 +57,7 @@ export function RichTextEditor({
     onChange,
     labels,
     imagePicker,
+    linkPicker,
 }: RichTextEditorProps) {
     const onChangeRef = useRef(onChange);
     const lastEmittedRef = useRef<RichTextDocument | null>(null);
@@ -126,6 +129,7 @@ export function RichTextEditor({
                 name={name}
                 labels={labels}
                 imagePicker={imagePicker}
+                linkPicker={linkPicker}
                 disabled={disabled}
                 extended
             />

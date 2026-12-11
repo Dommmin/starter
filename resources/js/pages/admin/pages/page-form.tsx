@@ -18,6 +18,7 @@ import {
     type RichTextFieldLabels,
 } from '@/design-system/primitives';
 import { TranslationAssist } from '@/components/admin/translation-assist';
+import { useContentLinkPicker } from '@/hooks/use-content-link-picker';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useSeoMetaAssist } from '@/hooks/use-seo-meta-assist';
 import { useTextRewriteAssist } from '@/hooks/use-text-rewrite-assist';
@@ -374,6 +375,7 @@ export function PageForm({ editor }: PageFormProps) {
     }
 
     const imagePicker = useMediaImagePicker();
+    const contentLinkPicker = useContentLinkPicker();
     const seoMetaAssist = useSeoMetaAssist({
         enabled: can.suggestSeo && can.update,
         subject: 'page',
@@ -781,6 +783,10 @@ export function PageForm({ editor }: PageFormProps) {
                                                           ),
                                                           labels: richTextLabels,
                                                           imagePicker,
+                                                          linkPicker:
+                                                              contentLinkPicker(
+                                                                  locale.code,
+                                                              ),
                                                       },
                                                 {
                                                     type: 'select',

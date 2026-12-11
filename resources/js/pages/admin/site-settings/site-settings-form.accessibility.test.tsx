@@ -103,6 +103,8 @@ function blankTranslation(): App.Data.Admin.Settings.SiteSettingTranslationFormD
         autoReplyText: null,
         announcementText: null,
         announcementLinkLabel: null,
+        cookieBannerTitle: null,
+        cookieBannerDescription: null,
     };
 }
 

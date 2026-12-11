@@ -45,6 +45,8 @@ function consentData(
         categories: ['analytics', 'marketing'],
         granted,
         policyUrl: '/privacy-policy',
+        title: null,
+        description: null,
         plausible: null,
         integrations: {
             ga4Id: null,

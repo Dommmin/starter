@@ -86,6 +86,8 @@ const TRANSLATION_FIELDS = [
     'auto_reply_text',
     'announcement_text',
     'announcement_link_label',
+    'cookie_banner_title',
+    'cookie_banner_description',
 ] as const;
 
 type SharedField = (typeof SHARED_FIELDS)[number];
@@ -167,6 +169,8 @@ function toTranslationState(
         auto_reply_text: translation?.autoReplyText ?? '',
         announcement_text: translation?.announcementText ?? '',
         announcement_link_label: translation?.announcementLinkLabel ?? '',
+        cookie_banner_title: translation?.cookieBannerTitle ?? '',
+        cookie_banner_description: translation?.cookieBannerDescription ?? '',
     };
 }
 
@@ -1038,6 +1042,25 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         ),
                         hint: t(
                             'admin.siteSettings.fields.announcementLinkLabelHelp',
+                        ),
+                    },
+                    {
+                        type: 'text',
+                        name: 'cookie_banner_title',
+                        label: t('admin.siteSettings.fields.cookieBannerTitle'),
+                        hint: t(
+                            'admin.siteSettings.fields.cookieBannerTitleHelp',
+                        ),
+                    },
+                    {
+                        type: 'textarea',
+                        name: 'cookie_banner_description',
+                        rows: 3,
+                        label: t(
+                            'admin.siteSettings.fields.cookieBannerDescription',
+                        ),
+                        hint: t(
+                            'admin.siteSettings.fields.cookieBannerDescriptionHelp',
                         ),
                     },
                 ],

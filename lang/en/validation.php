@@ -341,6 +341,8 @@ return [
         'translations.*.auto_reply_text' => 'auto reply text',
         'translations.*.announcement_text' => 'announcement text',
         'translations.*.announcement_link_label' => 'announcement link label',
+        'translations.*.cookie_banner_title' => 'cookie banner title',
+        'translations.*.cookie_banner_description' => 'cookie banner text',
         'translations.*' => 'language version',
         'title.*' => 'title',
         'name.*' => 'name',

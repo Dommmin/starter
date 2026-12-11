@@ -95,6 +95,8 @@ class UpdateSiteSettings
         'auto_reply_text',
         'announcement_text',
         'announcement_link_label',
+        'cookie_banner_title',
+        'cookie_banner_description',
     ];
 
     public function __construct(
@@ -348,6 +350,8 @@ class UpdateSiteSettings
                 'auto_reply_text' => $input->autoReplyText,
                 'announcement_text' => $input->announcementText,
                 'announcement_link_label' => $input->announcementLinkLabel,
+                'cookie_banner_title' => $input->cookieBannerTitle,
+                'cookie_banner_description' => $input->cookieBannerDescription,
             ]);
 
             foreach (self::TRANSLATION_FIELDS as $field) {

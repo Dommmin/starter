@@ -9,7 +9,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * Shared `consent` prop of public pages: the categories the banner offers,
  * the visitor's valid choice (null shows the banner) and what the browser
- * needs to store a new one.
+ * needs to store a new one. A null title or description uses the default.
  */
 #[TypeScript]
 class ConsentData extends Data
@@ -27,5 +27,7 @@ class ConsentData extends Data
         public ?string $policyUrl,
         public ?PlausibleData $plausible,
         public ?MarketingIntegrationsData $integrations = null,
+        public ?string $title = null,
+        public ?string $description = null,
     ) {}
 }

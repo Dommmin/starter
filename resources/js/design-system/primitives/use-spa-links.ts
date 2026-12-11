@@ -9,11 +9,13 @@ const CACHE_FOR = '30s';
 
 /**
  * Paths of this site that do not answer with an Inertia page (files, panel
- * downloads, ops tools) or must not be fetched ahead (signed and secret
- * links). The optional first segment is a locale prefix.
+ * downloads, ops tools) or must not be fetched ahead: signed and secret
+ * links, and account pages, where a prefetched "confirm your password"
+ * answer would be replayed instead of the visit that follows the
+ * confirmation. The optional first segment is a locale prefix.
  */
 const SERVER_PATHS =
-    /^(\/[a-z]{2})?\/(admin|storage|newsletter-subscriptions|shared-preview|email\/verify|health|up|horizon|telescope|pulse|demo|dev-login)(\/|$)/;
+    /^(\/[a-z]{2})?\/(admin|settings|user|storage|newsletter-subscriptions|shared-preview|email\/verify|health|up|horizon|telescope|pulse|demo|dev-login)(\/|$)/;
 
 /**
  * The address to visit through Inertia when the browser would otherwise load

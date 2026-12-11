@@ -109,6 +109,7 @@ describe('useSpaLinks', () => {
         'href="/oferta.pdf"',
         'href="/en/newsletter-subscriptions/1/unsubscribe?signature=x"',
         'href="/admin/pages"',
+        'href="/settings/security"',
     ])('leaves <a %s> to the browser', (attributes) => {
         const link = renderLink(attributes);
 

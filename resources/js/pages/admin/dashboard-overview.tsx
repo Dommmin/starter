@@ -479,7 +479,7 @@ export function DashboardOverview({
                     empty={t('admin.overview.chart.empty', {
                         days: contact.chartDays,
                     })}
-                    compactCount={14}
+                    variant="area"
                     formatValue={(value) => formatNumber(value)}
                 />
             </Surface>
@@ -522,7 +522,7 @@ export function DashboardOverview({
                     empty={t('admin.overview.publishingChart.empty', {
                         days: publishingRange,
                     })}
-                    compactCount={14}
+                    variant="area"
                     formatValue={(value) => formatNumber(value)}
                 />
             </Surface>
@@ -897,7 +897,12 @@ export function DashboardOverview({
                 row.key === 'kpis' ? (
                     <div key="kpis">{nodes.kpis}</div>
                 ) : (
-                    <Grid key={row.ids.join()} layout="split" gap="default">
+                    <Grid
+                        key={row.ids.join()}
+                        // A widget alone in its row takes the whole width.
+                        layout={row.ids.length === 1 ? 'single' : 'split'}
+                        gap="default"
+                    >
                         {row.ids.map((id) => (
                             <div key={id}>{nodes[id]}</div>
                         ))}

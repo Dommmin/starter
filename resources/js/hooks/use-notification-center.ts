@@ -106,7 +106,6 @@ export function useNotificationCenter(): NotificationCenterProps {
                 unread > 0
                     ? t('admin.notifications.openUnread', { count: unread })
                     : t('admin.notifications.title'),
-            close: t('actions.close'),
             unread: t('admin.notifications.unread'),
             empty: t('admin.notifications.empty'),
             error: t('admin.notifications.loadError'),

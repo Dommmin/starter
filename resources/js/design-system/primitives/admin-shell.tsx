@@ -128,14 +128,13 @@ function NavLink({
             onClick={onNavigate}
             aria-current={item.isCurrent ? 'page' : undefined}
             className={cn(
-                'group relative flex h-8 items-center gap-2.5 rounded-md px-2 font-[450] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11 pointer-coarse:h-11',
-                'aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground',
-                'aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-[7px] aria-[current=page]:before:-left-3 aria-[current=page]:before:w-0.5 aria-[current=page]:before:rounded-r-sm aria-[current=page]:before:bg-sidebar-primary',
+                'group flex h-9.5 items-center gap-3 rounded-md px-3 font-[450] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11 pointer-coarse:h-11',
+                'aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground',
                 focusRing,
             )}
         >
             <ItemIcon
-                className="size-4 shrink-0 text-muted-foreground group-aria-[current=page]:text-sidebar-primary"
+                className="size-4.5 shrink-0 text-muted-foreground group-aria-[current=page]:text-sidebar-primary"
                 aria-hidden="true"
             />
             <span className="truncate">{item.label}</span>
@@ -231,7 +230,7 @@ function SidebarContent({
                 >
                     <span
                         aria-hidden="true"
-                        className="relative grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[13px] font-semibold text-background after:absolute after:-right-0.5 after:-bottom-0.5 after:size-2 after:rounded-full after:border-2 after:border-sidebar after:bg-sidebar-primary"
+                        className="grid size-9 shrink-0 place-items-center rounded-md bg-sidebar-primary text-base font-semibold text-sidebar-primary-foreground"
                     >
                         {brandName.charAt(0)}
                     </span>
@@ -252,7 +251,7 @@ function SidebarContent({
                 onClick={onOpenCommand}
                 aria-keyshortcuts="Meta+K Control+K"
                 className={cn(
-                    'mx-3 mt-1 mb-2 flex h-(--admin-control-height) shrink-0 items-center gap-2 rounded-md border border-border bg-card pr-2 pl-2.5 text-left text-muted-foreground hover:border-input',
+                    'mx-3 mt-1 mb-2 flex h-(--admin-control-height) shrink-0 items-center gap-2 rounded-md border border-border bg-card pr-2 pl-3 text-left text-muted-foreground hover:border-input',
                     focusRing,
                 )}
             >
@@ -293,7 +292,7 @@ function SidebarContent({
                                         groups.setOpen(group.id, !isOpen)
                                     }
                                     className={cn(
-                                        'flex h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-xs font-medium text-text-subtle hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11 pointer-coarse:h-11',
+                                        'mt-1 flex h-8 items-center justify-between gap-2 rounded-md px-3 text-left text-xs font-medium text-text-subtle hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11 pointer-coarse:h-11',
                                         focusRing,
                                     )}
                                 >
@@ -401,13 +400,13 @@ function UserMenu({
                     type="button"
                     aria-label={`${t('a11y.userMenu')}: ${user.name}`}
                     className={cn(
-                        'flex h-(--admin-control-height) min-w-(--admin-control-height) shrink-0 items-center justify-center gap-2 rounded-md pr-1.5 pl-1 text-left hover:bg-accent data-[state=open]:bg-accent max-md:px-0',
+                        'flex h-11 min-w-11 shrink-0 items-center justify-center gap-2.5 rounded-md pr-2 pl-1.5 text-left hover:bg-accent data-[state=open]:bg-accent max-md:px-0',
                         focusRing,
                     )}
                 >
                     <span
                         aria-hidden="true"
-                        className="grid size-[26px] shrink-0 place-items-center rounded-full border border-border bg-muted text-[10.5px] font-semibold tracking-wide text-foreground"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
                     >
                         {getInitials(user.name)}
                     </span>

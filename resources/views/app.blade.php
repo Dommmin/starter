@@ -57,11 +57,11 @@
             }
 
             html[data-surface="admin"] {
-                background-color: oklch(0.984 0.003 255);
+                background-color: #f5f6fb;
             }
 
             html.dark[data-surface="admin"] {
-                background-color: oklch(0.165 0.006 260);
+                background-color: #12141f;
             }
         </style>
 

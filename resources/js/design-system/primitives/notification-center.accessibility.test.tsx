@@ -69,7 +69,6 @@ function render(props: Partial<NotificationCenterProps> = {}) {
                 labels={{
                     title: 'Notifications',
                     open: 'Notifications, unread: 12',
-                    close: 'Close',
                     unread: 'Unread',
                     empty: 'No notifications yet.',
                     error: 'Could not load.',

@@ -102,7 +102,7 @@ export function StatTile({
         </>
     );
     const classes =
-        'bg-card text-card-foreground border-border-subtle flex min-w-0 flex-col gap-1.5 rounded-lg border p-4 sm:p-5';
+        'bg-card text-card-foreground border-border-subtle flex min-w-0 flex-col gap-1.5 rounded-lg border p-4 shadow-(--admin-shadow-card) sm:p-5';
 
     if (href) {
         return (

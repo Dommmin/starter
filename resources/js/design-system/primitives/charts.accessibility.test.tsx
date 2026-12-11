@@ -106,6 +106,24 @@ describe('BarChart', () => {
         ).toEqual(['1 October202', '2 October134']);
     });
 
+    it('draws one line per series in the area variant, dashing the hatched one', async () => {
+        const container = await render(
+            <BarChart
+                title="Messages"
+                summary="Summary"
+                series={series}
+                data={data}
+                labels={labels}
+                variant="area"
+            />,
+        );
+        const lines = container.querySelectorAll('path[fill="none"]');
+
+        expect(lines).toHaveLength(2);
+        expect(lines[0].hasAttribute('stroke-dasharray')).toBe(false);
+        expect(lines[1].hasAttribute('stroke-dasharray')).toBe(true);
+    });
+
     it('shows the values of a day on keyboard focus with the arrow keys', async () => {
         const container = await render(
             <BarChart
@@ -131,7 +149,7 @@ describe('BarChart', () => {
         expect(plot?.textContent).toContain('3');
     });
 
-    it('replaces an all-zero plot with the empty message', async () => {
+    it('keeps the axes of an all-zero plot and says why it is empty', async () => {
         const container = await render(
             <BarChart
                 title="Messages"
@@ -143,7 +161,7 @@ describe('BarChart', () => {
             />,
         );
 
-        expect(container.querySelector('[role="img"]')).toBeNull();
+        expect(container.querySelector('[role="img"]')).not.toBeNull();
         expect(container.textContent).toContain('No messages yet.');
     });
 });

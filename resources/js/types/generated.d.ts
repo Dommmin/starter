@@ -1128,6 +1128,8 @@ declare namespace App {
                         toc: boolean;
                         related: boolean;
                         neighbours: boolean;
+                        updated_at: boolean;
+                        author: boolean;
                     };
                     announcementTone: App.Enums.AnnouncementTone;
                     announcementDisplay: App.Enums.AnnouncementDisplay;
@@ -1337,6 +1339,8 @@ declare namespace App {
                 next: App.Data.Content.ArticleLinkData | null;
                 headings: string[];
                 cta: App.Data.Content.ArticleCtaData | null;
+                updatedAt: string | null;
+                showAuthor: boolean;
             };
             export type ArticleLinkData = {
                 title: string;

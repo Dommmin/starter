@@ -9,6 +9,7 @@ export * from './appearance-preview';
 export * from './article-cta';
 export * from './article-neighbours';
 export * from './article-series-box';
+export * from './author-box';
 export * from './auth-heading';
 export * from './avatar';
 export * from './back-to-top';

@@ -165,6 +165,8 @@ function makeEditor(
                 toc: true,
                 related: true,
                 neighbours: true,
+                updated_at: true,
+                author: true,
             },
             announcementTone: 'info',
             announcementDisplay: 'bar',

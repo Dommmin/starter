@@ -33,7 +33,7 @@ class SiteSettingsFormData extends Data
      * @param  array<string, SiteSettingTranslationFormData>  $translations
      * @param  array<string, array{opens: string, closes: string}>  $openingHours
      * @param  list<string>  $contactRecipients
-     * @param  array{reading_time: bool, toc: bool, related: bool, neighbours: bool}  $articleDisplay
+     * @param  array{reading_time: bool, toc: bool, related: bool, neighbours: bool, updated_at: bool, author: bool}  $articleDisplay
      */
     public function __construct(
         public ?string $updatedAt,

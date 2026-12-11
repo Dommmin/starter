@@ -81,7 +81,7 @@ use Throwable;
  *     maintenance: bool,
  *     maintenance_until: string|null,
  *     announcement: array{enabled: bool, tone: string, display?: string, link_url: string|null, starts_at: string|null, ends_at: string|null},
- *     article_display?: array{reading_time: bool, toc: bool, related: bool, neighbours: bool},
+ *     article_display?: array{reading_time: bool, toc: bool, related: bool, neighbours: bool, updated_at: bool, author: bool},
  * }
  */
 class SiteSettingsRepository
@@ -325,12 +325,12 @@ class SiteSettingsRepository
     /**
      * Switches of the public article page.
      *
-     * @return array{reading_time: bool, toc: bool, related: bool, neighbours: bool}
+     * @return array{reading_time: bool, toc: bool, related: bool, neighbours: bool, updated_at: bool, author: bool}
      */
     public function articleDisplay(): array
     {
-        // A snapshot cached before the switches existed has no such key.
-        return $this->snapshot()['article_display'] ?? (new SiteSetting)->articleDisplay();
+        // A snapshot cached before a switch existed has no key for it.
+        return [...(new SiteSetting)->articleDisplay(), ...$this->snapshot()['article_display'] ?? []];
     }
 
     /**

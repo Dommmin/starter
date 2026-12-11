@@ -166,6 +166,8 @@ return [
         'empty' => 'Nie opublikowano jeszcze żadnych artykułów.',
         'readMore' => 'Czytaj artykuł: :title',
         'publishedOn' => 'Opublikowano :date',
+        'updatedOn' => 'Zaktualizowano :date',
+        'author' => 'O autorze',
         'backToList' => 'Wszystkie artykuły',
         'tagsLabel' => 'Tagi',
         'filterLabel' => 'Filtruj po tagu',

@@ -18,7 +18,7 @@ html[data-theme='glass']:where(:not([data-surface='admin'])) {
 
 html.dark[data-theme='glass']:where(:not([data-surface='admin'])) {
     --button-shade: white;
-    --glass-rim: oklch(1 0 0 / 0.16);
+    --glass-rim: oklch(1 0 0 / 0.26);
 }
 
 /* Soft glows of coloured light fixed behind the page. */
@@ -47,18 +47,23 @@ html[data-theme='glass']:where(:not([data-surface='admin'])) body {
 html.dark[data-theme='glass']:where(:not([data-surface='admin'])) body {
     background-image:
         radial-gradient(
-            38rem 30rem at 6% -4%,
-            color-mix(in oklab, var(--glass-blue) 34%, transparent),
+            40rem 32rem at 6% -4%,
+            color-mix(in oklab, var(--glass-blue) 58%, transparent),
             transparent 70%
         ),
         radial-gradient(
-            34rem 28rem at 100% 24%,
-            color-mix(in oklab, var(--glass-violet) 30%, transparent),
+            36rem 30rem at 100% 22%,
+            color-mix(in oklab, var(--glass-violet) 52%, transparent),
             transparent 70%
         ),
         radial-gradient(
-            36rem 26rem at 30% 108%,
-            color-mix(in oklab, var(--glass-mint) 24%, transparent),
+            38rem 28rem at 28% 108%,
+            color-mix(in oklab, var(--glass-mint) 42%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+            30rem 22rem at 62% 52%,
+            color-mix(in oklab, var(--glass-blue) 22%, transparent),
             transparent 70%
         );
 }
@@ -83,6 +88,12 @@ html[data-theme='glass']:where(:not([data-surface='admin']))
 }
 
 @supports (backdrop-filter: blur(1px)) {
+    html.dark[data-theme='glass']:where(:not([data-surface='admin']))
+        main
+        [data-slot='card'] {
+        background-color: color-mix(in oklab, var(--card) 46%, transparent);
+    }
+
     html[data-theme='glass']:where(:not([data-surface='admin']))
         main
         [data-slot='card'] {

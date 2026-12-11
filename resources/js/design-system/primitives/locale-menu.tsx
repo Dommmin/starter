@@ -46,6 +46,8 @@ export default function LocaleMenu({
                     <DropdownMenuItem key={option.code} asChild>
                         <a
                             href={option.href}
+                            // A new document brings the other language's `lang` and messages.
+                            data-full-reload
                             className="flex w-full items-center justify-between px-2.5 py-1.5 text-sm"
                         >
                             <span>

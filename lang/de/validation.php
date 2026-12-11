@@ -341,6 +341,8 @@ return [
         'translations.*.auto_reply_text' => 'Text der automatischen Antwort',
         'translations.*.announcement_text' => 'Text der Ankündigung',
         'translations.*.announcement_link_label' => 'Linktext der Ankündigung',
+        'translations.*.cookie_banner_title' => 'Titel des Cookie-Banners',
+        'translations.*.cookie_banner_description' => 'Text des Cookie-Banners',
         'translations.*' => 'Sprachversion',
         'title.*' => 'Titel',
         'name.*' => 'Name',

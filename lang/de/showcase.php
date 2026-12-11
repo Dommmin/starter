@@ -91,6 +91,12 @@ return [
             'address' => "Beispielstraße 1\n10115 Berlin",
         ],
         'landing' => [
+            'themes' => [
+                'legend' => 'Design',
+                'modeLegend' => 'Farbmodus der Vorschaubilder',
+                'light' => 'Hell',
+                'dark' => 'Dunkel',
+            ],
             'title' => 'WEB-02 — Landing',
             'description' => 'Hero, FeatureGrid, CTA und die Startseitenbereiche mit und ohne Daten.',
             'primaryAction' => 'Kontakt aufnehmen',

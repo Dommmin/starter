@@ -2,15 +2,13 @@ import { router } from '@inertiajs/react';
 import { Palette } from 'lucide-react';
 import {
     Alert,
-    AppearancePreview,
     Badge,
     Button,
     DisclosureCard,
-    Grid,
-    Heading,
     Inline,
     Stack,
     Text,
+    ThemeChoiceGroup,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { styles } from '@/routes/admin/themes';
@@ -21,6 +19,8 @@ import {
 
 type ThemePickerProps = {
     themes: string[];
+    /** Decorative effect by theme, for themes that have one. */
+    effects: Record<string, string>;
     /** Current form value; '' means the configured theme. */
     value: string;
     /** The theme visitors see now. */
@@ -33,15 +33,13 @@ type ThemePickerProps = {
     disabled?: boolean;
 };
 
-const MODES = ['light', 'dark'] as const;
-
 /**
- * Themes of the public site with a light and a dark sample of each. Choosing
- * one fills the form and offers to save it on the same card. "Preview" shows
- * it on the site to this administrator alone.
+ * Themes of the public site as miniatures. Clicking one fills the form; below
+ * them it can be saved, or tried on the site by this administrator alone.
  */
 export function ThemePicker({
     themes,
+    effects,
     value,
     activeTheme,
     previewTheme,
@@ -51,6 +49,8 @@ export function ThemePicker({
 }: ThemePickerProps) {
     const { t } = useTranslation();
     const selected = value === '' ? activeTheme : value;
+    const selectedName = t(`admin.themes.${selected}.name`);
+    const isSaved = selected === activeTheme;
 
     return (
         <DisclosureCard
@@ -59,8 +59,8 @@ export function ThemePicker({
             description={t('admin.themes.active', {
                 name: t(`admin.themes.${activeTheme}.name`),
             })}
-            defaultOpen={previewTheme !== null}
-            forceOpen={selected !== activeTheme}
+            defaultOpen
+            forceOpen={!isSaved}
         >
             <link rel="stylesheet" href={styles.url()} />
             <Stack gap="default">
@@ -88,111 +88,66 @@ export function ThemePicker({
                     />
                 )}
 
-                <Grid layout="cards" gap="default">
-                    {themes.map((theme) => {
-                        const name = t(`admin.themes.${theme}.name`);
-                        const isApplied = theme === selected;
-                        const isSaved = theme === activeTheme;
+                <ThemeChoiceGroup
+                    name="theme-choice"
+                    legend={t('admin.themes.title')}
+                    modeLegend={t('admin.themes.mode.legend')}
+                    lightLabel={t('admin.themes.mode.light')}
+                    darkLabel={t('admin.themes.mode.dark')}
+                    value={selected}
+                    onChange={onSelect}
+                    disabled={disabled}
+                    options={themes.map((theme) => ({
+                        value: theme,
+                        label: t(`admin.themes.${theme}.name`),
+                        effect: effects[theme] ?? null,
+                        note:
+                            theme === activeTheme ? (
+                                <Badge tone="success">
+                                    {t('admin.themes.current')}
+                                </Badge>
+                            ) : theme === selected ? (
+                                <Badge tone="primary">
+                                    {t('admin.themes.unsaved')}
+                                </Badge>
+                            ) : undefined,
+                    }))}
+                />
 
-                        return (
-                            <Stack key={theme} gap="tight">
-                                {MODES.map((mode) => (
-                                    <AppearancePreview
-                                        key={mode}
-                                        theme={theme}
-                                        mode={mode}
-                                        label={t(
-                                            `admin.themes.sample.${mode}`,
-                                            {
-                                                name,
-                                            },
-                                        )}
-                                    >
-                                        <Stack gap="tight">
-                                            <Heading
-                                                level={3}
-                                                variant="section"
-                                            >
-                                                {t('admin.themes.sample.title')}
-                                            </Heading>
-                                            <Inline gap="tight">
-                                                <Button variant="primary">
-                                                    {t(
-                                                        'admin.themes.sample.action',
-                                                    )}
-                                                </Button>
-                                                <Badge tone="primary">
-                                                    {t(
-                                                        'admin.themes.sample.badge',
-                                                    )}
-                                                </Badge>
-                                            </Inline>
-                                        </Stack>
-                                    </AppearancePreview>
-                                ))}
-                                <Inline gap="tight" justify="between">
-                                    <Heading level={3} variant="group">
-                                        {name}
-                                    </Heading>
-                                    {isApplied && isSaved && (
-                                        <Badge tone="success">
-                                            {t('admin.themes.current')}
-                                        </Badge>
-                                    )}
-                                    {isApplied && !isSaved && (
-                                        <Badge tone="primary">
-                                            {t('admin.themes.unsaved')}
-                                        </Badge>
-                                    )}
-                                </Inline>
-                                <Text variant="caption" tone="muted">
-                                    {t(`admin.themes.${theme}.description`)}
-                                </Text>
-                                <Inline gap="tight">
-                                    {isApplied && !isSaved && (
-                                        <Button
-                                            size="sm"
-                                            disabled={disabled}
-                                            onClick={onSave}
-                                        >
-                                            {t('admin.themes.save')}
-                                        </Button>
-                                    )}
-                                    {!isApplied && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            disabled={disabled}
-                                            onClick={() => onSelect(theme)}
-                                            ariaLabel={t(
-                                                'admin.themes.chooseNamed',
-                                                { name },
-                                            )}
-                                        >
-                                            {t('admin.themes.choose')}
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        disabled={disabled}
-                                        onClick={() =>
-                                            router.post(previewStore.url(), {
-                                                theme,
-                                            })
-                                        }
-                                        ariaLabel={t(
-                                            'admin.themes.previewNamed',
-                                            { name },
-                                        )}
-                                    >
-                                        {t('admin.themes.preview')}
-                                    </Button>
-                                </Inline>
-                            </Stack>
-                        );
-                    })}
-                </Grid>
+                <Inline gap="default" justify="between">
+                    <Stack gap="tight">
+                        <Text variant="body">{selectedName}</Text>
+                        <Text variant="caption" tone="muted">
+                            {t(`admin.themes.${selected}.description`)}
+                        </Text>
+                    </Stack>
+                    <Inline gap="tight">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={disabled}
+                            onClick={() =>
+                                router.post(previewStore.url(), {
+                                    theme: selected,
+                                })
+                            }
+                            ariaLabel={t('admin.themes.previewNamed', {
+                                name: selectedName,
+                            })}
+                        >
+                            {t('admin.themes.preview')}
+                        </Button>
+                        {!isSaved && (
+                            <Button
+                                size="sm"
+                                disabled={disabled}
+                                onClick={onSave}
+                            >
+                                {t('admin.themes.save')}
+                            </Button>
+                        )}
+                    </Inline>
+                </Inline>
             </Stack>
         </DisclosureCard>
     );

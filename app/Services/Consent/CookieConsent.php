@@ -30,6 +30,7 @@ class CookieConsent
     public function forRequest(Request $request, string $locale): ConsentData
     {
         $categories = $this->offeredCategories();
+        $texts = $this->settings->cookieBannerTexts($locale);
 
         return new ConsentData(
             version: $this->version(),
@@ -40,6 +41,8 @@ class CookieConsent
             policyUrl: $this->policyUrl($locale),
             plausible: $this->plausible(),
             integrations: $this->settings->marketingIntegrations(),
+            title: $texts['title'],
+            description: $texts['description'],
         );
     }
 

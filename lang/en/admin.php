@@ -1926,6 +1926,10 @@ return [
             'announcementTextCounter' => ':length/160 characters, plain text. Empty fields use the fallback language.',
             'announcementLinkLabel' => 'Link label',
             'announcementLinkLabelHelp' => 'Required when a link is set, e.g. “Opening hours”.',
+            'cookieBannerTitle' => 'Cookie banner title',
+            'cookieBannerTitleHelp' => 'Leave empty to keep the default text.',
+            'cookieBannerDescription' => 'Cookie banner text',
+            'cookieBannerDescriptionHelp' => 'Plain text, up to 400 characters. Leave empty to keep the default text.',
         ],
         'image' => [
             'choose' => 'Choose image',
@@ -2593,18 +2597,14 @@ return [
         'help' => 'Colours, fonts and decoration of the public site, sign-in and account pages. The admin panel keeps its own look. Snow, bubbles and other animations are hidden for people who reduce motion in their system or accessibility settings.',
         'current' => 'Current',
         'unsaved' => 'Not saved yet',
-        'choose' => 'Choose',
-        'chooseNamed' => 'Choose theme: :name',
         'preview' => 'Preview on site',
         'previewNamed' => 'Preview theme on site: :name',
         'previewing' => 'You are previewing “:name”. Visitors still see the saved theme.',
         'endPreview' => 'End preview',
-        'sample' => [
-            'light' => ':name, light',
-            'dark' => ':name, dark',
-            'title' => 'Sample heading',
-            'action' => 'Write to us',
-            'badge' => 'New',
+        'mode' => [
+            'legend' => 'Colour mode of the miniatures',
+            'light' => 'Light',
+            'dark' => 'Dark',
         ],
         'studio' => [
             'name' => 'Studio',
@@ -2619,8 +2619,8 @@ return [
             'description' => 'Violet and rose with slow aurora veils.',
         ],
         'holiday' => [
-            'name' => 'Holiday',
-            'description' => 'Berry, pine and gold with snow and lights, for the festive season.',
+            'name' => 'Winter',
+            'description' => 'Navy, frost and red with snow, icicles and lights, for the festive season.',
         ],
     ],
     'seo' => [

@@ -127,6 +127,7 @@ export * from './tag-list';
 export * from './text';
 export * from './text-field';
 export * from './textarea-field';
+export * from './theme-choice-group';
 export * from './theme-switcher';
 export * from './tooltip';
 export * from './turnstile-field';

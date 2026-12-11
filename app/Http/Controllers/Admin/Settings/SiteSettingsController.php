@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Themes\Theme;
 use App\Themes\ThemeRegistry;
 use App\Themes\ThemeResolver;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,7 @@ class SiteSettingsController extends Controller
             locales: ContentLocalesData::fromConfig($this->localization),
             socialNetworks: SocialNetworkOptionData::options(),
             themes: array_keys($themes->all()),
+            themeEffects: array_filter(array_map(fn (Theme $theme): ?string => $theme->effect(), $themes->all())),
             activeTheme: $resolver->saved($settings?->theme)->slug(),
             previewTheme: $resolver->preview($request)?->slug(),
         ));

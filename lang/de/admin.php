@@ -1926,6 +1926,10 @@ return [
             'announcementTextCounter' => ':length/160 Zeichen, reiner Text. Leer = Ersatzsprache.',
             'announcementLinkLabel' => 'Linkbeschriftung',
             'announcementLinkLabelHelp' => 'Erforderlich, wenn ein Link gesetzt ist, z. B. „Öffnungszeiten“.',
+            'cookieBannerTitle' => 'Titel des Cookie-Banners',
+            'cookieBannerTitleHelp' => 'Leer lassen, um den Standardtext zu behalten.',
+            'cookieBannerDescription' => 'Text des Cookie-Banners',
+            'cookieBannerDescriptionHelp' => 'Reiner Text, bis zu 400 Zeichen. Leer lassen, um den Standardtext zu behalten.',
         ],
         'image' => [
             'choose' => 'Bild auswählen',
@@ -2593,18 +2597,14 @@ return [
         'help' => 'Farben, Schriften und Dekoration der öffentlichen Seite, der Anmeldung und des Kontos. Die Verwaltung behält ihr Aussehen. Schnee, Blasen und andere Animationen sind ausgeblendet, wenn Bewegung im System oder in den Bedienhilfen reduziert ist.',
         'current' => 'Aktiv',
         'unsaved' => 'Nicht gespeichert',
-        'choose' => 'Wählen',
-        'chooseNamed' => 'Design wählen: :name',
         'preview' => 'Vorschau auf der Website',
         'previewNamed' => 'Vorschau des Designs auf der Website: :name',
         'previewing' => 'Du siehst die Vorschau von „:name“. Besucher sehen weiter das gespeicherte Design.',
         'endPreview' => 'Vorschau beenden',
-        'sample' => [
-            'light' => ':name, hell',
-            'dark' => ':name, dunkel',
-            'title' => 'Beispielüberschrift',
-            'action' => 'Schreib uns',
-            'badge' => 'Neu',
+        'mode' => [
+            'legend' => 'Farbmodus der Vorschaubilder',
+            'light' => 'Hell',
+            'dark' => 'Dunkel',
         ],
         'studio' => [
             'name' => 'Studio',
@@ -2619,8 +2619,8 @@ return [
             'description' => 'Violett und Rosa mit langsamen Polarlichtschleiern.',
         ],
         'holiday' => [
-            'name' => 'Festtage',
-            'description' => 'Beere, Tanne und Gold mit Schnee und Lichtern, für die Festzeit.',
+            'name' => 'Winter',
+            'description' => 'Nachtblau, Frost und Rot mit Schnee, Eiszapfen und Lichtern, für die Festtage.',
         ],
     ],
     'seo' => [

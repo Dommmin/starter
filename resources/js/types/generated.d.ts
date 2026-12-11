@@ -1082,6 +1082,7 @@ declare namespace App {
                     locales: App.Data.Content.ContentLocalesData;
                     socialNetworks: App.Data.Admin.Settings.SocialNetworkOptionData[];
                     themes: string[];
+                    themeEffects: Record<string, string>;
                     activeTheme: string;
                     previewTheme: string | null;
                 };

@@ -195,7 +195,7 @@ function iciclePath(): string {
 const BULB_COLORS = [
     'var(--holiday-berry)',
     'var(--holiday-gold)',
-    'var(--holiday-pine)',
+    'var(--holiday-ice)',
 ];
 
 /** Icicles under the header and a festoon of bulbs along a shallow wire. */

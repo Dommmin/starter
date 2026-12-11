@@ -1074,6 +1074,8 @@ declare namespace App {
                     autoReplyText: string | null;
                     announcementText: string | null;
                     announcementLinkLabel: string | null;
+                    cookieBannerTitle: string | null;
+                    cookieBannerDescription: string | null;
                 };
                 export type SiteSettingsEditorData = {
                     settings: App.Data.Admin.Settings.SiteSettingsFormData;
@@ -1288,6 +1290,8 @@ declare namespace App {
                 policyUrl: string | null;
                 plausible: App.Data.Consent.PlausibleData | null;
                 integrations: App.Data.Consent.MarketingIntegrationsData | null;
+                title: string | null;
+                description: string | null;
             };
             export type MarketingIntegrationsData = {
                 ga4Id: string | null;

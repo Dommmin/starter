@@ -1922,6 +1922,10 @@ return [
             'announcementTextCounter' => ':length/160 characters, plain text. Empty fields use the fallback language.',
             'announcementLinkLabel' => 'Link label',
             'announcementLinkLabelHelp' => 'Required when a link is set, e.g. “Opening hours”.',
+            'cookieBannerTitle' => 'Cookie banner title',
+            'cookieBannerTitleHelp' => 'Leave empty to keep the default text.',
+            'cookieBannerDescription' => 'Cookie banner text',
+            'cookieBannerDescriptionHelp' => 'Plain text, up to 400 characters. Leave empty to keep the default text.',
         ],
         'image' => [
             'choose' => 'Choose image',

@@ -83,6 +83,8 @@ function consentData(
         categories: ['analytics'],
         granted: null,
         policyUrl: '/privacy-policy',
+        title: null,
+        description: null,
         plausible: {
             domain: 'example.com',
             scriptUrl: 'https://plausible.io/js/script.js',

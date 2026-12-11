@@ -1924,6 +1924,10 @@ return [
             'announcementTextCounter' => ':length/160 znaków, zwykły tekst. Puste pole = język zapasowy.',
             'announcementLinkLabel' => 'Etykieta linku',
             'announcementLinkLabelHelp' => 'Wymagana, gdy ustawiono link, np. „Godziny otwarcia”.',
+            'cookieBannerTitle' => 'Tytuł banera cookies',
+            'cookieBannerTitleHelp' => 'Puste pole zostawia tekst domyślny.',
+            'cookieBannerDescription' => 'Treść banera cookies',
+            'cookieBannerDescriptionHelp' => 'Zwykły tekst, do 400 znaków. Puste pole zostawia tekst domyślny.',
         ],
         'image' => [
             'choose' => 'Wybierz obraz',

@@ -1922,6 +1922,10 @@ return [
             'announcementTextCounter' => ':length/160 Zeichen, reiner Text. Leer = Ersatzsprache.',
             'announcementLinkLabel' => 'Linkbeschriftung',
             'announcementLinkLabelHelp' => 'Erforderlich, wenn ein Link gesetzt ist, z. B. „Öffnungszeiten“.',
+            'cookieBannerTitle' => 'Titel des Cookie-Banners',
+            'cookieBannerTitleHelp' => 'Leer lassen, um den Standardtext zu behalten.',
+            'cookieBannerDescription' => 'Text des Cookie-Banners',
+            'cookieBannerDescriptionHelp' => 'Reiner Text, bis zu 400 Zeichen. Leer lassen, um den Standardtext zu behalten.',
         ],
         'image' => [
             'choose' => 'Bild auswählen',

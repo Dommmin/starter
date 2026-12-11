@@ -162,6 +162,8 @@ class UpdateSiteSettingsRequest extends FormRequest
                 Rule::requiredIf(fn (): bool => $this->filled('announcement_link_url') && $this->filled("{$prefix}.announcement_text")),
                 'nullable', 'string', 'max:60', $singleLine, 'not_regex:'.self::HTML_TAG,
             ];
+            $rules["{$prefix}.cookie_banner_title"] = ['nullable', 'string', 'max:80', $singleLine, 'not_regex:'.self::HTML_TAG];
+            $rules["{$prefix}.cookie_banner_description"] = ['nullable', 'string', 'max:400', $singleLine, 'not_regex:'.self::HTML_TAG];
         }
 
         return $rules;
@@ -178,6 +180,8 @@ class UpdateSiteSettingsRequest extends FormRequest
             'translations.*.announcement_text.not_regex' => __('admin.siteSettings.announcementErrors.plainText'),
             'translations.*.announcement_link_label.required' => __('admin.siteSettings.announcementErrors.linkLabelRequired'),
             'translations.*.announcement_link_label.not_regex' => __('admin.siteSettings.announcementErrors.plainText'),
+            'translations.*.cookie_banner_title.not_regex' => __('admin.siteSettings.announcementErrors.plainText'),
+            'translations.*.cookie_banner_description.not_regex' => __('admin.siteSettings.announcementErrors.plainText'),
         ];
     }
 
@@ -223,6 +227,8 @@ class UpdateSiteSettingsRequest extends FormRequest
                 autoReplyText: self::text($translation['auto_reply_text'] ?? null),
                 announcementText: self::text($translation['announcement_text'] ?? null),
                 announcementLinkLabel: self::text($translation['announcement_link_label'] ?? null),
+                cookieBannerTitle: self::text($translation['cookie_banner_title'] ?? null),
+                cookieBannerDescription: self::text($translation['cookie_banner_description'] ?? null),
             );
         }
 

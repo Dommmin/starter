@@ -43,7 +43,7 @@ use Throwable;
  * locale, then the defaults in `lang/{locale}/public.php` (`site.*`) or the
  * site name.
  *
- * @phpstan-type TranslationRow array{tagline: string|null, footer_text: string|null, seo_title: string|null, seo_description: string|null, auto_reply_text: string|null, announcement_text: string|null, announcement_link_label: string|null}
+ * @phpstan-type TranslationRow array{tagline: string|null, footer_text: string|null, seo_title: string|null, seo_description: string|null, auto_reply_text: string|null, announcement_text: string|null, announcement_link_label: string|null, cookie_banner_title?: string|null, cookie_banner_description?: string|null}
  * @phpstan-type Snapshot array{
  *     exists: bool,
  *     site_name: string|null,
@@ -421,6 +421,22 @@ class SiteSettingsRepository
     }
 
     /**
+     * Own texts of the cookie banner in one locale; null keeps the default.
+     * No fallback to another locale, because the defaults are translated.
+     *
+     * @return array{title: string|null, description: string|null}
+     */
+    public function cookieBannerTexts(string $locale): array
+    {
+        $translation = $this->snapshot()['translations'][$locale] ?? null;
+
+        return [
+            'title' => $translation['cookie_banner_title'] ?? null,
+            'description' => $translation['cookie_banner_description'] ?? null,
+        ];
+    }
+
+    /**
      * Whether an administrator has saved the settings at least once.
      */
     public function exists(): bool
@@ -552,6 +568,8 @@ class SiteSettingsRepository
                 'auto_reply_text' => $translation->auto_reply_text,
                 'announcement_text' => $translation->announcement_text,
                 'announcement_link_label' => $translation->announcement_link_label,
+                'cookie_banner_title' => $translation->cookie_banner_title,
+                'cookie_banner_description' => $translation->cookie_banner_description,
             ];
         }
 

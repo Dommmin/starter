@@ -20,6 +20,8 @@ class SiteSettingTranslationFormData extends Data
         public ?string $autoReplyText,
         public ?string $announcementText,
         public ?string $announcementLinkLabel,
+        public ?string $cookieBannerTitle,
+        public ?string $cookieBannerDescription,
     ) {}
 
     public static function blank(): self
@@ -32,6 +34,8 @@ class SiteSettingTranslationFormData extends Data
             autoReplyText: null,
             announcementText: null,
             announcementLinkLabel: null,
+            cookieBannerTitle: null,
+            cookieBannerDescription: null,
         );
     }
 
@@ -45,6 +49,8 @@ class SiteSettingTranslationFormData extends Data
             autoReplyText: $translation->auto_reply_text,
             announcementText: $translation->announcement_text,
             announcementLinkLabel: $translation->announcement_link_label,
+            cookieBannerTitle: $translation->cookie_banner_title,
+            cookieBannerDescription: $translation->cookie_banner_description,
         );
     }
 }

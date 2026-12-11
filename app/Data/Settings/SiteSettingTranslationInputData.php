@@ -20,6 +20,8 @@ class SiteSettingTranslationInputData extends Data
         public ?string $autoReplyText = null,
         public ?string $announcementText = null,
         public ?string $announcementLinkLabel = null,
+        public ?string $cookieBannerTitle = null,
+        public ?string $cookieBannerDescription = null,
     ) {}
 
     public function isEmpty(): bool
@@ -30,6 +32,8 @@ class SiteSettingTranslationInputData extends Data
             && $this->seoDescription === null
             && $this->autoReplyText === null
             && $this->announcementText === null
-            && $this->announcementLinkLabel === null;
+            && $this->announcementLinkLabel === null
+            && $this->cookieBannerTitle === null
+            && $this->cookieBannerDescription === null;
     }
 }

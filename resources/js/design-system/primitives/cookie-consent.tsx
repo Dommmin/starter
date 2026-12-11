@@ -521,8 +521,10 @@ export function CookieConsent({ consent, state }: CookieConsentProps) {
         <>
             {state.granted === null && (
                 <CookieConsentBanner
-                    title={t('cookies.title')}
-                    description={t('cookies.description')}
+                    title={consent.title ?? t('cookies.title')}
+                    description={
+                        consent.description ?? t('cookies.description')
+                    }
                     policyLink={
                         consent.policyUrl
                             ? {

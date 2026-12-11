@@ -257,6 +257,24 @@ test('an editor cannot change the plausible domain', function () {
         ->and(AuditLog::query()->exists())->toBeFalse();
 });
 
+test('the cookie banner texts saved in the panel replace the defaults of their language only', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.site-settings.update'), siteSettingsPayload([
+            'translations' => [
+                'pl' => ['cookie_banner_title' => 'Ciasteczka', 'cookie_banner_description' => 'Mierzymy ruch za Twoją zgodą.'],
+            ],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $this->get('/pl')->assertInertia(fn (Assert $inertia) => $inertia
+        ->where('consent.title', 'Ciasteczka')
+        ->where('consent.description', 'Mierzymy ruch za Twoją zgodą.'));
+
+    $this->get('/')->assertInertia(fn (Assert $inertia) => $inertia
+        ->where('consent.title', null)
+        ->where('consent.description', null));
+});
+
 test('the announcement bar is saved with whole days, audited and shown in the form', function () {
     $admin = User::factory()->admin()->create();
 

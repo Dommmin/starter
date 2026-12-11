@@ -1,9 +1,9 @@
 /*
- * Holiday theme decoration.
+ * Winter ("holiday") theme decoration.
  *
  * Token values live in App\Themes\HolidayTheme. This file only adds the
- * things tokens cannot express: the paper wash, the festoon of lights under
- * the header, gold hairline details and the card and button finish. Every
+ * things tokens cannot express: the snowy wash, the icicles and festoon of
+ * lights under the header, frosted cards and the button finish. Every
  * rule is scoped to the theme and to the public layout, so the admin panel
  * keeps its plain surfaces even while the holiday theme is active.
  */
@@ -19,15 +19,14 @@ html.dark[data-theme='holiday']:where(:not([data-surface='admin'])) {
 html[data-theme='holiday']:where(:not([data-surface='admin'])) {
     --holiday-gold: oklch(0.82 0.13 84);
     --holiday-gold-deep: oklch(0.6 0.11 74);
-    --holiday-pine: oklch(0.42 0.075 158);
+    --holiday-night: oklch(0.42 0.1 255);
     --holiday-berry: oklch(0.47 0.16 25);
-    --holiday-cream: oklch(0.985 0.01 85);
-    --holiday-ice: oklch(0.86 0.055 228);
-    --holiday-ice-deep: oklch(0.66 0.075 232);
+    --holiday-ice: oklch(0.85 0.07 228);
+    --holiday-ice-deep: oklch(0.64 0.095 235);
 }
 
-/* Warm paper with a faint snowfall dot grid, frost in the corners and
-   candlelight from below. */
+/* Snowy paper (a night sky when dark) with a faint snowfall dot grid, frost
+   in the corners and a glow of ice from below. */
 html[data-theme='holiday']:where(:not([data-surface='admin'])) body {
     /* Own stacking context: effects at z-index -1 sit behind the content. */
     isolation: isolate;
@@ -60,7 +59,7 @@ html[data-theme='holiday']:where(:not([data-surface='admin'])) body {
         ),
         radial-gradient(
             48rem 26rem at 50% 112%,
-            color-mix(in oklab, var(--holiday-pine) 10%, transparent),
+            color-mix(in oklab, var(--holiday-night) 10%, transparent),
             transparent 72%
         );
     background-size:
@@ -86,18 +85,18 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
     position: relative;
     background-image: linear-gradient(
         180deg,
-        color-mix(in oklab, var(--holiday-gold) 9%, var(--background)),
+        color-mix(in oklab, var(--holiday-ice) 14%, var(--background)),
         var(--background)
     );
     border-bottom-color: color-mix(
         in oklab,
-        var(--holiday-gold-deep) 32%,
+        var(--holiday-ice-deep) 45%,
         var(--border)
     );
     box-shadow:
-        0 1px 0 color-mix(in oklab, var(--holiday-gold) 32%, transparent),
+        0 1px 0 color-mix(in oklab, var(--holiday-ice) 45%, transparent),
         0 16px 34px -32px
-            color-mix(in oklab, var(--holiday-pine) 70%, transparent);
+            color-mix(in oklab, var(--holiday-night) 70%, transparent);
 }
 
 /* A candy-cane ribbon across the very top of the page. */
@@ -123,7 +122,7 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
     inset: -0.2rem;
     border-radius: 999px;
     border: 2px solid
-        color-mix(in oklab, var(--holiday-gold) 68%, var(--holiday-pine));
+        color-mix(in oklab, var(--holiday-gold) 68%, var(--holiday-night));
     box-shadow:
         0 0 0 1px color-mix(in oklab, var(--holiday-gold) 80%, transparent),
         inset 0 0 0 1px
@@ -157,12 +156,12 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
     animation: twinkle 4.2s ease-in-out infinite;
 }
 
-/* On cream paper the pale gold vanishes, so the star goes deep and gets a
-   pine edge. */
+/* On snowy paper the pale gold vanishes, so the star goes deep and gets a
+   night-blue edge. */
 html:not(.dark)[data-theme='holiday']:where(:not([data-surface='admin']))
     [data-slot='site-logo-mark']::after {
     background-color: var(--holiday-gold-deep);
-    filter: drop-shadow(0 0 0.02rem var(--holiday-pine))
+    filter: drop-shadow(0 0 0.02rem var(--holiday-night))
         drop-shadow(
             0 0 0.14rem
                 color-mix(in oklab, var(--holiday-gold) 85%, transparent)
@@ -185,15 +184,14 @@ html:not(.dark)[data-theme='holiday']:where(:not([data-surface='admin']))
     inset-inline: 0;
     top: 0;
     width: 100%;
-    height: 1.35rem;
+    height: 1.5rem;
     color: var(--holiday-ice);
-    opacity: 0.85;
+    opacity: 1;
 }
 
 html.dark .holiday-icicles {
-    color: oklch(0.74 0.105 218);
-    opacity: 0.7;
-    filter: drop-shadow(0 0 0.45rem oklch(0.7 0.1 220 / 0.4));
+    color: oklch(0.88 0.075 222);
+    filter: drop-shadow(0 0 0.5rem oklch(0.78 0.11 225 / 0.65));
 }
 
 .holiday-lights__wire {
@@ -202,7 +200,7 @@ html.dark .holiday-icicles {
     top: 1.55rem;
     height: 0.85rem;
     border-bottom: 2px solid
-        color-mix(in oklab, var(--holiday-pine) 72%, var(--foreground));
+        color-mix(in oklab, var(--holiday-night) 72%, var(--foreground));
     border-radius: 0 0 50% 50% / 0 0 100% 100%;
     opacity: 0.55;
 }
@@ -319,27 +317,30 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
 
 /* --- Cards ------------------------------------------------------------- */
 
+/* Panes of ice: a cold rim, light caught in the top corner. */
 html[data-theme='holiday']:where(:not([data-surface='admin']))
     main
     [data-slot='card'] {
     position: relative;
     border-color: color-mix(
         in oklab,
-        var(--holiday-gold-deep) 26%,
+        var(--holiday-ice-deep) 40%,
         var(--border)
     );
-    background-image: linear-gradient(
-        160deg,
-        color-mix(in oklab, var(--holiday-gold) 5%, var(--card)),
-        var(--card) 46%
-    );
+    background-image:
+        linear-gradient(
+            155deg,
+            color-mix(in oklab, var(--holiday-ice) 16%, transparent),
+            transparent 38%
+        ),
+        linear-gradient(var(--card), var(--card));
     box-shadow:
-        0 1px 0 color-mix(in oklab, var(--holiday-gold) 38%, transparent),
-        0 20px 44px -38px
-            color-mix(in oklab, var(--holiday-pine) 60%, transparent);
+        inset 0 1px 0 color-mix(in oklab, var(--holiday-ice) 40%, transparent),
+        0 20px 44px -34px
+            color-mix(in oklab, var(--holiday-ice-deep) 55%, transparent);
 }
 
-/* A cranberry-gold-pine ribbon along the top edge. */
+/* A cranberry-gold-ice ribbon along the top edge. */
 html[data-theme='holiday']:where(:not([data-surface='admin']))
     main
     [data-slot='card']::before {
@@ -353,27 +354,22 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
         90deg,
         var(--holiday-berry),
         var(--holiday-gold) 42%,
-        var(--holiday-pine)
+        var(--holiday-ice-deep)
     );
     opacity: 0.85;
 }
 
-/* On paper the cards get a cold sheen, like a window with frost on it. */
+/* On snowy paper the frost needs to be whiter than the card. */
 html[data-theme='holiday']:where(:not([data-surface='admin'])):not(.dark)
     main
     [data-slot='card'] {
     background-image:
-        linear-gradient(155deg, oklch(0.995 0.014 220 / 0.9), transparent 34%),
+        linear-gradient(155deg, oklch(0.995 0.014 225 / 0.9), transparent 36%),
         linear-gradient(
-            160deg,
-            color-mix(in oklab, var(--holiday-gold) 5%, var(--card)),
+            340deg,
+            color-mix(in oklab, var(--holiday-ice) 22%, var(--card)),
             var(--card) 46%
         );
-    box-shadow:
-        inset 0 1px 0 oklch(1 0 0 / 0.75),
-        0 1px 0 color-mix(in oklab, var(--holiday-gold) 38%, transparent),
-        0 20px 44px -38px
-            color-mix(in oklab, var(--holiday-pine) 60%, transparent);
 }
 
 /* --- Buttons and badges ------------------------------------------------ */
@@ -437,19 +433,19 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
     position: relative;
     border-top-color: color-mix(
         in oklab,
-        var(--holiday-gold-deep) 34%,
+        var(--holiday-ice-deep) 40%,
         var(--border)
     );
     background-image:
         radial-gradient(
             60rem 22rem at 50% 130%,
-            color-mix(in oklab, var(--holiday-pine) 12%, transparent),
+            color-mix(in oklab, var(--holiday-night) 12%, transparent),
             transparent 70%
         ),
         linear-gradient(
             180deg,
-            color-mix(in oklab, var(--holiday-gold) 6%, var(--background)),
-            color-mix(in oklab, var(--holiday-pine) 7%, var(--background))
+            color-mix(in oklab, var(--holiday-ice) 8%, var(--background)),
+            color-mix(in oklab, var(--holiday-night) 12%, var(--background))
         );
 }
 
@@ -521,11 +517,11 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
 }
 
 html.dark .holiday-frost {
-    color: oklch(0.84 0.055 220);
+    color: oklch(0.88 0.07 222);
 }
 
 html.dark .holiday-frost__crystal {
-    opacity: 0.18;
+    opacity: 0.3;
 }
 
 /* --- Motion ------------------------------------------------------------ */

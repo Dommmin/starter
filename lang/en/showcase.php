@@ -91,6 +91,12 @@ return [
             'address' => "Demo Street 1\n00-001 Warsaw",
         ],
         'landing' => [
+            'themes' => [
+                'legend' => 'Theme',
+                'modeLegend' => 'Colour mode of the miniatures',
+                'light' => 'Light',
+                'dark' => 'Dark',
+            ],
             'title' => 'WEB-02 — Landing',
             'description' => 'Hero, FeatureGrid, CTA and the home page sections with and without data.',
             'primaryAction' => 'Get in touch',

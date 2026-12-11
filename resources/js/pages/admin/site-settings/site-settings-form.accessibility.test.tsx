@@ -182,6 +182,7 @@ function makeEditor(
             default: 'en',
         },
         themes: ['studio', 'ocean'],
+        themeEffects: { ocean: 'bubbles' },
         activeTheme: 'studio',
         previewTheme: null,
         socialNetworks: [
@@ -473,23 +474,23 @@ describe('SiteSettingsForm', () => {
         editorProps = makeEditor({});
         const container = await render(<AdminSiteSettingsEdit />);
 
-        // A light and a dark sample of each theme.
+        // One miniature of each theme.
         expect(
             container.querySelectorAll('[data-appearance-preview][inert]'),
-        ).toHaveLength(4);
+        ).toHaveLength(2);
         expect(container.textContent).toContain('admin.themes.current');
 
         await act(async () => {
             container
-                .querySelector<HTMLButtonElement>(
-                    'button[aria-label="admin.themes.chooseNamed"]',
+                .querySelector<HTMLInputElement>(
+                    'input[type="radio"][value="ocean"]',
                 )!
                 .click();
         });
 
-        // Chosen but not saved: no theme claims to be the current one.
+        // Chosen but not saved: visitors still see the current one.
         expect(container.textContent).toContain('admin.themes.unsaved');
-        expect(container.textContent).not.toContain('admin.themes.current');
+        expect(container.textContent).toContain('admin.themes.current');
 
         await submit(container);
 

@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
     {--locales= : Comma-separated public languages, e.g. en,pl}
     {--default-locale= : Default public language (one of --locales)}
     {--enable-registration : Keep self-service sign-up on (it is turned off by default)}
-    {--theme= : Public theme, e.g. studio, ocean, purple or holiday}
+    {--theme= : Public theme, e.g. studio, ocean, purple, holiday or glass}
     {--admin-email= : E-mail address of the first administrator}
     {--admin-name= : Name of the first administrator}
     {--remove-demo : Remove unedited sample content and the sample account}

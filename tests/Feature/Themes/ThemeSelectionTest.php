@@ -87,7 +87,7 @@ test('the sample stylesheet declares every theme in both modes', function () {
         ->assertHeader('Content-Type', 'text/css; charset=UTF-8')
         ->getContent();
 
-    foreach (['studio', 'ocean', 'purple', 'holiday'] as $slug) {
+    foreach (['studio', 'ocean', 'purple', 'holiday', 'glass'] as $slug) {
         expect($css)->toContain("[data-theme='{$slug}'][data-mode='light']")
             ->toContain("[data-theme='{$slug}'][data-mode='dark']");
     }

@@ -33,6 +33,7 @@ const SHOWCASE_THEMES = [
     ['ocean', 'Ocean', 'bubbles'],
     ['purple', 'Aurora', 'aurora'],
     ['holiday', 'Winter', 'snow'],
+    ['glass', 'Glass', null],
 ] as const;
 
 /** WEB-02 — landing: hero, key figures, feature grid, call to action, home sections. */

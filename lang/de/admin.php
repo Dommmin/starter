@@ -2622,6 +2622,10 @@ return [
             'name' => 'Winter',
             'description' => 'Nachtblau, Frost und Rot mit Schnee, Eiszapfen und Lichtern, für die Festtage.',
         ],
+        'glass' => [
+            'name' => 'Glas',
+            'description' => 'Mattglas vor weichem blauem, violettem und mintfarbenem Licht.',
+        ],
     ],
     'seo' => [
         'title' => 'SEO und Teilen',

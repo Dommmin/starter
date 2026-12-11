@@ -2597,18 +2597,14 @@ return [
         'help' => 'Kolory, fonty i dekoracje strony publicznej, logowania i konta. Panel administracyjny zachowuje swój wygląd. Śnieg, bąbelki i inne animacje nie pojawiają się u osób z włączonym ograniczeniem ruchu w systemie lub w ułatwieniach dostępu.',
         'current' => 'Aktywny',
         'unsaved' => 'Niezapisany',
-        'choose' => 'Wybierz',
-        'chooseNamed' => 'Wybierz motyw: :name',
         'preview' => 'Podgląd na stronie',
         'previewNamed' => 'Podgląd motywu na stronie: :name',
         'previewing' => 'Oglądasz podgląd motywu „:name”. Odwiedzający nadal widzą zapisany motyw.',
         'endPreview' => 'Zakończ podgląd',
-        'sample' => [
-            'light' => ':name, jasny',
-            'dark' => ':name, ciemny',
-            'title' => 'Przykładowy nagłówek',
-            'action' => 'Napisz do nas',
-            'badge' => 'Nowość',
+        'mode' => [
+            'legend' => 'Tryb kolorów na miniaturach',
+            'light' => 'Jasny',
+            'dark' => 'Ciemny',
         ],
         'studio' => [
             'name' => 'Studio',
@@ -2623,8 +2619,8 @@ return [
             'description' => 'Fiolet i róż z powolnymi wstęgami zorzy.',
         ],
         'holiday' => [
-            'name' => 'Świąteczny',
-            'description' => 'Jagoda, sosna i złoto ze śniegiem i światełkami, na grudzień.',
+            'name' => 'Zimowy',
+            'description' => 'Granat, szron i czerwień ze śniegiem, soplami i lampkami, na grudzień.',
         ],
     ],
     'seo' => [

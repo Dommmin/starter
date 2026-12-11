@@ -91,6 +91,12 @@ return [
             'address' => "ul. Przykładowa 1\n00-001 Warszawa",
         ],
         'landing' => [
+            'themes' => [
+                'legend' => 'Motyw',
+                'modeLegend' => 'Tryb kolorów na miniaturach',
+                'light' => 'Jasny',
+                'dark' => 'Ciemny',
+            ],
             'title' => 'WEB-02 — Landing',
             'description' => 'Hero, FeatureGrid, CTA i sekcje strony głównej z danymi i bez.',
             'primaryAction' => 'Skontaktuj się',

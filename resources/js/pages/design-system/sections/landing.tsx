@@ -13,10 +13,12 @@ import {
     Stack,
     StatList,
     Text,
+    ThemeChoiceGroup,
     type FeatureGridItem,
     type StatListItem,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
+import { styles as themeStyles } from '@/routes/admin/themes';
 import {
     ShowcaseComponent,
     ShowcaseState,
@@ -26,6 +28,13 @@ import { demoImage, demoMediaImage } from './demo-data';
 
 type HomeSection = App.Data.Home.HomeSectionData;
 
+const SHOWCASE_THEMES = [
+    ['studio', 'Studio', null],
+    ['ocean', 'Ocean', 'bubbles'],
+    ['purple', 'Aurora', 'aurora'],
+    ['holiday', 'Winter', 'snow'],
+] as const;
+
 /** WEB-02 — landing: hero, key figures, feature grid, call to action, home sections. */
 function LandingSection() {
     const { t } = useTranslation();
@@ -33,6 +42,7 @@ function LandingSection() {
     const longName = t('showcase.web.longName');
     const longText = t('showcase.web.longText');
     const [isHomeEmpty, setHomeEmpty] = useState(false);
+    const [theme, setTheme] = useState('holiday');
 
     const actions = (
         <>
@@ -182,6 +192,32 @@ function LandingSection() {
 
     return (
         <Stack gap="default">
+            <link rel="stylesheet" href={themeStyles.url()} />
+            <ShowcaseComponent
+                name="ThemeChoiceGroup"
+                layout="full"
+                notApplicable={['loading', 'empty', 'error']}
+            >
+                <ShowcaseState state="default" fill>
+                    <ThemeChoiceGroup
+                        name="showcase-theme"
+                        legend={demo('themes.legend')}
+                        modeLegend={demo('themes.modeLegend')}
+                        lightLabel={demo('themes.light')}
+                        darkLabel={demo('themes.dark')}
+                        value={theme}
+                        onChange={setTheme}
+                        options={SHOWCASE_THEMES.map(
+                            ([value, label, effect]) => ({
+                                value,
+                                label,
+                                effect,
+                            }),
+                        )}
+                    />
+                </ShowcaseState>
+            </ShowcaseComponent>
+
             <ShowcaseComponent
                 name="AppearancePreview · data-theme + data-mode"
                 layout="wide"

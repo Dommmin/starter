@@ -457,11 +457,11 @@ test('the article page switches are saved and kept when the form omits them', fu
     $this->actingAs(User::factory()->admin()->create());
 
     $this->put(route('admin.site-settings.update'), siteSettingsPayload([
-        'article_display' => ['reading_time' => false, 'toc' => true, 'related' => false, 'neighbours' => true],
+        'article_display' => ['reading_time' => false, 'toc' => true, 'related' => false, 'neighbours' => true, 'updated_at' => false, 'author' => true],
     ]))->assertSessionHasNoErrors();
 
     $settings = SiteSetting::query()->sole();
-    expect($settings->articleDisplay())->toBe(['reading_time' => false, 'toc' => true, 'related' => false, 'neighbours' => true]);
+    expect($settings->articleDisplay())->toBe(['reading_time' => false, 'toc' => true, 'related' => false, 'neighbours' => true, 'updated_at' => false, 'author' => true]);
 
     $this->put(route('admin.site-settings.update'), siteSettingsPayload([
         'updated_at' => $settings->updated_at->toIso8601String(),

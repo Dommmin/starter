@@ -111,6 +111,8 @@ const ARTICLE_SWITCHES = [
     'article_toc',
     'article_related',
     'article_neighbours',
+    'article_updated_at',
+    'article_author',
 ] as const;
 type ArticleSwitch = (typeof ARTICLE_SWITCHES)[number];
 
@@ -248,6 +250,8 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         article_toc: settings.articleDisplay.toc,
         article_related: settings.articleDisplay.related,
         article_neighbours: settings.articleDisplay.neighbours,
+        article_updated_at: settings.articleDisplay.updated_at,
+        article_author: settings.articleDisplay.author,
         social_links: { ...settings.socialLinks },
         translations: Object.fromEntries(
             locales.available.map((locale) => [
@@ -391,6 +395,8 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 toc: data.article_toc,
                 related: data.article_related,
                 neighbours: data.article_neighbours,
+                updated_at: data.article_updated_at,
+                author: data.article_author,
             },
             site_name: data.site_name,
             logo_media_id:
@@ -886,6 +892,20 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         type: 'switch',
                         name: 'article_neighbours',
                         label: t('admin.siteSettings.fields.articleNeighbours'),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'article_updated_at',
+                        label: t('admin.siteSettings.fields.articleUpdatedAt'),
+                        hint: t(
+                            'admin.siteSettings.fields.articleUpdatedAtHelp',
+                        ),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'article_author',
+                        label: t('admin.siteSettings.fields.articleAuthor'),
+                        hint: t('admin.siteSettings.fields.articleAuthorHelp'),
                     },
                 ],
             },

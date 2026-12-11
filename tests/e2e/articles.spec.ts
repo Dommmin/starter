@@ -214,7 +214,7 @@ test.describe('articles', () => {
         await expect(page).toHaveURL(/\/admin\/articles$/);
     });
 
-    test('a markdown body written in the source mode renders its structure for visitors', async ({
+    test('a markdown body renders its structure for visitors', async ({
         browser,
     }) => {
         const id = uniqueId();
@@ -247,14 +247,14 @@ test.describe('articles', () => {
             .fill(title);
         await expect(panel.getByLabel('Slug')).toHaveValue(slug);
 
-        // The source mode edits the raw markdown; the visual mode is offered
-        // only for a body the editor would store unchanged.
         await writeMarkdownSource(page);
-        const mode = panel.getByRole('group', { name: 'Editing mode' });
         await panel.getByRole('textbox', { name: 'Content' }).fill(markdown);
+        // The preview next to the source shows the rendered body.
         await expect(
-            mode.getByRole('button', { name: 'Visual' }),
-        ).toBeEnabled();
+            panel
+                .getByRole('region', { name: 'Preview' })
+                .getByRole('heading', { name: 'Markdown heading' }),
+        ).toBeVisible();
 
         await panel.getByRole('combobox', { name: 'Status' }).click();
         await page.getByRole('option', { name: 'Published' }).click();
@@ -287,17 +287,6 @@ test.describe('articles', () => {
         await expect(target).toBeInViewport();
         await expect(visitor).toHaveURL(/#sciezka-zadania$/);
         await visitor.close();
-
-        // A table has no node in the visual schema: the mode stays closed
-        // and the reason is shown next to the switch.
-        await mode.getByRole('button', { name: 'Source' }).click();
-        await panel
-            .getByRole('textbox', { name: 'Content' })
-            .fill('| Service | Price |\n| --- | --- |\n| Audit | 1000 |');
-        await expect(
-            mode.getByRole('button', { name: 'Visual' }),
-        ).toBeDisabled();
-        await expect(panel.getByText(/contains a table/)).toBeVisible();
 
         await page.getByRole('button', { name: 'Delete article' }).click();
         await page

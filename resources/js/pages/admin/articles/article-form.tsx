@@ -580,17 +580,13 @@ export function ArticleForm({ editor }: ArticleFormProps) {
     const markdownLabels: MarkdownFieldLabels = {
         ...richTextLabels,
         mode: t('admin.markdown.mode'),
-        visual: t('admin.markdown.visual'),
-        source: t('admin.markdown.source'),
+        write: t('admin.markdown.write'),
+        split: t('admin.markdown.split'),
         preview: t('admin.markdown.preview'),
-        blocked: {
-            table: t('admin.markdown.blocked.table'),
-            html: t('admin.markdown.blocked.html'),
-            footnote: t('admin.markdown.blocked.footnote'),
-            link: t('admin.markdown.blocked.link'),
-            image: t('admin.markdown.blocked.image'),
-            roundtrip: t('admin.markdown.blocked.roundtrip'),
-        },
+        previewEmpty: t('admin.markdown.previewEmpty'),
+        taskList: t('admin.markdown.taskList'),
+        fullscreen: t('admin.markdown.fullscreen'),
+        exitFullscreen: t('admin.markdown.exitFullscreen'),
         copy: t('admin.markdown.copy'),
         copied: t('admin.markdown.copied'),
     };

@@ -71,21 +71,16 @@ const richTextLabelKeys = [
 
 const markdownLabelKeys = [
     'mode',
-    'visual',
-    'source',
+    'write',
+    'split',
     'preview',
+    'previewEmpty',
+    'taskList',
+    'fullscreen',
+    'exitFullscreen',
     'copy',
     'copied',
 ] as const satisfies readonly (keyof MarkdownFieldLabels)[];
-
-const markdownBlockedKeys = [
-    'table',
-    'html',
-    'footnote',
-    'link',
-    'image',
-    'roundtrip',
-] as const satisfies readonly (keyof MarkdownFieldLabels['blocked'])[];
 
 /** The synthetic DAM asset the markdown demos reference as `media:1`. */
 const markdownMedia: NonNullable<MarkdownFieldProps['media']> = {
@@ -123,12 +118,6 @@ function ContentMediaSection() {
         ...Object.fromEntries(
             markdownLabelKeys.map((key) => [key, t(`admin.markdown.${key}`)]),
         ),
-        blocked: Object.fromEntries(
-            markdownBlockedKeys.map((key) => [
-                key,
-                t(`admin.markdown.blocked.${key}`),
-            ]),
-        ),
     } as MarkdownFieldLabels;
 
     const { demoImages, pickers, pickerLabels } = useDemoImagePicker();
@@ -158,8 +147,8 @@ function ContentMediaSection() {
     const [longMarkdown, setLongMarkdown] = useState(() =>
         demo('markdownLongValue'),
     );
-    const [blockedMarkdown, setBlockedMarkdown] = useState(() =>
-        demo('markdownBlockedValue'),
+    const [tableMarkdown, setTableMarkdown] = useState(() =>
+        demo('markdownTableValue'),
     );
     const [coverId, setCoverId] = useState('');
     const [chosenCoverId, setChosenCoverId] = useState('1');
@@ -371,15 +360,15 @@ function ContentMediaSection() {
                 </ShowcaseState>
                 <ShowcaseState
                     state="variants"
-                    detail={demo('markdownBlockedDetail')}
+                    detail={demo('markdownTableDetail')}
                     fill
                 >
                     <MarkdownField
-                        id="design-system-markdown-blocked"
-                        name="demo_body_markdown_blocked"
+                        id="design-system-markdown-table"
+                        name="demo_body_markdown_table"
                         label={demo('markdownLabel')}
-                        value={blockedMarkdown}
-                        onChange={setBlockedMarkdown}
+                        value={tableMarkdown}
+                        onChange={setTableMarkdown}
                         labels={markdownLabels}
                     />
                 </ShowcaseState>

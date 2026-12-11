@@ -135,10 +135,10 @@ Status: zrealizowane w fazie 1.2 ([20 — moduły startera](20-starter-modules-a
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `MarkdownContent`                                                       | Renderuje markdown na serwerze i kliencie tym samym potokiem; surowy HTML ignorowany, linki tylko http(s)/mailto, obrazy wyłącznie z mapy DAM           | `ContentBody`, podgląd w `MarkdownField`                      |
 | `ContentBody`                                                           | Jedyne miejsce wyboru formatu publicznego: markdown albo Tiptap JSON                                                                                 | `pages/show`, `articles/show`, wygenerowane ekrany publiczne  |
-| `MarkdownField`                                                         | Pole formularza z trybem źródła i wizualnym nad jednym stringiem; przełącznik `role="group"` z `aria-pressed`, powód blokady w `aria-describedby`      | formularze stron i artykułów, `ResourceForm` (typ `markdown`) |
-| `MarkdownEditor`, `TiptapToolbar`, `MarkdownMediaImage`, `MarkdownCodeBlock` | Wewnętrzne elementy `MarkdownField` i `MarkdownContent`; edytor i pasek narzędzi ładowane leniwie, więc Tiptap nie wchodzi do bundla początkowego | —                                                             |
+| `MarkdownField` | Pole formularza: pasek narzędzi, źródło markdown i podgląd obok; widoki i pełny ekran przełączane przyciskami z `aria-pressed` | formularze stron i artykułów, `ResourceForm` (typ `markdown`) |
+| `MarkdownMediaImage`, `MarkdownCodeBlock` | Wewnętrzne elementy `MarkdownContent` | — |
 
-Wspólne elementy edytora rich text i markdown (węzeł obrazu DAM, allowlista linków, fabryka rozszerzeń Tiptap) mieszkają w `resources/js/lib/tiptap` i `resources/js/lib/markdown`, żeby strażnik, edytor markdown i edytor rich text korzystały z jednego schematu. Katalog `resources/js/lib/**` nie jest objęty bramką `ui-contract`; obejmują ją prymitywy i ekrany.
+Węzeł obrazu DAM i fabryka rozszerzeń Tiptap mieszkają w `resources/js/lib/tiptap`, a allowlista linków i logika składni markdown w `resources/js/lib/markdown`. Katalog `resources/js/lib/**` nie jest objęty bramką `ui-contract`; obejmują ją prymitywy i ekrany.
 
 ## Komponenty P0 i warianty
 

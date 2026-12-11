@@ -47,9 +47,8 @@ Zakres: faza 1.2 w [20 — modułach startera](20-starter-modules-and-blog-migra
 | `rehype-sanitize` 6.0.0 (MIT) | Druga bramka po parsowaniu: allowlista protokołów `href` (http, https, mailto) i atrybutów; własny schemat w [markdown-sanitize-schema.ts](../../resources/js/design-system/primitives/markdown-sanitize-schema.ts) | Test `markdown-content.test.tsx` (link spoza allowlisty, surowy HTML, obraz po adresie URL); ADR-025 |
 | `rehype-slug` 6.0.0, `rehype-autolink-headings` 7.1.0 (MIT) | Stabilne id nagłówków i kotwice w treści (linki w obrębie strony, spis treści) | Test `markdown-content.test.tsx` (id i kotwica nagłówka, id zapisane w źródle) |
 | `rehype-highlight` 7.0.2 (MIT) + `highlight.js` 11.12.0 (BSD-3-Clause) | Podświetlanie bloków kodu w wąskim zestawie języków (bash, css, javascript, json, markdown, php, python, sql, typescript, xml, yaml) zamiast pełnego pakietu języków | Rozmiar chunka renderera w `check:budget`; każdy dodany język to bajty na każdej stronie z markdownem |
-| `@tiptap/markdown` 3.35.2 (MIT, przypięta dokładnie) | Tryb wizualny edytora markdown nad tym samym stringiem. Plan fazy 1.2 traktuje paczkę jako betę: problem z round-tripem zgłaszamy, nie obchodzimy | Spike round-tripu (nagłówki, listy, cytat, kod, linki, obrazy DAM); strażnik [markdown-guard.ts](../../resources/js/lib/markdown/markdown-guard.ts) blokuje tryb wizualny dla treści, której edytor nie odtworzy |
 
-Alternatywy: shiki zamiast `highlight.js` (plan fazy 1.2 zostawiał to jako decyzję właściciela przy problemie z budżetem bundla; wymagałaby pomiaru chunka); własny parser markdown (koszt utrzymania i zgodności z GFM); edytor `@uiw/react-md-editor` (drugi zestaw zachowań poza Tiptapem i poza kontraktem DS) — odrzucony na rzecz `MarkdownField`.
+Alternatywy: shiki zamiast `highlight.js` (plan fazy 1.2 zostawiał to jako decyzję właściciela przy problemie z budżetem bundla; wymagałaby pomiaru chunka); własny parser markdown (koszt utrzymania i zgodności z GFM); edytor `@uiw/react-md-editor` (własne style poza tokenami i kontraktem DS) — odrzucony na rzecz `MarkdownField`.
 
 ## Uzupełnienie 2026-12-10: powiadomienia push
 

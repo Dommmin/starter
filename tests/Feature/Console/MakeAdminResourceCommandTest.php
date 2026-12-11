@@ -491,7 +491,7 @@ test('a markdown field generates the markdown body contract', function () {
         ->toContain('imagePicker,')
         ->toContain('const markdownLabels: MarkdownFieldLabels = {')
         ->toContain("mode: t('admin.markdown.mode'),")
-        ->toContain("roundtrip: t('admin.markdown.blocked.roundtrip'),")
+        ->toContain("exitFullscreen: t('admin.markdown.exitFullscreen'),")
         ->toContain('    type MarkdownFieldLabels,')
         ->toContain("import { useMediaImagePicker } from '@/hooks/use-media-image-picker';");
 

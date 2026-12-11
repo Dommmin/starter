@@ -133,9 +133,8 @@ paczki: [07](07-package-decision-record.md#uzupełnienie-2026-12-08-renderowanie
   eksport, dane demo, podgląd admina i dane publiczne uwzględniają markdown.
 - Render publiczny: `ContentBody` → `MarkdownContent` (react-markdown, remark-gfm,
   rehype: slug, autolink, highlight, sanitize) w SSR i po hydratacji.
-- Edytor: `MarkdownField` z trybem źródła i wizualnym (Tiptap + `@tiptap/markdown`)
-  oraz strażnikiem round-tripu; `ResourceForm` i generator `app:make-resource` mają
-  typ pola `markdown`.
+- Edytor: `MarkdownField` z paskiem narzędzi i podglądem obok źródła; `ResourceForm`
+  i generator `app:make-resource` mają typ pola `markdown`.
 - Asystenci: tłumaczenie po segmentach markdown, SEO z surowego markdownu; raport
   jakości zgłasza brakujące referencje `media:`.
 - Testy: Pest (reguła, usługi, ekrany publiczne, generator), testy prymitywów,

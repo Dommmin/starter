@@ -1,7 +1,7 @@
 import { act, type ReactNode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { MarkdownField, type MarkdownFieldProps } from './markdown-field';
 import type { RichTextFieldLabels } from './rich-text-document';
 
@@ -45,24 +45,19 @@ const richTextLabels: RichTextFieldLabels = {
 
 const labels: MarkdownFieldProps['labels'] = {
     ...richTextLabels,
-    mode: 'Editing mode',
-    visual: 'Visual',
-    source: 'Source',
+    mode: 'View',
+    write: 'Write',
+    split: 'Side by side',
     preview: 'Preview',
-    blocked: {
-        table: 'Table is not supported.',
-        html: 'Raw HTML is not supported.',
-        footnote: 'Footnotes are not supported.',
-        link: 'Link is not supported.',
-        image: 'Image by URL is not supported.',
-        roundtrip: 'The visual editor would rewrite this body.',
-    },
+    previewEmpty: 'Nothing to preview yet.',
+    taskList: 'Task list',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
     copy: 'Copy code',
     copied: 'Copied',
 };
 
 const BODY = '## O nas\n\nTekst **pogrubiony**.';
-const TABLE = '| a | b |\n| --- | --- |\n| 1 | 2 |';
 
 const mountedRoots: Root[] = [];
 
@@ -116,38 +111,18 @@ function Controlled({
     );
 }
 
-/** Waits for the guard chunk, the debounce or the lazy editor to settle. */
-async function waitFor(condition: () => boolean): Promise<void> {
-    for (let attempt = 0; attempt < 100; attempt++) {
-        if (condition()) {
-            return;
-        }
+function button(container: HTMLElement, name: string): HTMLButtonElement {
+    const found = Array.from(container.querySelectorAll('button')).find(
+        (item) =>
+            (item.getAttribute('aria-label') ?? item.textContent) === name,
+    );
 
-        await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
-        });
+    if (!found) {
+        throw new Error(`No button "${name}".`);
     }
 
-    throw new Error('The field did not reach the expected state.');
+    return found;
 }
-
-/** The visual and the source button of the mode switch. */
-function modeButtons(container: HTMLElement): HTMLButtonElement[] {
-    return Array.from(
-        container.querySelectorAll<HTMLButtonElement>(
-            '[role="group"] button[aria-pressed]',
-        ),
-    );
-}
-
-beforeAll(async () => {
-    // Warm the lazily imported chunks so the tests measure the field, not the
-    // cold module transform of the first dynamic import.
-    await Promise.all([
-        import('./markdown-editor'),
-        import('@/lib/markdown/markdown-guard'),
-    ]);
-}, 30_000);
 
 afterEach(async () => {
     await act(async () => {
@@ -157,97 +132,120 @@ afterEach(async () => {
 });
 
 describe('MarkdownField', () => {
-    it('renders the source mode during SSR', () => {
+    it('renders the source and its preview during SSR', () => {
         const html = renderToString(<MarkdownField {...props()} />);
 
         expect(html).toContain('<textarea');
-        expect(html).toContain('Body');
-        expect(html).not.toContain('contenteditable');
+        expect(html).toContain('<h2');
     });
 
-    it('opens in the visual mode when the guard passes', async () => {
+    it('labels the source and shows what a visitor will see', async () => {
         const container = await render(<MarkdownField {...props()} />);
-        await waitFor(
-            () => container.querySelector('[role="textbox"]') !== null,
-        );
 
-        expect(modeButtons(container)[0]?.getAttribute('aria-pressed')).toBe(
-            'true',
+        expect(container.querySelector('label')?.htmlFor).toBe('body');
+        expect(container.querySelector('textarea')?.value).toBe(BODY);
+        // The renderer binds the one-letter word with a non-breaking space.
+        expect(container.querySelector('section h2')?.textContent).toBe(
+            'O\u00a0nas',
         );
-        expect(container.querySelector('h2')?.textContent).toBe('O nas');
-        expect(
-            container.querySelector('input[type="hidden"][name="body"]'),
-        ).toBeTruthy();
-        expect(container.querySelector('textarea')).toBeNull();
     });
 
-    it('keeps a blocked body in the source mode and shows the reason', async () => {
-        const container = await render(
-            <MarkdownField {...props({ value: TABLE })} />,
-        );
-        await waitFor(() =>
-            (container.textContent ?? '').includes('Table is not supported.'),
-        );
-
-        expect(modeButtons(container)[0]?.disabled).toBe(true);
-        expect(modeButtons(container)[1]?.getAttribute('aria-pressed')).toBe(
-            'true',
-        );
-        expect(container.querySelector('textarea')?.value).toBe(TABLE);
-        expect(container.querySelector('[role="textbox"]')).toBeNull();
-    });
-
-    it('reports the source through the textarea and previews it', async () => {
+    it('formats the selection from the toolbar and by shortcut', async () => {
         const onChange = vi.fn();
         const container = await render(
-            <Controlled initial={TABLE} onChange={onChange} />,
+            <Controlled initial="slowo" onChange={onChange} />,
         );
-        await waitFor(() => modeButtons(container)[0]?.disabled === true);
-
         const textarea = container.querySelector('textarea')!;
+        textarea.setSelectionRange(0, 5);
+
+        await act(async () => button(container, 'Bold').click());
+
+        expect(onChange).toHaveBeenLastCalledWith('**slowo**');
 
         await act(async () => {
-            Object.getOwnPropertyDescriptor(
-                window.HTMLTextAreaElement.prototype,
-                'value',
-            )!.set!.call(textarea, '## Nowa tresc');
-            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            textarea.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    key: 'b',
+                    metaKey: true,
+                    bubbles: true,
+                }),
+            );
         });
-        await waitFor(() => container.querySelector('section h2') !== null);
 
-        expect(onChange).toHaveBeenLastCalledWith('## Nowa tresc');
-        expect(container.querySelector('section h2')?.textContent).toBe(
-            'Nowa tresc',
-        );
-        // The guard follows the source: the visual mode becomes available.
-        expect(modeButtons(container)[0]?.disabled).toBe(false);
+        expect(onChange).toHaveBeenLastCalledWith('slowo');
     });
 
-    it('switches between the modes without changing the value', async () => {
+    it('hides the source in the preview view without dropping its value', async () => {
         const container = await render(<MarkdownField {...props()} />);
-        await waitFor(
-            () => container.querySelector('[role="textbox"]') !== null,
-        );
 
-        await act(async () => {
-            modeButtons(container)[1]?.click();
-        });
-        await waitFor(() => container.querySelector('textarea') !== null);
+        await act(async () => button(container, 'Preview').click());
 
         expect(container.querySelector('textarea')?.value).toBe(BODY);
+        expect(container.querySelector('textarea')?.className).toContain(
+            'hidden',
+        );
+        expect(button(container, 'Bold').disabled).toBe(true);
+    });
 
-        await act(async () => {
-            modeButtons(container)[0]?.click();
-        });
-        await waitFor(
-            () => container.querySelector('[role="textbox"]') !== null,
+    it('inserts a library image as a media reference', async () => {
+        const onChange = vi.fn();
+        const container = await render(
+            <MarkdownField
+                {...props({
+                    value: '',
+                    onChange,
+                    imagePicker: {
+                        load: async () => [
+                            {
+                                id: 7,
+                                name: 'logo.png',
+                                alt: 'Logo',
+                                thumbnailUrl: '/thumb/7',
+                                width: 100,
+                                height: 100,
+                            },
+                        ],
+                        previewUrl: (id) => `/media/${id}`,
+                        labels: {
+                            image: 'Image',
+                            dialogTitle: 'Choose image',
+                            dialogDescription: 'From the library',
+                            searchLabel: 'Search',
+                            searchPlaceholder: 'Search',
+                            searchClear: 'Clear',
+                            listLabel: 'Images',
+                            loading: 'Loading',
+                            empty: 'No images',
+                            error: 'Failed',
+                            retry: 'Retry',
+                            altLabel: 'Alt text',
+                            altHint: 'Describe the image',
+                            selectRequired: 'Pick an image',
+                            submit: 'Insert',
+                            cancel: 'Cancel',
+                            close: 'Close',
+                        },
+                    },
+                })}
+            />,
         );
 
-        expect(container.querySelector('h2')?.textContent).toBe('O nas');
-        expect(
-            container.querySelector<HTMLInputElement>(
-                'input[type="hidden"][name="body"]',
-            )?.value,
-        ).toBe(BODY);
+        await act(async () => button(container, 'Image').click());
+        await vi.waitFor(async () => {
+            await act(async () => {});
+            expect(
+                document.querySelector('input[type="radio"]'),
+            ).not.toBeNull();
+        });
+        await act(async () =>
+            document
+                .querySelector<HTMLInputElement>('input[type="radio"]')!
+                .click(),
+        );
+        await act(async () => button(document.body, 'Insert').click());
+
+        await vi.waitFor(() =>
+            expect(onChange).toHaveBeenLastCalledWith('![Logo](media:7)'),
+        );
     });
 });

@@ -78,16 +78,12 @@ export async function logIn(
 
 export type PublishedPage = { title: string; slug: string; body: string };
 
-/** New content opens in rich text; switches the empty body to markdown source. */
+/** New content opens in the editor; switches the empty body to markdown. */
 export async function writeMarkdownSource(page: Page): Promise<void> {
     const panel = page.getByRole('tabpanel');
 
     await panel.getByRole('combobox', { name: 'Content editor' }).click();
     await page.getByRole('option', { name: 'Markdown' }).click();
-    await panel
-        .getByRole('group', { name: 'Editing mode' })
-        .getByRole('button', { name: 'Source' })
-        .click();
 }
 
 /** Creates and publishes an English page through the admin UI. */

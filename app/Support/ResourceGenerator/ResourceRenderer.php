@@ -35,12 +35,9 @@ final class ResourceRenderer
     /**
      * Markdown field labels on top of the rich text ones (`admin.markdown.*`).
      */
-    private const array MARKDOWN_LABELS = ['mode', 'visual', 'source', 'preview', 'copy', 'copied'];
-
-    /**
-     * Reasons the visual mode of the markdown field can be refused.
-     */
-    private const array MARKDOWN_BLOCKED = ['table', 'html', 'footnote', 'link', 'image', 'roundtrip'];
+    private const array MARKDOWN_LABELS = [
+        'mode', 'write', 'split', 'preview', 'previewEmpty', 'taskList', 'fullscreen', 'exitFullscreen', 'copy', 'copied',
+    ];
 
     /**
      * Module texts added only for the features a resource uses, per locale.
@@ -2644,11 +2641,6 @@ final class ResourceRenderer
             foreach (self::MARKDOWN_LABELS as $label) {
                 $lines[] = "        {$label}: t('admin.markdown.{$label}'),";
             }
-            $lines[] = '        blocked: {';
-            foreach (self::MARKDOWN_BLOCKED as $reason) {
-                $lines[] = "            {$reason}: t('admin.markdown.blocked.{$reason}'),";
-            }
-            $lines[] = '        },';
             $lines[] = '    };';
         }
 

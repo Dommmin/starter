@@ -52,21 +52,3 @@ export function createRichTextExtensions(
         MediaImage.configure({ previewUrl }),
     ];
 }
-
-/**
- * Schema of the visual markdown mode: the rich text schema with code blocks
- * and headings 1-6, because markdown carries both and the source mode would
- * otherwise be the only way to write them. The toolbar still offers h2-h4.
- */
-export function createMarkdownExtensions(
-    previewUrl: (mediaId: number) => string,
-): AnyExtension[] {
-    return [
-        StarterKit.configure({
-            underline: false,
-            heading: { levels: [1, 2, 3, 4, 5, 6] },
-            link,
-        }),
-        MediaImage.configure({ previewUrl }),
-    ];
-}

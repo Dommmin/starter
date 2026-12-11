@@ -1,6 +1,6 @@
 import { Editor, type JSONContent } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { isAllowedButtonHref } from '@/design-system/primitives/rich-text-document';
+import { isAllowedSiteHref } from '@/design-system/primitives/rich-text-document';
 import { compactDocument } from './compact-document';
 import { createRichTextExtensions } from './extensions';
 
@@ -125,10 +125,10 @@ describe('rich text blocks', () => {
     });
 
     it('accepts site paths and web addresses for a button only', () => {
-        expect(isAllowedButtonHref('/contact')).toBe(true);
-        expect(isAllowedButtonHref('https://example.test/a')).toBe(true);
-        expect(isAllowedButtonHref('//evil.example')).toBe(false);
-        expect(isAllowedButtonHref('/\\evil.example')).toBe(false);
-        expect(isAllowedButtonHref('javascript:alert(1)')).toBe(false);
+        expect(isAllowedSiteHref('/contact')).toBe(true);
+        expect(isAllowedSiteHref('https://example.test/a')).toBe(true);
+        expect(isAllowedSiteHref('//evil.example')).toBe(false);
+        expect(isAllowedSiteHref('/\\evil.example')).toBe(false);
+        expect(isAllowedSiteHref('javascript:alert(1)')).toBe(false);
     });
 });

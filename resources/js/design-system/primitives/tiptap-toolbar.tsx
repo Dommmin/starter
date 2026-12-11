@@ -1,3 +1,4 @@
+import { NodeSelection } from '@tiptap/pm/state';
 import { useEditorState, type Editor } from '@tiptap/react';
 import {
     BetweenHorizontalEnd,
@@ -10,6 +11,7 @@ import {
     Images,
     Info,
     MousePointerClick,
+    Pencil,
     Heading2,
     Heading3,
     Heading4,
@@ -39,9 +41,12 @@ import { FormDialog } from './form-dialog';
 import type { RichTextBlockDialog } from './rich-text-block-dialogs';
 import {
     isAllowedRichTextHref,
+    isAllowedSiteHref,
     type RichTextFieldLabels,
     type RichTextImagePicker,
+    type RichTextLinkPicker,
 } from './rich-text-document';
+import { RichTextLinkSearch } from './rich-text-link-search';
 import { TextField } from './text-field';
 
 const RichTextImageDialog = lazy(() =>
@@ -83,6 +88,7 @@ type ToolKey =
     | 'link'
     | 'unlink'
     | 'image'
+    | 'edit'
     | BlockToolKey;
 
 type BlockToolKey =
@@ -91,6 +97,23 @@ type BlockToolKey =
     | 'ctaButton'
     | 'gallery'
     | 'video';
+
+/** Blocks whose settings can be changed after inserting. */
+type EditableBlock = 'image' | 'ctaButton' | 'video';
+
+function selectedBlock(editor: Editor): EditableBlock | null {
+    const { selection } = editor.state;
+
+    if (!(selection instanceof NodeSelection)) {
+        return null;
+    }
+
+    const { name } = selection.node.type;
+
+    return name === 'image' || name === 'ctaButton' || name === 'video'
+        ? name
+        : null;
+}
 
 type ToolbarItem = {
     key: ToolKey;
@@ -123,7 +146,7 @@ type ActiveState = Record<
     | 'calloutInfo'
     | 'calloutWarning',
     boolean
->;
+> & { editable: EditableBlock | null };
 
 function selectActiveState(editor: Editor | null): ActiveState | null {
     if (!editor) {
@@ -149,6 +172,7 @@ function selectActiveState(editor: Editor | null): ActiveState | null {
         link: editor.isActive('link'),
         calloutInfo: editor.isActive('callout', { tone: 'info' }),
         calloutWarning: editor.isActive('callout', { tone: 'warning' }),
+        editable: selectedBlock(editor),
     };
 }
 
@@ -161,6 +185,8 @@ export type TiptapToolbarProps = {
     name: string;
     labels: RichTextFieldLabels;
     imagePicker?: RichTextImagePicker;
+    /** Search of own content in the link and button dialogs (`extended`). */
+    linkPicker?: RichTextLinkPicker;
     disabled: boolean;
     /**
      * Adds the tools of the rich text schema that markdown cannot store:
@@ -172,8 +198,9 @@ export type TiptapToolbarProps = {
 /**
  * Formatting toolbar shared by the rich text and the markdown editor: labelled
  * buttons with a roving tab stop, `aria-pressed` toggles, Tiptap keyboard
- * shortcuts, a link dialog accepting http(s)/mailto only and the DAM image
- * picker. It offers headings 2-4 in both editors; other levels stay in the
+ * shortcuts, a link dialog (http(s)/mailto, in rich text also site paths and a
+ * search of own content) and the DAM image picker. A selected image, button or
+ * video gets an edit button. It offers headings 2-4 in both editors; other levels stay in the
  * markdown source. The rich text editor (`extended`) also gets underline, code
  * block, alignment and table tools; the table editing group appears while the
  * selection is inside a table.
@@ -184,6 +211,7 @@ export function TiptapToolbar({
     name,
     labels,
     imagePicker,
+    linkPicker,
     disabled,
     extended = false,
 }: TiptapToolbarProps) {
@@ -205,16 +233,64 @@ export function TiptapToolbar({
     );
     const [blockDialogLoaded, setBlockDialogLoaded] = useState(false);
     const blocks = extended ? labels.blocks : undefined;
+    const ownContent = extended ? linkPicker : undefined;
+    const [editedImage, setEditedImage] = useState<{
+        mediaId: number;
+        alt: string;
+        caption: string;
+    }>();
+    const [editedBlock, setEditedBlock] = useState<{
+        text: string;
+        url: string;
+    }>();
 
     function openImageDialog(target: 'image' | 'gallery') {
+        setEditedImage(undefined);
         setImageTarget(target);
         setImageDialogLoaded(true);
         setImageDialogOpen(true);
     }
 
-    function openBlockDialog(dialog: RichTextBlockDialog) {
+    function openBlockDialog(
+        dialog: RichTextBlockDialog,
+        current?: { text: string; url: string },
+    ) {
+        setEditedBlock(current);
         setBlockDialog(dialog);
         setBlockDialogLoaded(true);
+    }
+
+    function editSelectedBlock(current: Editor) {
+        const type = selectedBlock(current);
+
+        if (type === null) {
+            return;
+        }
+
+        const attrs = current.getAttributes(type);
+
+        if (type === 'image') {
+            openImageDialog('image');
+            setEditedImage({
+                mediaId: Number(attrs.mediaId),
+                alt: String(attrs.alt ?? ''),
+                caption: String(attrs.caption ?? ''),
+            });
+            return;
+        }
+
+        openBlockDialog(
+            type,
+            type === 'ctaButton'
+                ? { text: String(attrs.label), url: String(attrs.href) }
+                : {
+                      text: '',
+                      url:
+                          attrs.provider === 'vimeo'
+                              ? `https://vimeo.com/${String(attrs.videoId)}`
+                              : `https://www.youtube.com/watch?v=${String(attrs.videoId)}`,
+                  },
+        );
     }
     const [linkUrl, setLinkUrl] = useState('');
     const [linkError, setLinkError] = useState<string | undefined>();
@@ -239,8 +315,10 @@ export function TiptapToolbar({
             return;
         }
 
-        if (!isAllowedRichTextHref(href)) {
-            setLinkError(labels.linkInvalid);
+        const isAllowed = extended ? isAllowedSiteHref : isAllowedRichTextHref;
+
+        if (!isAllowed(href)) {
+            setLinkError(ownContent?.labels.invalid ?? labels.linkInvalid);
             return;
         }
 
@@ -501,6 +579,20 @@ export function TiptapToolbar({
                   ],
               ]
             : []),
+        ...(blocks &&
+        active?.editable &&
+        (active.editable !== 'image' || imagePicker)
+            ? [
+                  [
+                      {
+                          key: 'edit' as const,
+                          icon: Pencil,
+                          opensDialog: true,
+                          run: editSelectedBlock,
+                      },
+                  ],
+              ]
+            : []),
         ...(blocks
             ? [
                   [
@@ -547,6 +639,7 @@ export function TiptapToolbar({
         switch (key) {
             case 'image':
                 return imagePicker?.labels.image ?? '';
+            case 'edit':
             case 'calloutInfo':
             case 'calloutWarning':
             case 'ctaButton':
@@ -668,11 +761,25 @@ export function TiptapToolbar({
                 closeLabel={labels.linkClose}
                 onSubmit={submitLink}
             >
+                {ownContent && linkDialogOpen && (
+                    <RichTextLinkSearch
+                        name={name}
+                        picker={ownContent}
+                        selected={linkUrl}
+                        onPick={(option) => {
+                            setLinkUrl(option.url);
+                            setLinkError(undefined);
+                        }}
+                    />
+                )}
                 <TextField
                     name={`${name}-link-url`}
-                    type="url"
+                    // A site path is not a valid `url` input value.
+                    type={extended ? 'text' : 'url'}
                     label={labels.linkUrlLabel}
-                    description={labels.linkUrlHint}
+                    description={
+                        ownContent?.labels.urlHint ?? labels.linkUrlHint
+                    }
                     value={linkUrl}
                     onChange={(next) => {
                         setLinkUrl(next);
@@ -689,6 +796,8 @@ export function TiptapToolbar({
                         onOpenChange={setImageDialogOpen}
                         name={name}
                         picker={imagePicker}
+                        initial={editedImage}
+                        submitLabel={editedImage && blocks?.save}
                         caption={
                             blocks && {
                                 label: blocks.captionLabel,
@@ -698,6 +807,16 @@ export function TiptapToolbar({
                         onInsert={(attrs) => {
                             const chain = editor?.chain().focus();
                             const node = { type: 'image', attrs };
+
+                            if (editedImage) {
+                                chain
+                                    ?.updateAttributes('image', {
+                                        caption: '',
+                                        ...attrs,
+                                    })
+                                    .run();
+                                return;
+                            }
 
                             if (imageTarget === 'gallery') {
                                 chain?.addGalleryImage(attrs).run();
@@ -722,6 +841,8 @@ export function TiptapToolbar({
                         onClose={() => setBlockDialog(null)}
                         labels={labels}
                         blocks={blocks}
+                        linkPicker={ownContent}
+                        initial={editedBlock}
                     />
                 </Suspense>
             )}

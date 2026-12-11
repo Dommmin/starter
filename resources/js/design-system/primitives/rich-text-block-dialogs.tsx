@@ -1,12 +1,14 @@
 import type { Editor } from '@tiptap/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseVideoUrl } from '@/lib/markdown/video-url';
 import { FormDialog } from './form-dialog';
 import {
-    isAllowedButtonHref,
+    isAllowedSiteHref,
     type RichTextBlockLabels,
     type RichTextFieldLabels,
+    type RichTextLinkPicker,
 } from './rich-text-document';
+import { RichTextLinkSearch } from './rich-text-link-search';
 import { TextField } from './text-field';
 
 export type RichTextBlockDialog = 'ctaButton' | 'video';
@@ -18,11 +20,15 @@ export type RichTextBlockDialogsProps = {
     onClose: () => void;
     labels: RichTextFieldLabels;
     blocks: RichTextBlockLabels;
+    linkPicker?: RichTextLinkPicker;
+    /** Values of the selected block; the dialog then changes it. */
+    initial?: { text: string; url: string };
 };
 
 /**
- * Internal dialogs that insert a button or a video (not public DS API). The
- * video field takes a page address and stores only the provider and id.
+ * Internal dialogs that insert or change a button or a video (not public DS
+ * API). The video field takes a page address and stores only the provider and
+ * id.
  */
 export function RichTextBlockDialogs({
     editor,
@@ -31,10 +37,25 @@ export function RichTextBlockDialogs({
     onClose,
     labels,
     blocks,
+    linkPicker,
+    initial,
 }: RichTextBlockDialogsProps) {
     const [text, setText] = useState('');
     const [url, setUrl] = useState('');
     const [error, setError] = useState<string | undefined>();
+    const initialRef = useRef(initial);
+
+    useEffect(() => {
+        initialRef.current = initial;
+    });
+
+    useEffect(() => {
+        if (open) {
+            setText(initialRef.current?.text ?? '');
+            setUrl(initialRef.current?.url ?? '');
+            setError(undefined);
+        }
+    }, [open]);
 
     function close() {
         setText('');
@@ -43,8 +64,13 @@ export function RichTextBlockDialogs({
         onClose();
     }
 
-    function insert(node: { type: string; attrs: Record<string, string> }) {
-        editor?.chain().focus().insertBlock(node).run();
+    function apply(node: { type: string; attrs: Record<string, string> }) {
+        const chain = editor?.chain().focus();
+
+        (initial
+            ? chain?.updateAttributes(node.type, node.attrs)
+            : chain?.insertBlock(node)
+        )?.run();
         close();
     }
 
@@ -52,12 +78,12 @@ export function RichTextBlockDialogs({
         const label = text.trim();
         const href = url.trim();
 
-        if (label === '' || !isAllowedButtonHref(href)) {
+        if (label === '' || !isAllowedSiteHref(href)) {
             setError(blocks.buttonInvalid);
             return;
         }
 
-        insert({ type: 'ctaButton', attrs: { href, label } });
+        apply({ type: 'ctaButton', attrs: { href, label } });
     }
 
     function submitVideo() {
@@ -68,7 +94,7 @@ export function RichTextBlockDialogs({
             return;
         }
 
-        insert({ type: 'video', attrs: video });
+        apply({ type: 'video', attrs: video });
     }
 
     const dialog = {
@@ -77,7 +103,7 @@ export function RichTextBlockDialogs({
                 close();
             }
         },
-        submitLabel: blocks.submit,
+        submitLabel: initial ? blocks.save : blocks.submit,
         cancelLabel: labels.linkCancel,
         closeLabel: labels.linkClose,
         error,
@@ -100,6 +126,17 @@ export function RichTextBlockDialogs({
                         setError(undefined);
                     }}
                 />
+                {linkPicker && open === 'ctaButton' && (
+                    <RichTextLinkSearch
+                        name={`${name}-button`}
+                        picker={linkPicker}
+                        selected={url}
+                        onPick={(option) => {
+                            setUrl(option.url);
+                            setError(undefined);
+                        }}
+                    />
+                )}
                 <TextField
                     name={`${name}-button-url`}
                     label={blocks.buttonUrl}

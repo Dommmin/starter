@@ -6,6 +6,7 @@ import type {
     RichTextDocument,
     RichTextFieldLabels,
     RichTextImagePicker,
+    RichTextLinkPicker,
 } from './rich-text-document';
 import { richTextFrame } from './rich-text-typography';
 import { Skeleton } from './skeleton';
@@ -17,6 +18,8 @@ export {
     type RichTextImageLabels,
     type RichTextImageOption,
     type RichTextImagePicker,
+    type RichTextLinkOption,
+    type RichTextLinkPicker,
     type RichTextMark,
     type RichTextNode,
 } from './rich-text-document';
@@ -40,6 +43,8 @@ export type RichTextFieldProps = {
      * are kept but no new image can be inserted.
      */
     imagePicker?: RichTextImagePicker;
+    /** Adds a search of own content to the link and button dialogs. */
+    linkPicker?: RichTextLinkPicker;
     className?: never;
     style?: never;
 };
@@ -55,8 +60,8 @@ const RichTextEditor = lazy(() =>
 /**
  * Controlled rich text field backed by Tiptap v3 with a closed schema
  * (paragraph, headings 2–4, bold, italic, strike, code, lists, blockquote,
- * hard break, horizontal rule, http(s)/mailto links, block images from the
- * DAM picker).
+ * hard break, horizontal rule, http(s)/mailto/site path links, block images
+ * from the DAM picker).
  *
  * SSR and the first client render show a skeleton; the editor chunk is
  * loaded only after mount, so Tiptap never enters the SSR output or the
@@ -74,6 +79,7 @@ export function RichTextField({
     onChange,
     labels,
     imagePicker,
+    linkPicker,
 }: RichTextFieldProps) {
     const reactId = useId();
     const labelId = `${reactId}-label`;
@@ -136,6 +142,7 @@ export function RichTextField({
                         onChange={onChange}
                         labels={labels}
                         imagePicker={imagePicker}
+                        linkPicker={linkPicker}
                     />
                 </Suspense>
             ) : (

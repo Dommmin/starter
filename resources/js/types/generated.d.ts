@@ -983,6 +983,9 @@ declare namespace App {
                     description: string | null;
                     url: string;
                 };
+                export type ContentLinkSearchData = {
+                    results: App.Data.Search.PublicSearchResultData[];
+                };
                 export type SearchConnectionData = {
                     connected: boolean;
                     siteUrl: string | null;

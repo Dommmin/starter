@@ -57,7 +57,16 @@ test('unsafe links lose the link mark', function (string $href) {
 
     expect($html)->toBe('<p>link</p>')
         ->and($renderer->violations(doc([linkedText($href)])))->toContain('invalid_link');
-})->with(['javascript:alert(1)', ' JavaScript:alert(1)', 'java&#10;script:x', 'data:text/html,x', 'vbscript:x', '/relative', '//evil.example', 'https:evil', 'ftp://example.com']);
+})->with(['javascript:alert(1)', ' JavaScript:alert(1)', 'java&#10;script:x', 'data:text/html,x', 'vbscript:x', 'relative', '//evil.example', '/\\evil.example', "/\t/evil.example", 'https:evil', 'ftp://example.com']);
+
+test('a link may point to a path on this site', function () {
+    $renderer = app(RichTextRenderer::class);
+    $document = doc([linkedText('/pl/articles/plan#start')]);
+
+    expect($renderer->violations($document))->toBe([])
+        ->and($renderer->toHtml($document))->toContain('href="/pl/articles/plan#start"')
+        ->not->toContain('target=');
+});
 
 test('text is escaped and unknown nodes, marks and attributes never reach the html', function () {
     $renderer = new RichTextRenderer(null);

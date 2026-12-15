@@ -32,12 +32,14 @@ use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\PageSection;
 use App\Models\PageTranslation;
+use App\Models\Project;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\PageRepository;
 use App\Repositories\Home\HomeSectionRepository;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Services\Home\HomeLinkResolver;
+use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Seo\ArticleOgImage;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,6 +60,7 @@ class BuildHomeSections
         private readonly LocalizedUrlGenerator $urls,
         private readonly MediaAssetRepository $media,
         private readonly ArticleOgImage $ogImages,
+        private readonly LocalizationConfig $config,
     ) {}
 
     /**
@@ -135,14 +138,17 @@ class BuildHomeSections
             $content instanceof PortfolioContentData => new HomePortfolioData(
                 title: $content->title,
                 description: $content->description,
-                items: array_map(fn ($item): HomePortfolioItemData => new HomePortfolioItemData(
-                    title: $item->title,
-                    category: $item->category,
-                    description: $item->description,
-                    image: $this->image($item->imageId, $images),
-                    imageAlt: $this->imageAlt($item->imageId, $images),
-                    url: $item->url,
-                ), $content->items),
+                items: [
+                    ...$this->projectTiles($content->projectIds, $locale),
+                    ...array_map(fn ($item): HomePortfolioItemData => new HomePortfolioItemData(
+                        title: $item->title,
+                        category: $item->category,
+                        description: $item->description,
+                        image: $this->image($item->imageId, $images),
+                        imageAlt: $this->imageAlt($item->imageId, $images),
+                        url: $item->url,
+                    ), $content->items),
+                ],
             ),
             $content instanceof TeamContentData => new HomeTeamData(
                 title: $content->title,
@@ -177,6 +183,54 @@ class BuildHomeSections
             $content instanceof ContactContentData => $content,
             default => throw new LogicException("Unsupported content of home section [{$section->id}]."),
         };
+    }
+
+    /**
+     * Tiles of the selected catalog projects, in the saved order. A project
+     * that is unpublished, deleted or has no version in the language is left out.
+     *
+     * @param  array<int, mixed>  $ids
+     * @return list<HomePortfolioItemData>
+     */
+    private function projectTiles(array $ids, string $locale): array
+    {
+        $ids = array_values(array_unique(array_map(intval(...), $ids)));
+        if ($ids === []) {
+            return [];
+        }
+
+        $isDefault = $locale === $this->config->getPublicDefault();
+        $projects = Project::query()
+            ->whereKey($ids)
+            ->where('published', true)
+            ->with('cover', 'translations')
+            ->get()
+            ->keyBy('id');
+
+        $tiles = [];
+        foreach ($ids as $id) {
+            $project = $projects->get($id);
+            if ($project === null) {
+                continue;
+            }
+
+            $version = $isDefault ? $project : $project->translations->firstWhere('locale', $locale);
+            if ($version === null) {
+                continue;
+            }
+
+            $tiles[] = new HomePortfolioItemData(
+                title: $version->name,
+                category: null,
+                description: $version->problem,
+                image: $project->cover === null ? null : MediaImageData::fromAsset($project->cover),
+                imageAlt: $project->cover->alt ?? '',
+                url: $this->urls->url('projects.show', ['slug' => $version->slug], $locale),
+                external: false,
+            );
+        }
+
+        return $tiles;
     }
 
     /**

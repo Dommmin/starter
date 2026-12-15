@@ -2147,6 +2147,8 @@ return [
             'thumbnail' => 'Thumbnail',
             'projectUrl' => 'Project URL',
             'projectUrlHint' => 'Optional full http(s) address of the delivered site.',
+            'projectRecords' => 'Projects from the catalog',
+            'projectRecordsHint' => 'Shown first, in this order, with their cover and a link to the project page. The tiles below follow.',
             'members' => 'People',
             'memberItem' => 'Person :position',
             'memberAdd' => 'Add person',

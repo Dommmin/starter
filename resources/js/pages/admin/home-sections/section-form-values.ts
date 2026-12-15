@@ -48,6 +48,8 @@ export type SectionFormValues = {
     note: string;
     items: ResourceFormRepeaterItem[];
     stats: ResourceFormRepeaterItem[];
+    /** Ids of the catalog projects of a `portfolio` section, as strings. */
+    projectIds: string[];
     /** Contact form key of a `contact` section; NONE = the default form. */
     formKey: string;
 };
@@ -67,6 +69,7 @@ const blank: SectionFormValues = {
     note: '',
     items: [],
     stats: [],
+    projectIds: [],
     formKey: NONE,
 };
 
@@ -177,6 +180,7 @@ export function toFormValues(section: Section): SectionFormValues {
                     description: item.description ?? '',
                     url: item.url ?? '',
                 })),
+                projectIds: (section.content.projectIds ?? []).map(String),
             };
         case 'team':
             return {
@@ -370,6 +374,7 @@ export function toContent(
                     imageId: intOrNull(item.imageId ?? ''),
                     url: orNull(item.url ?? ''),
                 })),
+                projectIds: values.projectIds.map(Number),
             };
         case 'team':
             return {

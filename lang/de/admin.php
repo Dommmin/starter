@@ -2147,6 +2147,8 @@ return [
             'thumbnail' => 'Vorschaubild',
             'projectUrl' => 'Projekt-URL',
             'projectUrlHint' => 'Optionale vollständige http(s)-Adresse der umgesetzten Website.',
+            'projectRecords' => 'Projekte aus dem Katalog',
+            'projectRecordsHint' => 'Werden zuerst in dieser Reihenfolge angezeigt, mit Titelbild und Link zur Projektseite. Die Kacheln unten folgen danach.',
             'members' => 'Personen',
             'memberItem' => 'Person :position',
             'memberAdd' => 'Person hinzufügen',

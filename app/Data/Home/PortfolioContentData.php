@@ -16,11 +16,13 @@ class PortfolioContentData extends Data
 
     /**
      * @param  list<PortfolioItemData>  $items
+     * @param  list<int>  $projectIds  Catalog projects shown before the manual tiles, in this order.
      */
     public function __construct(
         #[DataCollectionOf(PortfolioItemData::class)]
         public array $items = [],
         public ?string $title = null,
         public ?string $description = null,
+        public array $projectIds = [],
     ) {}
 }

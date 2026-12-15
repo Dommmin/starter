@@ -16,6 +16,7 @@ use App\Enums\HomeIcon;
 use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionType;
 use App\Enums\PublicationStatus;
+use App\Models\Project;
 use App\Rules\DamImage;
 use App\Services\Home\HomeLinkResolver;
 use Illuminate\Validation\Rule;
@@ -95,7 +96,7 @@ final class HomeSectionContentRules
                 'content.limit' => ['required', 'integer', 'min:1', 'max:'.LatestArticlesContentData::MAX_LIMIT],
             ],
             HomeSectionType::Portfolio => [
-                'content' => ['required', 'array:title,description,items'],
+                'content' => ['required', 'array:title,description,items,projectIds'],
                 'content.title' => $this->text(120),
                 'content.description' => $this->text(500),
                 'content.items' => ['present', 'array', 'list', 'max:'.PortfolioContentData::MAX_ITEMS],
@@ -105,6 +106,8 @@ final class HomeSectionContentRules
                 'content.items.*.description' => $this->text(300),
                 'content.items.*.imageId' => $this->image(),
                 'content.items.*.url' => ['nullable', 'string', 'max:255', 'url:http,https'],
+                'content.projectIds' => ['sometimes', 'array', 'list', 'max:'.PortfolioContentData::MAX_ITEMS],
+                'content.projectIds.*' => ['integer', 'distinct', Rule::exists(Project::class, 'id')],
             ],
             HomeSectionType::Team => [
                 'content' => ['required', 'array:title,description,items'],

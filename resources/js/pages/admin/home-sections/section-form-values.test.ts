@@ -118,9 +118,11 @@ describe('home section form values', () => {
                         url: null,
                     },
                 ],
+                projectIds: [7, 2],
             },
         });
 
+        expect(values.projectIds).toEqual(['7', '2']);
         expect(values.items).toEqual([
             {
                 imageId: '3',
@@ -142,6 +144,7 @@ describe('home section form values', () => {
                     url: null,
                 },
             ],
+            projectIds: [7, 2],
         });
     });
 

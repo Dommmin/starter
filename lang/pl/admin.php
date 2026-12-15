@@ -2149,6 +2149,8 @@ return [
             'thumbnail' => 'Miniatura',
             'projectUrl' => 'Adres projektu',
             'projectUrlHint' => 'Opcjonalny pełny adres http(s) zrealizowanej strony.',
+            'projectRecords' => 'Realizacje z katalogu',
+            'projectRecordsHint' => 'Pokazywane jako pierwsze, w tej kolejności, z okładką i linkiem do strony realizacji. Kafle poniżej są wyświetlane po nich.',
             'members' => 'Osoby',
             'memberItem' => 'Osoba :position',
             'memberAdd' => 'Dodaj osobę',

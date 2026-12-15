@@ -643,7 +643,7 @@ function PortfolioSection({
                             id: `${index}-${item.title}`,
                             title: item.title,
                             href: item.url ?? undefined,
-                            external: item.url ? true : undefined,
+                            external: item.url ? item.external : undefined,
                             ariaLabel: item.url
                                 ? t('home.viewProject', { title: item.title })
                                 : undefined,
@@ -697,7 +697,7 @@ function PortfolioSection({
                                         item.url ? (
                                             <Link
                                                 href={item.url}
-                                                external
+                                                external={item.external}
                                                 ariaLabel={t(
                                                     'home.viewProject',
                                                     {

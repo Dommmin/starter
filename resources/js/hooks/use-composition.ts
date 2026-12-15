@@ -3,5 +3,6 @@ import { useVisualDirection } from '@/hooks/use-visual-direction';
 
 /** Variants the active composition chooses on the public screens. */
 export function useComposition(): Composition {
-    return compositions[useVisualDirection()];
+    // A page rendered without the shared props keeps the default look.
+    return compositions[useVisualDirection()] ?? compositions.default;
 }

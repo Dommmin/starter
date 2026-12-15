@@ -17,4 +17,21 @@ return [
 
     'enabled' => (bool) env('APP_DEMO', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo set
+    |--------------------------------------------------------------------------
+    |
+    | Which sample content a demo installation shows. `seeder` is a key of
+    | `seeders`; empty keeps the built-in feature showcase. Only seeding and
+    | `demo:reset` read it, never a request. One installation, one set.
+    |
+    */
+
+    'seeder' => env('DEMO_SEEDER'),
+
+    'seeders' => [
+        // 'key' => \Database\Seeders\SomeDemoSeeder::class,
+    ],
+
 ];

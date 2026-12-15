@@ -27,5 +27,6 @@ class PublicServiceData extends Data
         public ?string $seoDescription = null,
         public bool $noindex = false,
         public ?string $ogImage = null,
+        public ?string $contactUrl = null,
     ) {}
 }

@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Content;
 use App\Data\Content\PublicProjectData;
 use App\Data\Content\PublicProjectListData;
 use App\Data\Content\PublicProjectSummaryData;
+use App\Data\Content\PublicRelatedLinkData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Media\MediaImageData;
+use App\Enums\HomeSectionType;
 use App\Http\Controllers\Controller;
+use App\Models\HomeSection;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
+use App\Repositories\Home\HomeSectionRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -31,6 +35,7 @@ class PublicProjectController extends Controller
         private readonly LocalizationConfig $config,
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
+        private readonly HomeSectionRepository $sections,
     ) {}
 
     /**
@@ -140,6 +145,51 @@ class PublicProjectController extends Controller
             ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
             solution: $solution,
             outcome: $outcome,
+            services: $this->serviceLinks($project, $locale),
+            contactUrl: $this->contactUrl($locale),
         ));
+    }
+
+    /**
+     * Published services of the project that exist in the language, in catalog order.
+     *
+     * @return list<PublicRelatedLinkData>
+     */
+    private function serviceLinks(Project $project, string $locale): array
+    {
+        $isDefault = $locale === $this->config->getPublicDefault();
+        $services = $project->services()
+            ->where('published', true)
+            ->with('translations')
+            ->orderBy('services.position')
+            ->orderBy('services.id')
+            ->get();
+
+        $links = [];
+        foreach ($services as $service) {
+            if ($isDefault) {
+                $links[] = new PublicRelatedLinkData($service->name, $this->urls->url('services.show', ['slug' => $service->slug], $locale));
+
+                continue;
+            }
+
+            $translation = $service->translations->firstWhere('locale', $locale);
+            if ($translation !== null) {
+                $links[] = new PublicRelatedLinkData($translation->name, $this->urls->url('services.show', ['slug' => $translation->slug], $locale));
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * Address of the contact section of the home page, when the language has one enabled.
+     */
+    private function contactUrl(string $locale): ?string
+    {
+        $hasContact = $this->sections->enabledFor($locale)
+            ->contains(fn (HomeSection $section): bool => $section->type === HomeSectionType::Contact);
+
+        return $hasContact ? $this->urls->url('home', [], $locale).'#contact' : null;
     }
 }

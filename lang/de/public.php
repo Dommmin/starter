@@ -292,6 +292,7 @@ return [
     ],
 
     'projects' => [
+        'servicesHeading' => 'Leistungen in diesem Projekt',
         'title' => 'Projects',
         'description' => 'Veröffentlichte Einträge durchsuchen.',
         'empty' => 'Hier wurde noch nichts veröffentlicht.',
@@ -309,5 +310,9 @@ return [
         'title' => 'Angebot anfragen',
         'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
         'email' => 'Angebot anfragen',
+    ],
+
+    'nextSteps' => [
+        'contact' => 'Sprechen Sie mit uns über Ihr Projekt',
     ],
 ];

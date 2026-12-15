@@ -61,17 +61,17 @@ final class ClientManifest
             $items[] = ['kind' => 'service', 'key' => $service['key'], 'values' => [
                 'name' => $service['name'], 'description' => $service['description'],
                 'slug' => $service['slug'] ?? $service['key'], 'published' => (bool) $service['published'],
-                'translations' => self::translations($service, ['name', 'description']),
                 'cover' => isset($service['cover']) ? $this->imageChecksum($file, $service['cover'], 'services.'.$service['key'].'.cover') : null,
+                ...self::translationValues($service, ['name', 'description']),
             ]];
         }
         foreach ($data['projects'] ?? [] as $project) {
             $items[] = ['kind' => 'project', 'key' => $project['key'], 'values' => [
                 'name' => $project['name'], 'problem' => $project['problem'], 'solution' => $project['solution'], 'outcome' => $project['outcome'],
                 'slug' => $project['slug'] ?? $project['key'], 'published' => (bool) $project['published'],
-                'translations' => self::translations($project, ['name', 'problem', 'solution', 'outcome']),
                 'cover' => isset($project['cover']) ? $this->imageChecksum($file, $project['cover'], 'projects.'.$project['key'].'.cover') : null,
-                'services' => array_values($project['services'] ?? []),
+                'services' => array_values(array_unique($project['services'] ?? [])),
+                ...self::translationValues($project, ['name', 'problem', 'solution', 'outcome']),
             ]];
         }
 
@@ -115,7 +115,7 @@ final class ClientManifest
             'manifest.projects.*.services' => ['sometimes', 'array', 'list', 'max:100'],
             ...self::translationRules('manifest.services.*', ['name', 'description']),
             ...self::translationRules('manifest.projects.*', ['name', 'problem', 'solution', 'outcome']),
-            'manifest.projects.*.services.*' => ['required', 'string', 'distinct:strict', 'in_array:manifest.services.*.key'],
+            'manifest.projects.*.services.*' => ['required', 'string', 'in_array:manifest.services.*.key'],
         ];
         foreach (Arr::only(StoreServiceRequest::fieldRules(), ['name', 'description', 'published']) as $field => $fieldRules) {
             $rules['manifest.services.*.'.$field] = $fieldRules;
@@ -125,6 +125,20 @@ final class ClientManifest
         }
 
         return $rules;
+    }
+
+    /**
+     * The `translations` value of an item: null when the package has no such
+     * field, which leaves the stored translations alone (a missing record is
+     * not consent to delete); `translations: {}` removes them.
+     *
+     * @param  array<string, mixed>  $item
+     * @param  list<string>  $fields
+     * @return array{translations: array<string, array<string, string>>|null}
+     */
+    private static function translationValues(array $item, array $fields): array
+    {
+        return ['translations' => array_key_exists('translations', $item) ? self::translations($item, $fields) : null];
     }
 
     /**

@@ -1128,6 +1128,7 @@ declare namespace App {
                     contactAutoReply: boolean;
                     leadReminder: App.Enums.LeadReminderDelay;
                     defaultContentFormat: App.Enums.ContentFormat;
+                    showLoginLink: boolean;
                     announcementEnabled: boolean;
                     articleDisplay: {
                         reading_time: boolean;
@@ -1877,6 +1878,7 @@ declare namespace App {
                 contact: App.Data.Settings.SiteContactData;
                 social: App.Data.Settings.SiteSocialLinkData[];
                 announcement: App.Data.Settings.SiteAnnouncementData | null;
+                showLoginLink: boolean;
             };
             export type SiteSocialLinkData = {
                 network: App.Enums.SocialNetwork;

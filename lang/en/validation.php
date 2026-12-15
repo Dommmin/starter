@@ -284,6 +284,7 @@ return [
         'service_ids' => 'services',
         'service_ids.*' => 'service',
         'site_key' => 'site key',
+        'show_login_link' => 'sign-in link',
         'site_name' => 'site name',
         'site_url' => 'site address',
         'slug' => 'slug',

@@ -16,6 +16,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * the settings; until then `name` is the configuration fallback and the UI
  * keeps its catalog brand. `announcement` is the bar above the public
  * header while it is on and within its time window, otherwise null.
+ * `showLoginLink` is false when the administrator hid the sign-in link of
+ * the public header.
  */
 #[TypeScript]
 class SiteSettingsData extends Data
@@ -32,5 +34,6 @@ class SiteSettingsData extends Data
         public SiteContactData $contact,
         public array $social,
         public ?SiteAnnouncementData $announcement = null,
+        public bool $showLoginLink = true,
     ) {}
 }

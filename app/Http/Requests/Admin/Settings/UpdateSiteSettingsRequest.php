@@ -123,6 +123,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             'contact_auto_reply' => ['required', 'boolean'],
             'lead_reminder_hours' => ['sometimes', 'required', Rule::enum(LeadReminderDelay::class)],
             'default_content_format' => ['sometimes', 'required', Rule::enum(ContentFormat::class)],
+            'show_login_link' => ['sometimes', 'required', 'boolean'],
             'announcement_enabled' => ['required', 'boolean'],
             'article_display' => ['sometimes', 'array:'.implode(',', SiteSetting::ARTICLE_DISPLAY)],
             'article_display.*' => ['boolean'],
@@ -272,6 +273,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             defaultContentFormat: isset($validated['default_content_format'])
                 ? ContentFormat::from((string) $validated['default_content_format'])
                 : null,
+            showLoginLink: isset($validated['show_login_link']) ? (bool) $validated['show_login_link'] : null,
             announcementEnabled: (bool) $validated['announcement_enabled'],
             announcementTone: AnnouncementTone::from((string) $validated['announcement_tone']),
             announcementDisplay: AnnouncementDisplay::tryFrom((string) ($validated['announcement_display'] ?? '')) ?? AnnouncementDisplay::Bar,

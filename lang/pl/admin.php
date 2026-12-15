@@ -1870,6 +1870,8 @@ return [
             'recipientHelp' => 'Na ten adres trafiają wiadomości z formularza kontaktowego. Gdy pusty, używany jest adres z konfiguracji serwera.',
             'defaultTheme' => 'Domyślny motyw',
             'defaultThemeHelp' => 'Obowiązuje, dopóki odwiedzający nie wybierze motywu sam.',
+            'showLoginLink' => 'Link logowania w nagłówku',
+            'showLoginLinkHelp' => 'Widoczny dla gości strony. Po wyłączeniu zalogujesz się nadal pod adresem /login.',
             'favicon' => 'Ikona w przeglądarce (favicon)',
             'faviconHelp' => 'Kwadratowy, czysty obraz z biblioteki mediów, co najmniej 192×192 px. Bez wyboru używana jest ikona domyślna.',
             'appIcon' => 'Ikona aplikacji (na ekranie głównym)',

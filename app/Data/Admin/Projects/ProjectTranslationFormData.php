@@ -12,16 +12,20 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 class ProjectTranslationFormData extends Data
 {
+    /**
+     * @param  array<string, mixed>|null  $body  Tiptap JSON document.
+     */
     public function __construct(
         public string $locale,
         public string $name,
-        public string $problem,
-        public string $solution,
-        public string $outcome,
+        public ?string $problem,
+        public ?string $solution,
+        public ?string $outcome,
         public string $slug,
         public ?string $seoTitle = null,
         public ?string $seoDescription = null,
         public bool $noindex = false,
+        public ?array $body = null,
     ) {}
 
     public static function fromModel(ProjectTranslation $translation): self
@@ -36,6 +40,7 @@ class ProjectTranslationFormData extends Data
             seoTitle: $translation->seo_title,
             seoDescription: $translation->seo_description,
             noindex: $translation->noindex,
+            body: $translation->body,
         );
     }
 }

@@ -61,6 +61,10 @@ final class CatalogTranslationInput
                 $filled = $filled || (is_string($entry[$field]) && $entry[$field] !== '');
             }
 
+            // A rich text body alone makes the entry a translation, so a
+            // missing name is reported instead of the body being dropped.
+            $filled = $filled || (is_array($entry['body'] ?? null) && $entry['body'] !== []);
+
             if (! $filled) {
                 continue;
             }

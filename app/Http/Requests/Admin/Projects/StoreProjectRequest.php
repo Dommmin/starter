@@ -7,6 +7,8 @@ use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\Service;
 use App\Rules\DamImage;
+use App\Rules\RichTextDocument;
+use App\Services\Content\RichTextRenderer;
 use App\Support\Content\CatalogSeo;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
@@ -56,7 +58,7 @@ class StoreProjectRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['service_ids', 'translations']);
+        return self::sanitizeBody($this->safe()->except(['service_ids', 'translations']));
     }
 
     /**
@@ -67,7 +69,30 @@ class StoreProjectRequest extends FormRequest
      */
     public function translationValues(): ?array
     {
-        return $this->has('translations') ? $this->validated('translations', []) : null;
+        if (! $this->has('translations')) {
+            return null;
+        }
+
+        /** @var array<string, array<string, mixed>> $translations */
+        $translations = $this->validated('translations', []);
+
+        return array_map(self::sanitizeBody(...), $translations);
+    }
+
+    /**
+     * Reduce a rich text body to the closed schema before it is stored
+     * (validation already rejected unknown nodes and unsafe links).
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    public static function sanitizeBody(array $values): array
+    {
+        if (is_array($values['body'] ?? null)) {
+            $values['body'] = app(RichTextRenderer::class)->sanitize($values['body']);
+        }
+
+        return $values;
     }
 
     /**
@@ -80,9 +105,10 @@ class StoreProjectRequest extends FormRequest
     {
         return CatalogTranslationInput::rules(ProjectTranslation::class, 'project_id', [
             'name' => ['required', 'string', 'max:255'],
-            'problem' => ['required', 'string', 'max:20000'],
-            'solution' => ['required', 'string', 'max:20000'],
-            'outcome' => ['required', 'string', 'max:20000'],
+            'problem' => ['nullable', 'string', 'max:20000'],
+            'solution' => ['nullable', 'string', 'max:20000'],
+            'outcome' => ['nullable', 'string', 'max:20000'],
+            'body' => ['nullable', 'array', new RichTextDocument(app(RichTextRenderer::class))],
             ...CatalogSeo::languageRules(),
         ], $project?->id);
     }
@@ -125,9 +151,10 @@ class StoreProjectRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'problem' => ['required', 'string', 'max:20000'],
-            'solution' => ['required', 'string', 'max:20000'],
-            'outcome' => ['required', 'string', 'max:20000'],
+            'problem' => ['nullable', 'string', 'max:20000'],
+            'solution' => ['nullable', 'string', 'max:20000'],
+            'outcome' => ['nullable', 'string', 'max:20000'],
+            'body' => ['nullable', 'array', new RichTextDocument(app(RichTextRenderer::class))],
             'cover_media_id' => ['nullable', 'integer', new DamImage],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique(Project::class, 'slug')->ignore($project)],
             'published' => ['required', 'boolean'],

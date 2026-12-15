@@ -16,6 +16,7 @@ class ProjectFormData extends Data
     /**
      * @param  list<int>  $serviceIds  Ids of the linked services.
      * @param  list<ProjectTranslationFormData>  $translations  Extra-language versions, one per language.
+     * @param  array<string, mixed>|null  $body  Tiptap JSON document.
      */
     public function __construct(
         public ?int $id,
@@ -33,6 +34,7 @@ class ProjectFormData extends Data
         public ?string $seoDescription = null,
         public bool $noindex = false,
         public ?int $ogImageMediaId = null,
+        public ?array $body = null,
     ) {}
 
     public static function blank(): self
@@ -70,6 +72,7 @@ class ProjectFormData extends Data
             seoDescription: $project->seo_description,
             noindex: $project->noindex,
             ogImageMediaId: $project->og_image_media_id,
+            body: $project->body,
         );
     }
 }

@@ -319,3 +319,12 @@ it('does not take over a translation slug of a record the package does not manag
         ->and(importedErrors())->toBe(['service.kitchens'])
         ->and(Service::query()->where('slug', 'kitchens')->count())->toBe(0);
 });
+
+it('still requires the three story fields of a project in a version 1 package', function () {
+    $manifest = withCatalog($this->manifest);
+    unset($manifest['projects'][0]['problem']);
+
+    expect(importPackage($this->package, $manifest))->toBe(2)
+        ->and(importedErrors())->toBe(['manifest.projects.0.problem'])
+        ->and(Project::count())->toBe(0);
+});

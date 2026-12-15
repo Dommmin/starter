@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JsonArray;
 use Carbon\CarbonImmutable;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,9 +19,10 @@ use Laravel\Scout\Searchable;
  *
  * @property int $id
  * @property string $name
- * @property string $problem
- * @property string $solution
- * @property string $outcome
+ * @property string|null $problem
+ * @property string|null $solution
+ * @property string|null $outcome
+ * @property array<string, mixed>|null $body
  * @property int|null $cover_media_id
  * @property string $slug
  * @property bool $published
@@ -36,7 +38,7 @@ use Laravel\Scout\Searchable;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'problem', 'solution', 'outcome', 'cover_media_id', 'slug', 'published', 'seo_title', 'seo_description', 'noindex', 'og_image_media_id'])]
+#[Fillable(['name', 'problem', 'solution', 'outcome', 'body', 'cover_media_id', 'slug', 'published', 'seo_title', 'seo_description', 'noindex', 'og_image_media_id'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
@@ -50,6 +52,7 @@ class Project extends Model
     protected function casts(): array
     {
         return [
+            'body' => JsonArray::class,
             'published' => 'boolean',
             'noindex' => 'boolean',
             'position' => 'integer',

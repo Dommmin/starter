@@ -14,6 +14,7 @@ use App\Models\HomeSection;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Repositories\Home\HomeSectionRepository;
+use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -36,6 +37,7 @@ class PublicProjectController extends Controller
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
         private readonly HomeSectionRepository $sections,
+        private readonly RichTextRenderer $richText,
     ) {}
 
     /**
@@ -132,7 +134,7 @@ class PublicProjectController extends Controller
         return Inertia::render('public/projects/show', new PublicProjectData(
             title: $title,
             summary: $summary,
-            bodyHtml: null,
+            bodyHtml: $meta->body === null ? null : $this->richText->toHtml($meta->body),
             canonical: $this->urls->url('projects.show', ['slug' => $slug], $locale),
             listUrl: $this->urls->url('projects.index', [], $locale),
             locale: $locale,
@@ -140,7 +142,7 @@ class PublicProjectController extends Controller
             cover: $project->cover === null ? null : MediaImageData::fromAsset($project->cover),
             coverAlt: $project->cover->alt ?? '',
             seoTitle: $meta->seo_title,
-            seoDescription: $meta->seo_description,
+            seoDescription: $meta->seo_description ?? ($summary === null ? RichTextRenderer::summary($meta->body) : null),
             noindex: $meta->noindex,
             ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
             solution: $solution,

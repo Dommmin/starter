@@ -821,6 +821,7 @@ declare namespace App {
                     seoDescription: string | null;
                     noindex: boolean;
                     ogImageMediaId: number | null;
+                    body: Record<string, any> | null;
                 };
                 export type ProjectIndexData = {
                     items: App.Data.Admin.Projects.ProjectListItemData[];
@@ -844,13 +845,14 @@ declare namespace App {
                 export type ProjectTranslationFormData = {
                     locale: string;
                     name: string;
-                    problem: string;
-                    solution: string;
-                    outcome: string;
+                    problem: string | null;
+                    solution: string | null;
+                    outcome: string | null;
                     slug: string;
                     seoTitle: string | null;
                     seoDescription: string | null;
                     noindex: boolean;
+                    body: Record<string, any> | null;
                 };
             }
             namespace Quality {

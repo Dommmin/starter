@@ -81,7 +81,12 @@ export function surfaceFor(name: string): 'admin' | null {
     return group === 'admin' ? 'admin' : null;
 }
 
-export function syncSurface(name: string): void {
+/**
+ * Keeps <html> in step with the page across Inertia visits: the surface and,
+ * on public pages only, the composition of the theme (`data-direction`).
+ * app.blade.php renders the same decision for the first response.
+ */
+export function syncSurface(name: string, direction?: string): void {
     const surface = surfaceFor(name);
     const root = document.documentElement;
 
@@ -89,6 +94,16 @@ export function syncSurface(name: string): void {
         root.dataset.surface = surface;
     } else {
         delete root.dataset.surface;
+    }
+
+    if (
+        surface === null &&
+        direction !== undefined &&
+        direction !== 'default'
+    ) {
+        root.dataset.direction = direction;
+    } else {
+        delete root.dataset.direction;
     }
 }
 

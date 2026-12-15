@@ -1,5 +1,7 @@
 <?php
 
+use Database\Seeders\NeutralDemoSeeder;
+
 return [
 
     /*
@@ -31,7 +33,7 @@ return [
     'seeder' => env('DEMO_SEEDER'),
 
     'seeders' => [
-        // 'key' => \Database\Seeders\SomeDemoSeeder::class,
+        'neutral' => NeutralDemoSeeder::class,
     ],
 
 ];

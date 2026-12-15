@@ -7,13 +7,16 @@ use App\Actions\Content\DeletePage;
 use App\Actions\Home\EnsureHomeSections;
 use App\Actions\Users\AssignUserRole;
 use App\Actions\Users\DeleteUser;
+use App\Enums\HomeSectionType;
 use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\Comment;
 use App\Models\ContactMessage;
+use App\Models\HomeSection;
 use App\Models\Page;
 use App\Models\User;
 use Database\Seeders\HomeSectionSeeder;
+use Database\Seeders\NeutralDemoSeeder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -67,6 +70,8 @@ class PrepareE2eCommand extends Command
             ->where('email', 'like', config('e2e.slug_prefix').'%@example.test')
             ->delete();
 
+        $this->prepareCatalog();
+
         $createdSections = $this->ensureHomeSections($ensureHomeSections);
 
         $this->resetContactRateLimit();
@@ -113,6 +118,25 @@ class PrepareE2eCommand extends Command
         }
 
         return $pages->count();
+    }
+
+    /**
+     * The catalog journey (home → project → service → contact) uses the
+     * neutral demo set: its services, projects and images, shown in the
+     * portfolio section of the English and the Polish home page. The other
+     * sections stay the landing ones the home journeys expect.
+     */
+    private function prepareCatalog(): void
+    {
+        $set = new NeutralDemoSeeder;
+        $set->catalog();
+
+        foreach (NeutralDemoSeeder::LOCALES as $locale) {
+            HomeSection::query()->updateOrCreate(
+                ['locale' => $locale, 'type' => HomeSectionType::Portfolio],
+                ['position' => HomeSectionType::Portfolio->defaultPosition(), 'enabled' => true, 'content' => $set->portfolio($locale)],
+            );
+        }
     }
 
     /**

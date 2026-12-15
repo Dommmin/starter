@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { NextSteps } from '@/components/content/next-steps';
 import { QuoteCta } from '@/components/content/quote-cta';
 import {
@@ -45,6 +46,13 @@ export default function PublicProjectShow({
 }: App.Data.Content.PublicProjectData) {
     const { t, formatDate } = useTranslation();
     const direction = useVisualDirection();
+    // Shared by the controller only when the entry exists in more than one language.
+    const alternateUrls =
+        (
+            usePage().props as {
+                i18n?: { alternateUrls?: Record<string, string> };
+            }
+        ).i18n?.alternateUrls ?? {};
 
     return (
         <>
@@ -54,6 +62,7 @@ export default function PublicProjectShow({
                 image={ogImage ?? undefined}
                 robots={noindex ? 'noindex,follow' : undefined}
                 canonical={canonical}
+                alternates={alternateUrls}
                 jsonLd={{
                     '@context': 'https://schema.org',
                     '@type': 'WebPage',

@@ -2,26 +2,17 @@
 
 namespace App\Actions\Search;
 
+use App\Contracts\Search\PublicSearchType;
 use App\Data\Search\PublicSearchResultData;
-use App\Enums\SearchResultType;
-use App\Models\ArticleTranslation;
-use App\Models\PageTranslation;
-use App\Models\Project;
-use App\Models\ProjectTranslation;
-use App\Models\Service;
-use App\Models\ServiceTranslation;
-use App\Services\Localization\LocalizationConfig;
-use App\Services\Localization\LocalizedUrlGenerator;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
+use Illuminate\Container\Attributes\Tag;
 
 /**
- * Searches what a visitor may see in one public language: published pages,
- * articles, projects and services, through Laravel Scout.
+ * Searches what a visitor may see in one public language, through the
+ * registered PublicSearchType sources (App\Providers\PublicSearchServiceProvider).
  *
- * With the `database` engine Scout queries the real tables, so the callbacks
- * below filter by language and visibility. A third-party engine would need
- * the same rules in its index (`shouldBeSearchable`) instead.
+ * With the `database` engine Scout queries the real tables, so every source
+ * filters by language and visibility in its query. A third-party engine would
+ * need the same rules in its index (`shouldBeSearchable`) instead.
  */
 class SearchPublicContent
 {
@@ -30,11 +21,12 @@ class SearchPublicContent
 
     private const int MAX_LENGTH = 100;
 
-    private const int EXCERPT_LENGTH = 160;
-
+    /**
+     * @param  iterable<PublicSearchType>  $types
+     */
     public function __construct(
-        private readonly LocalizationConfig $config,
-        private readonly LocalizedUrlGenerator $urls,
+        #[Tag(PublicSearchType::class)]
+        private readonly iterable $types,
     ) {}
 
     /**
@@ -67,85 +59,11 @@ class SearchPublicContent
             return [];
         }
 
-        $isDefault = $locale === $this->config->getPublicDefault();
         $results = [];
-
-        $pages = PageTranslation::search($term)
-            ->query(fn (Builder $query) => $this->publishedPages($query, $locale))
-            ->take($perType)
-            ->get();
-        foreach ($pages as $page) {
-            $results[] = $this->result(SearchResultType::Page, $page->title, 'pages.show', $page->slug, $locale, $page->meta_description);
-        }
-
-        $articles = ArticleTranslation::search($term)
-            ->query(fn (Builder $query) => $this->publishedArticles($query, $locale))
-            ->take($perType)
-            ->get();
-        foreach ($articles as $article) {
-            $results[] = $this->result(SearchResultType::Article, $article->title, 'articles.show', $article->slug, $locale, $article->excerpt);
-        }
-
-        $projects = $isDefault
-            ? Project::search($term)
-                ->query(fn (Builder $query) => $query->where('published', true))
-                ->take($perType)
-                ->get()
-            : ProjectTranslation::search($term)
-                ->query(fn (Builder $query) => $query
-                    ->where('locale', $locale)
-                    ->whereHas('project', fn (Builder $project) => $project->where('published', true)))
-                ->take($perType)
-                ->get();
-        foreach ($projects as $project) {
-            $results[] = $this->result(SearchResultType::Project, $project->name, 'projects.show', $project->slug, $locale, $project->problem);
-        }
-
-        $services = $isDefault
-            ? Service::search($term)
-                ->query(fn (Builder $query) => $query->where('published', true))
-                ->take($perType)
-                ->get()
-            : ServiceTranslation::search($term)
-                ->query(fn (Builder $query) => $query
-                    ->where('locale', $locale)
-                    ->whereHas('service', fn (Builder $service) => $service->where('published', true)))
-                ->take($perType)
-                ->get();
-        foreach ($services as $service) {
-            $results[] = $this->result(SearchResultType::Service, $service->name, 'services.show', $service->slug, $locale, $service->description);
+        foreach ($this->types as $type) {
+            array_push($results, ...$type->search($term, $locale, $perType));
         }
 
         return $results;
-    }
-
-    /**
-     * @param  Builder<PageTranslation>  $query
-     * @return Builder<PageTranslation>
-     */
-    private function publishedPages(Builder $query, string $locale): Builder
-    {
-        return $query->published()->where('locale', $locale);
-    }
-
-    /**
-     * @param  Builder<ArticleTranslation>  $query
-     * @return Builder<ArticleTranslation>
-     */
-    private function publishedArticles(Builder $query, string $locale): Builder
-    {
-        return $query->published()->where('locale', $locale);
-    }
-
-    private function result(SearchResultType $type, string $title, string $route, string $slug, string $locale, ?string $text): PublicSearchResultData
-    {
-        $excerpt = $text === null ? '' : trim(Str::limit(strip_tags($text), self::EXCERPT_LENGTH));
-
-        return new PublicSearchResultData(
-            type: $type,
-            title: $title,
-            url: $this->urls->url($route, ['slug' => $slug], $locale),
-            excerpt: $excerpt === '' ? null : $excerpt,
-        );
     }
 }

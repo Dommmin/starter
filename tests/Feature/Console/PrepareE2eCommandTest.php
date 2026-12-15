@@ -13,8 +13,13 @@ use App\Models\User;
 use Database\Seeders\HomeSectionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
+    // The neutral demo set writes its images: keep them off the real disks.
+    config(['queue.default' => 'null']);
+    Storage::fake('media');
+    Storage::fake((string) config('media.public_disk'));
     config([
         'e2e.password' => 'synthetic-e2e-password',
         'fortify.require_two_factor_for_admin' => false,
@@ -87,10 +92,12 @@ test('the command creates the demo home sections on an empty database once', fun
     expect($enabled->pluck('type')->all())->toEqualCanonicalizing([
         HomeSectionType::Hero,
         HomeSectionType::Features,
+        HomeSectionType::Portfolio,
         HomeSectionType::LatestArticles,
         HomeSectionType::Contact,
         HomeSectionType::Cta,
     ])
+        ->and(HomeSection::query()->where('type', HomeSectionType::Portfolio)->where('enabled', true)->get()->map(fn (HomeSection $section): int => count($section->content->projectIds))->all())->toBe([3, 3])
         ->and($contact?->content->toArray())->toBe(HomeSectionSeeder::landingContent(HomeSectionType::Contact, 'en')->toArray())
         ->and($count)->toBeGreaterThan(0);
 

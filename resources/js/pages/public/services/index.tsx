@@ -17,7 +17,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -30,7 +30,7 @@ export default function PublicServicesIndex({
     locale,
 }: App.Data.Content.PublicServiceListData) {
     const { t, formatDate } = useTranslation();
-    const direction = useVisualDirection();
+    const { serviceList } = useComposition();
 
     function goToPage(page: number) {
         router.get(window.location.pathname, page > 1 ? { page } : {}, {
@@ -60,7 +60,7 @@ export default function PublicServicesIndex({
                             <Heading level={1} variant="page">
                                 {t('services.title')}
                             </Heading>
-                            {direction !== 'professional' && (
+                            {serviceList !== 'numbered-beside-lead' && (
                                 <Text variant="lead" tone="muted">
                                     {t('services.description')}
                                 </Text>
@@ -69,7 +69,7 @@ export default function PublicServicesIndex({
 
                         {items.length === 0 ? (
                             <EmptyState title={t('services.empty')} />
-                        ) : direction === 'editorial' ? (
+                        ) : serviceList === 'numbered-feature' ? (
                             <NumberedList
                                 headingLevel={2}
                                 size="feature"
@@ -80,7 +80,7 @@ export default function PublicServicesIndex({
                                     description: item.summary ?? undefined,
                                 }))}
                             />
-                        ) : direction === 'professional' ? (
+                        ) : serviceList === 'numbered-beside-lead' ? (
                             <SplitLayout
                                 ratio="primary-narrow"
                                 gap="relaxed"
@@ -103,7 +103,7 @@ export default function PublicServicesIndex({
                                     />
                                 }
                             />
-                        ) : direction === 'industrial' ? (
+                        ) : serviceList === 'numbered-cover-cards' ? (
                             <Grid
                                 layout={items.length === 2 ? 'split' : 'cards'}
                             >

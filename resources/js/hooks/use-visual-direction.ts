@@ -1,14 +1,9 @@
 import { usePage } from '@inertiajs/react';
 
 /**
- * Composition of the active theme (`Theme::layout()`), for choosing a
- * composition (hero with a full-bleed photo, list as numbered rows). Tokens
- * of the direction need no code: they apply through `data-direction`.
+ * Name of the composition of the active theme (`Theme::layout()`). Screens
+ * use `useComposition()`; CSS applies through `data-direction`.
  */
-export function useVisualDirection():
-    | 'default'
-    | 'editorial'
-    | 'industrial'
-    | 'professional' {
+export function useVisualDirection(): App.Enums.VisualDirection {
     return usePage().props.direction;
 }

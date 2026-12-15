@@ -40,7 +40,7 @@ const radiusMap: Record<SurfaceRadius, string> = {
     none: 'rounded-none',
     sm: 'rounded-sm',
     default: 'rounded-lg',
-    lg: 'rounded-2xl [[data-direction=editorial]_&]:rounded-sm [[data-direction=industrial]_&]:rounded-none',
+    lg: 'rounded-2xl',
     full: 'rounded-full',
 };
 
@@ -77,6 +77,8 @@ export function Surface({
 }: SurfaceProps) {
     return (
         <Component
+            data-slot="surface"
+            data-radius={radius}
             onPointerMove={spotlight ? followPointer : undefined}
             className={cn(
                 'relative overflow-hidden',

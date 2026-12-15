@@ -41,7 +41,7 @@ Status: zaakceptowany przez właściciela (2026-12-08) razem z kolumną `site_se
 - **Dekoracje** w CSS motywu wskazują wyłącznie `data-slot` prymitywów (`site-header`, `site-footer`, `site-logo-mark`, `page-hero`, `section`, `card`, `button`, `badge`), nigdy klasy Tailwind. Gradient przycisku może iść tylko od koloru tekstu (`--button-shade`).
 - **Efekty** (bąbelki, zorza, śnieg, szron, światełka) są w leniwym `ThemeEffects`, tylko w przeglądarce, bez zdarzeń wskaźnika, ukryte dla czytników i przy ograniczonych animacjach.
 
-Kompozycje `editorial`, `industrial` i `professional` zostają w prymitywach i `app.css` jako opcja motywu (żaden wbudowany ich nie używa); ich wcześniejsze oceny wizualne są w [rejestrze 13](13-component-registry.md). Nowa kompozycja nadal jest decyzją DS.
+Kompozycje `editorial`, `industrial` i `professional` są opcją motywu. Warianty ekranów wybiera mapa [compositions.ts](../../resources/js/design-system/compositions.ts), a tokeny i reguły ma plik `resources/css/compositions/{nazwa}.css`, który wskazuje prymitywy przez `data-slot`; importuje go arkusz motywu, który zwraca tę kompozycję z `layout()` (żaden wbudowany ich nie używa); ich wcześniejsze oceny wizualne są w [rejestrze 13](13-component-registry.md). Nowa kompozycja nadal jest decyzją DS.
 
 ## LLM-safe UI contract
 

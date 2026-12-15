@@ -1,0 +1,49 @@
+/*
+ * Industrial: contractor feel. Condensed uppercase headings, tight rhythm,
+ * square corners, heavy rules. Screen variants: design-system/compositions.ts.
+ */
+html[data-direction='industrial'] {
+    --font-heading: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0rem;
+    --control-radius: 0rem;
+    --heading-display-weight: 700;
+    --heading-weight: 600;
+    --heading-tracking: 0.01em;
+    --heading-transform: uppercase;
+    --heading-page-size: 2.5rem;
+    --heading-page-size-sm: 3.75rem;
+    --heading-page-leading: 1;
+    --section-scale: 0.75;
+}
+
+html[data-direction='industrial'] [data-slot='card'] {
+    --tw-shadow: 0 0 transparent;
+
+    border-width: 2px;
+    border-color: var(--foreground);
+    border-radius: 0;
+}
+
+html[data-direction='industrial'] [data-slot='surface'][data-radius='lg'] {
+    border-radius: 0;
+}
+
+html[data-direction='industrial'] [data-slot='site-header'] {
+    border-bottom-width: 2px;
+    border-color: var(--foreground);
+}
+
+html[data-direction='industrial'] [data-slot='hero-glow'] {
+    display: none;
+}
+
+/* Only the drop shadow goes; the focus ring is a separate shadow layer. */
+html[data-direction='industrial'] [data-slot='button'] {
+    --tw-shadow: 0 0 transparent;
+}
+
+html[data-direction='industrial'] [data-slot='button'][data-variant='outline'] {
+    border-width: 2px;
+    border-color: var(--foreground);
+}

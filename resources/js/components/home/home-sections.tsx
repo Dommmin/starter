@@ -27,7 +27,7 @@ import {
     Surface,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 import { homeIcons } from './home-icons';
 
@@ -246,7 +246,7 @@ function Actions({
  */
 function HeroSection({ content }: { content: App.Data.Home.HomeHeroData }) {
     const { image } = content;
-    const overlay = useVisualDirection() === 'editorial' && image !== null;
+    const overlay = useComposition().hero === 'overlay' && image !== null;
     const stats = toStatItems(content.stats);
 
     return (
@@ -625,7 +625,7 @@ function PortfolioSection({
     tone: BandTone;
 }) {
     const { t } = useTranslation();
-    const direction = useVisualDirection();
+    const { portfolio } = useComposition();
 
     return (
         <Section tone={tone} spacing="relaxed" container="wide">
@@ -636,7 +636,7 @@ function PortfolioSection({
                     description={content.description}
                     split
                 />
-                {direction === 'editorial' ? (
+                {portfolio === 'covers' ? (
                     <CoverList
                         headingLevel={content.title ? 3 : 2}
                         items={content.items.map((item, index) => ({

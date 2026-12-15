@@ -16,7 +16,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -29,7 +29,7 @@ export default function PublicProjectsIndex({
     locale,
 }: App.Data.Content.PublicProjectListData) {
     const { t, formatDate } = useTranslation();
-    const direction = useVisualDirection();
+    const { projectList } = useComposition();
 
     function goToPage(page: number) {
         router.get(window.location.pathname, page > 1 ? { page } : {}, {
@@ -66,7 +66,7 @@ export default function PublicProjectsIndex({
 
                         {items.length === 0 ? (
                             <EmptyState title={t('projects.empty')} />
-                        ) : direction === 'editorial' ? (
+                        ) : projectList === 'covers' ? (
                             <CoverList
                                 items={items.map((item) => ({
                                     id: item.url,
@@ -87,8 +87,8 @@ export default function PublicProjectsIndex({
                                     ) : undefined,
                                 }))}
                             />
-                        ) : direction === 'industrial' ||
-                          direction === 'professional' ? (
+                        ) : projectList === 'numbered-cover-cards' ||
+                          projectList === 'cover-cards' ? (
                             <Grid
                                 layout={items.length === 2 ? 'split' : 'cards'}
                             >
@@ -109,7 +109,8 @@ export default function PublicProjectsIndex({
                                         )}
                                         <CardContent>
                                             <Stack gap="tight">
-                                                {direction === 'industrial' && (
+                                                {projectList ===
+                                                    'numbered-cover-cards' && (
                                                     <Text
                                                         variant="label"
                                                         tone="primary"

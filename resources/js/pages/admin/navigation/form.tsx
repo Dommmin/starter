@@ -38,6 +38,8 @@ const TYPES: ItemType[] = [
     'page',
     'article',
     'article_index',
+    'service_index',
+    'project_index',
     'anchor',
     'external',
     'group',

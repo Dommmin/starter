@@ -14,6 +14,10 @@ enum HomeLinkTarget: string
     /** The portfolio section of the same page (`#portfolio`). */
     case Portfolio = 'portfolio';
     case Articles = 'articles';
+    /** The public list of services. */
+    case Services = 'services';
+    /** The public list of projects (not the `#portfolio` section). */
+    case Projects = 'projects';
     case Login = 'login';
     case Register = 'register';
     /** A published CMS page selected by `pageId`. */

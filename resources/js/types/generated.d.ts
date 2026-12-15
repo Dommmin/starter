@@ -2017,6 +2017,8 @@ declare namespace App {
             | 'contact'
             | 'portfolio'
             | 'articles'
+            | 'services'
+            | 'projects'
             | 'login'
             | 'register'
             | 'page';
@@ -2069,6 +2071,8 @@ declare namespace App {
             | 'page'
             | 'article'
             | 'article_index'
+            | 'service_index'
+            | 'project_index'
             | 'anchor'
             | 'external'
             | 'group';

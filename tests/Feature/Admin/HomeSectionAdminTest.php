@@ -155,7 +155,7 @@ test('the edit screen exposes the typed content, link targets and published page
             ->where('section.updatedAt', $hero->updated_at?->toIso8601String())
             ->where('section.content.title', 'Hero')
             ->where('locale.code', 'en')
-            ->where('linkTargets', ['contact', 'portfolio', 'articles', 'login', 'register', 'page'])
+            ->where('linkTargets', ['contact', 'portfolio', 'articles', 'services', 'projects', 'login', 'register', 'page'])
             ->where('pages', [['id' => $published->page_id, 'title' => 'About us']])
         );
 });

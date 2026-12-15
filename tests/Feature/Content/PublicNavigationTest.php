@@ -8,6 +8,7 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\User;
+use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Navigation\PublicNavigation;
 use Database\Seeders\NavigationMenuSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -262,4 +263,27 @@ test('the seeder creates default menus once per public locale', function () {
         ->where('navigation.footer.0.href', url('/pl/articles'))
         ->where('navigation.footer.1.label', 'privacy pl')
     );
+});
+
+test('the menu links to the service and project lists in the locale of the page', function (string $locale) {
+    $urls = app(LocalizedUrlGenerator::class);
+    MenuItem::factory()->in(MenuLocation::Header, $locale)->serviceIndex()->create(['label' => 'Services', 'position' => 1]);
+    MenuItem::factory()->in(MenuLocation::Header, $locale)->projectIndex()->create(['label' => 'Projects', 'position' => 2]);
+
+    $header = app(PublicNavigation::class)->for(MenuLocation::Header, $locale);
+
+    expect($header)->toHaveCount(2)
+        ->and($header[0]['label'])->toBe('Services')
+        ->and($header[0]['href'])->toBe($urls->url('services.index', [], $locale))
+        ->and($header[1]['label'])->toBe('Projects')
+        ->and($header[1]['href'])->toBe($urls->url('projects.index', [], $locale));
+
+    $this->get($header[0]['href'])->assertOk();
+    $this->get($header[1]['href'])->assertOk();
+})->with(['en', 'pl']);
+
+test('a catalog list item without a label is left out of the menu', function () {
+    MenuItem::factory()->serviceIndex()->create(['label' => null]);
+
+    expect(app(PublicNavigation::class)->for(MenuLocation::Header, 'en'))->toBe([]);
 });

@@ -97,6 +97,28 @@ class MenuItemFactory extends Factory
     }
 
     /**
+     * Link to the public service list.
+     */
+    public function serviceIndex(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => MenuItemType::ServiceIndex,
+            'url' => null,
+        ]);
+    }
+
+    /**
+     * Link to the public project list.
+     */
+    public function projectIndex(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => MenuItemType::ProjectIndex,
+            'url' => null,
+        ]);
+    }
+
+    /**
      * Fragment on the home page, or on the given page.
      */
     public function anchor(string $anchor, ?Page $page = null): static

@@ -7,9 +7,12 @@ use App\Data\Content\PublicServiceListData;
 use App\Data\Content\PublicServiceSummaryData;
 use App\Data\Listing\ListPaginationData;
 use App\Data\Media\MediaImageData;
+use App\Enums\HomeSectionType;
 use App\Http\Controllers\Controller;
+use App\Models\HomeSection;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
+use App\Repositories\Home\HomeSectionRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -31,6 +34,7 @@ class PublicServiceController extends Controller
         private readonly LocalizationConfig $config,
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
+        private readonly HomeSectionRepository $sections,
     ) {}
 
     /**
@@ -134,6 +138,18 @@ class PublicServiceController extends Controller
             seoDescription: $meta->seo_description,
             noindex: $meta->noindex,
             ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
+            contactUrl: $this->contactUrl($locale),
         ));
+    }
+
+    /**
+     * Address of the contact section of the home page, when the language has one enabled.
+     */
+    private function contactUrl(string $locale): ?string
+    {
+        $hasContact = $this->sections->enabledFor($locale)
+            ->contains(fn (HomeSection $section): bool => $section->type === HomeSectionType::Contact);
+
+        return $hasContact ? $this->urls->url('home', [], $locale).'#contact' : null;
     }
 }

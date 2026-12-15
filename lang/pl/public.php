@@ -296,6 +296,7 @@ return [
     ],
 
     'projects' => [
+        'servicesHeading' => 'Usługi w tym projekcie',
         'title' => 'Projects',
         'description' => 'Przeglądaj opublikowane wpisy.',
         'empty' => 'Nic tu jeszcze nie opublikowano.',
@@ -313,5 +314,9 @@ return [
         'title' => 'Zamów wycenę',
         'description' => 'Opisz zlecenie, a odpowiemy zakresem i ceną.',
         'email' => 'Poproś o wycenę',
+    ],
+
+    'nextSteps' => [
+        'contact' => 'Porozmawiaj z nami o swoim projekcie',
     ],
 ];

@@ -5,9 +5,11 @@ namespace App\Console\Commands;
 use App\Actions\Demo\RebuildDemoDatabase;
 use App\Models\User;
 use Database\Seeders\DemoContent;
+use Database\Seeders\DemoSet;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use InvalidArgumentException;
 
 #[Signature('demo:reset')]
 #[Description('Rebuild the public demo database with fresh sample content (only when APP_DEMO is on)')]
@@ -20,6 +22,14 @@ class ResetDemoCommand extends Command
     {
         if (! config('demo.enabled')) {
             $this->error('demo:reset runs only on the public demo (APP_DEMO=true). Nothing was changed.');
+
+            return self::FAILURE;
+        }
+
+        try {
+            DemoSet::seeder();
+        } catch (InvalidArgumentException $exception) {
+            $this->error($exception->getMessage().' Nothing was changed.');
 
             return self::FAILURE;
         }

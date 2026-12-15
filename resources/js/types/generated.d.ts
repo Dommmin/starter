@@ -1466,6 +1466,8 @@ declare namespace App {
                 seoDescription: string | null;
                 noindex: boolean;
                 ogImage: string | null;
+                services: App.Data.Content.PublicRelatedLinkData[];
+                contactUrl: string | null;
             };
             export type PublicProjectListData = {
                 items: App.Data.Content.PublicProjectSummaryData[];
@@ -1479,6 +1481,10 @@ declare namespace App {
                 updatedAt: string | null;
                 cover: App.Data.Media.MediaImageData | null;
                 coverAlt: string;
+            };
+            export type PublicRelatedLinkData = {
+                title: string;
+                url: string;
             };
             export type PublicServiceData = {
                 title: string;
@@ -1494,6 +1500,7 @@ declare namespace App {
                 seoDescription: string | null;
                 noindex: boolean;
                 ogImage: string | null;
+                contactUrl: string | null;
             };
             export type PublicServiceListData = {
                 items: App.Data.Content.PublicServiceSummaryData[];

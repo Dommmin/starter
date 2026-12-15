@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\HomeSectionType;
+use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\Service;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -71,4 +73,15 @@ test('the list and the detail carry the cover with its alt text, and none withou
         ->whereNot('cover', null)->where('coverAlt', 'A bright room'));
     $this->get(route('services.show', ['slug' => 'no-cover']))->assertInertia(fn ($page) => $page
         ->where('cover', null)->where('coverAlt', ''));
+});
+
+test('the detail offers the contact section only when the language has one enabled', function () {
+    Service::factory()->create(['published' => true, 'slug' => 'interiors']);
+
+    $this->get('/services/interiors')->assertInertia(fn ($page) => $page->where('contactUrl', null));
+
+    HomeSection::factory()->ofType(HomeSectionType::Contact)->enabled()->create();
+
+    $this->get('/services/interiors')->assertInertia(fn ($page) => $page
+        ->where('contactUrl', route('home').'#contact'));
 });

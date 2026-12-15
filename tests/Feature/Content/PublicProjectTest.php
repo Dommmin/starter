@@ -1,8 +1,12 @@
 <?php
 
+use App\Enums\HomeSectionType;
+use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
+use App\Models\Service;
+use App\Models\ServiceTranslation;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the public list shows only published projects, newest first', function () {
@@ -84,4 +88,36 @@ test('the detail carries the problem, solution and outcome in the page language'
         ->where('summary', 'P')->where('solution', 'S')->where('outcome', 'O'));
     $this->get('/pl/projects/poddasze')->assertInertia(fn ($page) => $page
         ->where('summary', 'Pp')->where('solution', 'Ss')->where('outcome', 'Oo'));
+});
+
+test('the detail links the published services of the project in the page language, in catalog order', function () {
+    $project = Project::factory()->create(['published' => true, 'slug' => 'loft']);
+    ProjectTranslation::factory()->for($project)->create(['locale' => 'pl', 'slug' => 'poddasze', 'name' => 'Poddasze']);
+
+    $second = Service::factory()->create(['published' => true, 'slug' => 'lighting', 'name' => 'Lighting', 'position' => 2]);
+    $first = Service::factory()->create(['published' => true, 'slug' => 'interiors', 'name' => 'Interiors', 'position' => 1]);
+    $draft = Service::factory()->create(['published' => false, 'slug' => 'draft', 'name' => 'Draft', 'position' => 3]);
+    ServiceTranslation::factory()->for($first)->create(['locale' => 'pl', 'slug' => 'wnetrza', 'name' => 'Wnętrza']);
+    $project->services()->sync([$second->id, $first->id, $draft->id]);
+
+    $this->get('/projects/loft')->assertInertia(fn ($page) => $page
+        ->has('services', 2)
+        ->where('services.0', ['title' => 'Interiors', 'url' => route('services.show', ['slug' => 'interiors'])])
+        ->where('services.1.title', 'Lighting'));
+
+    // Only the service that exists in Polish is linked on the Polish page.
+    $this->get('/pl/projects/poddasze')->assertInertia(fn ($page) => $page
+        ->has('services', 1)
+        ->where('services.0.title', 'Wnętrza'));
+});
+
+test('the detail offers the contact section only when the language has one enabled', function () {
+    Project::factory()->create(['published' => true, 'slug' => 'loft']);
+
+    $this->get('/projects/loft')->assertInertia(fn ($page) => $page->where('contactUrl', null));
+
+    HomeSection::factory()->ofType(HomeSectionType::Contact)->enabled()->create();
+
+    $this->get('/projects/loft')->assertInertia(fn ($page) => $page
+        ->where('contactUrl', route('home').'#contact'));
 });

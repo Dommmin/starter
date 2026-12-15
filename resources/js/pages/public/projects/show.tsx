@@ -1,3 +1,4 @@
+import { NextSteps } from '@/components/content/next-steps';
 import { QuoteCta } from '@/components/content/quote-cta';
 import {
     Card,
@@ -39,6 +40,8 @@ export default function PublicProjectShow({
     ogImage,
     solution,
     outcome,
+    services,
+    contactUrl,
 }: App.Data.Content.PublicProjectData) {
     const { t, formatDate } = useTranslation();
     const direction = useVisualDirection();
@@ -255,6 +258,7 @@ export default function PublicProjectShow({
                 <Section spacing="default" container="reading">
                     <ShareButtons url={canonical} title={title} />
                 </Section>
+                <NextSteps services={services} contactUrl={contactUrl} />
                 <QuoteCta />
             </PublicChrome>
         </>

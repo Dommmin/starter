@@ -21,6 +21,7 @@ use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\PageTranslation;
 use App\Models\User;
+use App\Services\Localization\LocalizedUrlGenerator;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the home page renders only enabled sections of its locale in position order', function () {
@@ -300,5 +301,22 @@ test('the faq section shows published questions of the locale and of every local
             ->has('sections.0.content.items', 2)
             ->where('sections.0.content.items.0.question', 'First')
             ->where('sections.0.content.items.1.question', 'Second')
+        );
+});
+
+test('hero actions link to the service and project lists', function () {
+    HomeSection::factory()->ofType(HomeSectionType::Hero)->enabled()->create([
+        'content' => new HeroContentData(
+            title: 'Hero',
+            primaryAction: new HomeActionData(label: 'Services', target: HomeLinkTarget::Services),
+            secondaryAction: new HomeActionData(label: 'Projects', target: HomeLinkTarget::Projects),
+        ),
+    ]);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('sections.0.content.primaryAction', ['label' => 'Services', 'url' => app(LocalizedUrlGenerator::class)->url('services.index', [], 'en')])
+            ->where('sections.0.content.secondaryAction', ['label' => 'Projects', 'url' => app(LocalizedUrlGenerator::class)->url('projects.index', [], 'en')])
         );
 });

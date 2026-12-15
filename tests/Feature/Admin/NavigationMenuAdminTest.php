@@ -447,3 +447,21 @@ test('the form lists every home section anchor and marks the ones hidden in the 
             ->where('homeAnchors.2', ['anchor' => 'faq', 'sectionType' => 'faq', 'enabled' => false])
         );
 });
+
+test('an editor adds links to the service and project lists', function (string $type) {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->post(route('admin.navigation.store'), [
+        'location' => 'header', 'locale' => 'en', 'type' => $type, 'label' => 'Catalog', 'open_in_new_tab' => false,
+    ])->assertSessionHasNoErrors();
+
+    expect(MenuItem::query()->where('type', $type)->where('label', 'Catalog')->exists())->toBeTrue();
+
+    $this->actingAs($admin)->post(route('admin.navigation.store'), [
+        'location' => 'header', 'locale' => 'en', 'type' => $type, 'label' => '', 'open_in_new_tab' => false,
+    ])->assertSessionHasErrors('label');
+
+    $this->actingAs($admin)->post(route('admin.navigation.store'), [
+        'location' => 'header', 'locale' => 'en', 'type' => $type, 'label' => 'Catalog', 'url' => 'https://example.com', 'open_in_new_tab' => false,
+    ])->assertSessionHasErrors('url');
+})->with(['service_index', 'project_index']);

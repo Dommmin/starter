@@ -192,6 +192,14 @@ class PublicNavigation
                 $href = $this->urls->url('articles.index', [], $locale);
                 break;
 
+            case MenuItemType::ServiceIndex:
+                $href = $this->urls->url('services.index', [], $locale);
+                break;
+
+            case MenuItemType::ProjectIndex:
+                $href = $this->urls->url('projects.index', [], $locale);
+                break;
+
             case MenuItemType::Anchor:
                 if ($item->anchor === null || preg_match('/^[a-z0-9-]+$/', $item->anchor) !== 1) {
                     return null;

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 {{-- Admin panel pages (admin/*) use the admin surface; keep in sync with surfaceFor() in resources/js/lib/page-resolver.ts --}}
 @php($surface = str_starts_with($page['component'], 'admin/') ? 'admin' : null)
-{{-- Theme of the request (App\Themes); its tokens never reach the admin surface. Its composition is data-direction, the default needs no attribute. --}}
+{{-- Theme of the request (App\Themes); neither its tokens nor its composition reach the admin surface. The composition is data-direction, the default needs no attribute; keep in sync with syncSurface() in resources/js/lib/page-resolver.ts --}}
 @php($siteAppearance ??= app(\App\Repositories\Settings\SiteSettingsRepository::class)->appearance())
 @php($direction = $siteAppearance->direction)
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->theme }}" @if($direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->theme }}" @if($surface === null && $direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

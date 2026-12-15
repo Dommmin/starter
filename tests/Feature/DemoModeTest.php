@@ -1,15 +1,18 @@
 <?php
 
+use App\Actions\Demo\RebuildDemoDatabase;
 use App\Models\Article;
 use App\Models\Faq;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoContent;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery\MockInterface;
 
 beforeEach(function () {
     config(['fortify.require_two_factor_for_admin' => false]);
@@ -103,11 +106,57 @@ test('the demo seeds sample content outside the local environment', function () 
 });
 
 test('demo:reset refuses to run outside the demo and changes nothing', function () {
+    $this->mock(RebuildDemoDatabase::class, fn (MockInterface $mock) => $mock->shouldNotReceive('handle'));
     $faq = Faq::factory()->create();
 
     $this->artisan('demo:reset')
         ->expectsOutputToContain('demo:reset runs only on the public demo')
         ->assertFailed();
+
+    expect(Faq::query()->whereKey($faq->id)->exists())->toBeTrue();
+});
+
+test('demo:reset reports success only after the database was rebuilt', function () {
+    config(['demo.enabled' => true]);
+    User::factory()->create(['email' => DemoContent::USER_EMAIL]);
+    Cache::put('demo-reset-probe', 1);
+    $this->mock(RebuildDemoDatabase::class, fn (MockInterface $mock) => $mock->shouldReceive('handle')->once()->andReturn(0));
+
+    $this->artisan('demo:reset')
+        ->expectsOutputToContain('The demo was reset.')
+        ->assertSuccessful();
+
+    expect(Cache::has('demo-reset-probe'))->toBeFalse();
+});
+
+test('demo:reset fails when the rebuild fails and keeps the cache', function () {
+    config(['demo.enabled' => true]);
+    User::factory()->create(['email' => DemoContent::USER_EMAIL]);
+    Cache::put('demo-reset-probe', 1);
+    $this->mock(RebuildDemoDatabase::class, fn (MockInterface $mock) => $mock->shouldReceive('handle')->once()->andReturn(1));
+
+    $this->artisan('demo:reset')
+        ->expectsOutputToContain('The demo database was not rebuilt')
+        ->doesntExpectOutputToContain('The demo was reset.')
+        ->assertFailed();
+
+    expect(Cache::has('demo-reset-probe'))->toBeTrue();
+});
+
+test('demo:reset fails when the rebuilt database has no demo administrator', function () {
+    config(['demo.enabled' => true]);
+    $this->mock(RebuildDemoDatabase::class, fn (MockInterface $mock) => $mock->shouldReceive('handle')->once()->andReturn(0));
+
+    $this->artisan('demo:reset')
+        ->expectsOutputToContain('demo administrator is missing')
+        ->doesntExpectOutputToContain('The demo was reset.')
+        ->assertFailed();
+});
+
+test('the rebuild refuses to run outside the demo', function () {
+    $faq = Faq::factory()->create();
+
+    expect(fn () => app(RebuildDemoDatabase::class)->handle())->toThrow(LogicException::class);
 
     expect(Faq::query()->whereKey($faq->id)->exists())->toBeTrue();
 });

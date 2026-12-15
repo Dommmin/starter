@@ -2,6 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Demo\RebuildDemoDatabase;
+use App\Models\User;
+use Database\Seeders\DemoContent;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -13,7 +16,7 @@ class ResetDemoCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(RebuildDemoDatabase $rebuild): int
     {
         if (! config('demo.enabled')) {
             $this->error('demo:reset runs only on the public demo (APP_DEMO=true). Nothing was changed.');
@@ -21,7 +24,24 @@ class ResetDemoCommand extends Command
             return self::FAILURE;
         }
 
-        $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
+        $exitCode = $rebuild->handle($this->output);
+
+        if ($exitCode !== self::SUCCESS) {
+            $this->error("The demo database was not rebuilt (migrate:fresh exited with code {$exitCode}).");
+
+            return self::FAILURE;
+        }
+
+        if (! User::query()->where('email', DemoContent::USER_EMAIL)->exists()) {
+            $this->error('The demo was rebuilt, but the demo administrator is missing; the one-click sign-in will not work.');
+
+            return self::FAILURE;
+        }
+
+        // Seeders run without model events, so nothing emptied the caches.
+        $this->callSilent('cache:clear');
+        $this->callSilent('responsecache:clear');
+
         $this->info('The demo was reset.');
 
         return self::SUCCESS;

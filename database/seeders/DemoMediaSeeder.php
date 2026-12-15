@@ -37,6 +37,9 @@ use RuntimeException;
  */
 class DemoMediaSeeder extends Seeder
 {
+    /** Upper limit of a delivered photo; the recommended weight is in docs 23. */
+    private const int MAX_PHOTO_BYTES = 1_572_864;
+
     /**
      * @var array<string, array{uuid: string, name: string, mime: string, width?: int, height?: int, color?: string, alt: string|null, status: MediaStatus}>
      */
@@ -61,17 +64,20 @@ class DemoMediaSeeder extends Seeder
     ];
 
     /**
-     * @param  list<string>|null  $only  Keys of self::ASSETS to create; null creates all of them.
+     * @param  list<string>|null  $only  Keys of the definitions to create; null creates all of them.
      * @param  bool  $sync  Generate the public variants now instead of queueing the job, and fail when they are missing.
+     * @param  array<string, array{uuid: string, name: string, mime: string, width?: int, height?: int, color?: string, alt: string|null, status: MediaStatus}>|null  $definitions  Images of a demo set; null = self::ASSETS.
+     * @param  string|null  $directory  Where the photos of the set are delivered; a file that is not there becomes a generated placeholder.
      */
-    public function run(RecordAuditEvent $audit, ?array $only = null, bool $sync = false): void
+    public function run(RecordAuditEvent $audit, ?array $only = null, bool $sync = false, ?array $definitions = null, ?string $directory = null): void
     {
+        $definitions ??= self::ASSETS;
         $owner = User::query()->where('email', DemoContent::USER_EMAIL)->first();
         $disk = (string) config('media.disk');
         $now = now();
-        $remaining = count(self::ASSETS);
+        $remaining = count($definitions);
 
-        foreach (self::ASSETS as $key => $definition) {
+        foreach ($definitions as $key => $definition) {
             $createdAt = $now->copy()->subDays(3 * $remaining--);
 
             if ($only !== null && ! in_array($key, $only, true)) {
@@ -91,7 +97,8 @@ class DemoMediaSeeder extends Seeder
                 continue;
             }
 
-            $bytes = $this->fileContents($definition);
+            $photo = $this->deliveredPhoto($directory, $definition);
+            $bytes = $photo ?? $this->fileContents($definition);
             $extension = match ($definition['mime']) {
                 'image/png' => 'png',
                 'image/webp' => 'webp',
@@ -147,6 +154,34 @@ class DemoMediaSeeder extends Seeder
                 GenerateImageVariants::dispatch($asset->id);
             }
         }
+    }
+
+    /**
+     * Bytes of a photo delivered for a demo set; null when there is no file.
+     * A file of the wrong type or too heavy for the web stops the seeding.
+     *
+     * @param  array{uuid: string, name: string, mime: string, width?: int, height?: int, color?: string, alt: string|null, status: MediaStatus}  $definition
+     */
+    private function deliveredPhoto(?string $directory, array $definition): ?string
+    {
+        $path = $directory === null ? null : "{$directory}/{$definition['name']}";
+
+        if ($path === null || ! is_file($path)) {
+            return null;
+        }
+
+        $bytes = (string) file_get_contents($path);
+        $info = getimagesizefromstring($bytes);
+
+        if ($info === false || $info['mime'] !== $definition['mime']) {
+            throw new RuntimeException("The demo photo [{$path}] is not a {$definition['mime']} file.");
+        }
+
+        if (strlen($bytes) > self::MAX_PHOTO_BYTES) {
+            throw new RuntimeException("The demo photo [{$path}] is larger than 1.5 MB; export it again.");
+        }
+
+        return $bytes;
     }
 
     /**

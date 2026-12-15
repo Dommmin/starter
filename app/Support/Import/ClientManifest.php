@@ -124,6 +124,12 @@ final class ClientManifest
             $rules['manifest.projects.*.'.$field] = $fieldRules;
         }
 
+        // Version 1 of the package keeps the three story fields required,
+        // although the panel no longer does.
+        foreach (['problem', 'solution', 'outcome'] as $field) {
+            $rules['manifest.projects.*.'.$field] = ['required', 'string', 'max:20000'];
+        }
+
         return $rules;
     }
 

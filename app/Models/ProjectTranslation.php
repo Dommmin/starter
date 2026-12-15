@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JsonArray;
 use Carbon\CarbonImmutable;
 use Database\Factories\ProjectTranslationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,9 +20,10 @@ use Laravel\Scout\Searchable;
  * @property int $project_id
  * @property string $locale
  * @property string $name
- * @property string $problem
- * @property string $solution
- * @property string $outcome
+ * @property string|null $problem
+ * @property string|null $solution
+ * @property string|null $outcome
+ * @property array<string, mixed>|null $body
  * @property string $slug
  * @property string|null $seo_title
  * @property string|null $seo_description
@@ -30,7 +32,7 @@ use Laravel\Scout\Searchable;
  * @property CarbonImmutable|null $updated_at
  * @property-read Project $project
  */
-#[Fillable(['locale', 'name', 'problem', 'solution', 'outcome', 'slug', 'seo_title', 'seo_description', 'noindex'])]
+#[Fillable(['locale', 'name', 'problem', 'solution', 'outcome', 'body', 'slug', 'seo_title', 'seo_description', 'noindex'])]
 class ProjectTranslation extends Model
 {
     /** @use HasFactory<ProjectTranslationFactory> */
@@ -42,6 +44,7 @@ class ProjectTranslation extends Model
     protected function casts(): array
     {
         return [
+            'body' => JsonArray::class,
             'noindex' => 'boolean',
         ];
     }

@@ -843,9 +843,9 @@ declare namespace App {
                 export type ProjectTranslationFormData = {
                     locale: string;
                     name: string;
-                    problem: string;
-                    solution: string;
-                    outcome: string;
+                    problem: string | null;
+                    solution: string | null;
+                    outcome: string | null;
                     slug: string;
                     seoTitle: string | null;
                     seoDescription: string | null;

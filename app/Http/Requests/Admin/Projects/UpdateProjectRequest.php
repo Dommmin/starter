@@ -56,7 +56,7 @@ class UpdateProjectRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['updated_at', 'service_ids', 'translations']);
+        return StoreProjectRequest::sanitizeBody($this->safe()->except(['updated_at', 'service_ids', 'translations']));
     }
 
     /**
@@ -67,7 +67,14 @@ class UpdateProjectRequest extends FormRequest
      */
     public function translationValues(): ?array
     {
-        return $this->has('translations') ? $this->validated('translations', []) : null;
+        if (! $this->has('translations')) {
+            return null;
+        }
+
+        /** @var array<string, array<string, mixed>> $translations */
+        $translations = $this->validated('translations', []);
+
+        return array_map(StoreProjectRequest::sanitizeBody(...), $translations);
     }
 
     /**

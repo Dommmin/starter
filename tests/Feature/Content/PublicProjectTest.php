@@ -121,3 +121,38 @@ test('the detail offers the contact section only when the language has one enabl
     $this->get('/projects/loft')->assertInertia(fn ($page) => $page
         ->where('contactUrl', route('home').'#contact'));
 });
+
+test('the detail renders the body of the page language and no empty story fields', function () {
+    $paragraph = fn (string $text): array => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+    $project = Project::factory()->create([
+        'published' => true, 'slug' => 'loft', 'problem' => null, 'solution' => null, 'outcome' => null, 'body' => $paragraph('English body'),
+    ]);
+    ProjectTranslation::factory()->for($project)->create([
+        'locale' => 'pl', 'slug' => 'poddasze', 'problem' => null, 'solution' => null, 'outcome' => null, 'body' => $paragraph('Polska treść'),
+    ]);
+
+    $this->get('/projects/loft')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('summary', null)->where('solution', null)->where('outcome', null)
+        ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'English body'))
+        ->where('seoDescription', 'English body'));
+    $this->get('/pl/projects/poddasze')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'Polska treść')));
+});
+
+test('a project without a body has none and a body image whose asset is gone is left out', function () {
+    Project::factory()->create(['published' => true, 'slug' => 'plain']);
+    $image = MediaAsset::factory()->withVariants()->create();
+    Project::factory()->create(['published' => true, 'slug' => 'gallery', 'body' => ['type' => 'doc', 'content' => [
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Before']]],
+        ['type' => 'image', 'attrs' => ['mediaId' => $image->id, 'alt' => 'Room']],
+    ]]]);
+
+    $this->get('/projects/plain')->assertInertia(fn ($page) => $page->where('bodyHtml', null));
+    $this->get('/projects/gallery')->assertInertia(fn ($page) => $page
+        ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, '<img')));
+
+    $image->delete();
+
+    $this->get('/projects/gallery')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'Before') && ! str_contains((string) $html, '<img')));
+});

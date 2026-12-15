@@ -122,7 +122,8 @@ test('store validates required fields and creates nothing', function () {
     $editor = User::factory()->editor()->create();
 
     $this->actingAs($editor)->post(route('admin.projects.store'), [])
-        ->assertSessionHasErrors(['name', 'problem', 'solution', 'outcome', 'slug', 'published']);
+        ->assertSessionHasErrors(['name', 'slug', 'published'])
+        ->assertSessionDoesntHaveErrors(['problem', 'solution', 'outcome']);
 
     $this->actingAs($editor)->post(route('admin.projects.store'), projectPayload(['name' => str_repeat('a', 256)]))
         ->assertSessionHasErrors(['name']);
@@ -329,4 +330,49 @@ test('a blank slug is derived from the name and a malformed or taken slug is rej
         ->assertSessionHasErrors(['slug']);
     $this->actingAs($editor)->post(route('admin.projects.store'), projectPayload(['slug' => 'taken-slug']))
         ->assertSessionHasErrors(['slug']);
+});
+
+/**
+ * A minimal rich text document with one paragraph.
+ *
+ * @return array<string, mixed>
+ */
+function projectBody(string $text): array
+{
+    return ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+}
+
+test('an editor creates a project with a body and without the story fields', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.projects.store'), projectPayload([
+        'problem' => null, 'solution' => null, 'outcome' => null, 'body' => projectBody('Hello'),
+    ]))->assertSessionHasNoErrors();
+
+    $project = Project::query()->sole();
+    expect($project->problem)->toBeNull()
+        ->and($project->solution)->toBeNull()
+        ->and($project->outcome)->toBeNull()
+        ->and($project->body['content'][0]['content'][0]['text'] ?? null)->toBe('Hello');
+});
+
+test('a body outside the closed schema is rejected and nothing is stored', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.projects.store'), projectPayload([
+        'body' => ['type' => 'doc', 'content' => [['type' => 'script']]],
+    ]))->assertSessionHasErrors(['body']);
+
+    expect(Project::query()->count())->toBe(0);
+});
+
+test('an update that does not send the body keeps the stored one', function () {
+    $admin = User::factory()->admin()->create();
+    $project = Project::factory()->create(['body' => projectBody('Keep me')]);
+
+    $this->actingAs($admin)->put(route('admin.projects.update', $project), projectPayload([
+        'updated_at' => $project->updated_at?->toIso8601String(),
+    ]))->assertSessionHasNoErrors();
+
+    expect($project->fresh()?->body['content'][0]['content'][0]['text'] ?? null)->toBe('Keep me');
 });

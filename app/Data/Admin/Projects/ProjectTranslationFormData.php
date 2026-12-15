@@ -15,9 +15,9 @@ class ProjectTranslationFormData extends Data
     public function __construct(
         public string $locale,
         public string $name,
-        public string $problem,
-        public string $solution,
-        public string $outcome,
+        public ?string $problem,
+        public ?string $solution,
+        public ?string $outcome,
         public string $slug,
         public ?string $seoTitle = null,
         public ?string $seoDescription = null,

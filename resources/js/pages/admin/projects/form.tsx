@@ -299,18 +299,21 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                                 'textarea',
                                 t('admin.projects.fields.problem'),
                                 5,
+                                false,
                             ),
                             localized(
                                 'solution',
                                 'textarea',
                                 t('admin.projects.fields.solution'),
                                 5,
+                                false,
                             ),
                             localized(
                                 'outcome',
                                 'textarea',
                                 t('admin.projects.fields.outcome'),
                                 5,
+                                false,
                             ),
                             {
                                 type: 'image',

@@ -13,6 +13,8 @@ use App\Models\AuditLog;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\PageTranslation;
+use App\Models\Project;
+use App\Models\ProjectTranslation;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -599,3 +601,53 @@ test('a reorder with a foreign, missing or duplicate id changes nothing', functi
     'duplicate id' => [fn (array $en, array $pl) => [$en[2]->id, $en[2]->id, $en[0]->id]],
     'unknown id' => [fn (array $en, array $pl) => [$en[2]->id, $en[1]->id, 999999]],
 ]);
+
+test('portfolio stores the selected projects in order', function () {
+    $editor = User::factory()->editor()->create();
+    $portfolio = HomeSection::factory()->ofType(HomeSectionType::Portfolio)->create();
+    [$a, $b] = [Project::factory()->create(), Project::factory()->create()];
+
+    $this->actingAs($editor)->put(route('admin.home-sections.update', $portfolio), [
+        'updated_at' => $portfolio->updated_at?->toIso8601String(),
+        'content' => ['title' => 'Our work', 'description' => null, 'items' => [], 'projectIds' => [$b->id, $a->id]],
+    ])->assertSessionHasNoErrors();
+
+    expect($portfolio->fresh()?->content->projectIds)->toBe([$b->id, $a->id]);
+});
+
+test('portfolio rejects unknown, repeated and too many projects and stores nothing', function (Closure $ids, string $error) {
+    $editor = User::factory()->editor()->create();
+    $portfolio = HomeSection::factory()->ofType(HomeSectionType::Portfolio)->create();
+
+    $this->actingAs($editor)->putJson(route('admin.home-sections.update', $portfolio), [
+        'updated_at' => $portfolio->updated_at?->toIso8601String(),
+        'content' => ['title' => null, 'description' => null, 'items' => [], 'projectIds' => $ids()],
+    ])->assertStatus(422)->assertJsonValidationErrors($error);
+
+    expect($portfolio->fresh()?->content->projectIds)->toBe([]);
+})->with([
+    'unknown id' => [fn () => [999999], 'content.projectIds.0'],
+    'repeated id' => [fn () => array_fill(0, 2, Project::factory()->create()->id), 'content.projectIds.0'],
+    'too many' => [fn () => Project::factory()->count(13)->create()->pluck('id')->all(), 'content.projectIds'],
+]);
+
+test('the edit screen of a portfolio offers the projects that exist in the section language', function () {
+    $editor = User::factory()->editor()->create();
+    $loft = Project::factory()->create(['name' => 'Loft']);
+    Project::factory()->create(['name' => 'Villa']);
+    ProjectTranslation::factory()->for($loft)->create(['locale' => 'pl', 'name' => 'Poddasze']);
+
+    $english = HomeSection::factory()->ofType(HomeSectionType::Portfolio)->create();
+    $polish = HomeSection::factory()->ofType(HomeSectionType::Portfolio)->create(['locale' => 'pl']);
+    $hero = HomeSection::factory()->ofType(HomeSectionType::Hero)->create();
+
+    $this->actingAs($editor)->get(route('admin.home-sections.edit', $english))->assertInertia(fn ($page) => $page
+        ->has('projects', 2)
+        ->where('projects.0.label', 'Loft')
+        ->where('projects.1.label', 'Villa'));
+    $this->actingAs($editor)->get(route('admin.home-sections.edit', $polish))->assertInertia(fn ($page) => $page
+        ->has('projects', 1)
+        ->where('projects.0', ['id' => $loft->id, 'label' => 'Poddasze']));
+    $this->actingAs($editor)->get(route('admin.home-sections.edit', $hero))->assertInertia(fn ($page) => $page
+        ->has('projects', 0));
+});

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Pages;
 
 use App\Actions\Content\ContentBlocks;
 use App\Actions\Home\EnsureHomeSections;
+use App\Actions\Home\ListPortfolioProjectOptions;
 use App\Data\Admin\HomeSections\HomeContactFormOptionData;
 use App\Data\Admin\HomeSections\HomePageOptionData;
 use App\Data\Admin\HomeSections\HomeSectionAbilitiesData;
@@ -118,7 +119,7 @@ class PageSectionController extends Controller
         return to_route('admin.pages.sections.edit', [$page, $section]);
     }
 
-    public function edit(Request $request, Page $page, PageSection $pageSection): Response
+    public function edit(Request $request, Page $page, PageSection $pageSection, ListPortfolioProjectOptions $projectOptions): Response
     {
         abort_if($pageSection->page_id !== $page->id, 404);
 
@@ -149,6 +150,7 @@ class PageSectionController extends Controller
                     title: $form->titleIn($pageSection->locale, $this->localization->getPublicFallback()),
                 ),
             )->all()),
+            projects: $pageSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($pageSection->locale) : [],
         );
 
         return Inertia::render('admin/pages/sections/edit', new PageSectionEditorData(

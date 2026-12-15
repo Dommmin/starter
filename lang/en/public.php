@@ -292,6 +292,7 @@ return [
     ],
 
     'projects' => [
+        'servicesHeading' => 'Services in this project',
         'title' => 'Projects',
         'description' => 'Browse the published projects.',
         'empty' => 'Nothing has been published here yet.',
@@ -309,5 +310,9 @@ return [
         'title' => 'Get a quote',
         'description' => 'Describe the job and we reply with a scope and a price.',
         'email' => 'Ask for a quote',
+    ],
+
+    'nextSteps' => [
+        'contact' => 'Talk to us about your project',
     ],
 ];

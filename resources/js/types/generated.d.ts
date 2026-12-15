@@ -458,6 +458,7 @@ declare namespace App {
                     pages: App.Data.Admin.HomeSections.HomePageOptionData[];
                     can: App.Data.Admin.HomeSections.HomeSectionAbilitiesData;
                     contactForms: App.Data.Admin.HomeSections.HomeContactFormOptionData[];
+                    projects: App.Data.Listing.RecordOptionData[];
                 };
                 export type HomeSectionFormData = {
                     id: number;
@@ -1465,6 +1466,8 @@ declare namespace App {
                 seoDescription: string | null;
                 noindex: boolean;
                 ogImage: string | null;
+                services: App.Data.Content.PublicRelatedLinkData[];
+                contactUrl: string | null;
             };
             export type PublicProjectListData = {
                 items: App.Data.Content.PublicProjectSummaryData[];
@@ -1478,6 +1481,10 @@ declare namespace App {
                 updatedAt: string | null;
                 cover: App.Data.Media.MediaImageData | null;
                 coverAlt: string;
+            };
+            export type PublicRelatedLinkData = {
+                title: string;
+                url: string;
             };
             export type PublicServiceData = {
                 title: string;
@@ -1493,6 +1500,7 @@ declare namespace App {
                 seoDescription: string | null;
                 noindex: boolean;
                 ogImage: string | null;
+                contactUrl: string | null;
             };
             export type PublicServiceListData = {
                 items: App.Data.Content.PublicServiceSummaryData[];
@@ -1615,6 +1623,7 @@ declare namespace App {
                 image: App.Data.Media.MediaImageData | null;
                 imageAlt: string;
                 url: string | null;
+                external: boolean;
             };
             export type HomePricingData = {
                 title: string | null;
@@ -1681,6 +1690,7 @@ declare namespace App {
                 items: App.Data.Home.PortfolioItemData[];
                 title: string | null;
                 description: string | null;
+                projectIds: number[];
             };
             export type PortfolioItemData = {
                 title: string;

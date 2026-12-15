@@ -13,6 +13,7 @@ import {
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
+import { multiSelectLabels } from '@/lib/multi-select-labels';
 import { edit, index, update } from '@/routes/admin/home-sections';
 import {
     MAX_ARTICLES_LIMIT,
@@ -68,7 +69,7 @@ export function SectionForm({
     editUrl,
     cancelHref,
 }: SectionFormProps) {
-    const { section, linkTargets, pages } = editor;
+    const { section, linkTargets, pages, projects } = editor;
     const { t } = useTranslation();
     const form = useForm<SectionFormValues>(toFormValues(section));
     const [isConflictOpen, setIsConflictOpen] = useState(false);
@@ -429,6 +430,18 @@ export function SectionForm({
                 return [
                     text('title'),
                     description,
+                    {
+                        type: 'multiSelect',
+                        name: 'projectIds',
+                        label: t('admin.homeSections.fields.projectRecords'),
+                        hint: t('admin.homeSections.fields.projectRecordsHint'),
+                        options: projects.map((option) => ({
+                            value: String(option.id),
+                            label: option.label,
+                        })),
+                        labels: multiSelectLabels(t),
+                        max: MAX_PROJECTS,
+                    },
                     {
                         type: 'repeater',
                         name: 'items',

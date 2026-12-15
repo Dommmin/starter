@@ -1,3 +1,4 @@
+import { NextSteps } from '@/components/content/next-steps';
 import { QuoteCta } from '@/components/content/quote-cta';
 import {
     Heading,
@@ -33,6 +34,7 @@ export default function PublicServiceShow({
     seoDescription,
     noindex,
     ogImage,
+    contactUrl,
 }: App.Data.Content.PublicServiceData) {
     const { t, formatDate } = useTranslation();
     const direction = useVisualDirection();
@@ -158,6 +160,7 @@ export default function PublicServiceShow({
                         </article>
                     </Section>
                 )}
+                <NextSteps contactUrl={contactUrl} />
                 <QuoteCta />
             </PublicChrome>
         </>

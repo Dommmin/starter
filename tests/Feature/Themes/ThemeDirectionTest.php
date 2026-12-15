@@ -13,8 +13,8 @@ beforeEach(function () {
 
 /**
  * Register one extra theme with the given composition and make it the
- * theme of the installation. No built-in theme uses a composition other
- * than the default, so the tests bring their own.
+ * theme of the installation. Not every composition has a built-in theme,
+ * so the tests bring their own.
  */
 function useThemeWithDirection(VisualDirection $direction): void
 {

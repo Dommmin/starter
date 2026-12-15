@@ -2635,6 +2635,10 @@ return [
             'name' => 'Glas',
             'description' => 'Mattglas vor weichem blauem, violettem und mintfarbenem Licht.',
         ],
+        'forma' => [
+            'name' => 'Forma',
+            'description' => 'Große Fotos, leichte geometrische Überschriften und tiefes Grün auf kühlem Weiß.',
+        ],
     ],
     'seo' => [
         'title' => 'SEO und Teilen',

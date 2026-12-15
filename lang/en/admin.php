@@ -2635,6 +2635,10 @@ return [
             'name' => 'Glass',
             'description' => 'Frosted glass over soft blue, violet and mint light.',
         ],
+        'forma' => [
+            'name' => 'Forma',
+            'description' => 'Large photos, light geometric headings and a deep green on cool white.',
+        ],
     ],
     'seo' => [
         'title' => 'SEO and sharing',

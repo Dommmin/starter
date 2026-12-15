@@ -2643,6 +2643,10 @@ return [
             'name' => 'Szkło',
             'description' => 'Matowe szkło na miękkim niebieskim, fioletowym i miętowym świetle.',
         ],
+        'forma' => [
+            'name' => 'Forma',
+            'description' => 'Duże zdjęcia, lekkie geometryczne nagłówki i głęboka zieleń na chłodnej bieli.',
+        ],
     ],
     'seo' => [
         'title' => 'SEO i udostępnianie',

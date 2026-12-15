@@ -8,6 +8,8 @@ import {
     PageHeader,
     ResourceForm,
     Stack,
+    type RichTextDocument,
+    type RichTextFieldLabels,
 } from '@/design-system/primitives';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
@@ -19,7 +21,15 @@ import {
     type CatalogSeoState,
 } from '@/lib/catalog-seo';
 import { multiSelectLabels } from '@/lib/multi-select-labels';
+import { richTextBlockLabels } from '@/lib/rich-text-block-labels';
 import { destroy, edit, index, store, update } from '@/routes/admin/projects';
+import {
+    isBodyKey,
+    parseDocument,
+    serializeDocument,
+    withBodies,
+    type TranslatedBodyKey,
+} from './form-values';
 
 type EditorProps = App.Data.Admin.Projects.ProjectEditorData;
 type RecordData = App.Data.Admin.Projects.ProjectFormData;
@@ -38,7 +48,17 @@ type FormValues = {
 
 /** One extra language is flat in the form: `translations.<code>.<field>`. */
 type TranslationKey = `translations.${string}`;
-type FormState = FormValues & CatalogSeoState & Record<TranslationKey, string>;
+type BaseState = FormValues & CatalogSeoState & Record<TranslationKey, string>;
+/** Request-ready state: every body is a serialised document. */
+type FormState = BaseState & { body: string } & Record<
+        TranslatedBodyKey,
+        string
+    >;
+/** What `ResourceForm` renders: every body is a parsed document. */
+type FormView = BaseState & { body: RichTextDocument } & Record<
+        TranslatedBodyKey,
+        RichTextDocument
+    >;
 
 const TRANSLATED_FIELDS = [
     'name',
@@ -55,6 +75,7 @@ const FIELD_NAMES: string[] = [
     'problem',
     'solution',
     'outcome',
+    'body',
     'cover_media_id',
     'slug',
     'published',
@@ -64,9 +85,12 @@ const FIELD_NAMES: string[] = [
 
 function toState(record: RecordData, extraLocales: string[]): FormState {
     const translations: Record<TranslationKey, string> = {};
+    const bodies: Record<TranslatedBodyKey, string> = {};
 
     for (const code of extraLocales) {
         const stored = record.translations.find((item) => item.locale === code);
+
+        bodies[`body:${code}`] = serializeDocument(stored?.body);
 
         for (const field of TRANSLATED_FIELDS) {
             const value =
@@ -82,17 +106,32 @@ function toState(record: RecordData, extraLocales: string[]): FormState {
 
     return {
         ...translations,
+        ...bodies,
         ...catalogSeoState(record, extraLocales),
         name: record.name ?? '',
         problem: record.problem ?? '',
         solution: record.solution ?? '',
         outcome: record.outcome ?? '',
+        body: serializeDocument(record.body),
         cover_media_id:
             record.coverMediaId === null ? '' : String(record.coverMediaId),
         slug: record.slug ?? '',
         published: record.published,
         service_ids: record.serviceIds.map(String),
     };
+}
+
+/** Parses the serialised bodies for the editors. */
+function toView(state: FormState): FormView {
+    const view: Record<string, unknown> = { ...state };
+
+    for (const key of Object.keys(state)) {
+        if (isBodyKey(key)) {
+            view[key] = parseDocument(state[key]);
+        }
+    }
+
+    return view as FormView;
 }
 
 export type ProjectFormProps = {
@@ -127,7 +166,15 @@ export function ProjectForm({ editor }: ProjectFormProps) {
         },
     };
 
-    const errors = form.errors as Partial<Record<string, string>>;
+    const errors: Partial<Record<string, string>> = {
+        ...(form.errors as Partial<Record<string, string>>),
+    };
+    for (const code of extraLocales) {
+        const bodyError = errors[`translations.${code}.body`];
+        if (bodyError !== undefined) {
+            errors[`body:${code}`] = bodyError;
+        }
+    }
     /** Errors that no field renders inline (e.g. `updated_at`). */
     const generalErrors = Object.keys(errors)
         .filter(
@@ -135,6 +182,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                 key !== 'conflict' &&
                 !FIELD_NAMES.includes(key) &&
                 !key.startsWith('noindex:') &&
+                !isBodyKey(key) &&
                 !key.startsWith('translations.'),
         )
         .map((key) => errors[key] ?? '')
@@ -143,12 +191,32 @@ export function ProjectForm({ editor }: ProjectFormProps) {
     useUnsavedChangesGuard(form.isDirty, t('admin.projects.unsavedChanges'));
 
     function submit() {
-        form.transform((data) => ({
-            ...nestCatalogTranslations(data, extraLocales),
-            ...(recordId !== null
-                ? { updated_at: record.updatedAt ?? '' }
-                : {}),
-        }));
+        form.transform((data) => {
+            const flat: Record<string, unknown> = {};
+            const bodies: Record<string, string> = {
+                [editor.locales.default]: data.body,
+            };
+
+            for (const [key, value] of Object.entries(data)) {
+                if (!isBodyKey(key)) {
+                    flat[key] = value;
+                } else if (key !== 'body') {
+                    bodies[key.slice('body:'.length)] = String(value);
+                }
+            }
+
+            return {
+                ...withBodies(
+                    nestCatalogTranslations(flat, extraLocales),
+                    bodies,
+                    editor.locales.default,
+                    extraLocales,
+                ),
+                ...(recordId !== null
+                    ? { updated_at: record.updatedAt ?? '' }
+                    : {}),
+            };
+        });
 
         const options = {
             preserveScroll: true,
@@ -200,6 +268,48 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                     ?.native ?? code,
         })),
     ];
+
+    const richTextLabels: RichTextFieldLabels = {
+        blocks: richTextBlockLabels(t),
+        toolbar: t('admin.richText.toolbar'),
+        heading2: t('admin.richText.heading2'),
+        heading3: t('admin.richText.heading3'),
+        heading4: t('admin.richText.heading4'),
+        bold: t('admin.richText.bold'),
+        italic: t('admin.richText.italic'),
+        underline: t('admin.richText.underline'),
+        strike: t('admin.richText.strike'),
+        code: t('admin.richText.code'),
+        codeBlock: t('admin.richText.codeBlock'),
+        alignLeft: t('admin.richText.alignLeft'),
+        alignCenter: t('admin.richText.alignCenter'),
+        alignRight: t('admin.richText.alignRight'),
+        bulletList: t('admin.richText.bulletList'),
+        orderedList: t('admin.richText.orderedList'),
+        blockquote: t('admin.richText.blockquote'),
+        horizontalRule: t('admin.richText.horizontalRule'),
+        table: t('admin.richText.table'),
+        tableAddRow: t('admin.richText.tableAddRow'),
+        tableAddColumn: t('admin.richText.tableAddColumn'),
+        tableDeleteRow: t('admin.richText.tableDeleteRow'),
+        tableDeleteColumn: t('admin.richText.tableDeleteColumn'),
+        tableToggleHeader: t('admin.richText.tableToggleHeader'),
+        tableDelete: t('admin.richText.tableDelete'),
+        link: t('admin.richText.link'),
+        unlink: t('admin.richText.unlink'),
+        linkDialogTitle: t('admin.richText.linkDialogTitle'),
+        linkUrlLabel: t('admin.richText.linkUrlLabel'),
+        linkUrlHint: t('admin.richText.linkUrlHint'),
+        linkSubmit: t('admin.richText.linkSubmit'),
+        linkCancel: t('admin.richText.linkCancel'),
+        linkClose: t('admin.richText.linkClose'),
+        linkInvalid: t('admin.richText.linkInvalid'),
+        fullPreview: {
+            open: t('editor.fullPreview'),
+            title: t('editor.previewTitle'),
+            close: t('actions.close'),
+        },
+    };
 
     /** One field with a tab per language; the default language is the column itself. */
     function localized(
@@ -262,14 +372,16 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                 />
             )}
 
-            <ResourceForm<FormState>
+            <ResourceForm<FormView>
                 stickyActions
-                values={form.data}
+                values={toView(form.data)}
                 errors={errors}
                 onChange={(name, value) =>
                     form.setData((data: FormState) => ({
                         ...data,
-                        [name]: value,
+                        [name]: isBodyKey(String(name))
+                            ? serializeDocument(value)
+                            : value,
                     }))
                 }
                 onSubmit={submit}
@@ -362,6 +474,24 @@ export function ProjectForm({ editor }: ProjectFormProps) {
                                       : undefined,
                             },
                         ],
+                    },
+                    {
+                        id: 'body',
+                        title: t('admin.projects.bodyTitle'),
+                        description: t('admin.projects.bodyDescription'),
+                        fields: languages.map((language) => ({
+                            type: 'richText' as const,
+                            name:
+                                language.code === editor.locales.default
+                                    ? ('body' as const)
+                                    : (`body:${language.code}` as TranslatedBodyKey),
+                            label:
+                                languages.length > 1
+                                    ? `${t('admin.projects.fields.body')} (${language.label})`
+                                    : t('admin.projects.fields.body'),
+                            labels: richTextLabels,
+                            imagePicker,
+                        })),
                     },
                     {
                         id: 'seo',

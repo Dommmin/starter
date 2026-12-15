@@ -2,6 +2,7 @@
 
 use App\Models\MediaAsset;
 use App\Models\Project;
+use App\Models\ProjectTranslation;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
@@ -375,4 +376,24 @@ test('an update that does not send the body keeps the stored one', function () {
     ]))->assertSessionHasNoErrors();
 
     expect($project->fresh()?->body['content'][0]['content'][0]['text'] ?? null)->toBe('Keep me');
+});
+
+test('the edit screen exposes the body of the project and of its translations', function () {
+    $editor = User::factory()->editor()->create();
+    $project = Project::factory()->create(['body' => projectBody('English')]);
+    ProjectTranslation::factory()->for($project)->create(['locale' => 'pl', 'body' => projectBody('Polski')]);
+
+    $this->actingAs($editor)->get(route('admin.projects.edit', $project))->assertInertia(fn ($page) => $page
+        ->where('project.body.content.0.content.0.text', 'English')
+        ->where('project.translations.0.body.content.0.content.0.text', 'Polski'));
+});
+
+test('a translation with only a body is not dropped silently: its name is required', function () {
+    $admin = User::factory()->admin()->create();
+    $project = Project::factory()->create();
+
+    $this->actingAs($admin)->put(route('admin.projects.update', $project), projectPayload([
+        'updated_at' => $project->updated_at?->toIso8601String(),
+        'translations' => ['pl' => ['name' => '', 'slug' => '', 'body' => projectBody('Tylko treść')]],
+    ]))->assertSessionHasErrors(['translations.pl.name']);
 });

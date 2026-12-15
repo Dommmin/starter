@@ -820,6 +820,7 @@ declare namespace App {
                     seoDescription: string | null;
                     noindex: boolean;
                     ogImageMediaId: number | null;
+                    body: Record<string, any> | null;
                 };
                 export type ProjectIndexData = {
                     items: App.Data.Admin.Projects.ProjectListItemData[];
@@ -850,6 +851,7 @@ declare namespace App {
                     seoTitle: string | null;
                     seoDescription: string | null;
                     noindex: boolean;
+                    body: Record<string, any> | null;
                 };
             }
             namespace Quality {

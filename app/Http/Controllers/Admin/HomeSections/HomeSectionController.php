@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\HomeSections;
 
 use App\Actions\Audit\ShareRecordHistory;
+use App\Actions\Home\ListPortfolioProjectOptions;
 use App\Actions\Home\ReorderHomeSections;
 use App\Actions\Home\ToggleHomeSection;
 use App\Actions\Home\UpdateHomeSection;
@@ -15,6 +16,7 @@ use App\Data\Admin\HomeSections\HomeSectionIndexData;
 use App\Data\Admin\HomeSections\HomeSectionListItemData;
 use App\Data\Content\ContentLocaleData;
 use App\Data\Content\ContentLocalesData;
+use App\Enums\HomeSectionType;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HomeSections\ListHomeSectionsRequest;
@@ -72,7 +74,7 @@ class HomeSectionController extends Controller
     /**
      * Show the content form of the section.
      */
-    public function edit(Request $request, HomeSection $homeSection, ShareRecordHistory $recordHistory): Response
+    public function edit(Request $request, HomeSection $homeSection, ShareRecordHistory $recordHistory, ListPortfolioProjectOptions $projectOptions): Response
     {
         $recordHistory->handle($request->user(), $homeSection);
 
@@ -100,6 +102,7 @@ class HomeSectionController extends Controller
                     title: $form->titleIn($homeSection->locale, $this->localization->getPublicFallback()),
                 ),
             )->all()),
+            projects: $homeSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($homeSection->locale) : [],
         ));
     }
 

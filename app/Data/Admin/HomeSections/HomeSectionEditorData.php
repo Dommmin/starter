@@ -3,6 +3,7 @@
 namespace App\Data\Admin\HomeSections;
 
 use App\Data\Content\ContentLocaleData;
+use App\Data\Listing\RecordOptionData;
 use App\Enums\HomeLinkTarget;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -19,6 +20,7 @@ class HomeSectionEditorData extends Data
      * @param  list<HomeLinkTarget>  $linkTargets
      * @param  list<HomePageOptionData>  $pages
      * @param  list<HomeContactFormOptionData>  $contactForms
+     * @param  list<RecordOptionData>  $projects  Catalog projects a portfolio section can show; empty for other types.
      */
     public function __construct(
         public HomeSectionFormData $section,
@@ -27,5 +29,6 @@ class HomeSectionEditorData extends Data
         public array $pages,
         public HomeSectionAbilitiesData $can,
         public array $contactForms = [],
+        public array $projects = [],
     ) {}
 }

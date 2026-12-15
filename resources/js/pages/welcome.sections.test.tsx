@@ -421,6 +421,7 @@ describe('HomeSections', () => {
                             },
                             imageAlt: 'Shop home page',
                             url: 'https://shop.example.com',
+                            external: true,
                         },
                         {
                             title: 'Logo',
@@ -429,6 +430,7 @@ describe('HomeSections', () => {
                             image: null,
                             imageAlt: '',
                             url: null,
+                            external: true,
                         },
                     ],
                 },

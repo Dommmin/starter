@@ -20,6 +20,8 @@ use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\PageTranslation;
+use App\Models\Project;
+use App\Models\ProjectTranslation;
 use App\Models\User;
 use App\Services\Localization\LocalizedUrlGenerator;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -319,4 +321,40 @@ test('hero actions link to the service and project lists', function () {
             ->where('sections.0.content.primaryAction', ['label' => 'Services', 'url' => app(LocalizedUrlGenerator::class)->url('services.index', [], 'en')])
             ->where('sections.0.content.secondaryAction', ['label' => 'Projects', 'url' => app(LocalizedUrlGenerator::class)->url('projects.index', [], 'en')])
         );
+});
+
+test('portfolio shows the selected projects in the saved order before the manual tiles', function () {
+    $cover = MediaAsset::factory()->withVariants()->create(['alt' => 'Loft interior']);
+    $second = Project::factory()->create(['published' => true, 'slug' => 'loft', 'name' => 'Loft', 'problem' => 'Dark attic', 'cover_media_id' => $cover->id]);
+    $first = Project::factory()->create(['published' => true, 'slug' => 'villa', 'name' => 'Villa', 'cover_media_id' => null]);
+    $draft = Project::factory()->create(['published' => false, 'slug' => 'draft']);
+    ProjectTranslation::factory()->for($second)->create(['locale' => 'pl', 'slug' => 'poddasze', 'name' => 'Poddasze', 'problem' => 'Ciemne poddasze']);
+
+    $content = new PortfolioContentData(
+        items: [new PortfolioItemData(title: 'Shop', url: 'https://shop.example.com')],
+        title: 'Our work',
+        projectIds: [$first->id, $draft->id, 999999, $second->id],
+    );
+    HomeSection::factory()->ofType(HomeSectionType::Portfolio)->enabled()->create(['content' => $content]);
+    HomeSection::factory()->ofType(HomeSectionType::Portfolio)->enabled()->create(['locale' => 'pl', 'content' => $content]);
+
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+        ->has('sections.0.content.items', 3)
+        ->where('sections.0.content.items.0.title', 'Villa')
+        ->where('sections.0.content.items.0.url', route('projects.show', ['slug' => 'villa']))
+        ->where('sections.0.content.items.0.external', false)
+        ->where('sections.0.content.items.0.image', null)
+        ->where('sections.0.content.items.1.title', 'Loft')
+        ->where('sections.0.content.items.1.description', 'Dark attic')
+        ->where('sections.0.content.items.1.imageAlt', 'Loft interior')
+        ->where('sections.0.content.items.2.title', 'Shop')
+        ->where('sections.0.content.items.2.external', true));
+
+    // Only the project that exists in Polish is shown on the Polish page.
+    $this->get('/pl')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+        ->has('sections.0.content.items', 2)
+        ->where('sections.0.content.items.0.title', 'Poddasze')
+        ->where('sections.0.content.items.0.description', 'Ciemne poddasze')
+        ->where('sections.0.content.items.0.external', false)
+        ->where('sections.0.content.items.1.title', 'Shop'));
 });

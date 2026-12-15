@@ -398,6 +398,8 @@ return [
         'content.items.*.category' => 'Kategorie',
         'content.items.*.imageId' => 'Bild',
         'content.items.*.url' => 'URL-Adresse',
+        'content.projectIds' => 'Projekte',
+        'content.projectIds.*' => 'Projekt',
         'content.items.*.name' => 'Name',
         'content.items.*.bio' => 'Kurzbiografie',
         'content.items.*.photoId' => 'Foto',

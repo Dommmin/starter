@@ -514,3 +514,38 @@ test('an unknown content format is rejected and nothing is saved', function () {
 
     expect(SiteSetting::query()->exists())->toBeFalse();
 });
+
+test('the sign-in link of the public header can be hidden and is kept when the form omits it', function () {
+    $this->get('/')->assertInertia(fn (Assert $inertia) => $inertia->where('site.showLoginLink', true));
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin)
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['show_login_link' => false]))
+        ->assertSessionHasNoErrors();
+
+    $settings = SiteSetting::query()->sole();
+    expect($settings->show_login_link)->toBeFalse()
+        ->and(AuditLog::query()->sole()->changes['show_login_link'])->toEqual(['old' => true, 'new' => false]);
+
+    $this->get(route('admin.site-settings.edit'))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('settings.showLoginLink', false));
+
+    $this->put(route('admin.site-settings.update'), siteSettingsPayload([
+        'updated_at' => $settings->updated_at->toIso8601String(),
+    ]))->assertSessionHasNoErrors();
+
+    expect($settings->fresh()->show_login_link)->toBeFalse();
+
+    auth()->logout();
+    $this->get('/')->assertInertia(fn (Assert $inertia) => $inertia->where('site.showLoginLink', false));
+    // Only the link is hidden; signing in still works.
+    $this->get(route('login'))->assertOk();
+});
+
+test('an invalid sign-in link switch is rejected and nothing is saved', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['show_login_link' => 'maybe']))
+        ->assertSessionHasErrors('show_login_link');
+
+    expect(SiteSetting::query()->exists())->toBeFalse();
+});

@@ -103,6 +103,7 @@ type SiteSettingsFormState = Record<SharedField, string> & {
     contact_recipients: ResourceFormRepeaterItem[];
     contact_auto_reply: boolean;
     announcement_enabled: boolean;
+    show_login_link: boolean;
 } & Record<ArticleSwitch, boolean>;
 
 /** Switches of the public article page, sent as `article_display`. */
@@ -138,6 +139,7 @@ type TabValues = Record<TextKey, string> &
         contact_recipients: ResourceFormRepeaterItem[];
         contact_auto_reply: boolean;
         announcement_enabled: boolean;
+        show_login_link: boolean;
     };
 
 function socialField(network: SocialNetwork): `social_links.${SocialNetwork}` {
@@ -238,6 +240,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
             email,
         })),
         contact_auto_reply: settings.contactAutoReply,
+        show_login_link: settings.showLoginLink,
         announcement_enabled: settings.announcementEnabled,
         announcement_tone: settings.announcementTone,
         announcement_display: settings.announcementDisplay,
@@ -282,6 +285,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         'contact_recipients',
         'contact_auto_reply',
         'announcement_enabled',
+        'show_login_link',
         ...form.data.contact_recipients.map(
             (_, position) => `contact_recipients.${position}`,
         ),
@@ -332,6 +336,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
 
         if (name === 'announcement_enabled' && typeof value === 'boolean') {
             form.setData('announcement_enabled', value);
+
+            return;
+        }
+
+        if (name === 'show_login_link' && typeof value === 'boolean') {
+            form.setData('show_login_link', value);
 
             return;
         }
@@ -416,6 +426,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 .map((item) => (item.email ?? '').trim())
                 .filter((email) => email !== ''),
             contact_auto_reply: data.contact_auto_reply,
+            show_login_link: data.show_login_link,
             theme: nullable(data.theme),
             default_theme: data.default_theme,
             favicon_media_id:
@@ -566,6 +577,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                             value: theme,
                             label: t(`admin.siteSettings.themes.${theme}`),
                         })),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'show_login_link',
+                        label: t('admin.siteSettings.fields.showLoginLink'),
+                        hint: t('admin.siteSettings.fields.showLoginLinkHelp'),
                     },
                     {
                         type: 'image',
@@ -1176,6 +1193,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                             : toTranslationState(undefined)),
                         contact_recipients: form.data.contact_recipients,
                         contact_auto_reply: form.data.contact_auto_reply,
+                        show_login_link: form.data.show_login_link,
                         announcement_enabled: form.data.announcement_enabled,
                         ...Object.fromEntries(
                             ARTICLE_SWITCHES.map((name) => [

@@ -11,6 +11,7 @@ export const NONE = 'none';
 export const MAX_FEATURES = 12;
 export const MAX_TESTIMONIALS = 6;
 export const MAX_FAQ_LIMIT = 50;
+export const MAX_SERVICES_LIMIT = 12;
 export const MAX_ARTICLES_LIMIT = 6;
 export const MAX_HERO_STATS = 4;
 export const MAX_TESTIMONIAL_STATS = 4;
@@ -146,6 +147,7 @@ export function toFormValues(section: Section): SectionFormValues {
                 })),
             };
         case 'faq':
+        case 'services':
             return {
                 ...blank,
                 title: section.content.title ?? '',
@@ -347,6 +349,7 @@ export function toContent(
                 })),
             };
         case 'faq':
+        case 'services':
             return {
                 title: orNull(values.title),
                 description: orNull(values.description),

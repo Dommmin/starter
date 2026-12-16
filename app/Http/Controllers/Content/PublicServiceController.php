@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HomeSection;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
+use App\Repositories\Content\ServiceRepository;
 use App\Repositories\Home\HomeSectionRepository;
 use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
@@ -37,6 +38,7 @@ class PublicServiceController extends Controller
         private readonly LocalizedUrlGenerator $urls,
         private readonly HomeSectionRepository $sections,
         private readonly RichTextRenderer $richText,
+        private readonly ServiceRepository $services,
     ) {}
 
     /**
@@ -46,24 +48,13 @@ class PublicServiceController extends Controller
     public function index(Request $request): Response
     {
         $locale = $this->localization->getCurrentLocale($request);
-        $isDefault = $locale === $this->config->getPublicDefault();
-        $paginator = $isDefault
-            ? Service::query()->where('published', true)->with('cover')->orderBy('position')->latest('id')->paginate(self::PER_PAGE)
-            : ServiceTranslation::query()
-                ->where('locale', $locale)
-                ->whereHas('service', fn ($query) => $query->where('published', true))
-                ->with('service.cover')
-                ->orderBy(Service::query()->select('position')->whereColumn('services.id', 'service_translations.service_id'))
-                ->latest('service_id')
-                ->paginate(self::PER_PAGE);
+        $paginator = $this->services->published($locale)->paginate(self::PER_PAGE);
 
         abort_if($paginator->currentPage() > max(1, $paginator->lastPage()), 404);
 
         $items = [];
         foreach ($paginator->items() as $record) {
-            $items[] = $record instanceof Service
-                ? PublicServiceSummaryData::fromModel($record, $this->urls->url('services.show', ['slug' => $record->slug], $locale))
-                : PublicServiceSummaryData::fromTranslation($record, $this->urls->url('services.show', ['slug' => $record->slug], $locale));
+            $items[] = PublicServiceSummaryData::fromRecord($record, $this->urls->url('services.show', ['slug' => $record->slug], $locale));
         }
 
         return Inertia::render('public/services/index', new PublicServiceListData(

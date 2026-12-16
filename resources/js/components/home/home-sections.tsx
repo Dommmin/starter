@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { ContactForm } from '@/components/contact-form';
+import { ServiceList } from '@/components/content/service-list';
 import {
     Accordion,
     Avatar,
@@ -172,6 +173,8 @@ function HomeSectionContent({
             return <TeamSection tone={tone} content={section.content} />;
         case 'pricing':
             return <PricingSection tone={tone} content={section.content} />;
+        case 'services':
+            return <ServicesSection tone={tone} content={section.content} />;
         default:
             return assertNever(section);
     }
@@ -421,6 +424,49 @@ function SectionHeading({
             {heading}
             {lead}
         </Stack>
+    );
+}
+
+/**
+ * Catalog services in the layout of the active composition, closed by a way
+ * to the full list. Beside a numbered list the description is the lead text
+ * of the layout, so the heading does not repeat it.
+ */
+function ServicesSection({
+    content,
+    tone,
+}: {
+    content: App.Data.Home.HomeServicesData;
+    tone: BandTone;
+}) {
+    const { t } = useTranslation();
+    const { serviceList } = useComposition();
+    const besideLead = serviceList === 'numbered-beside-lead';
+
+    return (
+        <Section tone={tone} spacing="relaxed" container="wide">
+            <Stack gap="relaxed">
+                <SectionHeading
+                    eyebrow={t('home.eyebrows.services')}
+                    title={content.title ?? t('services.title')}
+                    description={besideLead ? null : content.description}
+                />
+                <ServiceList
+                    items={content.items}
+                    headingLevel={3}
+                    lead={
+                        besideLead
+                            ? (content.description ?? undefined)
+                            : undefined
+                    }
+                />
+                <Inline>
+                    <Button variant="outline" href={content.listUrl}>
+                        {t('home.allServices')}
+                    </Button>
+                </Inline>
+            </Stack>
+        </Section>
     );
 }
 

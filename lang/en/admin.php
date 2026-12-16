@@ -2103,6 +2103,7 @@ return [
             'portfolio' => 'Portfolio',
             'team' => 'Team',
             'pricing' => 'Pricing',
+            'services' => 'Services',
         ],
         'fields' => [
             'contactForm' => 'Form',
@@ -2114,6 +2115,7 @@ return [
             'limit' => 'Number of items',
             'faqLimitHint' => 'Leave empty to show every published question. Questions are managed in FAQ.',
             'articlesLimitHint' => 'Between 1 and 6 newest published articles of this language.',
+            'servicesLimitHint' => 'Leave empty to show every published service (up to 12). Services are managed in the service catalog; the section is left off the page when there are none.',
             'primaryAction' => 'Primary button',
             'secondaryAction' => 'Secondary button',
             'actionLabel' => ':action: label',

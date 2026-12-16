@@ -23,6 +23,14 @@ class PublicServiceSummaryData extends Data
         public string $coverAlt,
     ) {}
 
+    /**
+     * Card of a catalog record: the service itself (default language) or one of its translations.
+     */
+    public static function fromRecord(Service|ServiceTranslation $record, string $url): self
+    {
+        return $record instanceof Service ? self::fromModel($record, $url) : self::fromTranslation($record, $url);
+    }
+
     public static function fromModel(Service $service, string $url): self
     {
         return new self(

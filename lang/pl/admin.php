@@ -2105,6 +2105,7 @@ return [
             'portfolio' => 'Portfolio',
             'team' => 'Zespół',
             'pricing' => 'Cennik',
+            'services' => 'Usługi',
         ],
         'fields' => [
             'contactForm' => 'Formularz',
@@ -2116,6 +2117,7 @@ return [
             'limit' => 'Liczba elementów',
             'faqLimitHint' => 'Pozostaw puste, aby pokazać wszystkie opublikowane pytania. Pytania edytujesz w FAQ.',
             'articlesLimitHint' => 'Od 1 do 6 najnowszych opublikowanych artykułów w tym języku.',
+            'servicesLimitHint' => 'Pozostaw puste, aby pokazać wszystkie opublikowane usługi (do 12). Usługi edytujesz w katalogu usług; sekcja znika ze strony, gdy żadnej nie ma.',
             'primaryAction' => 'Przycisk główny',
             'secondaryAction' => 'Przycisk dodatkowy',
             'actionLabel' => ':action: etykieta',

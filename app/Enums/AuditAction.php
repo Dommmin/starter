@@ -27,6 +27,8 @@ enum AuditAction: string
     case ArticleDuplicated = 'article.duplicated';
     case ArticleRevisionRestored = 'article.revision_restored';
     case ArticlePreviewShared = 'article.preview_shared';
+    case ApiTokenIssued = 'api_token.issued';
+    case ApiTokenRevoked = 'api_token.revoked';
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserRoleChanged = 'user.role_changed';

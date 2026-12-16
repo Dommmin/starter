@@ -1928,6 +1928,7 @@ declare namespace App {
             | 'openai-compatible';
         export type AnnouncementDisplay = 'bar' | 'popup';
         export type AnnouncementTone = 'info' | 'warning';
+        export type ApiAbility = 'articles:write' | 'articles:publish';
         export type AssistantFeature =
             | 'seo_meta'
             | 'media_alt_text'
@@ -1957,6 +1958,8 @@ declare namespace App {
             | 'article.duplicated'
             | 'article.revision_restored'
             | 'article.preview_shared'
+            | 'api_token.issued'
+            | 'api_token.revoked'
             | 'user.created'
             | 'user.updated'
             | 'user.role_changed'
@@ -2123,7 +2126,8 @@ declare namespace App {
             | 'comments'
             | 'reactions'
             | 'newsletter'
-            | 'search';
+            | 'search'
+            | 'article_api';
         export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
         export type PanelNotificationKind =
             | 'contactReceived'

@@ -12,6 +12,7 @@ enum Module: string
     case Reactions = 'reactions';
     case Newsletter = 'newsletter';
     case Search = 'search';
+    case ArticleApi = 'article_api';
 
     public function isEnabled(): bool
     {

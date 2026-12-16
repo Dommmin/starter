@@ -2244,6 +2244,7 @@ declare namespace App {
         export type UserRole = 'admin' | 'editor' | 'viewer';
         export type VisualDirection =
             | 'default'
+            | 'clinic'
             | 'editorial'
             | 'industrial'
             | 'professional';

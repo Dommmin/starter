@@ -1,6 +1,19 @@
 # 22 — Dema branżowe: architektura i plan
 
-Stan na 2026-12-15, `develop` @ 48eb1301. Status: **zaakceptowane przez właściciela 2026-12-15**, do wdrożenia. Ustalenia pochodzą z odczytu kodu i pomiaru istniejącego lokalnego buildu. Testów, nowego buildu, Dockera ani przeglądarki nie uruchamiano; skutki opisuje sekcja „Niesprawdzone”. Brief pierwszego dema: [23 — FORMA](23-forma-brief.md). Wcześniejszy fundament: [21](21-industry-profiles-technical-plan.md).
+Stan na 2026-12-15, `develop` @ 48eb1301. Status: **zaakceptowane przez właściciela 2026-12-15**, do wdrożenia. Ustalenia pochodzą z odczytu kodu i pomiaru istniejącego lokalnego buildu. Testów, nowego buildu, Dockera ani przeglądarki nie uruchamiano; skutki opisuje sekcja „Niesprawdzone”. Brief pierwszego dema: [23 — FORMA](23-forma-brief.md) (przeniesiony do `starter-demos`). Wcześniejszy fundament: [21](21-industry-profiles-technical-plan.md).
+
+## Osobne repozytorium dem
+
+Zmiana 2026-12-16 (decyzja właściciela). Zestawy branżowe mieszkają w prywatnym repozytorium `starter-demos`, a w starterze zostaje tylko zestaw `neutral`, `DemoSetSeeder`, `RichText` i kompozycje. Powód: każdy projekt klienta powstaje z kopii startera i nie powinien dostawać motywów, fontów i treści dem.
+
+- Jedno demo to `demos/<zestaw>/` z plikami pod ścieżkami jak w starterze. `scripts/assemble.sh` dokłada je do czystego startera z commitu zapisanego w `STARTER_REF` i przerywa, gdy plik o tej ścieżce już istnieje.
+- Nowy układ strony, prymityw lub pole danych trafia do startera zwykłym PR-em, nigdy do `starter-demos`.
+- Zdjęcia są w Git tamtego repozytorium (zmienia decyzję „poza Git”: historia nie obciąża już projektów klientów), rejestr `licences.csv` obok nich.
+- Brief i instrukcja „nowe demo krok po kroku” są w `starter-demos`. CI tamtego repozytorium uruchamia kontrole startera na złożonym drzewie, także co tydzień na aktualnym `develop`.
+- Kompozycji Editorial nie używa żaden motyw startera, więc jej wygląd sprawdza głównie CI dem; w starterze zostają testy z motywem testowym.
+- Projekt klienta: kopiowanie samego motywu według [runbooka](16-new-client-runbook.md).
+
+Poniższe ustalenia i lista PR-ów opisują stan sprzed tej zmiany.
 
 ## Wniosek
 
@@ -40,12 +53,12 @@ Nazwa zestawu (`forma`) jest jednocześnie slugiem motywu i nazwą katalogów.
 | Struktura, teksty i lista zdjęć | `database/seeders/Demo/Forma/` |
 | Motyw | `app/Themes/FormaTheme.php`, `resources/css/themes/forma.css` |
 | Fonty i ich licencje | `resources/fonts/forma/` |
-| Zdjęcia (poza Git) i rejestr licencji (w Git) | `database/demo-images/forma/` |
+| Zdjęcia i rejestr licencji (w Git `starter-demos`) | `database/demo-images/forma/` |
 | Rejestracja | `database/seeders/Demo/{Zestaw}/set.php` |
 | Nazwa motywu w panelu | `lang/{pl,en,de}/themes/{slug}.php` |
 | Dane scenariusza E2E | `tests/e2e/demo-sets/{zestaw}.json` |
 
-Kod aplikacji nie zna nazwy dema. Występuje ona tylko w miejscach z tabeli.
+Kod aplikacji nie zna nazwy dema. Występuje ona tylko w miejscach z tabeli, a wszystkie leżą w `demos/<zestaw>/` w `starter-demos`.
 
 ### Kompozycje
 
@@ -59,7 +72,7 @@ Pliki WOFF2 i deklaracje `@font-face` należą do motywu. Pobiera je tylko stron
 
 ### Zestaw demo
 
-`Database\Seeders\Demo\DemoSetSeeder` zapisuje usługi, realizacje, podstrony, sekcje, menu i zdjęcia, a zestaw podaje treść. Korzystają z niego dwa zestawy: `neutral` i `forma`. Zdjęcie bierze się z pliku, a gdy go nie ma, powstaje plansza. Podmiana zdjęć to wgranie plików i `demo:reset`.
+`Database\Seeders\Demo\DemoSetSeeder` zapisuje usługi, realizacje, podstrony, sekcje, menu i zdjęcia, a zestaw podaje treść. Korzystają z niego `neutral` w starterze i `forma` w `starter-demos`. Zdjęcie bierze się z pliku, a gdy go nie ma, powstaje plansza. Podmiana zdjęć to wgranie plików i `demo:reset`.
 
 ### Testy
 
@@ -68,7 +81,7 @@ Pliki WOFF2 i deklaracje `@font-face` należą do motywu. Pobiera je tylko stron
 | `DemoSetsTest` | każdy zestaw z konfiguracji: martwe linki, warianty obrazów, powtórny zasiew | CI |
 | `ThemeContrastTest`, `ThemeAssetsTest` | każdy motyw z rejestru: kontrast AA, fonty, kompozycja | CI |
 | `make e2e` | ścieżka na zestawie `neutral` | CI |
-| `make e2e SET=forma` | ta sama ścieżka i 84 zrzuty | ręcznie przed publikacją |
+| `make e2e SET=forma` | ta sama ścieżka i 84 zrzuty | CI `starter-demos` po zmianie dema i ręcznie przed publikacją |
 
 ## Odrzucone warianty
 
@@ -78,7 +91,7 @@ Pliki WOFF2 i deklaracje `@font-face` należą do motywu. Pobiera je tylko stron
 | Fonty w `vite.config.ts` lub w osobnym pliku z listą | Definicje trafiałyby na każdą stronę i przekroczyły budżet CSS. |
 | Podniesienie budżetu CSS | Za dema płaciłaby każda strona klienta. |
 | Rejestr branż, silnik wtyczek, multi-tenancy, page builder | Poza granicami zadania; FORMA ich nie potrzebuje. |
-| Zdjęcia w Git | Każda wersja zdjęcia zostaje w historii na stałe (rozmiary w [briefie](23-forma-brief.md#przechowywanie)). |
+| Zdjęcia w Git startera | Każda wersja zdjęcia zostałaby w historii każdego projektu klienta. W `starter-demos` ten powód nie występuje. |
 | Kopia seedera i testów na każde demo | Ten sam błąd trzeba by poprawiać w każdej kopii. |
 
 ## Koszt dema nr 2 (DENTALIS)
@@ -93,6 +106,8 @@ Pliki WOFF2 i deklaracje `@font-face` należą do motywu. Pobiera je tylko stron
 Najdroższe pozostają brief, teksty i zdjęcia. Tego mechanizm nie skróci.
 
 ## Nowe demo w N krokach
+
+Aktualna wersja jest w README `starter-demos`: te same kroki, ale pliki powstają w `demos/<zestaw>/`.
 
 1. Brief według [design-craft](../../.agents/skills/foundation-ui/references/design-craft.md): odbiorca, jedna główna akcja, nastrój, kompozycja, kroje, paleta, teksty PL/EN, lista ujęć. Demo różni się od wcześniejszych w co najmniej 3 z 5: kompozycja, typografia, fotografia, rytm, nawigacja.
 2. Wybierz istniejącą kompozycję. Nowa wymaga decyzji właściciela, przypadku enum, wpisu w `compositions.ts` i pliku CSS.
@@ -130,11 +145,11 @@ Podjęte 2026-12-15. Rozważane warianty zostają w drugiej kolumnie.
 | D4: instalacje | Jedna przełączana; jedna na demo; zrzuty zamiast instalacji | **Jedna instalacja na demo**, na początek sama FORMA, kolejne po odbiorze każdego dema. Każda to baza, host z certyfikatem, `.env` z własnym `APP_KEY`, katalog zdjęć, procesy PHP, kolejki i SSR oraz reset co godzinę. Zużycie pamięci zmierzyć na pierwszej. |
 | D6: link logowania | Zostaje; przełącznik w panelu; ukryty razem z rejestracją | **Przełącznik w panelu** (PR 8, migracja). FORMA ukrywa link, więc klient demo dostaje adres `/login`. |
 | Kompozycja FORMY | Istniejąca albo nowa | **Editorial**. |
-| Fonty i paleta | Fonty w motywie albo w `vite.config.ts` | **W motywie**: Jost i Hanken Grotesk, OFL 1.1. Paleta z [briefu](23-forma-brief.md#paleta). |
+| Fonty i paleta | Fonty w motywie albo w `vite.config.ts` | **W motywie**: Jost i Hanken Grotesk, OFL 1.1. Paleta z briefu (`docs/forma-brief.md` w `starter-demos`). |
 | Nowe `data-slot` | – | **Zaakceptowane** w zakresie PR 2. |
 | Nazwa i teksty | FORMA albo inna | **FORMA**, teksty z planu PR 5. Podobieństwo do istniejących firm nadal nie jest sprawdzone. |
 | Parametry realizacji | Tabela w treści albo pola | **Tabela**. Do pól wrócić, gdy drugie demo też będzie ich potrzebować na kafelkach. |
-| Miejsce zdjęć | Poza Git; Git; Git LFS | **Poza Git**, rejestr licencji w Git. Właściciel trzyma kopię źródłową, a serwer katalog współdzielony. |
+| Miejsce zdjęć | Poza Git; Git; Git LFS | 2026-12-15: poza Git. **2026-12-16: w Git `starter-demos`**, razem z rejestrem licencji ([wyżej](#osobne-repozytorium-dem)). |
 | Język domyślny FORMY | Polski albo angielski | **Polski**. |
 | E2E zestawów | Ręcznie albo na każdym PR | **Ręcznie** przed publikacją. |
 

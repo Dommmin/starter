@@ -58,9 +58,9 @@ return [
     | Photos of the demo sets
     |--------------------------------------------------------------------------
     |
-    | Directory with one subdirectory per set. Photos are licensed files kept
-    | out of Git; a missing one is replaced by a generated placeholder. On a
-    | server point it at a shared directory, outside the release.
+    | Directory with one subdirectory per set. Photos are licensed files that
+    | never enter this repository's Git: a set kept in its own repository
+    | brings them along. A missing one is replaced by a generated placeholder.
     |
     */
 

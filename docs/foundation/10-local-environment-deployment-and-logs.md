@@ -151,7 +151,9 @@ Osobna instalacja na osobnym hoście i bazie, wyłącznie z danymi syntetycznymi
 
 Publiczne demo zawsze prosi wyszukiwarki o nieindeksowanie, niezależnie od przełącznika w panelu: nagłówek `X-Robots-Tag: noindex, nofollow`, meta, `robots.txt` oraz pusty kanał RSS i `llms.txt`. To nie ukrywa adresu — link z zewnątrz może pokazać sam adres w wynikach; pełne ukrycie wymagałoby hasła.
 
-Instalacja z zestawem branżowym ma dodatkowo `DEMO_SEEDER=<zestaw>`, języki zestawu (np. `APP_PUBLIC_LOCALES=pl,en`, `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_FALLBACK=pl`) i `DEMO_IMAGES_PATH` z katalogiem zdjęć poza release'em (np. `shared/demo-images`, podkatalog na zestaw). Jedna instalacja pokazuje jeden zestaw. Nowe zdjęcia są widoczne po `demo:reset`.
+Instalacja z zestawem branżowym ma dodatkowo `DEMO_SEEDER=<zestaw>` i języki zestawu (np. `APP_PUBLIC_LOCALES=pl,en`, `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_FALLBACK=pl`). Jedna instalacja pokazuje jeden zestaw. Nowe zdjęcia są widoczne po `demo:reset`.
+
+Zestawy branżowe nie są częścią startera: przed budowaniem dokłada je `scripts/assemble.sh` z prywatnego repozytorium [`starter-demos`](22-industry-demos.md#osobne-repozytorium-dem), razem ze zdjęciami w `database/demo-images/<zestaw>/`. `DEMO_IMAGES_PATH` ustaw tylko wtedy, gdy zdjęcia mają leżeć poza wydaniem. Recepta wdrożenia z tego dokumentu buduje sam starter, więc zestawów branżowych nie zawiera; serwer z wieloma demami i jego wdrożenie należą do `starter-demos` i jeszcze nie istnieją.
 
 Zachowanie: strona logowania ma przycisk „Wejdź do panelu demo” (`POST /_demo/login`, trasa istnieje tylko przy `APP_DEMO=true`, loguje konto `DemoContent::USER_EMAIL`); `BlockChangesInDemo` odrzuca każde żądanie poza GET/HEAD/OPTIONS z wyjątkiem logowania i wylogowania (strona: toast, JSON: 403) — także formularz kontaktowy, rejestrację i zmianę hasła; panel pokazuje baner demo. Lokalny `/_dev/login-as-admin` pozostaje wyłącznie dla `APP_ENV=local`.
 

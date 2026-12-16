@@ -57,7 +57,8 @@ export function Heading({
         <Tag
             id={id}
             className={cn(
-                'text-balance',
+                // A word wider than its column breaks instead of covering the next one.
+                'text-balance wrap-break-word',
                 variantMap[variant],
                 toneMap[tone],
                 alignMap[align],

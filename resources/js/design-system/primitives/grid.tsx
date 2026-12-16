@@ -69,7 +69,11 @@ export function Grid({
             : layoutMap[layout];
 
     return (
-        <div className={cn('grid w-full', columns, gapMap[gap])}>
+        <div
+            data-slot="grid"
+            data-layout={layout}
+            className={cn('grid w-full', columns, gapMap[gap])}
+        >
             {children}
         </div>
     );

@@ -732,7 +732,7 @@ function TeamSection({
 
     return (
         <Section tone={tone} spacing="relaxed" container="wide">
-            <Grid layout={content.title ? 'features' : 'cards'} gap="default">
+            <Stack gap="relaxed">
                 {(content.title || content.description) && (
                     <SectionHeading
                         eyebrow={t('home.eyebrows.team')}
@@ -740,62 +740,66 @@ function TeamSection({
                         description={content.description}
                     />
                 )}
-                {content.items.map((member, index) => (
-                    <Surface
-                        key={`${index}-${member.name}`}
-                        as="article"
-                        radius="lg"
-                        spotlight
-                    >
-                        <Stack gap="default">
-                            {member.photo ? (
-                                <Image
-                                    src={member.photo.src}
-                                    srcset={member.photo.srcset}
-                                    sources={member.photo.sources}
-                                    width={member.photo.width}
-                                    height={member.photo.height}
-                                    alt={member.photoAlt}
-                                    sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
-                                    frame="square"
-                                />
-                            ) : (
-                                <Avatar
-                                    name={member.name}
-                                    fallback={initials(member.name)}
-                                    size="lg"
-                                />
-                            )}
-                            <Stack gap="none">
-                                <Heading
-                                    level={content.title ? 3 : 2}
-                                    variant="group"
-                                >
-                                    {member.name}
-                                </Heading>
-                                <Text variant="label" tone="primary">
-                                    {member.role}
-                                </Text>
+                <Grid layout="cards" gap="default">
+                    {content.items.map((member, index) => (
+                        <Surface
+                            key={`${index}-${member.name}`}
+                            as="article"
+                            radius="lg"
+                            spotlight
+                        >
+                            <Stack gap="default">
+                                {member.photo ? (
+                                    <Image
+                                        src={member.photo.src}
+                                        srcset={member.photo.srcset}
+                                        sources={member.photo.sources}
+                                        width={member.photo.width}
+                                        height={member.photo.height}
+                                        alt={member.photoAlt}
+                                        sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
+                                        frame="square"
+                                    />
+                                ) : (
+                                    <Avatar
+                                        name={member.name}
+                                        fallback={initials(member.name)}
+                                        size="lg"
+                                    />
+                                )}
+                                <Stack gap="none">
+                                    <Heading
+                                        level={content.title ? 3 : 2}
+                                        variant="group"
+                                    >
+                                        {member.name}
+                                    </Heading>
+                                    <Text variant="label" tone="primary">
+                                        {member.role}
+                                    </Text>
+                                </Stack>
+                                {member.bio && (
+                                    <Text tone="muted">{member.bio}</Text>
+                                )}
+                                {member.skills.length > 0 && (
+                                    <Inline gap="tight" wrap>
+                                        {member.skills.map(
+                                            (skill, skillIndex) => (
+                                                <Badge
+                                                    key={`${skillIndex}-${skill}`}
+                                                    tone="outline"
+                                                >
+                                                    {skill}
+                                                </Badge>
+                                            ),
+                                        )}
+                                    </Inline>
+                                )}
                             </Stack>
-                            {member.bio && (
-                                <Text tone="muted">{member.bio}</Text>
-                            )}
-                            {member.skills.length > 0 && (
-                                <Inline gap="tight" wrap>
-                                    {member.skills.map((skill, skillIndex) => (
-                                        <Badge
-                                            key={`${skillIndex}-${skill}`}
-                                            tone="outline"
-                                        >
-                                            {skill}
-                                        </Badge>
-                                    ))}
-                                </Inline>
-                            )}
-                        </Stack>
-                    </Surface>
-                ))}
-            </Grid>
+                        </Surface>
+                    ))}
+                </Grid>
+            </Stack>
         </Section>
     );
 }

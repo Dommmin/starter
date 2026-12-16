@@ -9,26 +9,78 @@ namespace Database\Seeders\Demo\Forma;
 final class FormaContent
 {
     /**
-     * In catalog order.
+     * In catalog order; `cover` is the photo above the description.
      *
-     * @var array<string, array<string, array{name: string, slug: string, description: string}>>
+     * @var array<string, array{cover: string, versions: array<string, array{name: string, slug: string, description: string, seo_description: string}>}>
      */
     public const array SERVICES = [
         'design' => [
-            'pl' => ['name' => 'Projekt wnętrza', 'slug' => 'projekt-wnetrza', 'description' => 'Układ, materiały, oświetlenie i rysunki dla wykonawców. Zaczynamy od tego, jak mieszkasz dziś, a kończymy na dokumentacji, z której da się budować bez domysłów.'],
-            'en' => ['name' => 'Interior design', 'slug' => 'interior-design', 'description' => 'Layout, materials, lighting and drawings for the contractors. We start with how you live today and end with documents that can be built from without guessing.'],
+            'cover' => 'forest-c',
+            'versions' => [
+                'pl' => [
+                    'name' => 'Projekt wnętrza',
+                    'slug' => 'projekt-wnetrza',
+                    'description' => 'Zaczynamy od tego, jak mieszkasz dziś: gdzie lądują zakupy, kto wstaje pierwszy i czego nie ma gdzie schować. Potem rysujemy dwa warianty układu i razem wybieramy jeden. Do niego dobieramy materiały, kolory i oświetlenie, a próbki oglądasz u siebie, w swoim świetle. Na koniec dostajesz rysunki dla wykonawców i listę zakupów, z których da się budować bez domysłów.',
+                    'seo_description' => 'Układ, materiały, oświetlenie i rysunki dla wykonawców. Dwa warianty do wyboru i dokumentacja, z której da się budować bez domysłów.',
+                ],
+                'en' => [
+                    'name' => 'Interior design',
+                    'slug' => 'interior-design',
+                    'description' => 'We start with how you live today: where the shopping lands, who gets up first and what has no place to go. Then we draw two layouts and choose one together. We match materials, colours and lighting to it, and you look at the samples at home, in your own light. You end up with drawings for the contractors and a shopping list that can be built from without guessing.',
+                    'seo_description' => 'Layout, materials, lighting and drawings for the contractors. Two layouts to choose from and documents that can be built from without guessing.',
+                ],
+            ],
         ],
         'supervision' => [
-            'pl' => ['name' => 'Nadzór nad realizacją', 'slug' => 'nadzor-nad-realizacja', 'description' => 'Jesteśmy na budowie wtedy, gdy zapadają decyzje. Sprawdzamy wymiary, odbieramy etapy i odpowiadamy ekipie, zanim pytanie zatrzyma prace.'],
-            'en' => ['name' => 'Site supervision', 'slug' => 'site-supervision', 'description' => 'We are on site when decisions are made. We check dimensions, sign off each stage and answer the crew before a question stops the work.'],
+            'cover' => 'old-house-c',
+            'versions' => [
+                'pl' => [
+                    'name' => 'Nadzór nad realizacją',
+                    'slug' => 'nadzor-nad-realizacja',
+                    'description' => 'Przyjeżdżamy na budowę wtedy, gdy zapadają decyzje: przed tynkami, przed płytkami i przed montażem mebli. Sprawdzamy wymiary, zgodność z rysunkami i to, czego później nie będzie już widać. Na pytania ekipy odpowiadamy, zanim zatrzymają prace. Po każdej wizycie dostajesz krótką notatkę ze zdjęciami: co zrobione, co do poprawki i kto to poprawia.',
+                    'seo_description' => 'Jesteśmy na budowie, gdy zapadają decyzje. Sprawdzamy wymiary, odbieramy etapy i po każdej wizycie wysyłamy notatkę ze zdjęciami.',
+                ],
+                'en' => [
+                    'name' => 'Site supervision',
+                    'slug' => 'site-supervision',
+                    'description' => 'We come to the site when decisions are made: before plastering, before tiling and before the furniture goes in. We check the dimensions, the work against the drawings and everything that will soon be covered up. The crew gets its answers before a question stops the work. After each visit you receive a short note with photos: what is done, what needs fixing and who will fix it.',
+                    'seo_description' => 'We are on site when decisions are made. We check dimensions, sign off each stage and send you a note with photos after every visit.',
+                ],
+            ],
         ],
         'furniture' => [
-            'pl' => ['name' => 'Meble na wymiar', 'slug' => 'meble-na-wymiar', 'description' => 'Rysujemy zabudowy i pojedyncze meble, a potem prowadzimy je przez stolarnię: od próbki forniru do montażu.'],
-            'en' => ['name' => 'Bespoke furniture', 'slug' => 'bespoke-furniture', 'description' => 'We draw built-ins and single pieces, then see them through the joinery: from a veneer sample to fitting.'],
+            'cover' => 'mezzanine-c',
+            'versions' => [
+                'pl' => [
+                    'name' => 'Meble na wymiar',
+                    'slug' => 'meble-na-wymiar',
+                    'description' => 'Rysujemy to, czego nie da się kupić w odpowiednim wymiarze: kuchnie, szafy, schody, regały i pojedyncze stoły. Najpierw pytamy, co ma się w środku zmieścić, a dopiero potem wybieramy fornir i uchwyty. Rysunki prowadzimy przez stolarnię, a próbkę wykończenia oglądasz, zanim ruszy produkcja. W dniu montażu jesteśmy na miejscu.',
+                    'seo_description' => 'Kuchnie, szafy, schody i pojedyncze meble. Rysujemy je, prowadzimy przez stolarnię i jesteśmy na miejscu w dniu montażu.',
+                ],
+                'en' => [
+                    'name' => 'Bespoke furniture',
+                    'slug' => 'bespoke-furniture',
+                    'description' => 'We draw what you cannot buy in the right size: kitchens, wardrobes, stairs, shelving and single tables. First we ask what has to fit inside, and only then choose the veneer and the handles. We see the drawings through the joinery, and you approve a sample of the finish before production starts. On the day of fitting we are there.',
+                    'seo_description' => 'Kitchens, wardrobes, stairs and single pieces. We draw them, see them through the joinery and are there on the day of fitting.',
+                ],
+            ],
         ],
         'consultation' => [
-            'pl' => ['name' => 'Konsultacja', 'slug' => 'konsultacja', 'description' => 'Dwugodzinne spotkanie nad rzutem mieszkania, także przed zakupem. Wychodzisz ze szkicem układu i listą rzeczy do sprawdzenia.'],
-            'en' => ['name' => 'Consultation', 'slug' => 'consultation', 'description' => 'Two hours over the floor plan of your home, also before you buy it. You leave with a sketched layout and a list of things to check.'],
+            'cover' => 'studio',
+            'versions' => [
+                'pl' => [
+                    'name' => 'Konsultacja',
+                    'slug' => 'konsultacja',
+                    'description' => 'Dwie godziny nad rzutem mieszkania, najlepiej przed zakupem albo przed pierwszą rozmową z ekipą, kiedy zmiany jeszcze nic nie kosztują. Sprawdzamy, gdzie zmieści się stół, czy kuchnia wystarczy na co dzień i o które ściany trzeba zapytać konstruktora. Wychodzisz ze szkicem układu, listą rzeczy do sprawdzenia i odpowiedzią, czy w ogóle potrzebujesz pełnego projektu.',
+                    'seo_description' => 'Dwie godziny nad rzutem mieszkania, także przed zakupem. Wychodzisz ze szkicem układu i listą rzeczy do sprawdzenia.',
+                ],
+                'en' => [
+                    'name' => 'Consultation',
+                    'slug' => 'consultation',
+                    'description' => 'Two hours over the floor plan, ideally before you buy the place or talk to a contractor, while changes still cost nothing. We check where the table will fit, whether the kitchen is enough for every day and which walls to ask a structural engineer about. You leave with a sketched layout, a list of things to check and an answer to whether you need a full design at all.',
+                    'seo_description' => 'Two hours over your floor plan, also before you buy. You leave with a sketched layout and a list of things to check.',
+                ],
+            ],
         ],
     ];
 
@@ -48,8 +100,8 @@ final class FormaContent
                     'lead' => 'Rodzina z dwójką dzieci chciała domu, w którym las jest częścią salonu. Przesunęliśmy kuchnię w głąb, a całą ścianę od ogrodu oddaliśmy światłu.',
                     'parameters' => ['Lokalizacja' => 'Okolice Krakowa', 'Powierzchnia' => '186 m²', 'Rok' => '2025', 'Zakres' => 'Projekt, nadzór, meble na wymiar'],
                     'sections' => [
-                        ['Układ', 'Parter działa jak jedna przestrzeń z trzema miejscami: do gotowania, do jedzenia i do bycia razem. Dzieli je wysokość sufitu i materiał podłogi, nie ściany.'],
-                        ['Materiały', 'Jasny dąb, kamień i jeden kolor: ciemna zieleń zabudowy kuchennej, dobrana do świerków za oknem w pochmurny dzień.'],
+                        ['Układ', 'Parter działa jak jedna przestrzeń z trzema miejscami: do gotowania, do jedzenia i do bycia razem. Dzielą je stół i dwie kanapy, nie ściany.'],
+                        ['Materiały', 'Jasna podłoga, czarne ramy okien i czarny stół. Kolor wnosi las, inny w każdej porze roku.'],
                     ],
                 ],
                 'en' => [
@@ -58,34 +110,34 @@ final class FormaContent
                     'lead' => 'A family of four wanted a home where the forest is part of the living room. We moved the kitchen deeper into the plan and gave the whole garden wall to daylight.',
                     'parameters' => ['Location' => 'Near Kraków', 'Floor area' => '186 m²', 'Year' => '2025', 'Scope' => 'Design, supervision, bespoke furniture'],
                     'sections' => [
-                        ['Layout', 'The ground floor is one space with three places: to cook, to eat and to be together. Ceiling height and flooring separate them, not walls.'],
-                        ['Materials', 'Pale oak, stone and a single colour: the dark green of the kitchen, matched to the spruces outside on an overcast day.'],
+                        ['Layout', 'The ground floor is one space with three places: to cook, to eat and to be together. The table and two sofas separate them, not walls.'],
+                        ['Materials', 'A pale floor, black window frames and a black table. The colour comes from the forest and changes with the season.'],
                     ],
                 ],
             ],
         ],
-        'tenement' => [
-            'images' => 'tenement',
+        'old-house' => [
+            'images' => 'old-house',
             'services' => ['design', 'supervision'],
             'versions' => [
                 'pl' => [
-                    'name' => 'Mieszkanie w kamienicy, 94 m²',
-                    'slug' => 'mieszkanie-w-kamienicy',
-                    'lead' => 'Sto lat historii i trzy remonty, które ją zakryły. Zaczęliśmy od odkrywek, a dopiero potem od projektu.',
-                    'parameters' => ['Lokalizacja' => 'Łódź', 'Powierzchnia' => '94 m²', 'Rok' => '2024', 'Zakres' => 'Projekt, nadzór'],
+                    'name' => 'Stary dom na wzgórzu, 142 m²',
+                    'slug' => 'stary-dom-na-wzgorzu',
+                    'lead' => 'Dom po dziadkach, w którym każdy remont coś zakrywał. Najpierw zdjęliśmy trzy warstwy podłóg, a dopiero potem zaczęliśmy rysować.',
+                    'parameters' => ['Lokalizacja' => 'Okolice Nowego Sącza', 'Powierzchnia' => '142 m²', 'Rok' => '2024', 'Zakres' => 'Projekt, nadzór'],
                     'sections' => [
-                        ['Co zostało', 'Parkiet, skrzydłowe drzwi i sztukateria w dwóch pokojach. Ubytki uzupełniliśmy tak, żeby było widać, co jest nowe.'],
-                        ['Co doszło', 'Łazienka w miejscu dawnej spiżarni i szafy w kolorze ścian, które porządkują amfiladę zamiast z nią walczyć.'],
+                        ['Co zostało', 'Deski podłogowe, kamienny kominek i schody. Ubytki uzupełniliśmy starym drewnem, a ślady po gwoździach zostały na miejscu.'],
+                        ['Co doszło', 'Większe okna w jadalni, żeby od stołu było widać całą dolinę, i biała kuchnia otwarta po sam dach.'],
                     ],
                 ],
                 'en' => [
-                    'name' => 'Tenement apartment, 94 m²',
-                    'slug' => 'tenement-apartment',
-                    'lead' => 'A hundred years of history and three renovations that covered it up. We started by uncovering it and only then began to draw.',
-                    'parameters' => ['Location' => 'Łódź', 'Floor area' => '94 m²', 'Year' => '2024', 'Scope' => 'Design, supervision'],
+                    'name' => 'Old house on the hill, 142 m²',
+                    'slug' => 'old-house-on-the-hill',
+                    'lead' => 'A grandparents’ house where every renovation had covered something up. We took off three layers of flooring first and only then began to draw.',
+                    'parameters' => ['Location' => 'Near Nowy Sącz', 'Floor area' => '142 m²', 'Year' => '2024', 'Scope' => 'Design, supervision'],
                     'sections' => [
-                        ['What stayed', 'The parquet, the double doors and the stucco in two rooms. We filled the gaps so that you can tell what is new.'],
-                        ['What we added', 'A bathroom in the former pantry, and wardrobes in the colour of the walls that calm the row of rooms instead of fighting it.'],
+                        ['What stayed', 'The floorboards, the stone fireplace and the stairs. We filled the gaps with old timber and left the nail marks where they were.'],
+                        ['What we added', 'Larger windows in the dining room, so that the table overlooks the whole valley, and a white kitchen open to the roof.'],
                     ],
                 ],
             ],
@@ -95,49 +147,49 @@ final class FormaContent
             'services' => ['design', 'furniture'],
             'versions' => [
                 'pl' => [
-                    'name' => 'Kawalerka z antresolą, 38 m²',
-                    'slug' => 'kawalerka-z-antresola',
-                    'lead' => 'Jedno pomieszczenie, cztery metry wysokości i właścicielka, która pracuje w domu. Miejsce znaleźliśmy w górze.',
-                    'parameters' => ['Lokalizacja' => 'Wrocław', 'Powierzchnia' => '38 m² i 9 m² antresoli', 'Rok' => '2025', 'Zakres' => 'Projekt, meble na wymiar'],
+                    'name' => 'Domek z antresolą, 58 m²',
+                    'slug' => 'domek-z-antresola',
+                    'lead' => 'Dach schodzi tu prawie do podłogi i zabiera połowę ścian. Brakujące miejsce znaleźliśmy w górze, pod kalenicą.',
+                    'parameters' => ['Lokalizacja' => 'Okolice Wałbrzycha', 'Powierzchnia' => '58 m² i 16 m² antresoli', 'Rok' => '2025', 'Zakres' => 'Projekt, meble na wymiar'],
                     'sections' => [
-                        ['Jeden mebel', 'Schody, szafa, półki i kuchnia to jedna zabudowa. Każdy stopień jest szufladą, a pod antresolą mieści się cała kuchnia.'],
-                        ['Dzień i wieczór', 'Stół przy oknie jest biurkiem do siedemnastej. Potem się składa i robi miejsce dla gości.'],
+                        ['Schody', 'Strome stopnie zajmują niewiele podłogi i prowadzą na antresolę z miejscem do czytania. Pod spodem został prześwit, więc z kanapy widać stół.'],
+                        ['Kuchnia pod skosem', 'Dolne szafki biegną wzdłuż skosu, a górnych nie ma wcale. Zamiast nich nad blatem są okna dachowe.'],
                     ],
                 ],
                 'en' => [
-                    'name' => 'Studio flat with a mezzanine, 38 m²',
-                    'slug' => 'studio-flat-with-a-mezzanine',
-                    'lead' => 'One room, four metres of height and an owner who works from home. We found the missing space above her head.',
-                    'parameters' => ['Location' => 'Wrocław', 'Floor area' => '38 m² plus a 9 m² mezzanine', 'Year' => '2025', 'Scope' => 'Design, bespoke furniture'],
+                    'name' => 'Cabin with a mezzanine, 58 m²',
+                    'slug' => 'cabin-with-a-mezzanine',
+                    'lead' => 'The roof comes down almost to the floor and takes away half of the walls. We found the missing space higher up, under the ridge.',
+                    'parameters' => ['Location' => 'Near Wałbrzych', 'Floor area' => '58 m² plus a 16 m² mezzanine', 'Year' => '2025', 'Scope' => 'Design, bespoke furniture'],
                     'sections' => [
-                        ['One piece of furniture', 'Stairs, wardrobe, shelves and kitchen are a single built-in. Every step is a drawer and the whole kitchen fits under the mezzanine.'],
-                        ['Day and evening', 'The table by the window is a desk until five. Then it folds away and makes room for guests.'],
+                        ['Stairs', 'The steep steps take up little floor and lead to a mezzanine with a place to read. They are open underneath, so you can see the table from the sofa.'],
+                        ['Kitchen under the slope', 'The base units follow the slope and there are no wall units at all. Roof windows sit above the worktop instead.'],
                     ],
                 ],
             ],
         ],
-        'ceramics' => [
-            'images' => 'ceramics',
+        'photo-studio' => [
+            'images' => 'photo-studio',
             'services' => ['design', 'furniture', 'supervision'],
             'versions' => [
                 'pl' => [
-                    'name' => 'Sklep z ceramiką, 62 m²',
-                    'slug' => 'sklep-z-ceramika',
-                    'lead' => 'Właściciele chcieli, żeby klienci brali naczynia do ręki. Zamiast gablot zaprojektowaliśmy jeden długi stół.',
-                    'parameters' => ['Lokalizacja' => 'Poznań', 'Powierzchnia' => '62 m²', 'Rok' => '2024', 'Zakres' => 'Projekt, meble na wymiar, nadzór'],
+                    'name' => 'Studio fotograficzne, 210 m²',
+                    'slug' => 'studio-fotograficzne',
+                    'lead' => 'Halę wynajmuje się na godziny, więc plan zdjęciowy trzeba zmienić w kilka minut. Na dole zostawiliśmy pustkę, a wszystko, co przeszkadza, trafiło na górę.',
+                    'parameters' => ['Lokalizacja' => 'Poznań', 'Powierzchnia' => '210 m²', 'Rok' => '2024', 'Zakres' => 'Projekt, meble na wymiar, nadzór'],
                     'sections' => [
-                        ['Światło', 'Szkliwo widać dopiero z boku, dlatego lampy wiszą nisko, a witryna pozostaje pusta. Popołudniowe słońce robi resztę.'],
-                        ['Zaplecze', 'Stanowisko do pakowania ma tę samą wysokość co stół w sklepie. Naczynie jedzie po blacie, nikt go nie podnosi.'],
+                        ['Dół', 'Beton, jasna podłoga i ściany w kilku odcieniach. Żeby zmienić tło, wystarczy przestawić krzesło.'],
+                        ['Góra', 'Na antresoli czeka się na swoją kolej i ogląda zdjęcia. Rekwizyty stoją na otwartych półkach, żeby nikt nie szukał ich w kartonach.'],
                     ],
                 ],
                 'en' => [
-                    'name' => 'Ceramics shop, 62 m²',
-                    'slug' => 'ceramics-shop',
-                    'lead' => 'The owners wanted customers to pick the pieces up. Instead of display cases we designed one long table.',
-                    'parameters' => ['Location' => 'Poznań', 'Floor area' => '62 m²', 'Year' => '2024', 'Scope' => 'Design, bespoke furniture, supervision'],
+                    'name' => 'Photo studio, 210 m²',
+                    'slug' => 'photo-studio',
+                    'lead' => 'The hall is rented by the hour, so a set has to change within minutes. We left the ground floor empty and moved everything that gets in the way upstairs.',
+                    'parameters' => ['Location' => 'Poznań', 'Floor area' => '210 m²', 'Year' => '2024', 'Scope' => 'Design, bespoke furniture, supervision'],
                     'sections' => [
-                        ['Light', 'Glaze shows only from the side, so the lamps hang low and the shop window stays empty. The afternoon sun does the rest.'],
-                        ['Back of house', 'The packing table is level with the one in the shop. A bowl slides along the top and nobody has to lift it.'],
+                        ['Downstairs', 'Concrete, a pale floor and walls in several shades. To change the background you only move the chair.'],
+                        ['Upstairs', 'The mezzanine is for waiting your turn and looking through the pictures. The props stand on open shelves, so nobody hunts for them in boxes.'],
                     ],
                 ],
             ],

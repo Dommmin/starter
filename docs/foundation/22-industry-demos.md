@@ -114,7 +114,7 @@ Najdroższe pozostają brief, teksty i zdjęcia. Tego mechanizm nie skróci.
 | [4. Motyw `forma`](../superpowers/plans/2026-12-15-forma-pr4-theme-plan.md) | Motyw, fonty, testy z rejestru | 2 | Kontrast AA, budżet bez zmian | Średnie: odbiór estetyczny | M | udzielona |
 | [5. Zestaw `forma`](../superpowers/plans/2026-12-15-forma-pr5-demo-set-plan.md) | Treści PL/EN | 3, 4, 8 | `DemoSetsTest` dla `forma` | Niskie | M | udzielona |
 | [6. E2E zestawu](../superpowers/plans/2026-12-15-forma-pr6-e2e-per-set-plan.md) | `make e2e SET=`, zrzuty, dokumentacja | 5 | 2 ścieżki, 84 zrzuty | Średnie: `Makefile` | M | nie |
-| 7. Zdjęcia i odbiór | 21 plików poza Git, `licences.csv`, poprawki po krytyce | 6 | Komplet licencji, 8 osi ≥ 4/5 | Wysokie: zależy od zdjęć | M | udzielona; **czeka na pliki** od właściciela |
+| 7. Zdjęcia i odbiór | 18 plików poza Git, `licences.csv`, poprawki po krytyce | 6 | Komplet licencji, 8 osi ≥ 4/5 | Wysokie: zależy od zdjęć | M | udzielona; zdjęcia z Unsplash za zgodą właściciela z 2026-12-16 |
 | [8. Link logowania](../superpowers/plans/2026-12-15-forma-pr8-login-link-plan.md) | Przełącznik w ustawieniach strony; migracja `site_settings.show_login_link` | – | Domyślnie bez zmian; testy Feature i nagłówka | Niskie | M | udzielona, z migracją |
 
 Kolejność wdrożenia: 1, 2, 3, 8, 4, 5, 6, 7. PR 1, 2, 3 i 8 są od siebie niezależne. Względem zleconej kolejności zmieniają się dwie rzeczy: zdjęcia są ostatnie, bo czekają na właściciela, a E2E działa na planszach. Wgrywanie zdjęć jest częścią PR 3.
@@ -143,6 +143,6 @@ Podjęte 2026-12-15. Rozważane warianty zostają w drugiej kolumnie.
 - Żadnego testu, nowego buildu, scenariusza E2E ani ekranu nie uruchomiono w tej sesji. Kod w planach powstał z odczytu.
 - Laravel Boost był niedostępny, więc nie użyto `search-docs` ani `database-schema`.
 - Wpływ PR 2 na rozmiar CSS. Wcześniejsza symulacja dotyczyła wariantu z importem w `app.css`; plan każe zmierzyć wynik.
-- Sesje po `demo:reset`, czas resetu z 21 zdjęciami i zużycie pamięci kilku instalacji.
+- Sesje po `demo:reset`, czas resetu z 18 zdjęciami i zużycie pamięci kilku instalacji.
 - Wygląd kompozycji Editorial z prawdziwymi zdjęciami. Wcześniejszy prototyp miał ok. 3,5/5 i otwarte uwagi do kontrastu i formularza ([19](19-commercial-delivery-roadmap.md)).
 - Podobieństwo nazw i nazwisk z dema do istniejących firm i osób.

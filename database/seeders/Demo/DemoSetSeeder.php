@@ -93,10 +93,10 @@ abstract class DemoSetSeeder extends Seeder
     /**
      * @param  array<string, array<string, string>>  $versions  Field values by language, `slug` included.
      */
-    protected function service(int $position, array $versions): Service
+    protected function service(int $position, array $versions, ?int $coverId = null): Service
     {
         $record = $versions[$this->recordLocale()] ?? throw new LogicException('A service of a demo set needs a version in the default language.');
-        $service = Service::query()->firstOrCreate(['slug' => $record['slug']], [...$record, 'published' => true]);
+        $service = Service::query()->firstOrCreate(['slug' => $record['slug']], [...$record, 'published' => true, 'cover_media_id' => $coverId]);
 
         if ($service->wasRecentlyCreated) {
             $service->forceFill(['position' => $position])->save();

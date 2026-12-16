@@ -115,8 +115,8 @@ final class FormaDemoSeeder extends DemoSetSeeder
     private function catalog(): array
     {
         $services = [];
-        foreach (FormaContent::SERVICES as $key => $versions) {
-            $services[$key] = $this->service(count($services) + 1, $versions);
+        foreach (FormaContent::SERVICES as $key => $service) {
+            $services[$key] = $this->service(count($services) + 1, $service['versions'], $this->imageId($service['cover']));
         }
 
         $ids = [];
@@ -217,9 +217,9 @@ final class FormaDemoSeeder extends DemoSetSeeder
                     )],
                     [HomeSectionType::Team, new TeamContentData(
                         items: [
-                            new TeamMemberData(name: 'Lena Modrzyk', role: 'Architektka wnętrz', bio: 'Układa plany i pilnuje, żeby każde drzwi miały się gdzie otworzyć.', photoId: $this->imageId('team-lena')),
-                            new TeamMemberData(name: 'Igor Sadlik', role: 'Nadzór i realizacja', bio: 'Jest na budowie przed ekipą. Zna ceny, terminy i wymówki.', photoId: $this->imageId('team-igor')),
-                            new TeamMemberData(name: 'Hanna Wirska', role: 'Meble i materiały', bio: 'Rysuje zabudowy i wozi próbki do stolarni w trzech miastach.', photoId: $this->imageId('team-hanna')),
+                            new TeamMemberData(name: 'Lena Modrzyk', role: 'Architektka wnętrz', bio: 'Układa plany i pilnuje, żeby każde drzwi miały się gdzie otworzyć.'),
+                            new TeamMemberData(name: 'Igor Sadlik', role: 'Nadzór i realizacja', bio: 'Jest na budowie przed ekipą. Zna ceny, terminy i wymówki.'),
+                            new TeamMemberData(name: 'Hanna Wirska', role: 'Meble i materiały', bio: 'Rysuje zabudowy i wozi próbki do stolarni w trzech miastach.'),
                         ],
                         title: 'Z kim pracujesz',
                     )],
@@ -241,9 +241,9 @@ final class FormaDemoSeeder extends DemoSetSeeder
                     )],
                     [HomeSectionType::Team, new TeamContentData(
                         items: [
-                            new TeamMemberData(name: 'Lena Modrzyk', role: 'Interior architect', bio: 'Draws the layouts and makes sure every door has room to open.', photoId: $this->imageId('team-lena')),
-                            new TeamMemberData(name: 'Igor Sadlik', role: 'Site supervision', bio: 'On site before the crew. Knows the prices, the dates and the excuses.', photoId: $this->imageId('team-igor')),
-                            new TeamMemberData(name: 'Hanna Wirska', role: 'Furniture and materials', bio: 'Draws the built-ins and drives samples to joiners in three cities.', photoId: $this->imageId('team-hanna')),
+                            new TeamMemberData(name: 'Lena Modrzyk', role: 'Interior architect', bio: 'Draws the layouts and makes sure every door has room to open.'),
+                            new TeamMemberData(name: 'Igor Sadlik', role: 'Site supervision', bio: 'On site before the crew. Knows the prices, the dates and the excuses.'),
+                            new TeamMemberData(name: 'Hanna Wirska', role: 'Furniture and materials', bio: 'Draws the built-ins and drives samples to joiners in three cities.'),
                         ],
                         title: 'Who you work with',
                     )],
@@ -271,7 +271,7 @@ final class FormaDemoSeeder extends DemoSetSeeder
             )],
             [HomeSectionType::Portfolio, new PortfolioContentData(
                 title: 'Ostatnie realizacje',
-                description: 'Od kawalerki po dom. Każda zaczęła się od pytania, co dziś przeszkadza.',
+                description: 'Od domku w górach po studio fotograficzne. Każda zaczęła się od pytania, co dziś przeszkadza.',
                 projectIds: $projectIds,
             )],
             [HomeSectionType::Features, new FeaturesContentData(
@@ -300,7 +300,7 @@ final class FormaDemoSeeder extends DemoSetSeeder
             )],
             [HomeSectionType::Portfolio, new PortfolioContentData(
                 title: 'Recent projects',
-                description: 'From a studio flat to a house. Each began with the question of what gets in the way today.',
+                description: 'From a cabin in the hills to a photo studio. Each began with the question of what gets in the way today.',
                 projectIds: $projectIds,
             )],
             [HomeSectionType::Features, new FeaturesContentData(

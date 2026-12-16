@@ -250,10 +250,10 @@ return [
             'faq' => 'Fragen',
         ],
         'seePricing' => 'Preise ansehen',
-        'contactStepsTitle' => 'So starten wir',
-        'contactStep1' => 'Sie beschreiben kurz Ihre Idee oder Ihr Problem.',
-        'contactStep2' => 'Wir melden uns mit Fragen und schlagen ein kurzes Gespräch vor.',
-        'contactStep3' => 'Sie erhalten Umfang, Zeitplan und Angebot.',
+        'contactStepsTitle' => 'So geht es weiter',
+        'contactStep1' => 'Sie schreiben, was Sie brauchen.',
+        'contactStep2' => 'Wir antworten und fragen nach.',
+        'contactStep3' => 'Wir vereinbaren einen Termin und die nächsten Schritte.',
     ],
 
     'services' => [
@@ -307,12 +307,12 @@ return [
     ],
 
     'quote' => [
-        'title' => 'Angebot anfragen',
-        'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
-        'email' => 'Angebot anfragen',
+        'title' => 'Preis anfragen',
+        'description' => 'Schreiben Sie uns, was Sie brauchen. Wir antworten mit Umfang und Preis.',
+        'email' => 'Schreiben Sie uns',
     ],
 
     'nextSteps' => [
-        'contact' => 'Sprechen Sie mit uns über Ihr Projekt',
+        'contact' => 'Kontakt aufnehmen',
     ],
 ];

@@ -158,6 +158,8 @@ return [
     'uuid' => 'Pole :attribute musi być poprawnym UUID.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'days' => 'liczba dni',
+        'publish' => 'publikacja',
         'pl' => 'plik (polski)',
         'en' => 'plik (angielski)',
         'de' => 'plik (niemiecki)',

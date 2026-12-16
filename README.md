@@ -75,13 +75,13 @@ Nie uruchamiaj równolegle starego `composer dev`, Herda ani hostowego Vite dla 
 
 ## API artykułów (dla agentów)
 
-Moduł `article_api` pozwala tworzyć artykuły z plików Markdown bez logowania do panelu. Domyślnie wyłączony: włącz `MODULE_ARTICLE_API=true`, a token wydaj na serwerze:
+Moduł `article_api` pozwala tworzyć artykuły z plików Markdown bez logowania do panelu. Domyślnie wyłączony: włącz `MODULE_ARTICLE_API=true`, a token utwórz w ustawieniach konta („Tokeny API”) albo na serwerze:
 
 ```bash
 php artisan content-api:token redaktor@example.test
 ```
 
-Token działa tylko dla zweryfikowanego konta z dostępem do panelu i włączonym 2FA, domyślnie przez 90 dni i tworzy wyłącznie szkice. `--publish` pozwala też publikować i planować. `php artisan content-api:revoke <email>` usuwa tokeny konta. Format żądania: [`docs/api/content-api.openapi.yaml`](docs/api/content-api.openapi.yaml).
+Token działa tylko dla zweryfikowanego konta z dostępem do panelu i włączonym 2FA, domyślnie przez 90 dni i tworzy wyłącznie szkice. `--publish` pozwala też publikować i planować. `php artisan content-api:revoke <email>` usuwa tokeny konta. `GET /api/v1/articles`, `/tags` i `/series` pokazują, co już istnieje. Format żądania: [`docs/api/content-api.openapi.yaml`](docs/api/content-api.openapi.yaml).
 
 ```bash
 curl -X POST https://example.test/api/v1/articles \

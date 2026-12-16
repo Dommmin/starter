@@ -158,6 +158,8 @@ return [
     'uuid' => 'The :attribute field must be a valid UUID.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'days' => 'number of days',
+        'publish' => 'publishing',
         'pl' => 'Polish file',
         'en' => 'English file',
         'de' => 'German file',

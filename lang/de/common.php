@@ -32,6 +32,7 @@ return [
         'logout' => 'Abmelden',
         'profile' => 'Profil',
         'security' => 'Sicherheit',
+        'apiTokens' => 'API-Tokens',
         'appearance' => 'Erscheinungsbild',
         'settings' => 'Einstellungen',
         'openAdmin' => 'Admin-Panel öffnen',

@@ -66,6 +66,18 @@ test('on the demo every change is refused for everyone, with a toast or a 403', 
         ->and(User::query()->where('email', 'x@example.com')->exists())->toBeFalse();
 });
 
+test('on the demo a refused form gets an error back, so it cannot report success', function (string $route, array $input) {
+    enableDemo();
+
+    $this->from(route('home'))->post(route($route), $input)
+        ->assertStatus(303)
+        ->assertRedirect(route('home'))
+        ->assertSessionHasErrors(['form' => __('common.demo.blocked')]);
+})->with([
+    'contact form' => ['contact.store', []],
+    'newsletter sign-up' => ['newsletter.store', []],
+]);
+
 test('on the demo visitors sign in with one click as the sample administrator and out again', function () {
     enableDemo();
     $this->seed(DatabaseSeeder::class);

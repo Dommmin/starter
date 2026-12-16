@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * On the public demo (`config('demo.enabled')`) every request that could
  * change data is refused, whoever sends it: only signing in and out pass.
- * Pages show a toast, JSON clients get 403.
+ * Pages get a toast and a `form` error, so that no form takes the redirect
+ * for success; JSON clients get 403.
  */
 class BlockChangesInDemo
 {
@@ -45,6 +46,6 @@ class BlockChangesInDemo
 
         Inertia::flash('toast', ['type' => 'error', 'message' => __('common.demo.blocked')]);
 
-        return back(303);
+        return back(303)->withErrors(['form' => __('common.demo.blocked')]);
     }
 }

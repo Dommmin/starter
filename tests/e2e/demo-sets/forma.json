@@ -1,0 +1,20 @@
+[
+    {
+        "locale": "en",
+        "home": "/",
+        "project": "House by the forest, 186 m²",
+        "projectPath": "/projects/house-by-the-forest",
+        "service": "Interior design",
+        "servicePath": "/services/interior-design",
+        "pages": ["/studio", "/contact"]
+    },
+    {
+        "locale": "pl",
+        "home": "/pl",
+        "project": "Dom pod lasem, 186 m²",
+        "projectPath": "/pl/projects/dom-pod-lasem",
+        "service": "Projekt wnętrza",
+        "servicePath": "/pl/services/projekt-wnetrza",
+        "pages": ["/pl/studio", "/pl/kontakt"]
+    }
+]

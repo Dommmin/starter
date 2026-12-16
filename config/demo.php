@@ -1,6 +1,6 @@
 <?php
 
-use Database\Seeders\Demo\Forma\FormaDemoSeeder;
+use Database\Seeders\DemoSet;
 use Database\Seeders\NeutralDemoSeeder;
 
 return [
@@ -28,15 +28,17 @@ return [
     | Which sample content a demo installation shows. `seeder` is a key of
     | `seeders`; empty keeps the built-in feature showcase. Only seeding and
     | `demo:reset` read it, never a request. One installation, one set.
+    | `seeders` holds `neutral` and every set that brings a
+    | database/seeders/Demo/{Set}/set.php.
     |
     */
 
     'seeder' => env('DEMO_SEEDER'),
 
-    'seeders' => [
-        'neutral' => NeutralDemoSeeder::class,
-        'forma' => FormaDemoSeeder::class,
-    ],
+    'seeders' => DemoSet::discover(
+        ['neutral' => NeutralDemoSeeder::class],
+        dirname(__DIR__).'/database/seeders/Demo',
+    ),
 
     /*
     |--------------------------------------------------------------------------

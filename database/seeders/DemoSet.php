@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * The demo set selected for this installation (`config('demo.seeder')`): a
@@ -12,6 +13,36 @@ use InvalidArgumentException;
  */
 final class DemoSet
 {
+    /**
+     * The closed list of sets: the built-in ones plus every `set.php` one
+     * directory below `$directory`, each returning `[key => seeder class]`.
+     * A set is added by adding its files, without editing config/demo.php.
+     *
+     * @param  array<string, class-string<Seeder>>  $builtIn
+     * @return array<string, class-string<Seeder>>
+     *
+     * @throws LogicException When a key is declared twice.
+     */
+    public static function discover(array $builtIn, string $directory): array
+    {
+        $sets = $builtIn;
+
+        foreach (glob($directory.'/*/set.php') ?: [] as $file) {
+            /** @var array<string, class-string<Seeder>> $declared */
+            $declared = require $file;
+
+            foreach ($declared as $key => $seeder) {
+                if (isset($sets[$key])) {
+                    throw new LogicException("Demo set [{$key}] is declared twice, the second time in {$file}.");
+                }
+
+                $sets[$key] = $seeder;
+            }
+        }
+
+        return $sets;
+    }
+
     /**
      * Class of the selected set seeder; null when no set is selected.
      *

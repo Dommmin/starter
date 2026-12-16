@@ -2640,10 +2640,12 @@ return [
             'name' => 'Glas',
             'description' => 'Mattglas vor weichem blauem, violettem und mintfarbenem Licht.',
         ],
-        'forma' => [
-            'name' => 'Forma',
-            'description' => 'Große Fotos, leichte geometrische Überschriften und tiefes Grün auf kühlem Weiß.',
-        ],
+        // Themes that bring their own names: themes/{slug}.php next to this file.
+        ...array_reduce(
+            glob(__DIR__.'/themes/*.php') ?: [],
+            static fn (array $names, string $file): array => $names + [basename($file, '.php') => require $file],
+            [],
+        ),
     ],
     'seo' => [
         'title' => 'SEO und Teilen',

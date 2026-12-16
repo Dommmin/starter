@@ -28,6 +28,8 @@ beforeEach(function () {
     foreach (ResourceGenerator::LOCALES as $locale) {
         $this->files->makeDirectory($this->sandbox."/lang/{$locale}", 0755, true);
         $this->files->copy(lang_path("{$locale}/admin.php"), $this->sandbox."/lang/{$locale}/admin.php");
+        // admin.php reads the theme names from the files next to it.
+        $this->files->copyDirectory(lang_path("{$locale}/themes"), $this->sandbox."/lang/{$locale}/themes");
     }
 
     $this->generator = new ResourceGenerator($this->files, $this->sandbox, base_path('stubs/resource'));

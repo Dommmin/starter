@@ -2648,10 +2648,12 @@ return [
             'name' => 'Szkło',
             'description' => 'Matowe szkło na miękkim niebieskim, fioletowym i miętowym świetle.',
         ],
-        'forma' => [
-            'name' => 'Forma',
-            'description' => 'Duże zdjęcia, lekkie geometryczne nagłówki i głęboka zieleń na chłodnej bieli.',
-        ],
+        // Themes that bring their own names: themes/{slug}.php next to this file.
+        ...array_reduce(
+            glob(__DIR__.'/themes/*.php') ?: [],
+            static fn (array $names, string $file): array => $names + [basename($file, '.php') => require $file],
+            [],
+        ),
     ],
     'seo' => [
         'title' => 'SEO i udostępnianie',

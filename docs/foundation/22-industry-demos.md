@@ -41,9 +41,9 @@ Nazwa zestawu (`forma`) jest jednocześnie slugiem motywu i nazwą katalogów.
 | Motyw | `app/Themes/FormaTheme.php`, `resources/css/themes/forma.css` |
 | Fonty i ich licencje | `resources/fonts/forma/` |
 | Zdjęcia (poza Git) i rejestr licencji (w Git) | `database/demo-images/forma/` |
-| Rejestracja | klucz w `config/demo.php` |
-| Nazwa motywu w panelu | `lang/{pl,en,de}/admin.php` |
-| Dane scenariusza E2E | wpis w `tests/e2e/demo-journeys.ts` |
+| Rejestracja | `database/seeders/Demo/{Zestaw}/set.php` |
+| Nazwa motywu w panelu | `lang/{pl,en,de}/themes/{slug}.php` |
+| Dane scenariusza E2E | `tests/e2e/demo-sets/{zestaw}.json` |
 
 Kod aplikacji nie zna nazwy dema. Występuje ona tylko w miejscach z tabeli.
 
@@ -98,8 +98,8 @@ Najdroższe pozostają brief, teksty i zdjęcia. Tego mechanizm nie skróci.
 2. Wybierz istniejącą kompozycję. Nowa wymaga decyzji właściciela, przypadku enum, wpisu w `compositions.ts` i pliku CSS.
 3. Motyw: klasa w `app/Themes/`, arkusz w `resources/css/themes/` z importem kompozycji, fonty z licencją w `resources/fonts/{zestaw}/`, nazwa w trzech językach panelu.
 4. Zestaw: katalog `database/seeders/Demo/{Zestaw}/` z seederem, tekstami i listą zdjęć (własny prefiks UUID).
-5. Klucz w `config/demo.php`. Od tej chwili zestaw obejmuje `DemoSetsTest`.
-6. Wpis w `tests/e2e/demo-journeys.ts`, potem `make e2e SET={zestaw}`.
+5. `database/seeders/Demo/{Zestaw}/set.php` zwraca `['{zestaw}' => {Zestaw}DemoSeeder::class]`. Od tej chwili zestaw obejmuje `DemoSetsTest`; powtórzony klucz przerywa wczytanie konfiguracji.
+6. `tests/e2e/demo-sets/{zestaw}.json` (tablica `DemoJourney` z `tests/e2e/demo-journeys.ts`) i nazwa motywu w `lang/{pl,en,de}/themes/{slug}.php`, potem `make e2e SET={zestaw}`.
 7. Zdjęcia do `database/demo-images/{zestaw}/`, wpisy w `licences.csv`.
 8. Odbiór wizualny na zrzutach: 8 osi, każda co najmniej 4/5.
 9. Instalacja: `APP_DEMO=true`, `DEMO_SEEDER`, języki, `DEMO_IMAGES_PATH`, pierwszy `demo:reset`.

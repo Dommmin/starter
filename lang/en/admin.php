@@ -2640,10 +2640,12 @@ return [
             'name' => 'Glass',
             'description' => 'Frosted glass over soft blue, violet and mint light.',
         ],
-        'forma' => [
-            'name' => 'Forma',
-            'description' => 'Large photos, light geometric headings and a deep green on cool white.',
-        ],
+        // Themes that bring their own names: themes/{slug}.php next to this file.
+        ...array_reduce(
+            glob(__DIR__.'/themes/*.php') ?: [],
+            static fn (array $names, string $file): array => $names + [basename($file, '.php') => require $file],
+            [],
+        ),
     ],
     'seo' => [
         'title' => 'SEO and sharing',

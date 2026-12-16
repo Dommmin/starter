@@ -12,7 +12,9 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoContent;
 use Database\Seeders\DemoMediaSeeder;
+use Database\Seeders\DemoSet;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
@@ -121,4 +123,44 @@ test('demo images of a set get their variants at once, without the queue', funct
     // A second run keeps the two assets.
     (new DemoMediaSeeder)->run(app(RecordAuditEvent::class), ['office', 'workshop'], true);
     expect(MediaAsset::query()->count())->toBe(2);
+});
+
+/**
+ * A directory shaped like database/seeders/Demo: one set.php per subdirectory.
+ *
+ * @param  array<string, string>  $sets  Directory name => set key.
+ */
+function demoSetDirectory(array $sets): string
+{
+    $root = storage_path('framework/testing/demo-sets-'.uniqid());
+
+    foreach ($sets as $directory => $key) {
+        File::ensureDirectoryExists("{$root}/{$directory}");
+        File::put("{$root}/{$directory}/set.php", "<?php\n\nreturn ['{$key}' => DemoSetTestSeeder::class];\n");
+    }
+
+    return $root;
+}
+
+test('the sets of the starter are found on their own', function () {
+    expect(array_keys((array) config('demo.seeders')))->toContain('neutral', 'forma');
+});
+
+test('a set key used twice stops the loading', function (array $base, array $sets) {
+    $root = demoSetDirectory($sets);
+
+    try {
+        expect(fn () => DemoSet::discover($base, $root))->toThrow(LogicException::class, 'Demo set [shop] is declared twice');
+    } finally {
+        File::deleteDirectory($root);
+    }
+})->with([
+    'by two sets' => [[], ['First' => 'shop', 'Second' => 'shop']],
+    'by a set and the built-in list' => [['shop' => DemoSetTestSeeder::class], ['First' => 'shop']],
+]);
+
+test('every set has its browser journey', function () {
+    foreach (array_keys((array) config('demo.seeders')) as $set) {
+        expect(base_path("tests/e2e/demo-sets/{$set}.json"))->toBeFile();
+    }
 });

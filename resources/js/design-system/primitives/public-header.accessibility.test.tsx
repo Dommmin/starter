@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
+import type { NavItem } from './nav-item';
 import { PublicHeader } from './public-header';
 
 const currentPage = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const currentPage = vi.hoisted(() => ({
     user: null as Record<string, unknown> | null,
     registerUrl: '/register' as string | null,
     search: null as { url: string; suggestionsUrl: string } | null,
+    showLoginLink: true,
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -21,6 +23,7 @@ vi.mock('@inertiajs/react', () => ({
                 registerUrl: currentPage.registerUrl,
             },
             i18n: { alternateUrls: {} },
+            site: { showLoginLink: currentPage.showLoginLink },
             ...(currentPage.search ? { search: currentPage.search } : {}),
         },
     }),
@@ -99,6 +102,7 @@ afterEach(async () => {
     currentPage.user = null;
     currentPage.registerUrl = '/register';
     currentPage.search = null;
+    currentPage.showLoginLink = true;
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -172,6 +176,44 @@ describe('PublicHeader', () => {
 
         expect(await hasRegister('/register')).toBe(true);
         expect(await hasRegister(null)).toBe(false);
+    });
+
+    it('hides the sign-in link when the site turns it off', async () => {
+        const item: NavItem = {
+            id: 'work',
+            kind: 'internal',
+            label: 'Work',
+            href: '/work',
+        };
+        const hasLogin = () =>
+            Array.from(document.querySelectorAll('a')).some(
+                (link) => link.getAttribute('href') === '/login',
+            );
+
+        await render(<PublicHeader navItems={[item]} />);
+        expect(hasLogin()).toBe(true);
+
+        await act(async () => {
+            mountedRoots.splice(0).forEach((root) => root.unmount());
+        });
+        document.body.replaceChildren();
+
+        currentPage.showLoginLink = false;
+        currentPage.registerUrl = null;
+        const container = await render(<PublicHeader navItems={[item]} />);
+        expect(hasLogin()).toBe(false);
+
+        // The menu panel has no sign-in link either.
+        await act(async () => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    'button[aria-label="a11y.openMenu"]',
+                )
+                ?.click();
+        });
+        await settleLazyPopup(() => import('./mobile-nav-panel'));
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(hasLogin()).toBe(false);
     });
 
     it('keeps the theme and language switchers reachable in the mobile menu without nav items', async () => {

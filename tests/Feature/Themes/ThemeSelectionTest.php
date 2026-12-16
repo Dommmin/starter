@@ -4,6 +4,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Themes\Theme;
+use App\Themes\ThemeRegistry;
 use App\Themes\ThemeResolver;
 use App\Themes\ThemeValidator;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -87,7 +88,7 @@ test('the sample stylesheet declares every theme in both modes', function () {
         ->assertHeader('Content-Type', 'text/css; charset=UTF-8')
         ->getContent();
 
-    foreach (['studio', 'ocean', 'purple', 'holiday', 'glass'] as $slug) {
+    foreach (array_keys(app(ThemeRegistry::class)->all()) as $slug) {
         expect($css)->toContain("[data-theme='{$slug}'][data-mode='light']")
             ->toContain("[data-theme='{$slug}'][data-mode='dark']");
     }

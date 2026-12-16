@@ -144,6 +144,7 @@ test('public pages share the site settings without the contact form recipient', 
                 ['network' => 'github', 'label' => 'GitHub', 'url' => 'https://github.com/acme'],
             ],
             'announcement' => null,
+            'showLoginLink' => true,
         ])
         ->where('seo.siteName', 'Acme')
         ->where('seo.defaultTitle', 'Acme — software house')

@@ -257,8 +257,8 @@ return [
     ],
 
     'services' => [
-        'title' => 'Services',
-        'description' => 'Veröffentlichte Einträge durchsuchen.',
+        'title' => 'Leistungen',
+        'description' => 'Sehen Sie, wobei wir helfen können.',
         'empty' => 'Hier wurde noch nichts veröffentlicht.',
         'backToList' => 'Zurück zur Liste',
         'updatedOn' => 'Aktualisiert am :date',
@@ -293,8 +293,8 @@ return [
 
     'projects' => [
         'servicesHeading' => 'Leistungen in diesem Projekt',
-        'title' => 'Projects',
-        'description' => 'Veröffentlichte Einträge durchsuchen.',
+        'title' => 'Projekte',
+        'description' => 'Ausgewählte Arbeiten: Umfang, Ablauf und Ergebnis.',
         'empty' => 'Hier wurde noch nichts veröffentlicht.',
         'backToList' => 'Zurück zur Liste',
         'problemHeading' => 'Das Problem',

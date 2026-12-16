@@ -200,24 +200,35 @@ export function PublicHeader({
         locale === defaultLocale ? login.url() : localizedLogin.url({ locale });
     const { registerUrl } = auth;
 
+    // Optional: error pages may render without the shared settings.
+    const site = page.props.site as
+        | App.Data.Settings.SiteSettingsData
+        | undefined;
+    const showLoginLink = site?.showLoginLink ?? true;
+    const hasAuthControls =
+        Boolean(auth.user) || showLoginLink || registerUrl !== null;
+
     // Below `md` a guest's sign-in and sign-up move into the menu panel, so
     // the brand keeps one line next to the locale switcher and menu trigger.
-    const guestActionsInMenu = !auth.user && navItems.length > 0;
+    const guestActionsInMenu =
+        !auth.user && hasAuthControls && navItems.length > 0;
 
     const authControls: ReactNode = auth.user ? (
         <AccountMenuTrigger user={auth.user} />
     ) : (
         <>
-            <Button
-                variant="ghost"
-                size="default"
-                href={loginUrl}
-                ariaLabel={t('nav.login')}
-                responsiveLabel
-            >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>{t('nav.login')}</span>
-            </Button>
+            {showLoginLink && (
+                <Button
+                    variant="ghost"
+                    size="default"
+                    href={loginUrl}
+                    ariaLabel={t('nav.login')}
+                    responsiveLabel
+                >
+                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('nav.login')}</span>
+                </Button>
+            )}
             {registerUrl !== null && (
                 <Button
                     variant="primary"
@@ -260,15 +271,17 @@ export function PublicHeader({
                 ) : undefined
             }
         >
-            <div
-                className={
-                    guestActionsInMenu
-                        ? 'hidden items-center gap-3 md:flex'
-                        : 'flex items-center gap-1.5 sm:gap-3'
-                }
-            >
-                {authControls}
-            </div>
+            {hasAuthControls && (
+                <div
+                    className={
+                        guestActionsInMenu
+                            ? 'hidden items-center gap-3 md:flex'
+                            : 'flex items-center gap-1.5 sm:gap-3'
+                    }
+                >
+                    {authControls}
+                </div>
+            )}
             {search !== undefined && (
                 <SiteSearch
                     searchUrl={search.url}
@@ -292,9 +305,11 @@ export function PublicHeader({
                     footer={
                         guestActionsInMenu ? (
                             <>
-                                <Button variant="outline" href={loginUrl}>
-                                    {t('nav.login')}
-                                </Button>
+                                {showLoginLink && (
+                                    <Button variant="outline" href={loginUrl}>
+                                        {t('nav.login')}
+                                    </Button>
+                                )}
                                 {registerUrl !== null && (
                                     <Button
                                         variant="primary"

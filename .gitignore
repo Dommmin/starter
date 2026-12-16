@@ -36,3 +36,4 @@ yarn-error.log
 /playwright/.auth
 .vitest/
 .playwright-mcp
+/database/demo-images/**/*.jpg

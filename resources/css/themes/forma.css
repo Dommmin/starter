@@ -1,0 +1,184 @@
+/*
+ * Forma theme decoration.
+ *
+ * Token values live in App\Themes\FormaTheme. This file brings the editorial
+ * composition, the fonts of the theme and one detail: a drawing scale above
+ * the closing wordmark. Photos carry the rest.
+ */
+@import '../compositions/editorial.css';
+
+/* Jost and Hanken Grotesk, SIL OFL 1.1 (resources/fonts/forma). */
+@font-face {
+    font-family: 'Jost';
+    font-weight: 300;
+    font-display: swap;
+    src: url('../../fonts/forma/jost-latin-300.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+        U+FFFD;
+}
+
+@font-face {
+    font-family: 'Jost';
+    font-weight: 300;
+    font-display: swap;
+    src: url('../../fonts/forma/jost-latin-ext-300.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'Jost';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../../fonts/forma/jost-latin-400.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+        U+FFFD;
+}
+
+@font-face {
+    font-family: 'Jost';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../../fonts/forma/jost-latin-ext-400.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'Hanken Grotesk';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../../fonts/forma/hanken-grotesk-latin-400.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+        U+FFFD;
+}
+
+@font-face {
+    font-family: 'Hanken Grotesk';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../../fonts/forma/hanken-grotesk-latin-ext-400.woff2')
+        format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'Hanken Grotesk';
+    font-weight: 500;
+    font-display: swap;
+    src: url('../../fonts/forma/hanken-grotesk-latin-500.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+        U+FFFD;
+}
+
+@font-face {
+    font-family: 'Hanken Grotesk';
+    font-weight: 500;
+    font-display: swap;
+    src: url('../../fonts/forma/hanken-grotesk-latin-ext-500.woff2')
+        format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'Hanken Grotesk';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../../fonts/forma/hanken-grotesk-latin-600.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+        U+FFFD;
+}
+
+@font-face {
+    font-family: 'Hanken Grotesk';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../../fonts/forma/hanken-grotesk-latin-ext-600.woff2')
+        format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+/* Button gradients move away from the text colour, never towards it. */
+html[data-theme='forma']:where(:not([data-surface='admin'])) {
+    --button-shade: black;
+    /* Jost is drawn wider than Fraunces and needs less tightening. */
+    --heading-tracking: -0.02em;
+    --heading-page-leading: 1.06;
+    /* Jost ships in 300 and 400 only: bolder text keeps 400, not a fake. */
+    font-synthesis-weight: none;
+}
+
+html.dark[data-theme='forma']:where(:not([data-surface='admin'])) {
+    --button-shade: white;
+}
+
+/* Lacquer: an almost flat fill, a shade deeper at the bottom edge. */
+html[data-theme='forma']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='primary'] {
+    background-image: linear-gradient(
+        180deg,
+        var(--primary),
+        color-mix(in oklab, var(--primary) 92%, var(--button-shade))
+    );
+}
+
+html[data-theme='forma']:where(:not([data-surface='admin']))
+    main
+    [data-slot='button'][data-variant='primary']:hover {
+    background-image: linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--primary) 90%, var(--button-shade)),
+        color-mix(in oklab, var(--primary) 84%, var(--button-shade))
+    );
+}
+
+/* A drawing scale: a mark every 8 px, a longer one every 80 px. */
+html[data-theme='forma']:where(:not([data-surface='admin']))
+    [data-slot='site-footer'] {
+    position: relative;
+    border-top-color: transparent;
+}
+
+html[data-theme='forma']:where(:not([data-surface='admin']))
+    [data-slot='site-footer']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 0.875rem;
+    pointer-events: none;
+    background-image:
+        repeating-linear-gradient(
+            90deg,
+            var(--primary) 0 1px,
+            transparent 1px 80px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--primary) 55%, transparent) 0 1px,
+            transparent 1px 8px
+        );
+    background-repeat: no-repeat;
+    background-size:
+        100% 100%,
+        100% 45%;
+}

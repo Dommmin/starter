@@ -27,7 +27,7 @@ import {
     Surface,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 import { homeIcons } from './home-icons';
 
@@ -246,7 +246,7 @@ function Actions({
  */
 function HeroSection({ content }: { content: App.Data.Home.HomeHeroData }) {
     const { image } = content;
-    const overlay = useVisualDirection() === 'editorial' && image !== null;
+    const overlay = useComposition().hero === 'overlay' && image !== null;
     const stats = toStatItems(content.stats);
 
     return (
@@ -625,7 +625,7 @@ function PortfolioSection({
     tone: BandTone;
 }) {
     const { t } = useTranslation();
-    const direction = useVisualDirection();
+    const { portfolio } = useComposition();
 
     return (
         <Section tone={tone} spacing="relaxed" container="wide">
@@ -636,7 +636,7 @@ function PortfolioSection({
                     description={content.description}
                     split
                 />
-                {direction === 'editorial' ? (
+                {portfolio === 'covers' ? (
                     <CoverList
                         headingLevel={content.title ? 3 : 2}
                         items={content.items.map((item, index) => ({
@@ -732,7 +732,7 @@ function TeamSection({
 
     return (
         <Section tone={tone} spacing="relaxed" container="wide">
-            <Grid layout={content.title ? 'features' : 'cards'} gap="default">
+            <Stack gap="relaxed">
                 {(content.title || content.description) && (
                     <SectionHeading
                         eyebrow={t('home.eyebrows.team')}
@@ -740,62 +740,66 @@ function TeamSection({
                         description={content.description}
                     />
                 )}
-                {content.items.map((member, index) => (
-                    <Surface
-                        key={`${index}-${member.name}`}
-                        as="article"
-                        radius="lg"
-                        spotlight
-                    >
-                        <Stack gap="default">
-                            {member.photo ? (
-                                <Image
-                                    src={member.photo.src}
-                                    srcset={member.photo.srcset}
-                                    sources={member.photo.sources}
-                                    width={member.photo.width}
-                                    height={member.photo.height}
-                                    alt={member.photoAlt}
-                                    sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
-                                    frame="square"
-                                />
-                            ) : (
-                                <Avatar
-                                    name={member.name}
-                                    fallback={initials(member.name)}
-                                    size="lg"
-                                />
-                            )}
-                            <Stack gap="none">
-                                <Heading
-                                    level={content.title ? 3 : 2}
-                                    variant="group"
-                                >
-                                    {member.name}
-                                </Heading>
-                                <Text variant="label" tone="primary">
-                                    {member.role}
-                                </Text>
+                <Grid layout="cards" gap="default">
+                    {content.items.map((member, index) => (
+                        <Surface
+                            key={`${index}-${member.name}`}
+                            as="article"
+                            radius="lg"
+                            spotlight
+                        >
+                            <Stack gap="default">
+                                {member.photo ? (
+                                    <Image
+                                        src={member.photo.src}
+                                        srcset={member.photo.srcset}
+                                        sources={member.photo.sources}
+                                        width={member.photo.width}
+                                        height={member.photo.height}
+                                        alt={member.photoAlt}
+                                        sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
+                                        frame="square"
+                                    />
+                                ) : (
+                                    <Avatar
+                                        name={member.name}
+                                        fallback={initials(member.name)}
+                                        size="lg"
+                                    />
+                                )}
+                                <Stack gap="none">
+                                    <Heading
+                                        level={content.title ? 3 : 2}
+                                        variant="group"
+                                    >
+                                        {member.name}
+                                    </Heading>
+                                    <Text variant="label" tone="primary">
+                                        {member.role}
+                                    </Text>
+                                </Stack>
+                                {member.bio && (
+                                    <Text tone="muted">{member.bio}</Text>
+                                )}
+                                {member.skills.length > 0 && (
+                                    <Inline gap="tight" wrap>
+                                        {member.skills.map(
+                                            (skill, skillIndex) => (
+                                                <Badge
+                                                    key={`${skillIndex}-${skill}`}
+                                                    tone="outline"
+                                                >
+                                                    {skill}
+                                                </Badge>
+                                            ),
+                                        )}
+                                    </Inline>
+                                )}
                             </Stack>
-                            {member.bio && (
-                                <Text tone="muted">{member.bio}</Text>
-                            )}
-                            {member.skills.length > 0 && (
-                                <Inline gap="tight" wrap>
-                                    {member.skills.map((skill, skillIndex) => (
-                                        <Badge
-                                            key={`${skillIndex}-${skill}`}
-                                            tone="outline"
-                                        >
-                                            {skill}
-                                        </Badge>
-                                    ))}
-                                </Inline>
-                            )}
-                        </Stack>
-                    </Surface>
-                ))}
-            </Grid>
+                        </Surface>
+                    ))}
+                </Grid>
+            </Stack>
         </Section>
     );
 }

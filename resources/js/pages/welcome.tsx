@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { HomeSections } from '@/components/home/home-sections';
 import { BackToTop, PublicChrome, Seo } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 type WelcomeProps = App.Data.Content.WelcomePageData;
@@ -14,9 +14,9 @@ export default function Welcome() {
         (page.props as { i18n?: { alternateUrls?: Record<string, string> } })
             .i18n?.alternateUrls ?? {};
     const canonicalUrl = alternateUrls[locale];
-    const direction = useVisualDirection();
+    const { hero } = useComposition();
     const headerOverlay =
-        direction === 'editorial' &&
+        hero === 'overlay' &&
         sections[0]?.type === 'hero' &&
         sections[0].content.image !== null;
 

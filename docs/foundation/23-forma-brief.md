@@ -26,7 +26,7 @@ Pierwszy ekran: zdjęcie na całą szerokość i prawie całą wysokość okna, 
 | Realizacje | duże pierwsze zdjęcie, reszta w dwóch przesuniętych kolumnach | przegląd |
 | Szczegół realizacji | okładka → przyklejony tytuł → wstęp → tabela parametrów → zdjęcia i dwa rozdziały → powiązane usługi → kontakt | dowód |
 | Usługi | numerowana lista 4 usług, bez zdjęć | oferta w minutę |
-| Szczegół usługi | opis → powiązane realizacje → kontakt | przejście do dowodu |
+| Szczegół usługi | okładka → opis → powiązane realizacje → kontakt | przejście do dowodu |
 | Studio | hero ze zdjęciem pracowni → zespół (3) → wezwanie do kontaktu | kto przyjdzie do domu |
 | Kontakt | formularz z krótką instrukcją | główna akcja |
 
@@ -105,31 +105,30 @@ Okładki są kadrowane do 3:2, 4:5 i 16:9, więc najważniejszy element musi le�
 
 | Klucz | Seria | Format | Użycie | Alt PL | Alt EN |
 | --- | --- | --- | --- | --- | --- |
-| `hero` | A | poziom | strona główna, podgląd w social media | Salon z przeszkloną ścianą i widokiem na las | Living room with a glazed wall facing the forest |
-| `forest-cover` | A | poziom | okładka: Dom pod lasem | Jadalnia z dębowym stołem przy oknie na ogród | Dining area with an oak table by the garden window |
-| `forest-a` | A | pion | treść | Schody z jasnego dębu z metalową balustradą | Pale oak staircase with a metal balustrade |
-| `forest-b` | A | pion | treść | Narożnik do czytania z fotelem i lampą | Reading corner with an armchair and a lamp |
-| `forest-c` | A | poziom | treść | Kuchnia z ciemnozieloną zabudową i kamiennym blatem | Kitchen with dark green cabinets and a stone worktop |
-| `tenement-cover` | B | poziom | okładka: Mieszkanie w kamienicy | Pokój dzienny w kamienicy z wysokimi oknami i sztukaterią | Tenement living room with tall windows and stucco |
-| `tenement-a` | B | pion | treść | Przejście między pokojami w amfiladzie | Doorways lined up between the rooms |
-| `tenement-b` | B | pion | treść | Odnowiony parkiet i próg z mosiądzu | Restored parquet with a brass threshold |
-| `tenement-c` | B | poziom | treść | Sypialnia z zabudową w kolorze ścian | Bedroom with wardrobes in the colour of the walls |
-| `mezzanine-cover` | C | poziom | okładka: Kawalerka z antresolą | Kawalerka z antresolą nad częścią kuchenną | Studio flat with a mezzanine above the kitchen |
-| `mezzanine-a` | C | pion | treść | Schody na antresolę z szufladami w stopniach | Stairs to the mezzanine with drawers in the steps |
-| `mezzanine-b` | C | pion | treść | Składany stół przy oknie | Folding table by the window |
-| `mezzanine-c` | C | poziom | treść | Miejsce do spania na antresoli pod oknem dachowym | Sleeping area on the mezzanine under a skylight |
-| `ceramics-cover` | D | poziom | okładka: Sklep z ceramiką | Wnętrze sklepu z ceramiką z długim stołem ekspozycyjnym | Ceramics shop interior with a long display table |
-| `ceramics-a` | D | pion | treść | Półki z misami w świetle z witryny | Shelves of bowls in the light of the shop window |
-| `ceramics-b` | D | pion | treść | Lada z forniru i lampa nad kasą | Veneer counter with a lamp above the till |
-| `ceramics-c` | D | poziom | treść | Stanowisko do pakowania na zapleczu sklepu | Packing table at the back of the shop |
-| `studio` | – | poziom | hero strony Studio | Stół w pracowni z próbkami drewna, kamienia i tkanin | Studio table with samples of wood, stone and fabric |
-| `team-lena` | E | kwadrat | zespół | Portret Leny Modrzyk | Portrait of Lena Modrzyk |
-| `team-igor` | E | kwadrat | zespół | Portret Igora Sadlika | Portrait of Igor Sadlik |
-| `team-hanna` | E | kwadrat | zespół | Portret Hanny Wirskiej | Portrait of Hanna Wirska |
+| `hero` | A | poziom | strona główna, podgląd w social media | Jadalnia z czarnym stołem i oknami na las | Dining area with a black table and windows facing the forest |
+| `forest-cover` | A | poziom | okładka: Dom pod lasem | Parter domu: stół, dwie kanapy i kominek w jednym wnętrzu | Ground floor with the table, two sofas and the fireplace in one room |
+| `forest-a` | A | pion | treść | Kominek w porannym słońcu i szachy na stoliku | Fireplace in the morning sun and a chess set on the table |
+| `forest-b` | A | pion | treść | Stół przy oknie na las i miedziane kinkiety | Table by the forest window and copper wall lamps |
+| `forest-c` | A | poziom | treść, okładka usługi Projekt wnętrza | Salon z beżową kanapą, kominkiem i tapetą w brzozy | Living room with a beige sofa, a fireplace and birch wallpaper |
+| `old-house-cover` | B | poziom | okładka: Stary dom na wzgórzu | Salon starego domu z kamiennym kominkiem i schodami | Living room of an old house with a stone fireplace and stairs |
+| `old-house-a` | B | pion | treść | Widok z korytarza na sypialnię i deski podłogi | View from the hallway into the bedroom over the old floorboards |
+| `old-house-b` | B | pion | treść | Biała kuchnia otwarta po dach, z drewnianą belką | White kitchen open to the roof with a timber beam |
+| `old-house-c` | B | poziom | treść, okładka usługi Nadzór | Jadalnia z drewnianym stołem i widokiem na dolinę | Dining room with a wooden table and a view over the valley |
+| `mezzanine-cover` | C | poziom | okładka: Domek z antresolą | Wnętrze domku pod skośnym dachem z jasną kanapą i roślinami | Cabin interior under a steep roof with a pale sofa and plants |
+| `mezzanine-a` | C | pion | treść | Strome drewniane schody na antresolę | Steep wooden stairs to the mezzanine |
+| `mezzanine-b` | C | pion | treść | Kuchnia pod skosem z oknami dachowymi nad blatem | Kitchen under the slope with roof windows above the worktop |
+| `mezzanine-c` | C | poziom | treść, okładka usługi Meble na wymiar | Drewniane stopnie, a za nimi stół i krzesła | Wooden steps with a table and chairs behind them |
+| `photo-studio-cover` | D | poziom | okładka: Studio fotograficzne | Studio fotograficzne z antresolą i papierowymi lampami | Photo studio with a mezzanine and paper lanterns |
+| `photo-studio-a` | D | pion | treść | Dwa jasne fotele przed zasłoną | Two pale armchairs in front of a curtain |
+| `photo-studio-b` | D | pion | treść | Półki z rekwizytami nad siedziskami | Shelves of props above the benches |
+| `photo-studio-c` | D | poziom | treść | Krzesła, lampa i lustro przy betonowej ścianie | Chairs, a lamp and a mirror against a concrete wall |
+| `studio` | – | poziom | hero strony Studio, okładka usługi Konsultacja | Próbki kamienia, metalu i tkanin na stole | Samples of stone, metal and fabric on a table |
 
-Seria E to trzy różne osoby w tym samym świetle i na tym samym tle. Podpisujemy je fikcyjnymi nazwiskami, więc licencja musi na to pozwalać. Jeśli nie pozwala, zespół zostaje bez zdjęć.
+Zdjęcia pochodzą z Unsplash (2026-12-16). Opisy realizacji dopasowano do zdjęć: kamienicę, kawalerkę i sklep z ceramiką zastąpiły stary dom, domek z antresolą i studio fotograficzne, bo dla nich są pełne serie jednego wnętrza.
 
-Teksty i alty opisują zdjęcia, których jeszcze nie ma. Sama podmiana plików nie wymaga zmian w kodzie, ale po wyborze zdjęć trzeba porównać opisy z tym, co na nich widać, i w razie różnic poprawić `FormaImages.php` oraz `FormaContent.php`.
+Zespół nie ma zdjęć, tylko inicjały. Licencja Unsplash nie obejmuje wizerunku rozpoznawalnych osób, a portrety byłyby podpisane fikcyjnymi nazwiskami.
+
+Teksty i alty opisują wybrane zdjęcia. Sama podmiana plików nie wymaga zmian w kodzie, ale po wyborze zdjęć trzeba porównać opisy z tym, co na nich widać, i w razie różnic poprawić `FormaImages.php` oraz `FormaContent.php`.
 
 ### Licencje: co sprawdza właściciel
 
@@ -159,7 +158,7 @@ Suma SHA-256 łączy wpis z konkretnym plikiem. Dowód zakupu i treść licencji
 | | Zalecane | Limit |
 | --- | --- | --- |
 | Jeden plik | do 700 KB | 1,5 MB (większy przerywa zasiew) |
-| FORMA, 21 plików | do 15 MB | 31,5 MB |
+| FORMA, 18 plików | do 15 MB | 31,5 MB |
 | 5 dem | do 75 MB | – |
 | 10 dem | do 150 MB | – |
 

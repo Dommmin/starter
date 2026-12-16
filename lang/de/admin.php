@@ -1868,6 +1868,8 @@ return [
             'recipientHelp' => 'Nachrichten aus dem Kontaktformular werden an diese Adresse gesendet. Ohne Angabe wird die Adresse aus der Serverkonfiguration verwendet.',
             'defaultTheme' => 'Standarddesign',
             'defaultThemeHelp' => 'Gilt, bis Besucher selbst ein Design wählen.',
+            'showLoginLink' => 'Anmeldelink in der Kopfzeile',
+            'showLoginLinkHelp' => 'Für Besucher der Website sichtbar. Auch ohne den Link ist die Anmeldung unter /login möglich.',
             'favicon' => 'Browser-Symbol (Favicon)',
             'faviconHelp' => 'Quadratisches, geprüftes Bild aus der Mediathek, mindestens 192×192 px. Ohne Auswahl gilt das Standardsymbol.',
             'appIcon' => 'App-Symbol (auf dem Startbildschirm)',
@@ -2634,6 +2636,10 @@ return [
         'glass' => [
             'name' => 'Glas',
             'description' => 'Mattglas vor weichem blauem, violettem und mintfarbenem Licht.',
+        ],
+        'forma' => [
+            'name' => 'Forma',
+            'description' => 'Große Fotos, leichte geometrische Überschriften und tiefes Grün auf kühlem Weiß.',
         ],
     ],
     'seo' => [

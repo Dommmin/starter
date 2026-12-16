@@ -284,6 +284,7 @@ return [
         'service_ids' => 'usługi',
         'service_ids.*' => 'usługa',
         'site_key' => 'klucz witryny',
+        'show_login_link' => 'link logowania',
         'site_name' => 'nazwa strony',
         'site_url' => 'adres strony',
         'slug' => 'adres (slug)',

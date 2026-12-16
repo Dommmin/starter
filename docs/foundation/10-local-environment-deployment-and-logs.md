@@ -149,6 +149,8 @@ Migracja istniejącego serwera (operator): przenieś `APP_KEY` dokładnie w obec
 
 Osobna instalacja na osobnym hoście i bazie, wyłącznie z danymi syntetycznymi — nigdy na stronie klienta. W `shared/.env`: `APP_DEMO=true`, `ADMIN_REQUIRE_TWO_FACTOR=false` (konto demo nie ma 2FA), `MAIL_MAILER=log`, osobny `APP_KEY`. Pierwsze uruchomienie: `php artisan demo:reset` (migracje od zera + seed z treściami przykładowymi; komenda odmawia pracy bez `APP_DEMO=true`). Scheduler wykonuje `demo:reset` co godzinę.
 
+Instalacja z zestawem branżowym ma dodatkowo `DEMO_SEEDER=<zestaw>`, języki zestawu (np. `APP_PUBLIC_LOCALES=pl,en`, `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_FALLBACK=pl`) i `DEMO_IMAGES_PATH` z katalogiem zdjęć poza release'em (np. `shared/demo-images`, podkatalog na zestaw). Jedna instalacja pokazuje jeden zestaw. Nowe zdjęcia są widoczne po `demo:reset`.
+
 Zachowanie: strona logowania ma przycisk „Wejdź do panelu demo” (`POST /_demo/login`, trasa istnieje tylko przy `APP_DEMO=true`, loguje konto `DemoContent::USER_EMAIL`); `BlockChangesInDemo` odrzuca każde żądanie poza GET/HEAD/OPTIONS z wyjątkiem logowania i wylogowania (strona: toast, JSON: 403) — także formularz kontaktowy, rejestrację i zmianę hasła; panel pokazuje baner demo. Lokalny `/_dev/login-as-admin` pozostaje wyłącznie dla `APP_ENV=local`.
 
 ## Dowody wymagane przed produkcją

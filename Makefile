@@ -18,7 +18,24 @@ E2E_COMPOSE := $(COMPOSE) -f compose.yaml -f compose.e2e.yaml --profile e2e --pr
 # service in compose.e2e.yaml, but APP_ENV=local for the local-only commands.
 E2E_RUN := $(E2E_COMPOSE) run --rm --no-deps -e APP_ENV=local -e E2E_PASSWORD app
 RUN := $(COMPOSE) run --rm --no-deps app
+# Recreated containers can swap addresses; nginx resolves `app` only on (re)load.
+RELOAD_WEB = $(COMPOSE) exec -T web nginx -s reload
 ARGS ?=
+# `make e2e SET=forma` seeds that demo set (config/demo.php) instead of the
+# suite's data and runs only the demo specs, which need no accounts.
+SET ?=
+ifeq ($(SET),)
+E2E_SEED = $(E2E_RUN) php artisan migrate:fresh --force --no-interaction \
+	&& $(E2E_RUN) php artisan cache:clear --no-interaction \
+	&& $(E2E_RUN) php artisan app:e2e-prepare --client-host=playwright --no-interaction
+E2E_SPECS =
+else
+E2E_SET_RUN = $(E2E_COMPOSE) run --rm --no-deps -e APP_ENV=local -e DEMO_SEEDER=$(SET) app
+E2E_SEED = $(E2E_SET_RUN) php artisan cache:clear --no-interaction \
+	&& $(E2E_SET_RUN) php artisan migrate:fresh --force --seed --no-interaction \
+	&& $(E2E_SET_RUN) php artisan cache:clear --no-interaction
+E2E_SPECS = demo-set.spec.ts demo-screens.spec.ts --project=chromium --no-deps
+endif
 ifeq ($(DB_ENGINE),pgsql)
 E2E_CREATE_DATABASE = $(COMPOSE) exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$${POSTGRES_DB}_e2e" -tAc "SELECT 1" >/dev/null 2>&1 || createdb -U "$$POSTGRES_USER" "$${POSTGRES_DB}_e2e"'
 DB_CONSOLE = exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
@@ -152,19 +169,18 @@ assets: ## Zbuduj assety klienta i SSR
 	@rm -f public/hot
 	$(RUN) npm run build:ssr
 
-e2e: env ## E2E Playwright na buildzie produkcyjnym + SSR, APP_ENV=e2e (zatrzymuje Vite); ARGS='--grep nazwa'
+e2e: env ## E2E Playwright na buildzie produkcyjnym + SSR, APP_ENV=e2e (zatrzymuje Vite); ARGS='--grep nazwa', SET=forma: tylko zestaw demo
 	$(COMPOSE) stop vite
 	@rm -f public/hot
 	$(RUN) npm run build:ssr
 	$(E2E_COMPOSE) up -d --wait --wait-timeout 180 web queue ssr playwright
+	$(RELOAD_WEB)
 	@E2E_PASSWORD="$${E2E_PASSWORD:-$$(od -An -tx1 -N18 /dev/urandom | tr -d ' \n')}"; export E2E_PASSWORD; \
 	$(E2E_CREATE_DATABASE) \
-	&& $(E2E_RUN) php artisan migrate:fresh --force --no-interaction \
-	&& $(E2E_RUN) php artisan cache:clear --no-interaction \
-	&& $(E2E_RUN) php artisan app:e2e-prepare --client-host=playwright --no-interaction \
-	&& $(E2E_COMPOSE) exec -T -e E2E_PASSWORD playwright npx playwright test $(ARGS); \
+	&& $(E2E_SEED) \
+	&& $(E2E_COMPOSE) exec -T -e E2E_PASSWORD -e E2E_DEMO_SET=$(SET) playwright npx playwright test $(E2E_SPECS) $(ARGS); \
 	status=$$?; $(E2E_COMPOSE) rm --stop --force ssr playwright; \
-	$(COMPOSE) up -d --wait --wait-timeout 180 web queue; \
+	$(COMPOSE) up -d --wait --wait-timeout 180 web queue; $(RELOAD_WEB); \
 	echo 'Usługi wróciły do APP_ENV=local; serwer Vite dev pozostaje zatrzymany (`make up`).'; exit $$status
 
 init-project: env ## Start nowego projektu: marka, języki, admin, demo; ARGS='--dry-run' (local)

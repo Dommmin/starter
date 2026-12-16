@@ -70,7 +70,7 @@ Schedule::command('horizon:snapshot')
     ->onOneServer();
 
 Schedule::command('demo:reset')
-    ->hourly()
+    ->hourlyAt((string) config('demo.reset_minute'))
     ->onOneServer()
     ->withoutOverlapping()
     ->when(fn (): bool => (bool) config('demo.enabled'));

@@ -4,12 +4,16 @@ use App\Actions\Demo\RebuildDemoDatabase;
 use App\Models\Article;
 use App\Models\Faq;
 use App\Models\User;
+use App\Repositories\Settings\SiteSettingsRepository;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoContent;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schedule as ScheduleFacade;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
@@ -172,3 +176,55 @@ test('the rebuild refuses to run outside the demo', function () {
 
     expect(Faq::query()->whereKey($faq->id)->exists())->toBeTrue();
 });
+
+test('a public demo asks search engines not to index it, whatever the panel switch says', function () {
+    $this->get(route('home'))->assertOk()->assertHeaderMissing('X-Robots-Tag');
+
+    enableDemo();
+
+    $this->get(route('home'))->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect(app(SiteSettingsRepository::class)->isNoindexSwitchOn())->toBeFalse();
+});
+
+test('demo:reset runs at the configured minute of every hour', function (?int $minute, string $expression) {
+    if ($minute !== null) {
+        config(['demo.reset_minute' => $minute]);
+    }
+
+    // The schedule reads the minute when routes/console.php is loaded.
+    app()->forgetInstance(Schedule::class);
+    ScheduleFacade::clearResolvedInstance(Schedule::class);
+    require base_path('routes/console.php');
+
+    $event = collect(app(Schedule::class)->events())
+        ->sole(fn (Event $event): bool => str_contains((string) $event->command, 'demo:reset'));
+
+    expect($event->expression)->toBe($expression);
+})->with([
+    'default' => [null, '0 * * * *'],
+    'configured' => [17, '17 * * * *'],
+]);
+
+test('the reset minute from the environment stays within the hour', function (?string $value, int $minute) {
+    $previous = $_SERVER['DEMO_RESET_MINUTE'] ?? null;
+    unset($_SERVER['DEMO_RESET_MINUTE']);
+
+    if ($value !== null) {
+        $_SERVER['DEMO_RESET_MINUTE'] = $value;
+    }
+
+    try {
+        expect((require config_path('demo.php'))['reset_minute'])->toBe($minute);
+    } finally {
+        unset($_SERVER['DEMO_RESET_MINUTE']);
+
+        if ($previous !== null) {
+            $_SERVER['DEMO_RESET_MINUTE'] = $previous;
+        }
+    }
+})->with([
+    'unset' => [null, 0],
+    'inside the range' => ['17', 17],
+    'above the range' => ['75', 59],
+    'below the range' => ['-3', 0],
+]);

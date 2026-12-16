@@ -7,6 +7,11 @@
 POSTMARK_API_KEY
 RESEND_API_KEY
 
+# Public demo (config/demo.php); APP_DEMO itself is in production.env.example
+DEMO_SEEDER
+DEMO_RESET_MINUTE
+DEMO_IMAGES_PATH
+
 # Contact form (config/contact.php)
 CONTACT_RECIPIENT
 CONTACT_RETENTION_DAYS

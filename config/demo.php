@@ -22,6 +22,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Reset minute
+    |--------------------------------------------------------------------------
+    |
+    | Minute of every hour at which the scheduler runs `demo:reset`. Give each
+    | demo installation on one server its own, so they do not rebuild their
+    | databases at the same moment.
+    |
+    */
+
+    'reset_minute' => max(0, min(59, (int) env('DEMO_RESET_MINUTE', 0))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Demo set
     |--------------------------------------------------------------------------
     |

@@ -125,11 +125,12 @@ test('a service keeps its rich text body in the record and in the translation', 
     $record = $default === 'en' ? $en : $pl;
     $translation = $default === 'en' ? $pl : $en;
 
+    // MySQL reorders the keys of a JSON column, so compare without their order.
     expect($stored->slug)->toBe($recordSlug)
-        ->and($stored->body)->toBe($record)
+        ->and($stored->body)->toEqual($record)
         ->and($stored->translations)->toHaveCount(1)
         ->and($stored->translations->first()->slug)->toBe($translationSlug)
-        ->and($stored->translations->first()->body)->toBe($translation);
+        ->and($stored->translations->first()->body)->toEqual($translation);
 })->with([
     'default English' => ['en', 'check-up', 'przeglad'],
     'default Polish' => ['pl', 'przeglad', 'check-up'],

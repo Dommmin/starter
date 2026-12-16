@@ -259,6 +259,7 @@ return [
     ],
 
     'services' => [
+        'projectsHeading' => 'Projects with this service',
         'title' => 'Services',
         'description' => 'See what we can help with.',
         'empty' => 'Nothing has been published here yet.',

@@ -5,47 +5,59 @@ import {
     Section,
     Stack,
 } from '@/design-system/primitives';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 type NextStepsProps = {
-    services?: App.Data.Content.PublicRelatedLinkData[];
+    /** Heading of the related list. */
+    heading: string;
+    links: App.Data.Content.PublicRelatedLinkData[];
     contactUrl?: string | null;
+    /** The container of the page body, so the block keeps its text axis. */
+    container: 'reading' | 'wide';
 };
 
 /**
- * The path onward from a project or a service: the related services as a
- * numbered list of links (when given) and a primary button to the contact
- * section of the home page. Renders nothing without either, in every visual
- * direction.
+ * The path onward from a project or a service: the related records as a
+ * numbered list of links and a primary button to the contact section of the
+ * home page. A composition with a quote band carries that button there
+ * (`QuoteCta`), so the page never has two. Renders nothing without either.
  */
-export function NextSteps({ services = [], contactUrl }: NextStepsProps) {
+export function NextSteps({
+    heading,
+    links,
+    contactUrl,
+    container,
+}: NextStepsProps) {
     const { t } = useTranslation();
+    const { quoteCta } = useComposition();
+    const contactHref = quoteCta === 'none' ? contactUrl : null;
 
-    if (services.length === 0 && !contactUrl) {
+    if (links.length === 0 && !contactHref) {
         return null;
     }
 
     return (
-        <Section spacing="default" container="wide">
+        <Section spacing="default" container={container}>
             <Stack gap="relaxed">
-                {services.length > 0 && (
+                {links.length > 0 && (
                     <Stack gap="default">
                         <Heading level={2} variant="section">
-                            {t('projects.servicesHeading')}
+                            {heading}
                         </Heading>
                         <NumberedList
                             headingLevel={3}
-                            items={services.map((service) => ({
-                                id: service.url,
-                                title: service.title,
-                                href: service.url,
+                            items={links.map((link) => ({
+                                id: link.url,
+                                title: link.title,
+                                href: link.url,
                             }))}
                         />
                     </Stack>
                 )}
-                {contactUrl && (
+                {contactHref && (
                     <div>
-                        <Button variant="primary" size="lg" href={contactUrl}>
+                        <Button variant="primary" size="lg" href={contactHref}>
                             {t('nextSteps.contact')}
                         </Button>
                     </div>

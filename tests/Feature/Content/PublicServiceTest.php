@@ -3,6 +3,8 @@
 use App\Enums\HomeSectionType;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
+use App\Models\Project;
+use App\Models\ProjectTranslation;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -101,4 +103,50 @@ test('the detail renders the body of the page language below the description', f
     $this->get('/pl/services/kuchnie')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'Polski rozdział') && ! str_contains((string) $html, 'English')));
     $this->get('/services/plain')->assertInertia(fn (Assert $page) => $page->where('bodyHtml', null));
+});
+
+test('the detail lists the published projects of the service in catalog order', function () {
+    $service = Service::factory()->create(['published' => true, 'slug' => 'roofing']);
+    $second = Project::factory()->create(['published' => true, 'name' => 'Second']);
+    $first = Project::factory()->create(['published' => true, 'name' => 'First']);
+    $draft = Project::factory()->create(['published' => false]);
+    Project::factory()->create(['published' => true]);
+    $second->forceFill(['position' => 2])->save();
+    $first->forceFill(['position' => 1])->save();
+
+    foreach ([$second, $first, $draft] as $project) {
+        $project->services()->attach($service);
+    }
+
+    $this->get(route('services.show', ['slug' => 'roofing']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('projects', 2)
+        ->where('projects.0.title', 'First')
+        ->where('projects.0.url', route('projects.show', ['slug' => $first->slug]))
+        ->where('projects.1.title', 'Second'));
+});
+
+test('the detail lists only the projects that exist in the page language', function () {
+    $service = Service::factory()->create(['published' => true]);
+    ServiceTranslation::factory()->for($service)->create(['locale' => 'pl', 'slug' => 'dachy']);
+    $translated = Project::factory()->create(['published' => true]);
+    $untranslated = Project::factory()->create(['published' => true]);
+    $draft = Project::factory()->create(['published' => false]);
+    ProjectTranslation::factory()->for($translated)->create(['locale' => 'pl', 'slug' => 'hala', 'name' => 'Hala']);
+    ProjectTranslation::factory()->for($draft)->create(['locale' => 'pl', 'slug' => 'szkic']);
+
+    foreach ([$translated, $untranslated, $draft] as $project) {
+        $project->services()->attach($service);
+    }
+
+    $this->get('/pl/services/dachy')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('projects', 1)
+        ->where('projects.0.title', 'Hala')
+        ->where('projects.0.url', url('/pl/projects/hala')));
+});
+
+test('a service without projects carries an empty list', function () {
+    Service::factory()->create(['published' => true, 'slug' => 'lonely']);
+
+    $this->get(route('services.show', ['slug' => 'lonely']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->has('projects', 0));
 });

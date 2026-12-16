@@ -47,3 +47,23 @@ html[data-direction='industrial'] [data-slot='button'][data-variant='outline'] {
     border-width: 2px;
     border-color: var(--foreground);
 }
+
+/*
+ * Rich text subheadings follow the other headings, with room above them and
+ * between a table and what comes next to it.
+ */
+html[data-direction='industrial'] .rich-text :is(h2, h3, h4) {
+    font-family: var(--font-heading);
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-tracking);
+    text-transform: var(--heading-transform);
+}
+
+html[data-direction='industrial'] .rich-text > * + :is(h2, h3, h4) {
+    margin-top: 2.5rem;
+}
+
+html[data-direction='industrial'] .rich-text > * + [data-table],
+html[data-direction='industrial'] .rich-text > [data-table] + * {
+    margin-top: 2rem;
+}

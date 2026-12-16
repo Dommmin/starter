@@ -1510,6 +1510,7 @@ declare namespace App {
                 noindex: boolean;
                 ogImage: string | null;
                 contactUrl: string | null;
+                projects: App.Data.Content.PublicRelatedLinkData[];
             };
             export type PublicServiceListData = {
                 items: App.Data.Content.PublicServiceSummaryData[];

@@ -36,6 +36,7 @@ export default function PublicServiceShow({
     noindex,
     ogImage,
     contactUrl,
+    projects,
 }: App.Data.Content.PublicServiceData) {
     const { t, formatDate } = useTranslation();
     const { serviceDetail } = useComposition();
@@ -169,8 +170,13 @@ export default function PublicServiceShow({
                         </article>
                     </Section>
                 )}
-                <NextSteps contactUrl={contactUrl} />
-                <QuoteCta />
+                <NextSteps
+                    heading={t('services.projectsHeading')}
+                    links={projects}
+                    contactUrl={contactUrl}
+                    container={serviceDetail === 'column' ? 'reading' : 'wide'}
+                />
+                <QuoteCta contactUrl={contactUrl} />
             </PublicChrome>
         </>
     );

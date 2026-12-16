@@ -13,6 +13,9 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 class PublicServiceData extends Data
 {
+    /**
+     * @param  list<PublicRelatedLinkData>  $projects  Published projects of the service in the page language.
+     */
     public function __construct(
         public string $title,
         public ?string $summary,
@@ -28,5 +31,6 @@ class PublicServiceData extends Data
         public bool $noindex = false,
         public ?string $ogImage = null,
         public ?string $contactUrl = null,
+        public array $projects = [],
     ) {}
 }

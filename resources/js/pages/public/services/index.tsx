@@ -1,19 +1,13 @@
 import { router } from '@inertiajs/react';
 import { QuoteCta } from '@/components/content/quote-cta';
+import { ServiceList } from '@/components/content/service-list';
 import {
-    Card,
-    CardContent,
     EmptyState,
-    Grid,
     Heading,
-    Image,
-    Link,
-    NumberedList,
     Paginator,
     PublicChrome,
     Section,
     Seo,
-    SplitLayout,
     Stack,
     Text,
 } from '@/design-system/primitives';
@@ -29,7 +23,7 @@ export default function PublicServicesIndex({
     pagination,
     locale,
 }: App.Data.Content.PublicServiceListData) {
-    const { t, formatDate } = useTranslation();
+    const { t } = useTranslation();
     const { serviceList } = useComposition();
 
     function goToPage(page: number) {
@@ -69,130 +63,13 @@ export default function PublicServicesIndex({
 
                         {items.length === 0 ? (
                             <EmptyState title={t('services.empty')} />
-                        ) : serviceList === 'numbered-feature' ? (
-                            <NumberedList
-                                headingLevel={2}
-                                size="feature"
-                                items={items.map((item) => ({
-                                    id: item.url,
-                                    title: item.title,
-                                    href: item.url,
-                                    description: item.summary ?? undefined,
-                                }))}
-                            />
-                        ) : serviceList === 'numbered-beside-lead' ? (
-                            <SplitLayout
-                                ratio="primary-narrow"
-                                gap="relaxed"
-                                stickyPrimary
-                                primary={
-                                    <Text variant="lead" tone="muted">
-                                        {t('services.description')}
-                                    </Text>
-                                }
-                                secondary={
-                                    <NumberedList
-                                        headingLevel={2}
-                                        items={items.map((item) => ({
-                                            id: item.url,
-                                            title: item.title,
-                                            href: item.url,
-                                            description:
-                                                item.summary ?? undefined,
-                                        }))}
-                                    />
-                                }
-                            />
-                        ) : serviceList === 'numbered-cover-cards' ? (
-                            <Grid
-                                layout={items.length === 2 ? 'split' : 'cards'}
-                            >
-                                {items.map((item, index) => (
-                                    <Card key={item.url}>
-                                        {item.cover && (
-                                            <Image
-                                                src={item.cover.src}
-                                                srcset={item.cover.srcset}
-                                                sources={item.cover.sources}
-                                                width={item.cover.width}
-                                                height={item.cover.height}
-                                                alt={item.coverAlt}
-                                                sizes="(min-width: 64rem) 33vw, 100vw"
-                                                frame="wide"
-                                                fit="cover"
-                                            />
-                                        )}
-                                        <CardContent>
-                                            <Stack gap="tight">
-                                                <Text
-                                                    variant="label"
-                                                    tone="primary"
-                                                    as="p"
-                                                >
-                                                    {String(index + 1).padStart(
-                                                        2,
-                                                        '0',
-                                                    )}
-                                                </Text>
-                                                <Heading
-                                                    level={2}
-                                                    variant="section"
-                                                >
-                                                    <Link href={item.url}>
-                                                        {item.title}
-                                                    </Link>
-                                                </Heading>
-                                                {item.summary && (
-                                                    <Text>{item.summary}</Text>
-                                                )}
-                                            </Stack>
-                                        </CardContent>
-                                    </Card>
-                                ))}
-                            </Grid>
                         ) : (
-                            <Grid layout="cards">
-                                {items.map((item) => (
-                                    <Card key={item.url}>
-                                        <CardContent>
-                                            <Stack gap="tight">
-                                                <Heading
-                                                    level={2}
-                                                    variant="group"
-                                                >
-                                                    <Link href={item.url}>
-                                                        {item.title}
-                                                    </Link>
-                                                </Heading>
-                                                {item.summary && (
-                                                    <Text tone="muted">
-                                                        {item.summary}
-                                                    </Text>
-                                                )}
-                                                {item.updatedAt && (
-                                                    <Text
-                                                        variant="caption"
-                                                        tone="muted"
-                                                    >
-                                                        {t(
-                                                            'services.updatedOn',
-                                                            {
-                                                                date: formatDate(
-                                                                    item.updatedAt,
-                                                                    {
-                                                                        dateStyle:
-                                                                            'long',
-                                                                    },
-                                                                ),
-                                                            },
-                                                        )}
-                                                    </Text>
-                                                )}
-                                            </Stack>
-                                        </CardContent>
-                                    </Card>
-                                ))}
-                            </Grid>
+                            <ServiceList
+                                items={items}
+                                headingLevel={2}
+                                lead={t('services.description')}
+                                showUpdated
+                            />
                         )}
 
                         {pagination.totalPages > 1 && (

@@ -3,16 +3,14 @@ import { demoSet, journeysOf } from './demo-journeys';
 
 /**
  * The path every industry site depends on: home → project → service →
- * contact, in the same tab, in both languages of the demo set. The full suite
+ * contact, in the same tab, in both languages of the demo set. A set without
+ * projects goes home → service → contact. The full suite
  * runs it on the neutral set (PrepareE2eCommand seeds its catalog and the
  * portfolio section), `make e2e SET=<key>` on a chosen one.
  */
 const contactLabels = {
-    en: { contact: 'Talk to us about your project', send: 'Send message' },
-    pl: {
-        contact: 'Porozmawiaj z nami o swoim projekcie',
-        send: 'Wyślij wiadomość',
-    },
+    en: { contact: 'Get in touch', send: 'Send message' },
+    pl: { contact: 'Skontaktuj się z nami', send: 'Wyślij wiadomość' },
 } as const;
 
 test.describe(`catalog journey of the ${demoSet} demo set`, () => {
@@ -20,25 +18,49 @@ test.describe(`catalog journey of the ${demoSet} demo set`, () => {
         const { contact, send } = contactLabels[journey.locale];
         const alternate =
             journey.locale === 'en' ? /hreflang="pl"/i : /hreflang="en"/i;
-        test(`${journey.locale}: home → project → service → contact in one tab`, async ({
+        const { project, projectPath } = journey;
+        const route =
+            project === undefined
+                ? 'home → service'
+                : 'home → project → service';
+        test(`${journey.locale}: ${route} → contact in one tab`, async ({
             page,
             request,
         }) => {
-            // First HTML, before any JavaScript runs.
+            // First HTML, before any JavaScript runs. Links are absolute
+            // (http://web/...): match the path and the closing quote.
             const homeHtml = await (await request.get(journey.home)).text();
-            expect(homeHtml).toContain(journey.project);
-            // Links are absolute (http://web/...): match the path and the closing quote.
-            expect(homeHtml).toContain(`${journey.projectPath}"`);
+            // The page that carries the head of the journey: the project, or
+            // the service when the set has no projects.
+            let headPath = journey.servicePath;
+            let headHtml: string;
 
-            const projectResponse = await request.get(journey.projectPath);
-            expect(projectResponse.status()).toBe(200);
-            const projectHtml = await projectResponse.text();
-            expect(projectHtml).toContain(journey.project);
-            expect(projectHtml).toContain(journey.service);
-            expect(projectHtml).toMatch(/<link rel="canonical" href="[^"]+"/);
+            if (project !== undefined && projectPath !== undefined) {
+                expect(homeHtml).toContain(project);
+                expect(homeHtml).toContain(`${projectPath}"`);
+
+                const projectResponse = await request.get(projectPath);
+                expect(projectResponse.status()).toBe(200);
+                headPath = projectPath;
+                headHtml = await projectResponse.text();
+                expect(headHtml).toContain(project);
+                expect(headHtml).toContain(journey.service);
+            } else {
+                expect(homeHtml).toContain(journey.service);
+                expect(homeHtml).toContain(`${journey.servicePath}"`);
+
+                const serviceResponse = await request.get(journey.servicePath);
+                expect(serviceResponse.status()).toBe(200);
+                headHtml = await serviceResponse.text();
+                expect(headHtml).toContain(journey.service);
+            }
+
+            expect(headHtml, headPath).toMatch(
+                /<link rel="canonical" href="[^"]+"/,
+            );
             // Attribute names are case-insensitive; the SSR head writes `hrefLang`.
-            expect(projectHtml).toMatch(alternate);
-            expect(projectHtml).toMatch(
+            expect(headHtml, headPath).toMatch(alternate);
+            expect(headHtml, headPath).toMatch(
                 /<meta name="description" content="[^"]+"/,
             );
 
@@ -48,15 +70,20 @@ test.describe(`catalog journey of the ${demoSet} demo set`, () => {
                 journey.locale,
             );
 
-            const projectLink = page
-                .locator(`a[href$="${journey.projectPath}"]`)
-                .first();
-            await expect(projectLink).not.toHaveAttribute('target', '_blank');
-            await projectLink.click();
-            await expect(page).toHaveURL(new RegExp(`${journey.projectPath}$`));
-            await expect(
-                page.getByRole('heading', { level: 1, name: journey.project }),
-            ).toBeVisible();
+            if (project !== undefined && projectPath !== undefined) {
+                const projectLink = page
+                    .locator(`a[href$="${projectPath}"]`)
+                    .first();
+                await expect(projectLink).not.toHaveAttribute(
+                    'target',
+                    '_blank',
+                );
+                await projectLink.click();
+                await expect(page).toHaveURL(new RegExp(`${projectPath}$`));
+                await expect(
+                    page.getByRole('heading', { level: 1, name: project }),
+                ).toBeVisible();
+            }
 
             await page
                 .locator(`main a[href$="${journey.servicePath}"]`)

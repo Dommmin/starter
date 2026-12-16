@@ -12,6 +12,9 @@ enum VisualDirection: string
     /** The neutral starter look; renders no attribute. */
     case Default = 'default';
 
+    /** Care feel: soft 1rem corners, thin outlined cards without shadows, calm 600 weight headings, no own fonts. */
+    case Clinic = 'clinic';
+
     /** Magazine feel: Fraunces display, full-bleed photos, loose rhythm, sharp corners. */
     case Editorial = 'editorial';
 

@@ -2,16 +2,20 @@ import { existsSync, readFileSync } from 'node:fs';
 
 /**
  * What the shared demo specs need to know about a demo set
- * (config/demo.php): one project, one service it links to, and the pages to
- * look at. Each set brings them in `demo-sets/<key>.json`; `make e2e SET=<key>`
+ * (config/demo.php): one service, optionally the project that links to it,
+ * and the pages to look at. Each set brings them in `demo-sets/<key>.json`; `make e2e SET=<key>`
  * picks the set. Paths assume the E2E stack, where English is the default
  * language.
  */
 export type DemoJourney = {
     readonly locale: 'en' | 'pl';
     readonly home: string;
-    readonly project: string;
-    readonly projectPath: string;
+    /**
+     * Project and its path come together or not at all. A set without
+     * projects leaves both out: the journey then goes home → service.
+     */
+    readonly project?: string;
+    readonly projectPath?: string;
     readonly service: string;
     readonly servicePath: string;
     /** Further pages of the set for the screenshots. */
@@ -32,5 +36,18 @@ export function journeysOf(set: string): readonly DemoJourney[] {
         );
     }
 
-    return JSON.parse(readFileSync(file, 'utf8')) as DemoJourney[];
+    const journeys = JSON.parse(readFileSync(file, 'utf8')) as DemoJourney[];
+
+    for (const journey of journeys) {
+        if (
+            (journey.project === undefined) !==
+            (journey.projectPath === undefined)
+        ) {
+            throw new Error(
+                `Journey "${journey.locale}" of the demo set "${set}": give "project" and "projectPath" together or neither.`,
+            );
+        }
+    }
+
+    return journeys;
 }

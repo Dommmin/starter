@@ -64,6 +64,7 @@ test('a public page carries the composition of its theme', function (VisualDirec
         ->toContain('data-theme="test-direction"')
         ->toContain('data-direction="'.$direction->value.'"');
 })->with([
+    'clinic' => [VisualDirection::Clinic],
     'editorial' => [VisualDirection::Editorial],
     'industrial' => [VisualDirection::Industrial],
     'professional' => [VisualDirection::Professional],
@@ -89,6 +90,7 @@ test('the admin panel never carries the composition of the public theme', functi
         ->toContain('data-surface="admin"')
         ->not->toContain('data-direction=');
 })->with([
+    'clinic' => [VisualDirection::Clinic],
     'editorial' => [VisualDirection::Editorial],
     'industrial' => [VisualDirection::Industrial],
     'professional' => [VisualDirection::Professional],

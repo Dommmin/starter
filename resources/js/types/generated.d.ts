@@ -494,6 +494,10 @@ declare namespace App {
                           type: 'pricing';
                           content: App.Data.Home.PricingContentData;
                       }
+                    | {
+                          type: 'services';
+                          content: App.Data.Home.ServicesContentData;
+                      }
                 );
                 export type HomeSectionIndexData = {
                     items: App.Data.Admin.HomeSections.HomeSectionListItemData[];
@@ -1673,7 +1677,14 @@ declare namespace App {
                   }
                 | { type: 'team'; content: App.Data.Home.HomeTeamData }
                 | { type: 'pricing'; content: App.Data.Home.HomePricingData }
+                | { type: 'services'; content: App.Data.Home.HomeServicesData }
             );
+            export type HomeServicesData = {
+                items: App.Data.Content.PublicServiceSummaryData[];
+                title: string | null;
+                description: string | null;
+                listUrl: string;
+            };
             export type HomeTeamData = {
                 title: string | null;
                 description: string | null;
@@ -1720,6 +1731,11 @@ declare namespace App {
                 features: string[];
                 highlighted: boolean;
                 action: App.Data.Home.HomeActionData | null;
+            };
+            export type ServicesContentData = {
+                title: string | null;
+                description: string | null;
+                limit: number | null;
             };
             export type TeamContentData = {
                 items: App.Data.Home.TeamMemberData[];
@@ -2048,7 +2064,8 @@ declare namespace App {
             | 'cta'
             | 'portfolio'
             | 'team'
-            | 'pricing';
+            | 'pricing'
+            | 'services';
         export type HomeSectionType =
             | 'hero'
             | 'features'
@@ -2059,7 +2076,8 @@ declare namespace App {
             | 'cta'
             | 'portfolio'
             | 'team'
-            | 'pricing';
+            | 'pricing'
+            | 'services';
         export type LaunchCheck =
             | 'admin_two_factor'
             | 'test_mail'
@@ -2226,6 +2244,7 @@ declare namespace App {
         export type UserRole = 'admin' | 'editor' | 'viewer';
         export type VisualDirection =
             | 'default'
+            | 'clinic'
             | 'editorial'
             | 'industrial'
             | 'professional';

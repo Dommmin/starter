@@ -10,6 +10,7 @@ use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PortfolioItemData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\PricingPlanData;
+use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TeamMemberData;
 use App\Data\Media\MediaImageData;
@@ -22,6 +23,8 @@ use App\Models\MediaAsset;
 use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
+use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\User;
 use App\Services\Localization\LocalizedUrlGenerator;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -357,4 +360,63 @@ test('portfolio shows the selected projects in the saved order before the manual
         ->where('sections.0.content.items.0.description', 'Ciemne poddasze')
         ->where('sections.0.content.items.0.external', false)
         ->where('sections.0.content.items.1.title', 'Shop'));
+});
+
+test('the services section lists published services in catalog order and honours the limit', function () {
+    $cover = MediaAsset::factory()->withVariants()->create(['alt' => 'Kitchen']);
+    Service::factory()->create(['name' => 'Second', 'slug' => 'second', 'description' => 'Two', 'published' => true, 'position' => 2]);
+    Service::factory()->create(['name' => 'First', 'slug' => 'first', 'description' => 'One', 'published' => true, 'position' => 1, 'cover_media_id' => $cover->id]);
+    Service::factory()->create(['name' => 'Draft', 'slug' => 'draft', 'published' => false, 'position' => 0]);
+    Service::factory()->create(['name' => 'Third', 'slug' => 'third', 'published' => true, 'position' => 3]);
+
+    $section = HomeSection::factory()->ofType(HomeSectionType::Services)->enabled()->create([
+        'content' => new ServicesContentData(title: 'What we do', description: 'Our services', limit: null),
+    ]);
+
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+        ->where('sections.0.type', 'services')
+        ->where('sections.0.anchor', 'services')
+        ->where('sections.0.content.title', 'What we do')
+        ->where('sections.0.content.description', 'Our services')
+        ->where('sections.0.content.listUrl', route('services.index'))
+        ->has('sections.0.content.items', 3)
+        ->where('sections.0.content.items.0.title', 'First')
+        ->where('sections.0.content.items.0.summary', 'One')
+        ->where('sections.0.content.items.0.url', route('services.show', ['slug' => 'first']))
+        ->where('sections.0.content.items.0.coverAlt', 'Kitchen')
+        ->where('sections.0.content.items.1.title', 'Second')
+        ->where('sections.0.content.items.2.title', 'Third'));
+
+    $section->update(['content' => new ServicesContentData(limit: 2)]);
+
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+        ->has('sections.0.content.items', 2)
+        ->where('sections.0.content.items.1.title', 'Second'));
+});
+
+test('the services section shows only services translated into the page language, with their own address', function () {
+    $loft = Service::factory()->create(['name' => 'Renovation', 'slug' => 'renovation', 'published' => true, 'position' => 1]);
+    Service::factory()->create(['name' => 'English only', 'slug' => 'english-only', 'published' => true, 'position' => 2]);
+    $draft = Service::factory()->create(['name' => 'Hidden', 'slug' => 'hidden', 'published' => false, 'position' => 3]);
+    ServiceTranslation::factory()->for($loft)->create(['locale' => 'pl', 'slug' => 'remont', 'name' => 'Remont', 'description' => 'Opis']);
+    ServiceTranslation::factory()->for($draft)->create(['locale' => 'pl', 'slug' => 'ukryta', 'name' => 'Ukryta']);
+
+    HomeSection::factory()->ofType(HomeSectionType::Services)->enabled()->create(['locale' => 'pl']);
+
+    $this->get('/pl')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+        ->has('sections.0.content.items', 1)
+        ->where('sections.0.content.items.0.title', 'Remont')
+        ->where('sections.0.content.items.0.summary', 'Opis')
+        ->where('sections.0.content.items.0.url', app(LocalizedUrlGenerator::class)->url('services.show', ['slug' => 'remont'], 'pl'))
+        ->where('sections.0.content.listUrl', app(LocalizedUrlGenerator::class)->url('services.index', [], 'pl')));
+});
+
+test('a services section without published services is left off the page', function () {
+    Service::factory()->create(['published' => false]);
+    HomeSection::factory()->ofType(HomeSectionType::Hero)->enabled()->create(['position' => 1]);
+    HomeSection::factory()->ofType(HomeSectionType::Services)->enabled()->create(['position' => 2, 'content' => new ServicesContentData(title: 'What we do')]);
+
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+        ->has('sections', 1)
+        ->where('sections.0.type', 'hero'));
 });

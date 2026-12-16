@@ -233,6 +233,7 @@ return [
         'latestArticlesTitle' => 'Neueste Artikel',
         'latestArticlesEmpty' => 'Es wurden noch keine Artikel veröffentlicht.',
         'allArticles' => 'Alle Artikel',
+        'allServices' => 'Alle Leistungen',
         'readMore' => 'Artikel lesen: :title',
         'faqEmpty' => 'Es wurden noch keine Fragen veröffentlicht.',
         'viewProject' => 'Projekt ansehen: :title',
@@ -245,15 +246,16 @@ return [
             'team' => 'Wer wir sind',
             'testimonials' => 'Was Kunden sagen',
             'pricing' => 'Was es kostet',
+            'services' => 'Leistungen',
             'latest_articles' => 'Aus dem Blog',
             'contact' => 'Sprechen wir',
             'faq' => 'Fragen',
         ],
         'seePricing' => 'Preise ansehen',
-        'contactStepsTitle' => 'So starten wir',
-        'contactStep1' => 'Sie beschreiben kurz Ihre Idee oder Ihr Problem.',
-        'contactStep2' => 'Wir melden uns mit Fragen und schlagen ein kurzes Gespräch vor.',
-        'contactStep3' => 'Sie erhalten Umfang, Zeitplan und Angebot.',
+        'contactStepsTitle' => 'So geht es weiter',
+        'contactStep1' => 'Sie schreiben, was Sie brauchen.',
+        'contactStep2' => 'Wir antworten und fragen nach.',
+        'contactStep3' => 'Wir vereinbaren einen Termin und die nächsten Schritte.',
     ],
 
     'services' => [
@@ -307,12 +309,12 @@ return [
     ],
 
     'quote' => [
-        'title' => 'Angebot anfragen',
-        'description' => 'Beschreiben Sie den Auftrag, wir antworten mit Umfang und Preis.',
-        'email' => 'Angebot anfragen',
+        'title' => 'Preis anfragen',
+        'description' => 'Schreiben Sie uns, was Sie brauchen. Wir antworten mit Umfang und Preis.',
+        'email' => 'Schreiben Sie uns',
     ],
 
     'nextSteps' => [
-        'contact' => 'Sprechen Sie mit uns über Ihr Projekt',
+        'contact' => 'Kontakt aufnehmen',
     ],
 ];

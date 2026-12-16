@@ -6,7 +6,11 @@ import { HomeSections } from '@/components/home/home-sections';
 import { I18nProvider } from '@/i18n';
 
 const visual = vi.hoisted(() => ({
-    direction: 'default' as 'default' | 'editorial',
+    direction: 'default' as
+        | 'default'
+        | 'editorial'
+        | 'industrial'
+        | 'professional',
 }));
 
 vi.mock('@/hooks/use-visual-direction', () => ({
@@ -59,6 +63,7 @@ const initialPage = {
                     latestArticlesTitle: 'Latest articles',
                     latestArticlesEmpty: 'No articles yet.',
                     allArticles: 'All articles',
+                    allServices: 'All services',
                     readMore: 'Read article: :title',
                     faqEmpty: 'No questions yet.',
                     viewProject: 'View project: :title',
@@ -551,5 +556,68 @@ describe('HomeSections', () => {
             '#contact',
         );
         expect(section?.querySelectorAll('a')).toHaveLength(1);
+    });
+
+    describe('services', () => {
+        const services: Section = {
+            id: 12,
+            type: 'services',
+            anchor: 'services',
+            content: {
+                title: 'What we do',
+                description: 'Everything for your site.',
+                listUrl: '/services',
+                items: [
+                    {
+                        title: 'Design',
+                        summary: 'Look and feel.',
+                        url: '/services/design',
+                        updatedAt: '2026-01-02T00:00:00+00:00',
+                        cover: null,
+                        coverAlt: '',
+                    },
+                    {
+                        title: 'Hosting',
+                        summary: null,
+                        url: '/services/hosting',
+                        updatedAt: null,
+                        cover: null,
+                        coverAlt: '',
+                    },
+                ],
+            },
+        };
+
+        it('links to every service and to the full list, without the update date', async () => {
+            const container = await render([services]);
+
+            const section = container.querySelector('#services');
+            expect(section?.querySelector('h2')?.textContent).toBe(
+                'What we do',
+            );
+            expect(
+                Array.from(section?.querySelectorAll('h3') ?? []).map(
+                    (heading) => heading.textContent,
+                ),
+            ).toEqual(['Design', 'Hosting']);
+            const hrefs = Array.from(section?.querySelectorAll('a') ?? []).map(
+                (link) => link.getAttribute('href'),
+            );
+            expect(hrefs).toContain('/services/design');
+            expect(hrefs).toContain('/services/hosting');
+            expect(hrefs).toContain('/services');
+            expect(section?.textContent).toContain('All services');
+            expect(section?.textContent).not.toContain('2026');
+        });
+
+        it('says the description once beside the numbered list', async () => {
+            visual.direction = 'professional';
+            const container = await render([services]);
+
+            const section = container.querySelector('#services');
+            const text = section?.textContent ?? '';
+            expect(text.split('Everything for your site.')).toHaveLength(2);
+            expect(section?.querySelectorAll('h3')).toHaveLength(2);
+        });
     });
 });

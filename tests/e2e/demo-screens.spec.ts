@@ -11,10 +11,14 @@ const schemes = ['light', 'dark'] as const;
 
 for (const journey of chosenDemoSet ? journeysOf(chosenDemoSet) : []) {
     const prefix = journey.locale === 'pl' ? '/pl' : '';
+    // A set without projects has neither the list nor a project page.
+    const projectPaths =
+        journey.projectPath === undefined
+            ? []
+            : [`${prefix}/projects`, journey.projectPath];
     const paths = [
         journey.home,
-        `${prefix}/projects`,
-        journey.projectPath,
+        ...projectPaths,
         `${prefix}/services`,
         journey.servicePath,
         ...journey.pages,

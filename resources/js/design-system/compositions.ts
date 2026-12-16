@@ -36,6 +36,15 @@ export const compositions: Record<App.Enums.VisualDirection, Composition> = {
         serviceDetail: 'column',
         quoteCta: 'none',
     },
+    clinic: {
+        hero: 'split',
+        portfolio: 'tiles',
+        projectList: 'cover-cards',
+        projectDetail: 'column',
+        serviceList: 'numbered-cover-cards',
+        serviceDetail: 'split',
+        quoteCta: 'none',
+    },
     editorial: {
         hero: 'overlay',
         portfolio: 'covers',

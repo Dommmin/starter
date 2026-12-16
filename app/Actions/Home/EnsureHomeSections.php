@@ -10,6 +10,7 @@ use App\Data\Home\HeroContentData;
 use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
+use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use App\Enums\HomeSectionType;
@@ -79,6 +80,7 @@ class EnsureHomeSections
             HomeSectionType::Portfolio => new PortfolioContentData,
             HomeSectionType::Team => new TeamContentData,
             HomeSectionType::Pricing => new PricingContentData,
+            HomeSectionType::Services => new ServicesContentData,
         };
     }
 }

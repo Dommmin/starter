@@ -18,6 +18,7 @@ import { edit, index, update } from '@/routes/admin/home-sections';
 import {
     MAX_ARTICLES_LIMIT,
     MAX_FAQ_LIMIT,
+    MAX_SERVICES_LIMIT,
     MAX_FEATURES,
     MAX_HERO_STATS,
     MAX_TESTIMONIAL_STATS,
@@ -414,6 +415,16 @@ export function SectionForm({
                     limit(
                         MAX_FAQ_LIMIT,
                         t('admin.homeSections.fields.faqLimitHint'),
+                        false,
+                    ),
+                ];
+            case 'services':
+                return [
+                    text('title'),
+                    description,
+                    limit(
+                        MAX_SERVICES_LIMIT,
+                        t('admin.homeSections.fields.servicesLimitHint'),
                         false,
                     ),
                 ];

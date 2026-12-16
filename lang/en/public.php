@@ -233,6 +233,7 @@ return [
         'latestArticlesTitle' => 'Latest articles',
         'latestArticlesEmpty' => 'No articles have been published yet.',
         'allArticles' => 'All articles',
+        'allServices' => 'All services',
         'readMore' => 'Read article: :title',
         'faqEmpty' => 'No questions have been published yet.',
         'viewProject' => 'View project: :title',
@@ -245,15 +246,16 @@ return [
             'team' => 'Who we are',
             'testimonials' => 'What clients say',
             'pricing' => 'What it costs',
+            'services' => 'Services',
             'latest_articles' => 'From the blog',
             'contact' => 'Let’s talk',
             'faq' => 'Questions',
         ],
         'seePricing' => 'See pricing',
-        'contactStepsTitle' => 'How we get started',
-        'contactStep1' => 'You briefly describe your idea or problem.',
-        'contactStep2' => 'We come back with questions and suggest a short call.',
-        'contactStep3' => 'You get a scope, a timeline and a quote.',
+        'contactStepsTitle' => 'What happens next',
+        'contactStep1' => 'You tell us what you need.',
+        'contactStep2' => 'We reply and ask about the details.',
+        'contactStep3' => 'We agree on a date and the next steps.',
     ],
 
     'services' => [
@@ -307,12 +309,12 @@ return [
     ],
 
     'quote' => [
-        'title' => 'Get a quote',
-        'description' => 'Describe the job and we reply with a scope and a price.',
-        'email' => 'Ask for a quote',
+        'title' => 'Ask for a quote',
+        'description' => 'Tell us what you need and we will reply with the scope and the price.',
+        'email' => 'Write to us',
     ],
 
     'nextSteps' => [
-        'contact' => 'Talk to us about your project',
+        'contact' => 'Get in touch',
     ],
 ];

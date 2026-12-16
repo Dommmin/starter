@@ -237,6 +237,7 @@ return [
         'latestArticlesTitle' => 'Najnowsze artykuły',
         'latestArticlesEmpty' => 'Nie opublikowano jeszcze żadnych artykułów.',
         'allArticles' => 'Wszystkie artykuły',
+        'allServices' => 'Wszystkie usługi',
         'readMore' => 'Przeczytaj artykuł: :title',
         'faqEmpty' => 'Nie opublikowano jeszcze żadnych pytań.',
         'viewProject' => 'Zobacz projekt: :title',
@@ -249,15 +250,16 @@ return [
             'team' => 'Kim jesteśmy',
             'testimonials' => 'Co mówią klienci',
             'pricing' => 'Ile to kosztuje',
+            'services' => 'Usługi',
             'latest_articles' => 'Z bloga',
             'contact' => 'Porozmawiajmy',
             'faq' => 'Pytania',
         ],
         'seePricing' => 'Zobacz cennik',
-        'contactStepsTitle' => 'Jak wygląda start współpracy',
-        'contactStep1' => 'Opisujesz krótko pomysł lub problem.',
-        'contactStep2' => 'Wracamy z pytaniami i proponujemy krótką rozmowę.',
-        'contactStep3' => 'Dostajesz zakres, harmonogram i wycenę.',
+        'contactStepsTitle' => 'Co dalej',
+        'contactStep1' => 'Piszesz, czego potrzebujesz.',
+        'contactStep2' => 'Odpowiadamy i dopytujemy o szczegóły.',
+        'contactStep3' => 'Ustalamy termin i dalsze kroki.',
     ],
 
     'services' => [
@@ -311,12 +313,12 @@ return [
     ],
 
     'quote' => [
-        'title' => 'Zamów wycenę',
-        'description' => 'Opisz zlecenie, a odpowiemy zakresem i ceną.',
-        'email' => 'Poproś o wycenę',
+        'title' => 'Zapytaj o cenę',
+        'description' => 'Opisz, czego potrzebujesz, a odpowiemy zakresem i ceną.',
+        'email' => 'Napisz do nas',
     ],
 
     'nextSteps' => [
-        'contact' => 'Porozmawiaj z nami o swoim projekcie',
+        'contact' => 'Skontaktuj się z nami',
     ],
 ];

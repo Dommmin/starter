@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\Demo\Forma\FormaDemoSeeder;
 use Database\Seeders\NeutralDemoSeeder;
 
 return [
@@ -34,6 +35,7 @@ return [
 
     'seeders' => [
         'neutral' => NeutralDemoSeeder::class,
+        'forma' => FormaDemoSeeder::class,
     ],
 
     /*

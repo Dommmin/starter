@@ -6,8 +6,16 @@ use App\Actions\Media\DeleteMediaAsset;
 use App\Contracts\DemoContent\DemoContentProvider;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
+use App\Models\ContentBlock;
+use App\Models\HomeSection;
 use App\Models\MediaAsset;
+use App\Models\NewsletterSetting;
+use App\Models\PageSection;
 use App\Models\PageTranslation;
+use App\Models\Project;
+use App\Models\ProjectTranslation;
+use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\Content\MarkdownText;
@@ -20,11 +28,12 @@ use InvalidArgumentException;
  * Only the alt text is editable, so an asset counts as edited when its alt
  * text differs from the seeded one (variant generation and the scan also
  * touch `updated_at`). An asset still in use is kept as well, because its
- * references (`nullOnDelete` foreign keys, rich text `mediaId`, markdown `media:<id>`) would lose it
- * silently: a cover or an image in the body of any article or page that
- * `--remove-demo` keeps, or the logo / sharing image in the site settings.
- * References from unedited sample articles and pages do not count; those
- * are removed first.
+ * references (`nullOnDelete` foreign keys, rich text `mediaId`, markdown
+ * `media:<id>`, ids inside section content) would lose it silently. Every
+ * record that `--remove-demo` keeps counts, trashed ones included, because
+ * they can be restored; unedited sample articles and pages do not, those
+ * are removed first. A new place that stores an asset id belongs in
+ * {@see self::usedIds()}.
  */
 class DemoMedia implements DemoContentProvider
 {
@@ -101,16 +110,38 @@ class DemoMedia implements DemoContentProvider
         $removedPageIds = $this->removableIds($this->demoPages);
         $ids = [];
 
-        foreach (Article::query()->whereNotIn('id', $removedArticleIds)->whereNotNull('cover_media_id')->pluck('cover_media_id') as $id) {
-            $ids[] = (int) $id;
-        }
-
         $settings = SiteSetting::query()->find(SiteSetting::SINGLETON_ID);
-        array_push($ids, ...array_filter([$settings?->logo_media_id, $settings?->og_image_media_id]));
+        array_push($ids, ...array_filter([
+            $settings?->logo_media_id,
+            $settings?->og_image_media_id,
+            $settings?->favicon_media_id,
+            $settings?->app_icon_media_id,
+            NewsletterSetting::current()->lead_magnet_media_id,
+        ]));
+
+        $columns = [
+            Article::withTrashed()->whereNotIn('id', $removedArticleIds)->pluck('cover_media_id'),
+            ArticleTranslation::query()->whereNotIn('article_id', $removedArticleIds)->pluck('og_image_media_id'),
+            PageTranslation::query()->whereNotIn('page_id', $removedPageIds)->pluck('og_image_media_id'),
+            Service::query()->pluck('cover_media_id'),
+            Service::query()->pluck('og_image_media_id'),
+            Project::query()->pluck('cover_media_id'),
+            Project::query()->pluck('og_image_media_id'),
+        ];
+
+        foreach ($columns as $column) {
+            foreach ($column->filter() as $id) {
+                $ids[] = (int) $id;
+            }
+        }
 
         $bodies = [
             ArticleTranslation::query()->whereNotIn('article_id', $removedArticleIds)->pluck('body'),
             PageTranslation::query()->whereNotIn('page_id', $removedPageIds)->pluck('body'),
+            Service::query()->pluck('body'),
+            ServiceTranslation::query()->pluck('body'),
+            Project::query()->pluck('body'),
+            ProjectTranslation::query()->pluck('body'),
         ];
 
         foreach ($bodies as $collection) {
@@ -118,6 +149,18 @@ class DemoMedia implements DemoContentProvider
                 if (is_array($body)) {
                     self::collectImageIds($body, $ids);
                 }
+            }
+        }
+
+        $sections = [
+            HomeSection::query()->get(),
+            PageSection::query()->whereNotIn('page_id', $removedPageIds)->get(),
+            ContentBlock::query()->get(),
+        ];
+
+        foreach ($sections as $collection) {
+            foreach ($collection as $section) {
+                self::collectSectionImageIds($section->content->toArray(), $ids);
             }
         }
 
@@ -170,6 +213,23 @@ class DemoMedia implements DemoContentProvider
         foreach (is_array($node['content'] ?? null) ? $node['content'] : [] as $child) {
             if (is_array($child)) {
                 self::collectImageIds($child, $ids);
+            }
+        }
+    }
+
+    /**
+     * The `imageId` and `photoId` fields anywhere in a section content.
+     *
+     * @param  array<mixed>  $content
+     * @param  list<int>  $ids
+     */
+    private static function collectSectionImageIds(array $content, array &$ids): void
+    {
+        foreach ($content as $key => $value) {
+            if (is_array($value)) {
+                self::collectSectionImageIds($value, $ids);
+            } elseif (($key === 'imageId' || $key === 'photoId') && is_int($value)) {
+                $ids[] = $value;
             }
         }
     }

@@ -17,7 +17,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -45,7 +45,7 @@ export default function PublicProjectShow({
     contactUrl,
 }: App.Data.Content.PublicProjectData) {
     const { t, formatDate } = useTranslation();
-    const direction = useVisualDirection();
+    const { projectDetail } = useComposition();
     // Shared by the controller only when the entry exists in more than one language.
     const alternateUrls =
         (
@@ -91,7 +91,7 @@ export default function PublicProjectShow({
                         />
                     </Section>
                 )}
-                {direction === 'editorial' ? (
+                {projectDetail === 'split' ? (
                     <Section spacing="default" container="wide">
                         <article>
                             <SplitLayout
@@ -160,7 +160,7 @@ export default function PublicProjectShow({
                             />
                         </article>
                     </Section>
-                ) : direction === 'industrial' ? (
+                ) : projectDetail === 'numbered-cards' ? (
                     <Section spacing="default" container="wide">
                         <article>
                             <Stack gap="relaxed">

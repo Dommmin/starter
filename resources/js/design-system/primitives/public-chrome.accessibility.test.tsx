@@ -109,6 +109,7 @@ function makeSite(
             },
         ],
         announcement: null,
+        showLoginLink: true,
         ...overrides,
     };
 }

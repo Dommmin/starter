@@ -247,10 +247,11 @@ export function Footer({
                             </div>
                         )}
                     </div>
-                    {/* Editorial direction only: a large wordmark closes the page. */}
+                    {/* Large closing wordmark, shown only by compositions that ask for it. */}
                     <p
                         aria-hidden="true"
-                        className="hidden font-heading leading-none tracking-tight text-foreground select-none [[data-direction=editorial]_&]:block [[data-direction=editorial]_&]:text-[clamp(3rem,13vw,11rem)] [[data-direction=editorial]_&]:[font-weight:var(--heading-display-weight,300)]"
+                        data-slot="footer-wordmark"
+                        className="hidden font-heading leading-none tracking-tight text-foreground select-none"
                     >
                         {brandName ?? t('brand.name')}
                     </p>

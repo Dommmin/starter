@@ -1,37 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { demoSet, journeysOf } from './demo-journeys';
 
 /**
  * The path every industry site depends on: home → project → service →
- * contact, in the same tab, in both languages of the neutral demo set
- * (PrepareE2eCommand seeds its catalog and the portfolio section).
+ * contact, in the same tab, in both languages of the demo set. The full suite
+ * runs it on the neutral set (PrepareE2eCommand seeds its catalog and the
+ * portfolio section), `make e2e SET=<key>` on a chosen one.
  */
-const journeys = [
-    {
-        locale: 'en',
-        home: '/',
-        project: 'Riverside office',
-        projectPath: '/projects/riverside-office',
-        alternate: /hreflang="pl"/i,
-        service: 'Consulting',
-        servicePath: '/services/consulting',
-        contact: 'Talk to us about your project',
-        send: 'Send message',
-    },
-    {
-        locale: 'pl',
-        home: '/pl',
-        project: 'Biuro nad rzeką',
-        projectPath: '/pl/projects/biuro-nad-rzeka',
-        alternate: /hreflang="en"/i,
-        service: 'Doradztwo',
-        servicePath: '/pl/services/doradztwo',
+const contactLabels = {
+    en: { contact: 'Talk to us about your project', send: 'Send message' },
+    pl: {
         contact: 'Porozmawiaj z nami o swoim projekcie',
         send: 'Wyślij wiadomość',
     },
-];
+} as const;
 
-test.describe('catalog journey of the neutral demo set', () => {
-    for (const journey of journeys) {
+test.describe(`catalog journey of the ${demoSet} demo set`, () => {
+    for (const journey of journeysOf(demoSet)) {
+        const { contact, send } = contactLabels[journey.locale];
+        const alternate =
+            journey.locale === 'en' ? /hreflang="pl"/i : /hreflang="en"/i;
         test(`${journey.locale}: home → project → service → contact in one tab`, async ({
             page,
             request,
@@ -49,7 +37,7 @@ test.describe('catalog journey of the neutral demo set', () => {
             expect(projectHtml).toContain(journey.service);
             expect(projectHtml).toMatch(/<link rel="canonical" href="[^"]+"/);
             // Attribute names are case-insensitive; the SSR head writes `hrefLang`.
-            expect(projectHtml).toMatch(journey.alternate);
+            expect(projectHtml).toMatch(alternate);
             expect(projectHtml).toMatch(
                 /<meta name="description" content="[^"]+"/,
             );
@@ -81,11 +69,9 @@ test.describe('catalog journey of the neutral demo set', () => {
 
             // On a page without the contact section the link opens the form
             // in a dialog (contact-modal-layout) and keeps the visitor here.
-            await page.getByRole('link', { name: journey.contact }).click();
+            await page.getByRole('link', { name: contact }).click();
             await expect(
-                page
-                    .getByRole('dialog')
-                    .getByRole('button', { name: journey.send }),
+                page.getByRole('dialog').getByRole('button', { name: send }),
             ).toBeVisible();
             await expect(page).toHaveURL(new RegExp(`${journey.servicePath}$`));
 

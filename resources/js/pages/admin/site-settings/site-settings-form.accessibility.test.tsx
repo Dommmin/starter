@@ -161,6 +161,7 @@ function makeEditor(
             chatWidgetId: null,
             contactRecipients: [],
             contactAutoReply: false,
+            showLoginLink: true,
             announcementEnabled: false,
             articleDisplay: {
                 reading_time: true,
@@ -387,6 +388,7 @@ describe('SiteSettingsForm', () => {
             announcement_display: 'bar',
             lead_reminder_hours: '24',
             default_content_format: 'tiptap',
+            show_login_link: true,
             announcement_link_url: '/contact',
             announcement_starts_on: '2026-12-24',
             announcement_ends_on: null,

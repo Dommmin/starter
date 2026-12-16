@@ -1868,6 +1868,8 @@ return [
             'recipientHelp' => 'Messages from the contact form are sent to this address. When empty, the address from the server configuration is used.',
             'defaultTheme' => 'Default theme',
             'defaultThemeHelp' => 'Used until a visitor picks a theme themselves.',
+            'showLoginLink' => 'Sign-in link in the header',
+            'showLoginLinkHelp' => 'Shown to visitors of the site. When it is off, you can still sign in at /login.',
             'favicon' => 'Browser icon (favicon)',
             'faviconHelp' => 'Square, clean image from the media library, at least 192×192 px. The default icon is used when empty.',
             'appIcon' => 'App icon (installed on the home screen)',
@@ -2637,6 +2639,10 @@ return [
         'glass' => [
             'name' => 'Glass',
             'description' => 'Frosted glass over soft blue, violet and mint light.',
+        ],
+        'forma' => [
+            'name' => 'Forma',
+            'description' => 'Large photos, light geometric headings and a deep green on cool white.',
         ],
     ],
     'seo' => [

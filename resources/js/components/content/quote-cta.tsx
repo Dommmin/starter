@@ -9,31 +9,28 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 /**
- * High-contrast quote call to action of the Industrial direction, taking the
- * contact details from the shared `site` settings. Renders nothing in other
- * directions or when the site has neither an email nor a phone number.
+ * High-contrast quote call to action, taking the contact details from the
+ * shared `site` settings. Renders nothing when the composition has no quote
+ * CTA or when the site has neither an email nor a phone number.
  */
 export function QuoteCta() {
     const { t } = useTranslation();
-    const direction = useVisualDirection();
+    const { quoteCta } = useComposition();
     const site = usePage().props.site as
         | App.Data.Settings.SiteSettingsData
         | undefined;
     const email = site?.contact.email;
     const phone = site?.contact.phone;
 
-    if (
-        (direction !== 'industrial' && direction !== 'professional') ||
-        (!email && !phone)
-    ) {
+    if (quoteCta === 'none' || (!email && !phone)) {
         return null;
     }
 
-    if (direction === 'professional') {
+    if (quoteCta === 'default') {
         return (
             <CTA
                 tone="default"

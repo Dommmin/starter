@@ -13,7 +13,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
-import { useVisualDirection } from '@/hooks/use-visual-direction';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -38,7 +38,7 @@ export default function PublicServiceShow({
     contactUrl,
 }: App.Data.Content.PublicServiceData) {
     const { t, formatDate } = useTranslation();
-    const direction = useVisualDirection();
+    const { serviceDetail } = useComposition();
     // Shared by the controller only when the entry exists in more than one language.
     const alternateUrls =
         (
@@ -84,7 +84,7 @@ export default function PublicServiceShow({
                         />
                     </Section>
                 )}
-                {direction === 'editorial' ? (
+                {serviceDetail === 'split' ? (
                     <Section spacing="default" container="wide">
                         <article>
                             <SplitLayout

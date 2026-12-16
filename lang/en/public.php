@@ -258,7 +258,7 @@ return [
 
     'services' => [
         'title' => 'Services',
-        'description' => 'Browse the published services.',
+        'description' => 'See what we can help with.',
         'empty' => 'Nothing has been published here yet.',
         'backToList' => 'Back to the list',
         'updatedOn' => 'Updated :date',
@@ -294,7 +294,7 @@ return [
     'projects' => [
         'servicesHeading' => 'Services in this project',
         'title' => 'Projects',
-        'description' => 'Browse the published projects.',
+        'description' => 'Selected work: scope, process and result.',
         'empty' => 'Nothing has been published here yet.',
         'backToList' => 'Back to the list',
         'problemHeading' => 'The problem',

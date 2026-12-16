@@ -31,6 +31,16 @@ test('the saved theme wins over APP_THEME', function () {
     expect($this->get('/')->getContent())->toContain('data-theme="holiday"');
 });
 
+test('a saved theme whose files are gone falls back like an unset one', function () {
+    config(['app.theme' => 'ocean']);
+    SiteSetting::factory()->create(['theme' => 'removed-demo-theme']);
+
+    expect($this->get('/')->getContent())->toContain('data-theme="ocean"');
+
+    config(['app.theme' => 'studio']);
+    expect($this->get('/')->getContent())->toContain('data-theme="studio"');
+});
+
 test('a preview is seen only by the administrator who started it', function () {
     $admin = User::factory()->admin()->create();
 

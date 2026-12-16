@@ -3,6 +3,7 @@
 use App\Enums\VisualDirection;
 use App\Services\Localization\LocalizationConfig;
 use App\Themes\ThemeRegistry;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 
 test('every theme ships a stylesheet that brings its composition and fonts', function () {
@@ -65,8 +66,16 @@ test('every theme has a name and a description in every language', function () {
 });
 
 test('a theme name kept in its own file reaches the panel catalog', function (string $locale) {
-    $file = lang_path("{$locale}/themes/forma.php");
+    // A copy of the catalog, so the fixture never lands in the source tree.
+    $directory = storage_path('framework/testing/theme-names-'.uniqid());
+    File::ensureDirectoryExists("{$directory}/themes");
+    File::copy(lang_path("{$locale}/admin.php"), "{$directory}/admin.php");
+    File::put("{$directory}/themes/added.php", "<?php\n\nreturn ['name' => 'Added', 'description' => 'By its files.'];\n");
 
-    expect($file)->toBeFile()
-        ->and(trans('admin.themes.forma', [], $locale))->toBe(require $file);
+    try {
+        expect((require "{$directory}/admin.php")['themes']['added'])
+            ->toBe(['name' => 'Added', 'description' => 'By its files.']);
+    } finally {
+        File::deleteDirectory($directory);
+    }
 })->with(['pl', 'en', 'de']);

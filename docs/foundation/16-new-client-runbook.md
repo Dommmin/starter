@@ -30,6 +30,7 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 ## Dzień 3 — wygląd i wymagania specjalne
 
 - Tylko z publicznego API design systemu (ADR-019). Brak potrzebnego wariantu → propozycja rozszerzenia DS, nie lokalny CSS.
+- Klient wybrał wygląd dema: skopiuj z `demos/<zestaw>/` w [`starter-demos`](22-industry-demos.md#osobne-repozytorium-dem) do repozytorium klienta tylko motyw (`app/Themes/`), arkusz (`resources/css/themes/`), fonty z licencjami (`resources/fonts/<zestaw>/`) i nazwę motywu (`lang/{pl,en,de}/themes/`). Seedera, tekstów i zdjęć dema nie kopiuj; licencje zdjęć nie są potwierdzone dla stron klientów.
 - Komentarze pod artykułami (moduł domyślnie wyłączony): `MODULE_COMMENTS=true` i `APP_REGISTRATION_ENABLED=true`, działająca poczta i worker kolejki; po migracjach uruchom `RolePermissionSeeder`. Przed włączeniem uzgodnij z klientem moderację i przetwarzanie danych czytelników (ADR-026); `ops:doctor` ostrzega, gdy brakuje rejestracji.
 - Artykuły: serie i ramki CTA zakłada klient w panelu; czas czytania, spis treści, powiązane i sąsiednie wpisy włącza w Ustawieniach strony → Strona artykułu (domyślnie włączone). Po aktualizacji istniejącego wdrożenia wystarczą migracje.
 - Nowy moduł danych: `make artisan ARGS='app:make-resource …'` (opcje w [dokumencie 01](01-architecture-and-modularity.md)); migracje i role tylko po zgodzie właściciela.

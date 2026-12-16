@@ -13,6 +13,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoContent;
 use Database\Seeders\DemoMediaSeeder;
 use Database\Seeders\DemoSet;
+use Database\Seeders\NeutralDemoSeeder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
@@ -142,8 +143,21 @@ function demoSetDirectory(array $sets): string
     return $root;
 }
 
-test('the sets of the starter are found on their own', function () {
-    expect(array_keys((array) config('demo.seeders')))->toContain('neutral', 'forma');
+test('a set is found by its set.php file', function () {
+    $root = demoSetDirectory(['Shop' => 'shop']);
+
+    try {
+        expect(DemoSet::discover(['neutral' => NeutralDemoSeeder::class], $root))
+            ->toBe(['neutral' => NeutralDemoSeeder::class, 'shop' => DemoSetTestSeeder::class]);
+    } finally {
+        File::deleteDirectory($root);
+    }
+});
+
+// The starter ships only `neutral`; an assembled demo tree adds its sets here.
+test('the configured list is the built-in set plus the sets in database/seeders/Demo', function () {
+    expect(config('demo.seeders'))
+        ->toBe(DemoSet::discover(['neutral' => NeutralDemoSeeder::class], database_path('seeders/Demo')));
 });
 
 test('a set key used twice stops the loading', function (array $base, array $sets) {

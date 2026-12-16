@@ -48,4 +48,22 @@ describe('compositions', () => {
 
         expect(offenders).toEqual([]);
     });
+
+    it('gives clinic soft corners and an unshadowed outlined card, without fonts', () => {
+        expect(compositions).toHaveProperty('clinic');
+
+        const css = readFileSync(
+            join(root, 'resources/css/compositions/clinic.css'),
+            'utf8',
+        );
+
+        expect(css).toContain('--radius: 1rem');
+        expect(css).toContain('--control-radius: 1rem');
+        expect(css).toContain("[data-slot='hero-glow']");
+        expect(css).toContain("[data-slot='card']");
+        expect(css).toContain("[data-slot='surface'][data-radius='lg']");
+        expect(css).not.toMatch(/--font-/);
+        // The focus ring is a separate shadow layer; the button keeps it.
+        expect(css).not.toContain("[data-slot='button']");
+    });
 });

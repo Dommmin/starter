@@ -2115,7 +2115,7 @@ return [
             'limit' => 'Anzahl der Einträge',
             'faqLimitHint' => 'Leer lassen, um alle veröffentlichten Fragen anzuzeigen. Fragen werden unter FAQ verwaltet.',
             'articlesLimitHint' => '1 bis 6 der neuesten veröffentlichten Artikel dieser Sprache.',
-            'servicesLimitHint' => 'Leer lassen, um alle veröffentlichten Leistungen anzuzeigen (bis zu 12). Leistungen werden im Leistungskatalog verwaltet; ohne veröffentlichte Leistung entfällt der Abschnitt auf der Seite.',
+            'servicesLimitHint' => 'Leer lassen, um alle veröffentlichten Leistungen anzuzeigen, oder 1 bis 12 eingeben. Leistungen werden im Leistungskatalog verwaltet; ohne veröffentlichte Leistung entfällt der Abschnitt auf der Seite.',
             'primaryAction' => 'Hauptschaltfläche',
             'secondaryAction' => 'Zweite Schaltfläche',
             'actionLabel' => ':action: Beschriftung',

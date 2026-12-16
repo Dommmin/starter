@@ -12,12 +12,18 @@ import {
 import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
+type QuoteCtaProps = {
+    /** Contact section of the home page; replaces the email button. */
+    contactUrl?: string | null;
+};
+
 /**
  * High-contrast quote call to action, taking the contact details from the
- * shared `site` settings. Renders nothing when the composition has no quote
- * CTA or when the site has neither an email nor a phone number.
+ * shared `site` settings. With `contactUrl` (detail pages) the primary button
+ * leads to the contact form. Renders nothing when the composition has no quote
+ * CTA or when there is nothing to press.
  */
-export function QuoteCta() {
+export function QuoteCta({ contactUrl }: QuoteCtaProps) {
     const { t } = useTranslation();
     const { quoteCta } = useComposition();
     const site = usePage().props.site as
@@ -26,7 +32,13 @@ export function QuoteCta() {
     const email = site?.contact.email;
     const phone = site?.contact.phone;
 
-    if (quoteCta === 'none' || (!email && !phone)) {
+    const primary = contactUrl
+        ? { href: contactUrl, label: t('nextSteps.contact') }
+        : email
+          ? { href: `mailto:${email}`, label: t('quote.email') }
+          : null;
+
+    if (quoteCta === 'none' || (!primary && !phone)) {
         return null;
     }
 
@@ -38,13 +50,13 @@ export function QuoteCta() {
                 description={t('quote.description')}
                 actions={
                     <>
-                        {email && (
+                        {primary && (
                             <Button
                                 variant="primary"
                                 size="lg"
-                                href={`mailto:${email}`}
+                                href={primary.href}
                             >
-                                {t('quote.email')}
+                                {primary.label}
                             </Button>
                         )}
                         {phone && (
@@ -79,13 +91,13 @@ export function QuoteCta() {
                 }
                 secondary={
                     <Inline gap="default" wrap align="center">
-                        {email && (
+                        {primary && (
                             <Button
                                 variant="primary"
                                 size="lg"
-                                href={`mailto:${email}`}
+                                href={primary.href}
                             >
-                                {t('quote.email')}
+                                {primary.label}
                             </Button>
                         )}
                         {phone && (

@@ -259,6 +259,7 @@ return [
     ],
 
     'services' => [
+        'projectsHeading' => 'Projekte mit dieser Leistung',
         'title' => 'Leistungen',
         'description' => 'Sehen Sie, wobei wir helfen können.',
         'empty' => 'Hier wurde noch nichts veröffentlicht.',

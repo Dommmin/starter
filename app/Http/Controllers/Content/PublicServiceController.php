@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Content;
 
+use App\Data\Content\PublicRelatedLinkData;
 use App\Data\Content\PublicServiceData;
 use App\Data\Content\PublicServiceListData;
 use App\Data\Content\PublicServiceSummaryData;
@@ -132,7 +133,40 @@ class PublicServiceController extends Controller
             noindex: $meta->noindex,
             ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
             contactUrl: $this->contactUrl($locale),
+            projects: $this->projectLinks($service, $locale),
         ));
+    }
+
+    /**
+     * Published projects of the service that exist in the language, in catalog order.
+     *
+     * @return list<PublicRelatedLinkData>
+     */
+    private function projectLinks(Service $service, string $locale): array
+    {
+        $isDefault = $locale === $this->config->getPublicDefault();
+        $projects = $service->projects()
+            ->where('published', true)
+            ->with('translations')
+            ->orderBy('projects.position')
+            ->latest('projects.id')
+            ->get();
+
+        $links = [];
+        foreach ($projects as $project) {
+            if ($isDefault) {
+                $links[] = new PublicRelatedLinkData($project->name, $this->urls->url('projects.show', ['slug' => $project->slug], $locale));
+
+                continue;
+            }
+
+            $translation = $project->translation($locale);
+            if ($translation !== null) {
+                $links[] = new PublicRelatedLinkData($translation->name, $this->urls->url('projects.show', ['slug' => $translation->slug], $locale));
+            }
+        }
+
+        return $links;
     }
 
     /**

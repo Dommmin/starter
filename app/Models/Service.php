@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Scout\Searchable;
 
@@ -31,6 +32,7 @@ use Laravel\Scout\Searchable;
  * @property-read MediaAsset|null $ogImage
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, ServiceTranslation> $translations
+ * @property-read Collection<int, Project> $projects
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -71,6 +73,14 @@ class Service extends Model
     public function ogImage(): BelongsTo
     {
         return $this->belongsTo(MediaAsset::class, 'og_image_media_id');
+    }
+
+    /**
+     * @return BelongsToMany<Project, $this>
+     */
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_service');
     }
 
     /**

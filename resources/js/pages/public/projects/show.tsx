@@ -267,8 +267,13 @@ export default function PublicProjectShow({
                 <Section spacing="default" container="reading">
                     <ShareButtons url={canonical} title={title} />
                 </Section>
-                <NextSteps services={services} contactUrl={contactUrl} />
-                <QuoteCta />
+                <NextSteps
+                    heading={t('projects.servicesHeading')}
+                    links={services}
+                    contactUrl={contactUrl}
+                    container={projectDetail === 'column' ? 'reading' : 'wide'}
+                />
+                <QuoteCta contactUrl={contactUrl} />
             </PublicChrome>
         </>
     );

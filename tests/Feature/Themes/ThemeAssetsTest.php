@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\VisualDirection;
+use App\Services\Localization\LocalizationConfig;
 use App\Themes\ThemeRegistry;
+use Illuminate\Support\Facades\Lang;
 
 test('every theme ships a stylesheet that brings its composition and fonts', function () {
     $shared = (string) file_get_contents(base_path('vite.config.ts'));
@@ -44,6 +46,27 @@ test('every theme ships a stylesheet that brings its composition and fonts', fun
     expect($failures)->toBe([]);
 });
 
-test('the forma theme uses the editorial composition', function () {
-    expect(app(ThemeRegistry::class)->find('forma')?->layout())->toBe(VisualDirection::Editorial);
+test('every theme has a name and a description in every language', function () {
+    $localization = app(LocalizationConfig::class);
+    $locales = array_unique([...$localization->getPublicLocales(), ...$localization->getAdminLocales()]);
+    $missing = [];
+
+    foreach (array_keys(app(ThemeRegistry::class)->all()) as $slug) {
+        foreach ($locales as $locale) {
+            foreach (['name', 'description'] as $field) {
+                if (! Lang::has("admin.themes.{$slug}.{$field}", $locale, false)) {
+                    $missing[] = "{$locale}: admin.themes.{$slug}.{$field}";
+                }
+            }
+        }
+    }
+
+    expect($missing)->toBe([]);
 });
+
+test('a theme name kept in its own file reaches the panel catalog', function (string $locale) {
+    $file = lang_path("{$locale}/themes/forma.php");
+
+    expect($file)->toBeFile()
+        ->and(trans('admin.themes.forma', [], $locale))->toBe(require $file);
+})->with(['pl', 'en', 'de']);

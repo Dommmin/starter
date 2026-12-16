@@ -96,7 +96,7 @@ Factories z jawnymi stanami `verified`, `admin`, `mfa_enabled`, `draft`, `publis
 
 E2E: testowy mail sink, automatyczne przygotowanie użytkownika bez omijania auth w testowanej podróży, sekrety TOTP wyłącznie syntetyczne. Zrzuty i trace mogą zawierać dane; krótka retencja i brak prawdziwych danych. Retry E2E maksymalnie raz diagnostycznie; test, który przeszedł dopiero za drugim razem, traktować jako flaky do naprawy, nie „zielony dowód” bez wyjaśnienia.
 
-`make e2e SET=<zestaw>` sieje zestaw demo z `config/demo.php` w bazie `_e2e`, przechodzi ścieżkę strona główna → realizacja → usługa → kontakt i zapisuje zrzuty 360/768/1440 w obu trybach (`test-results/`). Dane zestawu: `tests/e2e/demo-journeys.ts`. Uruchamiane ręcznie przed publikacją dema; w CI działa wersja dla zestawu `neutral`, a każdy zestaw sprawdza `DemoSetsTest`.
+`make e2e SET=<zestaw>` sieje zestaw demo z `config/demo.php` w bazie `_e2e`, przechodzi ścieżkę strona główna → realizacja → usługa → kontakt i zapisuje zrzuty 360/768/1440 w obu trybach (`test-results/`). Dane zestawu: `tests/e2e/demo-sets/<zestaw>.json`. Uruchamiane ręcznie przed publikacją dema; w CI działa wersja dla zestawu `neutral`, a każdy zestaw sprawdza `DemoSetsTest`.
 
 ## Automatyczna jakość i pipeline
 

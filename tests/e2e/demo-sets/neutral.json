@@ -1,0 +1,20 @@
+[
+    {
+        "locale": "en",
+        "home": "/",
+        "project": "Riverside office",
+        "projectPath": "/projects/riverside-office",
+        "service": "Consulting",
+        "servicePath": "/services/consulting",
+        "pages": []
+    },
+    {
+        "locale": "pl",
+        "home": "/pl",
+        "project": "Biuro nad rzeką",
+        "projectPath": "/pl/projects/biuro-nad-rzeka",
+        "service": "Doradztwo",
+        "servicePath": "/pl/services/doradztwo",
+        "pages": []
+    }
+]

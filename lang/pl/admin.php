@@ -1553,7 +1553,7 @@ return [
         'editorDescription' => 'Formularz pokazuje najpierw imię, e-mail i wiadomość, potem pola poniżej. Formularz wybierasz w sekcji „Kontakt” strony głównej.',
         'detailsTitle' => 'Formularz',
         'fieldsTitle' => 'Pola dodatkowe',
-        'fieldsDescription' => 'Wyświetlane po wiadomości w tej kolejności. Do 20 pól.',
+        'fieldsDescription' => 'Wyświetlane przed wiadomością w tej kolejności, a pola wyboru (checkbox) po niej. Do 20 pól.',
         'fieldAdd' => 'Dodaj pole',
         'fieldItem' => 'Pole :position',
         'optional' => 'Opcjonalne',

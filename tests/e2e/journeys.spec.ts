@@ -51,6 +51,43 @@ test.describe('public website', () => {
         ).toBeVisible();
     });
 
+    for (const width of [360, 768, 1024, 1280]) {
+        test(`accessibility settings open at ${width}px without covering the text`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/', { waitUntil: 'networkidle' });
+            const trigger = page.getByRole('button', {
+                name: 'Accessibility settings',
+            });
+
+            if (width < 640) {
+                await expect(trigger).toBeHidden();
+                await page.getByRole('button', { name: 'Open menu' }).click();
+            }
+
+            await expect(trigger).toHaveCount(1);
+            const box = await trigger.boundingBox();
+            const isFloating = await trigger.evaluate(
+                (element) => getComputedStyle(element).position === 'fixed',
+            );
+            expect(isFloating).toBe(width >= 1280);
+            if (isFloating) {
+                // It stays in the margin, left of the page content.
+                const content = await page
+                    .getByRole('banner')
+                    .getByRole('link', { name: /Punkt Startowy/ })
+                    .boundingBox();
+                expect(box!.x + box!.width).toBeLessThan(content!.x);
+            }
+
+            await trigger.click();
+            await expect(
+                page.getByRole('dialog', { name: 'Accessibility settings' }),
+            ).toBeVisible();
+        });
+    }
+
     test('a contact link on another page opens the form in a dialog', async ({
         page,
     }) => {

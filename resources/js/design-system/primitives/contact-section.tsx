@@ -45,8 +45,9 @@ export type ContactSectionLabels = {
 };
 
 /**
- * Configured extra field rendered after the message (e.g. a budget select
- * of a quote form). Text fields take a string, checkboxes a boolean.
+ * Configured extra field (e.g. a budget select of a quote form). Questions
+ * come before the message, checkboxes (consents) after it. Text fields take
+ * a string, checkboxes a boolean.
  */
 export type ContactSectionExtraField =
     | {
@@ -118,7 +119,7 @@ export type ContactSectionProps = {
      * heading: for a `Dialog`, which brings its own title.
      */
     embedded?: boolean;
-    /** Configured fields after the message, in order. */
+    /** Configured fields, in order; see `ContactSectionExtraField`. */
     extraFields?: ContactSectionExtraField[];
 };
 
@@ -163,6 +164,25 @@ export function ContactSection({
             message: errors.email,
         });
     }
+
+    // The summary lists errors in the order of the fields on screen.
+    const extraFieldId = (name: string) => `${reactId}-extra-${name}`;
+    const questions = extraFields.filter((field) => field.type !== 'checkbox');
+    const consents = extraFields.filter((field) => field.type === 'checkbox');
+    const extraErrors = (fields: ContactSectionExtraField[]) =>
+        fields.flatMap((field) =>
+            field.error
+                ? [
+                      {
+                          fieldId: extraFieldId(field.name),
+                          label: field.label,
+                          message: field.error,
+                      },
+                  ]
+                : [],
+        );
+
+    summaryItems.push(...extraErrors(questions));
     if (errors.message) {
         summaryItems.push({
             fieldId: messageFieldId,
@@ -170,17 +190,7 @@ export function ContactSection({
             message: errors.message,
         });
     }
-
-    const extraFieldId = (name: string) => `${reactId}-extra-${name}`;
-    for (const field of extraFields) {
-        if (field.error) {
-            summaryItems.push({
-                fieldId: extraFieldId(field.name),
-                label: field.label,
-                message: field.error,
-            });
-        }
-    }
+    summaryItems.push(...extraErrors(consents));
 
     const hasSuccess = success !== undefined && success !== null;
     const successRef = useRef<HTMLDivElement>(null);
@@ -201,6 +211,17 @@ export function ContactSection({
         errors,
         isPending,
     );
+
+    const renderExtraFields = (fields: ContactSectionExtraField[]) =>
+        fields.length > 0 && (
+            <Suspense fallback={null}>
+                <ContactExtraFields
+                    fields={fields}
+                    fieldId={extraFieldId}
+                    disabled={isPending}
+                />
+            </Suspense>
+        );
 
     const align = aside ? 'start' : 'center';
     const heading = (
@@ -280,6 +301,7 @@ export function ContactSection({
                     required
                 />
             </div>
+            {renderExtraFields(questions)}
             <TextareaField
                 id={messageFieldId}
                 name="message"
@@ -290,15 +312,7 @@ export function ContactSection({
                 disabled={isPending}
                 required
             />
-            {extraFields.length > 0 && (
-                <Suspense fallback={null}>
-                    <ContactExtraFields
-                        fields={extraFields}
-                        fieldId={extraFieldId}
-                        disabled={isPending}
-                    />
-                </Suspense>
-            )}
+            {renderExtraFields(consents)}
             {spamTrap && (
                 <div aria-hidden="true" className="sr-only">
                     <label htmlFor={`${reactId}-${spamTrap.name}`}>

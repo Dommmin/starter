@@ -8,6 +8,7 @@ import { useTranslation } from '@/i18n';
 import type { User } from '@/types';
 import { login } from '@/routes';
 import { login as localizedLogin } from '@/routes/localized';
+import { AccessibilitySwitcher } from './accessibility-switcher';
 import type { BrandLogoImage } from './brand-logo';
 import { Button } from './button';
 import { HeaderUtility } from './header-utility';
@@ -246,8 +247,8 @@ export function PublicHeader({
 
     return (
         <HeaderUtility
-            // The page frame has a floating button instead.
-            accessibility={false}
+            // The floating button of the page frame takes over from `xl` up.
+            accessibility="below-xl"
             logo={logo}
             brandName={brandName}
             switchersInMobileMenu
@@ -288,8 +289,9 @@ export function PublicHeader({
                     suggestionsUrl={search.suggestionsUrl}
                 />
             )}
-            {/* Below `sm` the menu also holds the theme and locale switchers,
-                so it is rendered there even without navigation items. */}
+            {/* Below `sm` the menu also holds the theme, locale and
+                accessibility switchers, so it is rendered there even without
+                navigation items. */}
             <div className={navItems.length > 0 ? 'lg:hidden' : 'sm:hidden'}>
                 <MobileNav
                     title={t('nav.menuTitle')}
@@ -300,6 +302,7 @@ export function PublicHeader({
                         <>
                             <ThemeSwitcher variant="labelled" />
                             <LocaleSwitcher variant="labelled" />
+                            <AccessibilitySwitcher variant="labelled" />
                         </>
                     }
                     footer={

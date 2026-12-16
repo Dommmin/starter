@@ -1553,7 +1553,7 @@ return [
         'editorDescription' => 'The form shows name, e-mail and message first, then the fields below. Choose the form in a “Contact” home page section.',
         'detailsTitle' => 'Form',
         'fieldsTitle' => 'Extra fields',
-        'fieldsDescription' => 'Shown after the message in this order. Up to 20 fields.',
+        'fieldsDescription' => 'Shown before the message in this order; checkboxes come after it. Up to 20 fields.',
         'fieldAdd' => 'Add field',
         'fieldItem' => 'Field :position',
         'optional' => 'Optional',

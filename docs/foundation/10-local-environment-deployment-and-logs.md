@@ -147,7 +147,9 @@ Migracja istniejącego serwera (operator): przenieś `APP_KEY` dokładnie w obec
 
 ## Publiczne demo (fala 7.1)
 
-Osobna instalacja na osobnym hoście i bazie, wyłącznie z danymi syntetycznymi — nigdy na stronie klienta. W `shared/.env`: `APP_DEMO=true`, `ADMIN_REQUIRE_TWO_FACTOR=false` (konto demo nie ma 2FA), `MAIL_MAILER=log`, osobny `APP_KEY`. Pierwsze uruchomienie: `php artisan demo:reset` (migracje od zera + seed z treściami przykładowymi; komenda odmawia pracy bez `APP_DEMO=true`). Scheduler wykonuje `demo:reset` co godzinę.
+Osobna instalacja na osobnym hoście i bazie, wyłącznie z danymi syntetycznymi — nigdy na stronie klienta. W `shared/.env`: `APP_DEMO=true`, `ADMIN_REQUIRE_TWO_FACTOR=false` (konto demo nie ma 2FA), `MAIL_MAILER=log`, osobny `APP_KEY`. Pierwsze uruchomienie: `php artisan demo:reset` (migracje od zera + seed z treściami przykładowymi; komenda odmawia pracy bez `APP_DEMO=true`). Scheduler wykonuje `demo:reset` co godzinę, w minucie `DEMO_RESET_MINUTE` (0–59, domyślnie 0); instalacje demo na jednym serwerze dostają różne minuty, żeby nie odbudowywały baz naraz.
+
+Publiczne demo zawsze prosi wyszukiwarki o nieindeksowanie, niezależnie od przełącznika w panelu: nagłówek `X-Robots-Tag: noindex, nofollow`, meta, `robots.txt` oraz pusty kanał RSS i `llms.txt`. To nie ukrywa adresu — link z zewnątrz może pokazać sam adres w wynikach; pełne ukrycie wymagałoby hasła.
 
 Instalacja z zestawem branżowym ma dodatkowo `DEMO_SEEDER=<zestaw>`, języki zestawu (np. `APP_PUBLIC_LOCALES=pl,en`, `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_FALLBACK=pl`) i `DEMO_IMAGES_PATH` z katalogiem zdjęć poza release'em (np. `shared/demo-images`, podkatalog na zestaw). Jedna instalacja pokazuje jeden zestaw. Nowe zdjęcia są widoczne po `demo:reset`.
 

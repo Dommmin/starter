@@ -8,11 +8,8 @@ import { demoSet, journeysOf } from './demo-journeys';
  * portfolio section), `make e2e SET=<key>` on a chosen one.
  */
 const contactLabels = {
-    en: { contact: 'Talk to us about your project', send: 'Send message' },
-    pl: {
-        contact: 'Porozmawiaj z nami o swoim projekcie',
-        send: 'Wyślij wiadomość',
-    },
+    en: { contact: 'Get in touch', send: 'Send message' },
+    pl: { contact: 'Skontaktuj się z nami', send: 'Wyślij wiadomość' },
 } as const;
 
 test.describe(`catalog journey of the ${demoSet} demo set`, () => {

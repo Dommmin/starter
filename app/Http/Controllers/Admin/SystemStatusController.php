@@ -6,13 +6,16 @@ use App\Actions\Settings\BuildSiteLaunchChecklist;
 use App\Data\Admin\System\AiProviderOptionData;
 use App\Data\Admin\System\AiSettingsData;
 use App\Data\Admin\System\PushSettingsData;
+use App\Data\Admin\System\SmsSettingsData;
 use App\Data\Admin\System\TurnstileSettingsData;
 use App\Enums\AiProvider;
 use App\Http\Controllers\Controller;
 use App\Models\AiSetting;
 use App\Models\PushSetting;
+use App\Models\SmsSetting;
 use App\Models\TurnstileSetting;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
 use App\Support\Assistant\AiCredentials;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,9 +27,9 @@ class SystemStatusController extends Controller
     /**
      * Technical status for administrators: runtime, security policy and
      * platform modules (moved off the dashboard, which every panel user sees)
-     * and the AI provider and Turnstile settings (the keys themselves are never sent).
+     * and the AI provider, Turnstile and SMS settings (the keys themselves are never sent).
      */
-    public function index(Request $request, BuildSiteLaunchChecklist $launchChecklist, AiCredentials $aiCredentials): Response
+    public function index(Request $request, BuildSiteLaunchChecklist $launchChecklist, AiCredentials $aiCredentials, SmsSender $smsSender): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -34,6 +37,8 @@ class SystemStatusController extends Controller
         $turnstile = TurnstileSetting::query()->find(TurnstileSetting::SINGLETON_ID);
 
         $pushSetting = PushSetting::query()->find(PushSetting::SINGLETON_ID);
+
+        $sms = SmsSetting::query()->find(SmsSetting::SINGLETON_ID);
 
         return Inertia::render('admin/system', [
             'system' => [
@@ -81,6 +86,11 @@ class SystemStatusController extends Controller
                 siteKey: $turnstile?->site_key,
                 hasSecret: filled($turnstile?->secret_key),
                 enabled: $turnstile?->isEnabled() ?? false,
+            ),
+            'sms' => new SmsSettingsData(
+                senderName: $sms?->sender_name,
+                hasToken: filled($sms?->api_token),
+                live: $smsSender->usesProvider(),
             ),
         ]);
     }

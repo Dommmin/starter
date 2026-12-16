@@ -1196,6 +1196,11 @@ declare namespace App {
                     checklist: App.Data.Admin.System.LaunchCheckData[];
                     testMailRecipient: string;
                 };
+                export type SmsSettingsData = {
+                    senderName: string | null;
+                    hasToken: boolean;
+                    live: boolean;
+                };
                 export type TurnstileSettingsData = {
                     siteKey: string | null;
                     hasSecret: boolean;
@@ -1993,6 +1998,7 @@ declare namespace App {
             | 'ai_settings.updated'
             | 'turnstile_settings.updated'
             | 'push_settings.updated'
+            | 'sms_settings.updated'
             | 'search_console.updated'
             | 'newsletter.settings_updated'
             | 'newsletter.subscriber_deleted'

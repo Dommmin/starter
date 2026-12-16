@@ -10,6 +10,7 @@ use App\Data\Home\HeroContentData;
 use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
+use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use Spatie\LaravelData\Data;
@@ -31,6 +32,7 @@ enum HomeSectionType: string
     case Portfolio = 'portfolio';
     case Team = 'team';
     case Pricing = 'pricing';
+    case Services = 'services';
 
     /**
      * False when the module that provides the content is turned off.
@@ -64,6 +66,7 @@ enum HomeSectionType: string
             self::Portfolio => HomeSectionAnchor::Portfolio,
             self::Team => HomeSectionAnchor::Team,
             self::Pricing => HomeSectionAnchor::Pricing,
+            self::Services => HomeSectionAnchor::Services,
         };
     }
 
@@ -85,6 +88,7 @@ enum HomeSectionType: string
             self::Portfolio => PortfolioContentData::class,
             self::Team => TeamContentData::class,
             self::Pricing => PricingContentData::class,
+            self::Services => ServicesContentData::class,
         };
     }
 

@@ -28,6 +28,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
     ." | { type: 'portfolio'; content: %portfolio% }"
     ." | { type: 'team'; content: %team% }"
     ." | { type: 'pricing'; content: %pricing% }"
+    ." | { type: 'services'; content: %services% }"
     .')',
     references: [
         'anchor' => HomeSectionAnchor::class,
@@ -41,6 +42,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
         'portfolio' => HomePortfolioData::class,
         'team' => HomeTeamData::class,
         'pricing' => HomePricingData::class,
+        'services' => HomeServicesData::class,
     ],
 )]
 class HomeSectionData extends Data
@@ -49,6 +51,6 @@ class HomeSectionData extends Data
         public int $id,
         public HomeSectionType $type,
         public HomeSectionAnchor $anchor,
-        public HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData $content,
+        public HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData|HomeServicesData $content,
     ) {}
 }

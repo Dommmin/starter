@@ -9,6 +9,7 @@ use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\PricingPlanData;
+use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TeamMemberData;
 use App\Data\Home\TestimonialsContentData;
@@ -139,6 +140,12 @@ final class HomeSectionContentRules
                 'content.items.*.features.*' => $this->text(120, required: true),
                 'content.items.*.highlighted' => ['required', 'boolean'],
                 ...$this->action('content.items.*.action', $locale),
+            ],
+            HomeSectionType::Services => [
+                'content' => ['required', 'array:title,description,limit'],
+                'content.title' => $this->text(120),
+                'content.description' => $this->text(500),
+                'content.limit' => ['nullable', 'integer', 'min:1', 'max:'.ServicesContentData::MAX_LIMIT],
             ],
             HomeSectionType::Contact => [
                 'content' => ['required', 'array:title,description,formKey'],

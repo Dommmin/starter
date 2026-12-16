@@ -4,6 +4,7 @@ use App\Data\Home\FeaturesContentData;
 use App\Data\Home\HeroContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
+use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use App\Enums\AuditAction;
@@ -490,6 +491,9 @@ test('limits and plain text are enforced', function (string $type, array $conten
     'articles limit' => ['latest_articles', ['limit' => 7], 'content.limit'],
     'articles limit zero' => ['latest_articles', ['limit' => 0], 'content.limit'],
     'faq limit' => ['faq', ['limit' => 51], 'content.limit'],
+    'services limit' => ['services', ['title' => null, 'description' => null, 'limit' => 13], 'content.limit'],
+    'unknown services key' => ['services', ['title' => null, 'description' => null, 'limit' => null, 'items' => []], 'content'],
+    'markup in services title' => ['services', ['title' => '<b>Services</b>', 'description' => null, 'limit' => null], 'content.title'],
     'long label' => ['cta', ['title' => 'T', 'primaryAction' => ['label' => str_repeat('a', 41), 'target' => 'contact']], 'content.primaryAction.label'],
 ]);
 
@@ -650,4 +654,19 @@ test('the edit screen of a portfolio offers the projects that exist in the secti
         ->where('projects.0', ['id' => $loft->id, 'label' => 'Poddasze']));
     $this->actingAs($editor)->get(route('admin.home-sections.edit', $hero))->assertInertia(fn ($page) => $page
         ->has('projects', 0));
+});
+
+test('the services section stores a title, a description and a limit', function () {
+    $editor = User::factory()->editor()->create();
+    $services = HomeSection::factory()->ofType(HomeSectionType::Services)->create();
+
+    $this->actingAs($editor)->put(route('admin.home-sections.update', $services), [
+        'updated_at' => $services->updated_at?->toIso8601String(),
+        'content' => ['title' => 'What we do', 'description' => 'Everything', 'limit' => 6],
+    ])->assertSessionHasNoErrors();
+
+    $content = $services->fresh()?->content;
+    expect($content)->toBeInstanceOf(ServicesContentData::class)
+        ->and($content?->title)->toBe('What we do')
+        ->and($content?->limit)->toBe(6);
 });

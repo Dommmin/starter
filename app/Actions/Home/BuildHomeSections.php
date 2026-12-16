@@ -3,6 +3,7 @@
 namespace App\Actions\Home;
 
 use App\Data\Content\ArticleSummaryData;
+use App\Data\Content\PublicServiceSummaryData;
 use App\Data\Home\ContactContentData;
 use App\Data\Home\CtaContentData;
 use App\Data\Home\FaqContentData;
@@ -19,11 +20,13 @@ use App\Data\Home\HomePortfolioItemData;
 use App\Data\Home\HomePricingData;
 use App\Data\Home\HomePricingPlanData;
 use App\Data\Home\HomeSectionData;
+use App\Data\Home\HomeServicesData;
 use App\Data\Home\HomeTeamData;
 use App\Data\Home\HomeTeamMemberData;
 use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
+use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use App\Data\Media\MediaImageData;
@@ -36,6 +39,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\PageRepository;
+use App\Repositories\Content\ServiceRepository;
 use App\Repositories\Home\HomeSectionRepository;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Services\Home\HomeLinkResolver;
@@ -48,13 +52,15 @@ use LogicException;
 /**
  * Build the enabled sections of the public home page in a locale: display
  * order, action URLs resolved for the locale, FAQ questions, the newest
- * articles and DAM images loaded. No enabled section means an empty list.
+ * articles and DAM images loaded. No enabled section means an empty list; a
+ * services section without a published service is left out.
  */
 class BuildHomeSections
 {
     public function __construct(
         private readonly HomeSectionRepository $sections,
         private readonly ArticleRepository $articles,
+        private readonly ServiceRepository $services,
         private readonly PageRepository $pages,
         private readonly HomeLinkResolver $links,
         private readonly LocalizedUrlGenerator $urls,
@@ -87,11 +93,16 @@ class BuildHomeSections
 
         $result = [];
         foreach ($items as $section) {
+            $content = $this->content($section, $locale, $publishedPages, $images, $viewer);
+            if ($content instanceof HomeServicesData && $content->items === []) {
+                continue;
+            }
+
             $result[] = new HomeSectionData(
                 id: $section->id,
                 type: $section->type,
                 anchor: $section->type->anchor(),
-                content: $this->content($section, $locale, $publishedPages, $images, $viewer),
+                content: $content,
             );
         }
 
@@ -102,7 +113,7 @@ class BuildHomeSections
      * @param  array<int, PageTranslation>  $publishedPages
      * @param  Collection<int, MediaAsset>  $images
      */
-    private function content(HomeSection|PageSection $section, string $locale, array $publishedPages, Collection $images, ?User $viewer): HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData
+    private function content(HomeSection|PageSection $section, string $locale, array $publishedPages, Collection $images, ?User $viewer): HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData|HomeServicesData
     {
         $content = $section->content;
 
@@ -178,6 +189,12 @@ class BuildHomeSections
                 ), $content->items),
                 note: $content->note,
             ),
+            $content instanceof ServicesContentData => new HomeServicesData(
+                items: $this->serviceCards($locale, $content->limit),
+                title: $content->title,
+                description: $content->description,
+                listUrl: $this->urls->url('services.index', [], $locale),
+            ),
             $content instanceof FeaturesContentData,
             $content instanceof TestimonialsContentData,
             $content instanceof ContactContentData => $content,
@@ -231,6 +248,26 @@ class BuildHomeSections
         }
 
         return $tiles;
+    }
+
+    /**
+     * Cards of the published services of the locale in catalog order.
+     *
+     * @return list<PublicServiceSummaryData>
+     */
+    private function serviceCards(string $locale, ?int $limit): array
+    {
+        $query = $this->services->published($locale);
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        $cards = [];
+        foreach ($query->get() as $record) {
+            $cards[] = PublicServiceSummaryData::fromRecord($record, $this->urls->url('services.show', ['slug' => $record->slug], $locale));
+        }
+
+        return $cards;
     }
 
     /**

@@ -1553,7 +1553,7 @@ return [
         'editorDescription' => 'Das Formular zeigt zuerst Name, E-Mail und Nachricht, dann die Felder unten. Das Formular wählen Sie im Abschnitt „Kontakt“ der Startseite.',
         'detailsTitle' => 'Formular',
         'fieldsTitle' => 'Zusatzfelder',
-        'fieldsDescription' => 'Werden nach der Nachricht in dieser Reihenfolge angezeigt. Bis zu 20 Felder.',
+        'fieldsDescription' => 'Werden in dieser Reihenfolge vor der Nachricht angezeigt, Kontrollkästchen danach. Bis zu 20 Felder.',
         'fieldAdd' => 'Feld hinzufügen',
         'fieldItem' => 'Feld :position',
         'optional' => 'Optional',

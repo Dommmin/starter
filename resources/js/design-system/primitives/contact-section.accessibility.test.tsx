@@ -338,7 +338,7 @@ describe('ContactSection', () => {
         }
     });
 
-    it('renders configured extra fields after the message and lists their errors in the summary', async () => {
+    it('asks the configured questions before the message, keeps consents after it and lists errors in that order', async () => {
         const container = await render(
             <ContactSection
                 title="Request a quote"
@@ -351,6 +351,7 @@ describe('ContactSection', () => {
                 }}
                 onChange={vi.fn()}
                 onSubmit={vi.fn()}
+                errors={{ message: 'Write a message.' }}
                 submitLabel="Send"
                 extraFields={[
                     {
@@ -373,6 +374,7 @@ describe('ContactSection', () => {
                     {
                         name: 'fields[phone_ok]',
                         type: 'checkbox',
+                        error: 'Tick the box.',
                         label: 'You may call me',
                         value: true,
                         onChange: vi.fn(),
@@ -397,14 +399,23 @@ describe('ContactSection', () => {
         expect(message).not.toBeNull();
         expect(
             (message as Node).compareDocumentPosition(deadline as Node) &
-                Node.DOCUMENT_POSITION_FOLLOWING,
+                Node.DOCUMENT_POSITION_PRECEDING,
+        ).toBeTruthy();
+        expect(
+            (message as Node).compareDocumentPosition(
+                container.querySelector('[role="checkbox"]') as Node,
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         expect(
             container
                 .querySelector('[role="checkbox"]')
                 ?.getAttribute('aria-checked'),
         ).toBe('true');
-        expect(container.textContent).toContain('Choose a budget.');
+        expect(
+            Array.from(container.querySelectorAll('[role="alert"] a'), (link) =>
+                link.getAttribute('href')?.split('-').at(-1),
+            ),
+        ).toEqual(['fields[budget]', 'message', 'fields[phone_ok]']);
         expect(
             container.querySelector('a[href$="-extra-fields[budget]"]'),
         ).not.toBeNull();

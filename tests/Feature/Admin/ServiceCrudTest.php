@@ -2,6 +2,7 @@
 
 use App\Models\MediaAsset;
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -280,4 +281,58 @@ test('a blank slug is derived from the name and a malformed or taken slug is rej
         ->assertSessionHasErrors(['slug']);
     $this->actingAs($editor)->post(route('admin.services.store'), servicePayload(['slug' => 'taken-slug']))
         ->assertSessionHasErrors(['slug']);
+});
+
+/**
+ * A minimal rich text document with one paragraph.
+ *
+ * @return array<string, mixed>
+ */
+function serviceBody(string $text): array
+{
+    return ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+}
+
+test('an editor stores a body per language and gets it back on the edit screen', function () {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->post(route('admin.services.store'), servicePayload([
+        'body' => serviceBody('English'),
+        'translations' => ['pl' => ['name' => 'Nazwa', 'description' => 'Opis', 'slug' => '', 'body' => serviceBody('Polski')]],
+    ]))->assertSessionHasNoErrors();
+
+    $this->actingAs($editor)->get(route('admin.services.edit', Service::query()->sole()))->assertInertia(fn (Assert $page) => $page
+        ->where('service.body.content.0.content.0.text', 'English')
+        ->where('service.translations.0.body.content.0.content.0.text', 'Polski'));
+});
+
+test('a service body outside the closed schema is rejected and nothing is stored', function () {
+    $editor = User::factory()->editor()->create();
+    $script = ['type' => 'doc', 'content' => [['type' => 'script']]];
+
+    $this->actingAs($editor)->post(route('admin.services.store'), servicePayload([
+        'body' => $script,
+        'translations' => ['pl' => ['name' => 'Nazwa', 'description' => 'Opis', 'slug' => '', 'body' => $script]],
+    ]))->assertSessionHasErrors(['body', 'translations.pl.body']);
+
+    expect(Service::query()->count())->toBe(0);
+});
+
+test('an update keeps a body it does not send and clears one sent as null', function () {
+    $admin = User::factory()->admin()->create();
+    $service = Service::factory()->create(['body' => serviceBody('Keep me')]);
+    ServiceTranslation::factory()->for($service)->create(['locale' => 'pl', 'slug' => 'usluga', 'body' => serviceBody('Zostaw')]);
+    $update = fn (array $overrides) => $this->actingAs($admin)->put(route('admin.services.update', $service), servicePayload([
+        'updated_at' => $service->fresh()?->updated_at?->toIso8601String(),
+        ...$overrides,
+    ]))->assertSessionHasNoErrors();
+    $translation = ['name' => 'Nazwa', 'description' => 'Opis', 'slug' => 'usluga'];
+
+    $update(['translations' => ['pl' => $translation]]);
+    expect($service->fresh()?->body)->toEqual(serviceBody('Keep me'))
+        ->and($service->translations()->sole()->body)->toEqual(serviceBody('Zostaw'));
+
+    $update(['body' => null, 'translations' => ['pl' => [...$translation, 'body' => null]]]);
+    expect($service->fresh()?->body)->toBeNull()
+        ->and($service->translations()->sole()->body)->toBeNull();
 });

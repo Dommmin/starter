@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Projects;
 
 use App\Models\Project;
+use App\Support\Content\CatalogBody;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -56,7 +57,7 @@ class UpdateProjectRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return StoreProjectRequest::sanitizeBody($this->safe()->except(['updated_at', 'service_ids', 'translations']));
+        return CatalogBody::sanitize($this->safe()->except(['updated_at', 'service_ids', 'translations']));
     }
 
     /**
@@ -74,7 +75,7 @@ class UpdateProjectRequest extends FormRequest
         /** @var array<string, array<string, mixed>> $translations */
         $translations = $this->validated('translations', []);
 
-        return array_map(StoreProjectRequest::sanitizeBody(...), $translations);
+        return array_map(CatalogBody::sanitize(...), $translations);
     }
 
     /**

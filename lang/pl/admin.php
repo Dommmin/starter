@@ -2480,6 +2480,8 @@ return [
         'no' => 'Nie',
         'untitled' => 'Usługa #:id',
         'detailsTitle' => 'Szczegóły',
+        'bodyTitle' => 'Treść',
+        'bodyDescription' => 'Opcjonalnie. Tekst, zdjęcia i galerie widoczne na stronie usługi pod opisem, osobno dla każdego języka.',
         'languageTabs' => 'Języki',
         'languageFilled' => 'wypełnione',
         'languageEmpty' => 'puste',
@@ -2517,6 +2519,7 @@ return [
         'fields' => [
             'name' => 'Nazwa',
             'description' => 'Opis',
+            'body' => 'Treść',
             'cover' => 'Okładka',
             'slug' => 'Adres (slug)',
             'published' => 'Opublikowana',

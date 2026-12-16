@@ -13,6 +13,7 @@ use App\Models\HomeSection;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
 use App\Repositories\Home\HomeSectionRepository;
+use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -35,6 +36,7 @@ class PublicServiceController extends Controller
         private readonly LocalizationManager $localization,
         private readonly LocalizedUrlGenerator $urls,
         private readonly HomeSectionRepository $sections,
+        private readonly RichTextRenderer $richText,
     ) {}
 
     /**
@@ -127,7 +129,7 @@ class PublicServiceController extends Controller
         return Inertia::render('public/services/show', new PublicServiceData(
             title: $title,
             summary: $summary,
-            bodyHtml: null,
+            bodyHtml: $meta->body === null ? null : $this->richText->toHtml($meta->body),
             canonical: $this->urls->url('services.show', ['slug' => $slug], $locale),
             listUrl: $this->urls->url('services.index', [], $locale),
             locale: $locale,

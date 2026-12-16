@@ -1038,6 +1038,7 @@ declare namespace App {
                     seoDescription: string | null;
                     noindex: boolean;
                     ogImageMediaId: number | null;
+                    body: Record<string, any> | null;
                 };
                 export type ServiceIndexData = {
                     items: App.Data.Admin.Services.ServiceListItemData[];
@@ -1066,6 +1067,7 @@ declare namespace App {
                     seoTitle: string | null;
                     seoDescription: string | null;
                     noindex: boolean;
+                    body: Record<string, any> | null;
                 };
             }
             namespace Settings {

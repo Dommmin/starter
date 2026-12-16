@@ -2476,6 +2476,8 @@ return [
         'no' => 'No',
         'untitled' => 'Service #:id',
         'detailsTitle' => 'Details',
+        'bodyTitle' => 'Content',
+        'bodyDescription' => 'Optional. Text, images and galleries shown on the service page below the description, one version per language.',
         'languageTabs' => 'Languages',
         'languageFilled' => 'filled',
         'languageEmpty' => 'empty',
@@ -2511,6 +2513,7 @@ return [
         'fields' => [
             'name' => 'Name',
             'description' => 'Description',
+            'body' => 'Content',
             'cover' => 'Cover',
             'slug' => 'Slug',
             'published' => 'Published',

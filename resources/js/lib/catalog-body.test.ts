@@ -5,14 +5,14 @@ import {
     parseDocument,
     serializeDocument,
     withBodies,
-} from './form-values';
+} from './catalog-body';
 
 const filled = {
     type: 'doc',
     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }],
 };
 
-describe('project form values', () => {
+describe('catalog body', () => {
     it('recognises body keys only', () => {
         expect(isBodyKey('body')).toBe(true);
         expect(isBodyKey('body:pl')).toBe(true);

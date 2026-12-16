@@ -8,16 +8,25 @@ import {
     PageHeader,
     ResourceForm,
     Stack,
+    type RichTextDocument,
 } from '@/design-system/primitives';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
+import {
+    isBodyKey,
+    parseDocument,
+    serializeDocument,
+    withBodies,
+    type TranslatedBodyKey,
+} from '@/lib/catalog-body';
 import {
     CATALOG_SEO_FIELDS,
     catalogSeoState,
     nestCatalogTranslations,
     type CatalogSeoState,
 } from '@/lib/catalog-seo';
+import { richTextFieldLabels } from '@/lib/rich-text-field-labels';
 import { destroy, edit, index, store, update } from '@/routes/admin/services';
 
 type EditorProps = App.Data.Admin.Services.ServiceEditorData;
@@ -34,7 +43,17 @@ type FormValues = {
 
 /** One extra language is flat in the form: `translations.<code>.<field>`. */
 type TranslationKey = `translations.${string}`;
-type FormState = FormValues & CatalogSeoState & Record<TranslationKey, string>;
+type BaseState = FormValues & CatalogSeoState & Record<TranslationKey, string>;
+/** Request-ready state: every body is a serialised document. */
+type FormState = BaseState & { body: string } & Record<
+        TranslatedBodyKey,
+        string
+    >;
+/** What `ResourceForm` renders: every body is a parsed document. */
+type FormView = BaseState & { body: RichTextDocument } & Record<
+        TranslatedBodyKey,
+        RichTextDocument
+    >;
 
 const TRANSLATED_FIELDS = [
     'name',
@@ -47,6 +66,7 @@ const TRANSLATED_FIELDS = [
 const FIELD_NAMES: string[] = [
     'name',
     'description',
+    'body',
     'cover_media_id',
     'slug',
     'published',
@@ -55,9 +75,12 @@ const FIELD_NAMES: string[] = [
 
 function toState(record: RecordData, extraLocales: string[]): FormState {
     const translations: Record<TranslationKey, string> = {};
+    const bodies: Record<TranslatedBodyKey, string> = {};
 
     for (const code of extraLocales) {
         const stored = record.translations.find((item) => item.locale === code);
+
+        bodies[`body:${code}`] = serializeDocument(stored?.body);
 
         for (const field of TRANSLATED_FIELDS) {
             const value =
@@ -73,14 +96,29 @@ function toState(record: RecordData, extraLocales: string[]): FormState {
 
     return {
         ...translations,
+        ...bodies,
         ...catalogSeoState(record, extraLocales),
         name: record.name ?? '',
         description: record.description ?? '',
+        body: serializeDocument(record.body),
         cover_media_id:
             record.coverMediaId === null ? '' : String(record.coverMediaId),
         slug: record.slug ?? '',
         published: record.published,
     };
+}
+
+/** Parses the serialised bodies for the editors. */
+function toView(state: FormState): FormView {
+    const view: Record<string, unknown> = { ...state };
+
+    for (const key of Object.keys(state)) {
+        if (isBodyKey(key)) {
+            view[key] = parseDocument(state[key]);
+        }
+    }
+
+    return view as FormView;
 }
 
 export type ServiceFormProps = {
@@ -115,7 +153,15 @@ export function ServiceForm({ editor }: ServiceFormProps) {
         },
     };
 
-    const errors = form.errors as Partial<Record<string, string>>;
+    const errors: Partial<Record<string, string>> = {
+        ...(form.errors as Partial<Record<string, string>>),
+    };
+    for (const code of extraLocales) {
+        const bodyError = errors[`translations.${code}.body`];
+        if (bodyError !== undefined) {
+            errors[`body:${code}`] = bodyError;
+        }
+    }
     /** Errors that no field renders inline (e.g. `updated_at`). */
     const generalErrors = Object.keys(errors)
         .filter(
@@ -123,6 +169,7 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                 key !== 'conflict' &&
                 !FIELD_NAMES.includes(key) &&
                 !key.startsWith('noindex:') &&
+                !isBodyKey(key) &&
                 !key.startsWith('translations.'),
         )
         .map((key) => errors[key] ?? '')
@@ -131,12 +178,32 @@ export function ServiceForm({ editor }: ServiceFormProps) {
     useUnsavedChangesGuard(form.isDirty, t('admin.services.unsavedChanges'));
 
     function submit() {
-        form.transform((data) => ({
-            ...nestCatalogTranslations(data, extraLocales),
-            ...(recordId !== null
-                ? { updated_at: record.updatedAt ?? '' }
-                : {}),
-        }));
+        form.transform((data) => {
+            const flat: Record<string, unknown> = {};
+            const bodies: Record<string, string> = {
+                [editor.locales.default]: data.body,
+            };
+
+            for (const [key, value] of Object.entries(data)) {
+                if (!isBodyKey(key)) {
+                    flat[key] = value;
+                } else if (key !== 'body') {
+                    bodies[key.slice('body:'.length)] = String(value);
+                }
+            }
+
+            return {
+                ...withBodies(
+                    nestCatalogTranslations(flat, extraLocales),
+                    bodies,
+                    editor.locales.default,
+                    extraLocales,
+                ),
+                ...(recordId !== null
+                    ? { updated_at: record.updatedAt ?? '' }
+                    : {}),
+            };
+        });
 
         const options = {
             preserveScroll: true,
@@ -188,6 +255,8 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                     ?.native ?? code,
         })),
     ];
+
+    const richTextLabels = richTextFieldLabels(t);
 
     /** One field with a tab per language; the default language is the column itself. */
     function localized(
@@ -250,14 +319,16 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                 />
             )}
 
-            <ResourceForm<FormState>
+            <ResourceForm<FormView>
                 stickyActions
-                values={form.data}
+                values={toView(form.data)}
                 errors={errors}
                 onChange={(name, value) =>
                     form.setData((data: FormState) => ({
                         ...data,
-                        [name]: value,
+                        [name]: isBodyKey(String(name))
+                            ? serializeDocument(value)
+                            : value,
                     }))
                 }
                 onSubmit={submit}
@@ -313,6 +384,24 @@ export function ServiceForm({ editor }: ServiceFormProps) {
                                 label: t('admin.services.fields.published'),
                             },
                         ],
+                    },
+                    {
+                        id: 'body',
+                        title: t('admin.services.bodyTitle'),
+                        description: t('admin.services.bodyDescription'),
+                        fields: languages.map((language) => ({
+                            type: 'richText' as const,
+                            name:
+                                language.code === editor.locales.default
+                                    ? ('body' as const)
+                                    : (`body:${language.code}` as TranslatedBodyKey),
+                            label:
+                                languages.length > 1
+                                    ? `${t('admin.services.fields.body')} (${language.label})`
+                                    : t('admin.services.fields.body'),
+                            labels: richTextLabels,
+                            imagePicker,
+                        })),
                     },
                     {
                         id: 'seo',

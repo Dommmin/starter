@@ -346,11 +346,14 @@ class SiteSettingsRepository
 
     /**
      * Whether the whole site asks search engines not to index it (also
-     * true while the coming soon page is on).
+     * true while the coming soon page is on, and always on the public demo,
+     * whose made-up companies must not turn up in search results).
      */
     public function isNoindex(): bool
     {
-        return $this->snapshot()['noindex'] || $this->snapshot()['coming_soon'];
+        return (bool) config('demo.enabled')
+            || $this->snapshot()['noindex']
+            || $this->snapshot()['coming_soon'];
     }
 
     /**

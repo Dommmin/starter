@@ -25,6 +25,7 @@ import {
 import { exportMethod as exportContent } from '@/routes/admin/system';
 import { AiSettingsPanel } from '@/components/admin/ai-settings-panel';
 import { PushSettingsPanel } from '@/components/admin/push-settings-panel';
+import { SmsSettingsPanel } from '@/components/admin/sms-settings-panel';
 import { TurnstileSettingsPanel } from '@/components/admin/turnstile-settings-panel';
 import { SiteLaunchPanel } from '@/components/admin/site-launch-panel';
 import { useTranslation } from '@/i18n';
@@ -63,6 +64,7 @@ type SystemPageProps = {
     ai: App.Data.Admin.System.AiSettingsData;
     turnstile: App.Data.Admin.System.TurnstileSettingsData;
     push: App.Data.Admin.System.PushSettingsData;
+    sms: App.Data.Admin.System.SmsSettingsData;
     system: SystemProps;
     security: SecurityProps;
     modules: ModuleItem[];
@@ -91,6 +93,7 @@ export default function AdminSystem() {
         ai,
         turnstile,
         push,
+        sms,
         system,
         security,
         modules,
@@ -143,6 +146,8 @@ export default function AdminSystem() {
                 <TurnstileSettingsPanel turnstile={turnstile} />
 
                 <PushSettingsPanel push={push} />
+
+                <SmsSettingsPanel sms={sms} />
 
                 <DisclosureCard
                     title={t('admin.systemStatus.title')}

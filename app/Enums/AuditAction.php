@@ -68,6 +68,7 @@ enum AuditAction: string
     case AiSettingsUpdated = 'ai_settings.updated';
     case TurnstileSettingsUpdated = 'turnstile_settings.updated';
     case PushSettingsUpdated = 'push_settings.updated';
+    case SmsSettingsUpdated = 'sms_settings.updated';
     case SearchConsoleUpdated = 'search_console.updated';
     case NewsletterSettingsUpdated = 'newsletter.settings_updated';
     case NewsletterSubscriberDeleted = 'newsletter.subscriber_deleted';

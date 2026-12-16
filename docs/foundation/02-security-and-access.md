@@ -178,3 +178,11 @@ Ręcznie przed produkcją:
 ## Otwarte pytania
 
 Jaki model danych klienta i ich wrażliwość? Kto zatwierdza role i odzyskuje MFA? Czy potrzebne są passkeys/SSO? Jaka retencja i region procesorów? Jaki plan GitHub i kto ma uprawnienia do produkcji? Szczegółowe wartości limitów wymagają pomiaru na docelowym ruchu.
+
+## SMS (SMSAPI)
+
+Status: decyzja właściciela 2026-12-16; zgoda obejmuje tabelę `sms_settings` i szyfrowany token SMSAPI ustawiany w panelu.
+
+Decyzja: token i nazwa nadawcy są zapisywane w *Status techniczny → SMS* (zapis, usunięcie i wysyłka testowa wymagają ponownego podania hasła). Token jest szyfrowany `APP_KEY`, nie wraca do przeglądarki, nie trafia do cache ani audytu (`sms_settings.updated` zapisuje nazwę nadawcy i sam fakt zmiany tokenu). Wysyłka idzie przez `SmsSender` wbudowanym klientem HTTP, bez nowej zależności i bez ponowień. Poza produkcją sterownik `mail` kieruje SMS na `<numer>@sms.test` (Mailpit); prawdziwe wiadomości wymagają `SMS_DRIVER=smsapi` albo `APP_ENV=production`.
+
+Zakres: poza wiadomością testową (limit 5 na minutę) nic nie wysyła SMS-ów. Wysyłka wyzwalana przez odwiedzającego (np. potwierdzenie formularza) wymaga osobnej decyzji: kolejka, limit na numer i dzienny, ochrona przed nadużyciem i treść bez tekstu od użytkownika. Marketing SMS wymaga uprzedniej zgody odbiorcy.

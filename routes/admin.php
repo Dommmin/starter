@@ -46,6 +46,7 @@ use App\Http\Controllers\Admin\Settings\PushSettingsController;
 use App\Http\Controllers\Admin\Settings\SearchConsoleSettingsController;
 use App\Http\Controllers\Admin\Settings\SitePublicationController;
 use App\Http\Controllers\Admin\Settings\SiteSettingsController;
+use App\Http\Controllers\Admin\Settings\SmsSettingsController;
 use App\Http\Controllers\Admin\Settings\ThemePreviewController;
 use App\Http\Controllers\Admin\Settings\TurnstileSettingsController;
 use App\Http\Controllers\Admin\SystemStatusController;
@@ -156,6 +157,18 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('system.turnstile.destroy')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');
+        Route::put('/system/sms', [SmsSettingsController::class, 'update'])
+            ->name('system.sms.update')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::delete('/system/sms', [SmsSettingsController::class, 'destroy'])
+            ->name('system.sms.destroy')
+            ->can('update', SiteSetting::class)
+            ->middleware('password.confirm');
+        Route::post('/system/sms/test', [SmsSettingsController::class, 'test'])
+            ->name('system.sms.test')
+            ->can('update', SiteSetting::class)
+            ->middleware(['password.confirm', 'throttle:5,1']);
         Route::get('/search-stats', SearchStatsController::class)
             ->name('search-stats.index')
             ->can('viewAny', Page::class);

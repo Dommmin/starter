@@ -883,7 +883,8 @@ function PricingSection({
                     description={content.description}
                     split
                 />
-                <Grid layout="cards">
+                {/* Four plans pair up, so the last one is not alone in a row of three. */}
+                <Grid layout={content.items.length === 4 ? 'split' : 'cards'}>
                     {content.items.map((plan, index) => {
                         const tone = plan.highlighted ? 'inverted' : 'default';
                         const textTone = plan.highlighted

@@ -3,10 +3,13 @@
 namespace Database\Seeders\Demo;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Enums\ContactFieldType;
 use App\Enums\HomeSectionType;
 use App\Enums\MediaStatus;
 use App\Enums\MenuLocation;
 use App\Enums\PublicationStatus;
+use App\Models\ContactForm;
+use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
@@ -91,7 +94,43 @@ abstract class DemoSetSeeder extends Seeder
     }
 
     /**
-     * @param  array<string, array<string, string>>  $versions  Field values by language, `slug` included.
+     * A contact form with its fields in the given order. Recognised by its
+     * key: an existing form is left as the administrator changed it.
+     *
+     * @param  array<string, string>  $title  Keyed by language.
+     * @param  list<array{key: string, type: ContactFieldType, required: bool, label: array<string, string>, options: list<array{value: string, label: array<string, string>}>|null}>  $fields
+     */
+    protected function contactForm(string $key, array $title, array $fields): void
+    {
+        if (ContactForm::query()->where('key', $key)->exists()) {
+            return;
+        }
+
+        $form = ContactForm::query()->create(['key' => $key, 'title' => $title, 'enabled' => true]);
+
+        foreach ($fields as $position => $field) {
+            $form->fields()->create([...$field, 'position' => $position]);
+        }
+    }
+
+    /**
+     * Published questions of one language, numbered from 1 in the given
+     * order. A question already present in its language is kept as edited.
+     *
+     * @param  list<array{0: string, 1: string}>  $items  Question and answer, in display order.
+     */
+    protected function faqs(string $locale, array $items): void
+    {
+        foreach ($items as $index => [$question, $answer]) {
+            Faq::query()->firstOrCreate(
+                ['locale' => $locale, 'question' => $question],
+                ['answer' => $answer, 'published' => true, 'position' => $index + 1],
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $versions  Field values by language, `slug` included. `body` is rich text (RichText::doc()).
      */
     protected function service(int $position, array $versions, ?int $coverId = null): Service
     {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JsonArray;
 use Carbon\CarbonImmutable;
 use Database\Factories\ServiceTranslationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,6 +21,7 @@ use Laravel\Scout\Searchable;
  * @property string $locale
  * @property string $name
  * @property string $description
+ * @property array<string, mixed>|null $body
  * @property string $slug
  * @property string|null $seo_title
  * @property string|null $seo_description
@@ -28,7 +30,7 @@ use Laravel\Scout\Searchable;
  * @property CarbonImmutable|null $updated_at
  * @property-read Service $service
  */
-#[Fillable(['locale', 'name', 'description', 'slug', 'seo_title', 'seo_description', 'noindex'])]
+#[Fillable(['locale', 'name', 'description', 'body', 'slug', 'seo_title', 'seo_description', 'noindex'])]
 class ServiceTranslation extends Model
 {
     /** @use HasFactory<ServiceTranslationFactory> */
@@ -40,6 +42,7 @@ class ServiceTranslation extends Model
     protected function casts(): array
     {
         return [
+            'body' => JsonArray::class,
             'noindex' => 'boolean',
         ];
     }

@@ -4,6 +4,7 @@ use App\Enums\HomeSectionType;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the public list shows only published services, newest first', function () {
@@ -84,4 +85,20 @@ test('the detail offers the contact section only when the language has one enabl
 
     $this->get('/services/interiors')->assertInertia(fn ($page) => $page
         ->where('contactUrl', route('home').'#contact'));
+});
+
+test('the detail renders the body of the page language below the description', function () {
+    $body = fn (string $text): array => ['type' => 'doc', 'content' => [
+        ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => $text]]],
+    ]];
+    $service = Service::factory()->create(['published' => true, 'slug' => 'kitchens', 'description' => 'Summary', 'body' => $body('English chapter')]);
+    ServiceTranslation::factory()->for($service)->create(['locale' => 'pl', 'slug' => 'kuchnie', 'body' => $body('Polski rozdział')]);
+    Service::factory()->create(['published' => true, 'slug' => 'plain']);
+
+    $this->get('/services/kitchens')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('summary', 'Summary')
+        ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'English chapter') && str_contains((string) $html, '<h2')));
+    $this->get('/pl/services/kuchnie')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'Polski rozdział') && ! str_contains((string) $html, 'English')));
+    $this->get('/services/plain')->assertInertia(fn (Assert $page) => $page->where('bodyHtml', null));
 });

@@ -7,8 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\Service;
 use App\Rules\DamImage;
-use App\Rules\RichTextDocument;
-use App\Services\Content\RichTextRenderer;
+use App\Support\Content\CatalogBody;
 use App\Support\Content\CatalogSeo;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
@@ -58,7 +57,7 @@ class StoreProjectRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return self::sanitizeBody($this->safe()->except(['service_ids', 'translations']));
+        return CatalogBody::sanitize($this->safe()->except(['service_ids', 'translations']));
     }
 
     /**
@@ -76,23 +75,7 @@ class StoreProjectRequest extends FormRequest
         /** @var array<string, array<string, mixed>> $translations */
         $translations = $this->validated('translations', []);
 
-        return array_map(self::sanitizeBody(...), $translations);
-    }
-
-    /**
-     * Reduce a rich text body to the closed schema before it is stored
-     * (validation already rejected unknown nodes and unsafe links).
-     *
-     * @param  array<string, mixed>  $values
-     * @return array<string, mixed>
-     */
-    public static function sanitizeBody(array $values): array
-    {
-        if (is_array($values['body'] ?? null)) {
-            $values['body'] = app(RichTextRenderer::class)->sanitize($values['body']);
-        }
-
-        return $values;
+        return array_map(CatalogBody::sanitize(...), $translations);
     }
 
     /**
@@ -108,7 +91,7 @@ class StoreProjectRequest extends FormRequest
             'problem' => ['nullable', 'string', 'max:20000'],
             'solution' => ['nullable', 'string', 'max:20000'],
             'outcome' => ['nullable', 'string', 'max:20000'],
-            'body' => ['nullable', 'array', new RichTextDocument(app(RichTextRenderer::class))],
+            'body' => CatalogBody::rules(),
             ...CatalogSeo::languageRules(),
         ], $project?->id);
     }
@@ -154,7 +137,7 @@ class StoreProjectRequest extends FormRequest
             'problem' => ['nullable', 'string', 'max:20000'],
             'solution' => ['nullable', 'string', 'max:20000'],
             'outcome' => ['nullable', 'string', 'max:20000'],
-            'body' => ['nullable', 'array', new RichTextDocument(app(RichTextRenderer::class))],
+            'body' => CatalogBody::rules(),
             'cover_media_id' => ['nullable', 'integer', new DamImage],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique(Project::class, 'slug')->ignore($project)],
             'published' => ['required', 'boolean'],

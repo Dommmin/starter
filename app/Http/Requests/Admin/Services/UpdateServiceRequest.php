@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Services;
 
 use App\Models\Service;
+use App\Support\Content\CatalogBody;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -56,7 +57,7 @@ class UpdateServiceRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['updated_at', 'translations']);
+        return CatalogBody::sanitize($this->safe()->except(['updated_at', 'translations']));
     }
 
     /**
@@ -67,7 +68,14 @@ class UpdateServiceRequest extends FormRequest
      */
     public function translationValues(): ?array
     {
-        return $this->has('translations') ? $this->validated('translations', []) : null;
+        if (! $this->has('translations')) {
+            return null;
+        }
+
+        /** @var array<string, array<string, mixed>> $translations */
+        $translations = $this->validated('translations', []);
+
+        return array_map(CatalogBody::sanitize(...), $translations);
     }
 
     public function expectedUpdatedAt(): string

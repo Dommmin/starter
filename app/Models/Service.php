@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JsonArray;
 use Carbon\CarbonImmutable;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,7 @@ use Laravel\Scout\Searchable;
  * @property int $id
  * @property string $name
  * @property string $description
+ * @property array<string, mixed>|null $body
  * @property int|null $cover_media_id
  * @property string $slug
  * @property bool $published
@@ -32,7 +34,7 @@ use Laravel\Scout\Searchable;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'description', 'cover_media_id', 'slug', 'published', 'seo_title', 'seo_description', 'noindex', 'og_image_media_id'])]
+#[Fillable(['name', 'description', 'body', 'cover_media_id', 'slug', 'published', 'seo_title', 'seo_description', 'noindex', 'og_image_media_id'])]
 class Service extends Model
 {
     /** @use HasFactory<ServiceFactory> */
@@ -46,6 +48,7 @@ class Service extends Model
     protected function casts(): array
     {
         return [
+            'body' => JsonArray::class,
             'published' => 'boolean',
             'noindex' => 'boolean',
             'position' => 'integer',

@@ -2478,6 +2478,8 @@ return [
         'no' => 'Nein',
         'untitled' => 'Leistung #:id',
         'detailsTitle' => 'Details',
+        'bodyTitle' => 'Inhalt',
+        'bodyDescription' => 'Optional. Text, Bilder und Galerien auf der Leistungsseite unter der Beschreibung, eine Fassung pro Sprache.',
         'languageTabs' => 'Sprachen',
         'languageFilled' => 'ausgefüllt',
         'languageEmpty' => 'leer',
@@ -2513,6 +2515,7 @@ return [
         'fields' => [
             'name' => 'Name',
             'description' => 'Beschreibung',
+            'body' => 'Inhalt',
             'cover' => 'Titelbild',
             'slug' => 'Slug',
             'published' => 'Veröffentlicht',

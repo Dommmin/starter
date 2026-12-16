@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\Services;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
 use App\Rules\DamImage;
+use App\Support\Content\CatalogBody;
 use App\Support\Content\CatalogSeo;
 use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Foundation\Http\FormRequest;
@@ -59,7 +60,7 @@ class StoreServiceRequest extends FormRequest
      */
     public function fieldValues(): array
     {
-        return $this->safe()->except(['translations']);
+        return CatalogBody::sanitize($this->safe()->except(['translations']));
     }
 
     /**
@@ -70,7 +71,14 @@ class StoreServiceRequest extends FormRequest
      */
     public function translationValues(): ?array
     {
-        return $this->has('translations') ? $this->validated('translations', []) : null;
+        if (! $this->has('translations')) {
+            return null;
+        }
+
+        /** @var array<string, array<string, mixed>> $translations */
+        $translations = $this->validated('translations', []);
+
+        return array_map(CatalogBody::sanitize(...), $translations);
     }
 
     /**
@@ -84,6 +92,7 @@ class StoreServiceRequest extends FormRequest
         return CatalogTranslationInput::rules(ServiceTranslation::class, 'service_id', [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:20000'],
+            'body' => CatalogBody::rules(),
             ...CatalogSeo::languageRules(),
         ], $service?->id);
     }
@@ -98,6 +107,7 @@ class StoreServiceRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:20000'],
+            'body' => CatalogBody::rules(),
             'cover_media_id' => ['nullable', 'integer', new DamImage],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique(Service::class, 'slug')->ignore($service)],
             'published' => ['required', 'boolean'],

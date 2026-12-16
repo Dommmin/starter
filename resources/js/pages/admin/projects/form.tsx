@@ -9,11 +9,17 @@ import {
     ResourceForm,
     Stack,
     type RichTextDocument,
-    type RichTextFieldLabels,
 } from '@/design-system/primitives';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
+import {
+    isBodyKey,
+    parseDocument,
+    serializeDocument,
+    withBodies,
+    type TranslatedBodyKey,
+} from '@/lib/catalog-body';
 import {
     CATALOG_SEO_FIELDS,
     catalogSeoState,
@@ -21,15 +27,8 @@ import {
     type CatalogSeoState,
 } from '@/lib/catalog-seo';
 import { multiSelectLabels } from '@/lib/multi-select-labels';
-import { richTextBlockLabels } from '@/lib/rich-text-block-labels';
+import { richTextFieldLabels } from '@/lib/rich-text-field-labels';
 import { destroy, edit, index, store, update } from '@/routes/admin/projects';
-import {
-    isBodyKey,
-    parseDocument,
-    serializeDocument,
-    withBodies,
-    type TranslatedBodyKey,
-} from './form-values';
 
 type EditorProps = App.Data.Admin.Projects.ProjectEditorData;
 type RecordData = App.Data.Admin.Projects.ProjectFormData;
@@ -269,47 +268,7 @@ export function ProjectForm({ editor }: ProjectFormProps) {
         })),
     ];
 
-    const richTextLabels: RichTextFieldLabels = {
-        blocks: richTextBlockLabels(t),
-        toolbar: t('admin.richText.toolbar'),
-        heading2: t('admin.richText.heading2'),
-        heading3: t('admin.richText.heading3'),
-        heading4: t('admin.richText.heading4'),
-        bold: t('admin.richText.bold'),
-        italic: t('admin.richText.italic'),
-        underline: t('admin.richText.underline'),
-        strike: t('admin.richText.strike'),
-        code: t('admin.richText.code'),
-        codeBlock: t('admin.richText.codeBlock'),
-        alignLeft: t('admin.richText.alignLeft'),
-        alignCenter: t('admin.richText.alignCenter'),
-        alignRight: t('admin.richText.alignRight'),
-        bulletList: t('admin.richText.bulletList'),
-        orderedList: t('admin.richText.orderedList'),
-        blockquote: t('admin.richText.blockquote'),
-        horizontalRule: t('admin.richText.horizontalRule'),
-        table: t('admin.richText.table'),
-        tableAddRow: t('admin.richText.tableAddRow'),
-        tableAddColumn: t('admin.richText.tableAddColumn'),
-        tableDeleteRow: t('admin.richText.tableDeleteRow'),
-        tableDeleteColumn: t('admin.richText.tableDeleteColumn'),
-        tableToggleHeader: t('admin.richText.tableToggleHeader'),
-        tableDelete: t('admin.richText.tableDelete'),
-        link: t('admin.richText.link'),
-        unlink: t('admin.richText.unlink'),
-        linkDialogTitle: t('admin.richText.linkDialogTitle'),
-        linkUrlLabel: t('admin.richText.linkUrlLabel'),
-        linkUrlHint: t('admin.richText.linkUrlHint'),
-        linkSubmit: t('admin.richText.linkSubmit'),
-        linkCancel: t('admin.richText.linkCancel'),
-        linkClose: t('admin.richText.linkClose'),
-        linkInvalid: t('admin.richText.linkInvalid'),
-        fullPreview: {
-            open: t('editor.fullPreview'),
-            title: t('editor.previewTitle'),
-            close: t('actions.close'),
-        },
-    };
+    const richTextLabels = richTextFieldLabels(t);
 
     /** One field with a tab per language; the default language is the column itself. */
     function localized(

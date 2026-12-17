@@ -237,6 +237,68 @@ describe('ContactForm', () => {
         expect(container.textContent).toContain('This form has expired.');
     });
 
+    it('applies a configured rule to the service selected in the link', async () => {
+        window.history.replaceState({}, '', '/#service=group');
+        try {
+            const container = await render(
+                <ContactForm
+                    contactForm={{
+                        token: 'signed-token',
+                        form: {
+                            key: 'event',
+                            title: 'Book an event',
+                            configuration: {
+                                order: [
+                                    'questions',
+                                    'name',
+                                    'email',
+                                    'message',
+                                ],
+                                rules: [
+                                    {
+                                        source: 'service',
+                                        value: 'group',
+                                        target: 'room',
+                                        selection: 'large',
+                                    },
+                                ],
+                            },
+                            fields: [
+                                {
+                                    key: 'service',
+                                    type: 'select',
+                                    label: 'Service',
+                                    required: true,
+                                    options: [
+                                        { value: 'group', label: 'Group' },
+                                    ],
+                                },
+                                {
+                                    key: 'room',
+                                    type: 'select',
+                                    label: 'Room',
+                                    required: true,
+                                    options: [
+                                        { value: 'small', label: 'Small' },
+                                        { value: 'large', label: 'Large' },
+                                    ],
+                                },
+                            ],
+                        },
+                    }}
+                />,
+            );
+
+            await submitForm(container);
+            expect(submitMock.mock.lastCall?.[2].fields).toEqual({
+                service: 'group',
+                room: 'large',
+            });
+        } finally {
+            window.history.replaceState({}, '', '/');
+        }
+    });
+
     it('sends the form key and the extra values of a configured form', async () => {
         const container = await render(
             <ContactForm
@@ -244,6 +306,7 @@ describe('ContactForm', () => {
                     token: 'signed-token',
                     form: {
                         key: 'quote',
+                        configuration: null,
                         title: 'Request a quote',
                         fields: [
                             {

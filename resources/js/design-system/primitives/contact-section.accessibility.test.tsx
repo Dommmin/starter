@@ -34,6 +34,42 @@ beforeAll(async () => {
 });
 
 describe('ContactSection', () => {
+    it('keeps the configured order for keyboard traversal and error links', async () => {
+        const container = await render(
+            <ContactSection
+                title="Contact"
+                labels={{ name: 'Name', email: 'Email', message: 'Message' }}
+                fieldOrder={['questions', 'message', 'email', 'name']}
+                errorSummaryTitle="Fix the following"
+                values={{ name: '', email: '', message: '' }}
+                errors={{
+                    name: 'Missing name',
+                    message: 'Missing message',
+                    email: 'Missing email',
+                }}
+                onChange={vi.fn()}
+                onSubmit={vi.fn()}
+                submitLabel="Send"
+            />,
+        );
+
+        expect(
+            Array.from(container.querySelectorAll('textarea, input'), (field) =>
+                field.getAttribute('name'),
+            ),
+        ).toEqual(['message', 'email', 'name']);
+        expect(
+            Array.from(
+                container.querySelectorAll('a[href^="#"]'),
+                (link) => link.textContent,
+            ),
+        ).toEqual([
+            'Message: Missing message',
+            'Email: Missing email',
+            'Name: Missing name',
+        ]);
+    });
+
     it('submits the current values when valid', async () => {
         const onSubmit = vi.fn();
         const container = await render(

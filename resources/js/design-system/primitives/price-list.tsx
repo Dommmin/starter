@@ -1,3 +1,4 @@
+import { Button } from './button';
 import { Heading } from './heading';
 import { Link } from './link';
 import { Text } from './text';
@@ -67,12 +68,14 @@ export function PriceList({ items, headingLevel = 3 }: PriceListProps) {
                     )}
                     {item.action && (
                         <div className="col-span-2 text-sm lg:col-start-3 lg:text-right">
-                            <Link
+                            <Button
+                                variant="outline"
+                                size="sm"
                                 href={item.action.url}
                                 ariaLabel={`${item.action.label} — ${item.name}`}
                             >
                                 {item.action.label}
-                            </Link>
+                            </Button>
                         </div>
                     )}
                 </li>

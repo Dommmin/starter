@@ -179,6 +179,7 @@ return [
         'paginationSummary' => 'Strona :page z :total',
     ],
     'contact' => [
+        'incompatibleSelection' => 'Wybierz opcję zgodną z pozostałymi odpowiedziami.',
         'twoPeopleRequired' => 'Ten masaż jest przeznaczony dla dwóch osób.',
         'close' => 'Zamknij formularz',
         'selectPlaceholder' => 'Wybierz…',
@@ -303,6 +304,8 @@ return [
     ],
 
     'projects' => [
+        'previousProject' => 'Poprzednia realizacja',
+        'nextProject' => 'Następna realizacja',
         'servicesHeading' => 'Usługi w tym projekcie',
         'title' => 'Realizacje',
         'description' => 'Wybrane prace: zakres, przebieg i efekt.',

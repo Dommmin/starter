@@ -30,6 +30,8 @@ const FIELD_TYPES: App.Enums.ContactFieldType[] = [
     'select',
     'checkbox',
 ];
+const FIELD_ORDER = ['name', 'email', 'questions', 'message'] as const;
+const RULE_FIELDS = ['source', 'value', 'target', 'selection'] as const;
 const YES = 'yes';
 const NO = 'no';
 
@@ -40,6 +42,11 @@ const NO = 'no';
 type FormValues = Record<`title_${string}`, string> & {
     key: string;
     enabled: boolean;
+    order0: string;
+    order1: string;
+    order2: string;
+    order3: string;
+    rules: ResourceFormRepeaterItem[];
     fields: ResourceFormRepeaterItem[];
 };
 
@@ -47,6 +54,11 @@ function toValues(record: RecordData, locales: string[]): FormValues {
     return {
         key: record.key,
         enabled: record.enabled,
+        order0: record.configuration?.order[0] ?? FIELD_ORDER[0],
+        order1: record.configuration?.order[1] ?? FIELD_ORDER[1],
+        order2: record.configuration?.order[2] ?? FIELD_ORDER[2],
+        order3: record.configuration?.order[3] ?? FIELD_ORDER[3],
+        rules: record.configuration?.rules ?? [],
         ...Object.fromEntries(
             locales.map((locale) => [
                 `title_${locale}`,
@@ -94,6 +106,8 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
     for (const [key, message] of Object.entries(received)) {
         errors[
             key
+                .replace(/^configuration\.order\.(\d)$/, 'order$1')
+                .replace(/^configuration\.rules/, 'rules')
                 .replace(/^title\.(\w+)$/, 'title_$1')
                 .replace(/^(fields\.\d+)\.label\.(\w+)$/, '$1.label_$2')
         ] = message;
@@ -116,6 +130,14 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
         form.transform((data) => ({
             key: data.key,
             enabled: data.enabled,
+            configuration: {
+                order: [data.order0, data.order1, data.order2, data.order3],
+                rules: data.rules.map((rule) =>
+                    Object.fromEntries(
+                        RULE_FIELDS.map((key) => [key, rule[key] ?? '']),
+                    ),
+                ),
+            },
             title: Object.fromEntries(
                 locales.map((locale) => [locale, data[`title_${locale}`]]),
             ),
@@ -296,6 +318,53 @@ export function ContactFormEditor({ editor }: ContactFormEditorProps) {
                                 }),
                                 required: locale === editor.locales.default,
                             })),
+                        ],
+                    },
+                    {
+                        id: 'configuration',
+                        title: t('admin.contactForms.configurationTitle'),
+                        description: t('admin.contactForms.configurationHelp'),
+                        fields: [
+                            ...([0, 1, 2, 3] as const).map((position) => ({
+                                type: 'select' as const,
+                                name: `order${position}` as const,
+                                label: t('admin.contactForms.orderPosition', {
+                                    position: position + 1,
+                                }),
+                                options: FIELD_ORDER.map((value) => ({
+                                    value,
+                                    label: t(
+                                        `admin.contactForms.orderFields.${value}`,
+                                    ),
+                                })),
+                            })),
+                            {
+                                type: 'repeater',
+                                name: 'rules',
+                                label: t('admin.contactForms.rulesTitle'),
+                                maxItems: 20,
+                                newItem: () => ({
+                                    source: '',
+                                    value: '',
+                                    target: '',
+                                    selection: '',
+                                }),
+                                labels: {
+                                    add: t('admin.contactForms.ruleAdd'),
+                                    item: (position) =>
+                                        t('admin.contactForms.ruleItem', {
+                                            position,
+                                        }),
+                                },
+                                itemFields: RULE_FIELDS.map((name) => ({
+                                    type: 'text',
+                                    name,
+                                    required: true,
+                                    label: t(
+                                        `admin.contactForms.ruleFields.${name}`,
+                                    ),
+                                })),
+                            },
                         ],
                     },
                     {

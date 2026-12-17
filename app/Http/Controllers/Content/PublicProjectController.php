@@ -130,6 +130,7 @@ class PublicProjectController extends Controller
             Inertia::share('i18n.alternateUrls', $alternates);
         }
 
+        [$previous, $next] = $this->neighbours($project, $locale);
         $shareImage = $project->ogImage ?? $project->cover;
 
         return Inertia::render('public/projects/show', new PublicProjectData(
@@ -150,6 +151,8 @@ class PublicProjectController extends Controller
             outcome: $outcome,
             services: $this->serviceLinks($project, $locale),
             contactUrl: $this->contactUrl($locale),
+            previousProject: $previous,
+            nextProject: $next,
         ));
     }
 
@@ -183,6 +186,37 @@ class PublicProjectController extends Controller
         }
 
         return $links;
+    }
+
+    /** @return array{?PublicProjectSummaryData, ?PublicProjectSummaryData} */
+    private function neighbours(Project $project, string $locale): array
+    {
+        $defaultLocale = $locale === $this->config->getPublicDefault();
+        $query = Project::query()->where('published', true);
+        if (! $defaultLocale) {
+            $query->whereHas('translations', fn ($translation) => $translation->where('locale', $locale));
+        }
+
+        return array_map(function (bool $next) use ($query, $project, $locale, $defaultLocale): ?PublicProjectSummaryData {
+            $record = (clone $query)
+                ->where(fn ($builder) => $builder
+                    ->where('position', $next ? '>' : '<', $project->position)
+                    ->orWhere(fn ($tie) => $tie->where('position', $project->position)->where('id', $next ? '<' : '>', $project->id)))
+                ->with(['cover', 'translations'])
+                ->orderBy('position', $next ? 'asc' : 'desc')
+                ->orderBy('id', $next ? 'desc' : 'asc')->first();
+
+            if ($record === null) {
+                return null;
+            }
+
+            $translation = $defaultLocale ? null : $record->translation($locale);
+            $url = $this->urls->url('projects.show', ['slug' => $translation->slug ?? $record->slug], $locale);
+
+            return $translation === null
+                ? PublicProjectSummaryData::fromModel($record, $url)
+                : PublicProjectSummaryData::fromTranslation($translation, $url);
+        }, [false, true]);
     }
 
     /**

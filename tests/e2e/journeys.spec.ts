@@ -295,3 +295,43 @@ test.describe('administration', () => {
         await expect(page).toHaveURL(/\/settings\/security$/);
     });
 });
+
+test('the administrator can save the order of the public contact fields', async ({
+    browser,
+}) => {
+    const page = await signedInPage(browser, 'admin');
+    try {
+        await page.goto('/admin/contact-forms/create');
+        await page.getByRole('textbox', { name: 'Key', exact: true }).fill(
+            `test_${uniqueId()
+                .replace(/[^a-z0-9]/gi, '')
+                .toLowerCase()}`,
+        );
+        await page
+            .getByRole('textbox', { name: 'Title — English' })
+            .fill('Ordered contact form');
+        await page
+            .getByRole('combobox', { name: 'Position 1', exact: true })
+            .click();
+        await page
+            .getByRole('option', { name: 'Additional questions', exact: true })
+            .click();
+        await page
+            .getByRole('combobox', { name: 'Position 3', exact: true })
+            .click();
+        await page.getByRole('option', { name: 'Name', exact: true }).click();
+        await page
+            .getByRole('button', { name: 'Save form', exact: true })
+            .click();
+        await expect(page).toHaveURL(/\/admin\/contact-forms\/\d+\/edit$/);
+        await page.reload();
+        await expect(
+            page.getByRole('combobox', { name: 'Position 1', exact: true }),
+        ).toHaveText('Additional questions');
+        await expect(
+            page.getByRole('combobox', { name: 'Position 3', exact: true }),
+        ).toHaveText('Name');
+    } finally {
+        await page.context().close();
+    }
+});

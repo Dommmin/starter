@@ -21,7 +21,7 @@ class SaveContactForm
     public function __construct(private readonly RecordAuditEvent $audit) {}
 
     /**
-     * @param  array{key: string, enabled: bool, title: array<string, string>, fields: list<array<string, mixed>>}  $values
+     * @param  array{key: string, enabled: bool, configuration?: array<string, mixed>, title: array<string, string>, fields: list<array<string, mixed>>}  $values
      *
      * @throws ValidationException When the form changed in the meantime (`conflict`).
      */
@@ -44,6 +44,9 @@ class SaveContactForm
             $before = $isNew ? null : $form->fields()->pluck('type', 'key')->map(fn ($type) => $type->value)->all();
 
             $form->fill(['key' => $values['key'], 'title' => $values['title'], 'enabled' => $values['enabled']]);
+            if (isset($values['configuration'])) {
+                $form->configuration = $values['configuration'];
+            }
             // Always bumps updated_at, so a change of the fields alone is a new version.
             $form->touch();
 

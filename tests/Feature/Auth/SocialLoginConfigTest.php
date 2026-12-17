@@ -29,3 +29,7 @@ test('Google and GitHub send the provider back to the same callback addresses th
 test('the default callback address of each provider is unprefixed by locale', function (string $provider) {
     expect(config("services.{$provider}.redirect"))->toBe(config('app.url')."/auth/{$provider}/callback");
 })->with(['google', 'github']);
+
+test('GitHub asks for the e-mail scope, so the address it reports is the verified primary one', function () {
+    expect(config('services.github.scopes'))->toContain('user:email');
+});

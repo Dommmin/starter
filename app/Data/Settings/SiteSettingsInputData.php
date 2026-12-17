@@ -28,6 +28,7 @@ class SiteSettingsInputData extends Data
      * @param  CarbonImmutable|null  $announcementEndsAt  Last moment the bar is shown; null = no end.
      * @param  array<string, bool>|null  $articleDisplay  Switches of the article page, or null to keep them.
      * @param  bool|null  $showLoginLink  Sign-in link in the public header, or null to keep the setting.
+     * @param  bool|null  $stickyHeader  Header stays on top while scrolling, or null to keep the setting.
      */
     public function __construct(
         public string $siteName,
@@ -70,5 +71,6 @@ class SiteSettingsInputData extends Data
         public ?LeadReminderDelay $leadReminder = null,
         public ?ContentFormat $defaultContentFormat = null,
         public ?bool $showLoginLink = null,
+        public ?bool $stickyHeader = null,
     ) {}
 }

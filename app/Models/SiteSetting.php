@@ -65,6 +65,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property LeadReminderDelay $lead_reminder_hours
  * @property ContentFormat $default_content_format Editor of new page and article content.
  * @property bool $show_login_link Sign-in link for guests in the public header.
+ * @property bool $sticky_header Public header stays on top while scrolling and narrows.
  * @property string|null $announcement_link_url Relative path or http(s) URL.
  * @property CarbonImmutable|null $announcement_starts_at Null = shown right away.
  * @property CarbonImmutable|null $announcement_ends_at Last moment shown; null = no end.
@@ -116,6 +117,7 @@ class SiteSetting extends Model
             'lead_reminder_hours' => LeadReminderDelay::class,
             'default_content_format' => ContentFormat::class,
             'show_login_link' => 'boolean',
+            'sticky_header' => 'boolean',
             'social_links' => JsonArray::class,
             'default_theme' => ThemePreference::class,
             'favicon_media_id' => 'integer',

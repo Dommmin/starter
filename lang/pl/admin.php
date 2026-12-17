@@ -1895,6 +1895,8 @@ return [
             'defaultTheme' => 'Domyślny motyw',
             'defaultThemeHelp' => 'Obowiązuje, dopóki odwiedzający nie wybierze motywu sam.',
             'showLoginLink' => 'Link logowania w nagłówku',
+            'stickyHeader' => 'Przyklejony pasek nawigacji',
+            'stickyHeaderHelp' => 'Pasek zostaje na górze podczas przewijania strony i robi się węższy.',
             'showLoginLinkHelp' => 'Widoczny dla gości strony. Po wyłączeniu zalogujesz się nadal pod adresem /login.',
             'favicon' => 'Ikona w przeglądarce (favicon)',
             'faviconHelp' => 'Kwadratowy, czysty obraz z biblioteki mediów, co najmniej 192×192 px. Bez wyboru używana jest ikona domyślna.',

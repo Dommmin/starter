@@ -124,6 +124,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             'lead_reminder_hours' => ['sometimes', 'required', Rule::enum(LeadReminderDelay::class)],
             'default_content_format' => ['sometimes', 'required', Rule::enum(ContentFormat::class)],
             'show_login_link' => ['sometimes', 'required', 'boolean'],
+            'sticky_header' => ['sometimes', 'required', 'boolean'],
             'announcement_enabled' => ['required', 'boolean'],
             'article_display' => ['sometimes', 'array:'.implode(',', SiteSetting::ARTICLE_DISPLAY)],
             'article_display.*' => ['boolean'],
@@ -274,6 +275,7 @@ class UpdateSiteSettingsRequest extends FormRequest
                 ? ContentFormat::from((string) $validated['default_content_format'])
                 : null,
             showLoginLink: isset($validated['show_login_link']) ? (bool) $validated['show_login_link'] : null,
+            stickyHeader: isset($validated['sticky_header']) ? (bool) $validated['sticky_header'] : null,
             announcementEnabled: (bool) $validated['announcement_enabled'],
             announcementTone: AnnouncementTone::from((string) $validated['announcement_tone']),
             announcementDisplay: AnnouncementDisplay::tryFrom((string) ($validated['announcement_display'] ?? '')) ?? AnnouncementDisplay::Bar,

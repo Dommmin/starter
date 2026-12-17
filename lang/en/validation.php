@@ -293,6 +293,7 @@ return [
         'service_ids.*' => 'service',
         'site_key' => 'site key',
         'show_login_link' => 'sign-in link',
+        'sticky_header' => 'sticky navigation bar',
         'site_name' => 'site name',
         'site_url' => 'site address',
         'slug' => 'slug',

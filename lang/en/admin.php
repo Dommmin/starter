@@ -2256,6 +2256,7 @@ return [
             'login' => 'Log in',
             'register' => 'Registration',
             'page' => 'Published page',
+            'booking' => 'Booking calendar',
         ],
         'icons' => [
             'palette' => 'Palette',

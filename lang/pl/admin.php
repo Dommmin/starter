@@ -2258,6 +2258,7 @@ return [
             'login' => 'Logowanie',
             'register' => 'Rejestracja',
             'page' => 'Opublikowana strona',
+            'booking' => 'Rezerwacja w kalendarzu',
         ],
         'icons' => [
             'palette' => 'Paleta',

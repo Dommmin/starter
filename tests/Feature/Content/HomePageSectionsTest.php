@@ -251,6 +251,27 @@ test('a portfolio action links to the portfolio section of the same page', funct
         );
 });
 
+test('a booking action links to the calendar page only while a calendar address is set', function () {
+    HomeSection::factory()->ofType(HomeSectionType::Cta)->enabled()->create([
+        'content' => new CtaContentData(
+            title: 'CTA',
+            primaryAction: new HomeActionData(label: 'Book', target: HomeLinkTarget::Booking),
+        ),
+    ]);
+
+    config(['booking.url' => null]);
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('sections.0.content.primaryAction', null));
+
+    config(['booking.url' => 'https://cal.com/example/visit']);
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('sections.0.content.primaryAction', ['label' => 'Book', 'url' => url('/book-appointment')])
+        );
+});
+
 test('guest-only actions follow the viewer: log in for guests, the panel for its users, nothing for others', function () {
     HomeSection::factory()->ofType(HomeSectionType::Cta)->enabled()->create([
         'content' => new CtaContentData(

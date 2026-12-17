@@ -2256,6 +2256,7 @@ return [
             'login' => 'Anmeldung',
             'register' => 'Registrierung',
             'page' => 'Veröffentlichte Seite',
+            'booking' => 'Buchungskalender',
         ],
         'icons' => [
             'palette' => 'Palette',

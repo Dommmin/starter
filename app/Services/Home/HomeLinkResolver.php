@@ -9,6 +9,7 @@ use App\Enums\HomeSectionAnchor;
 use App\Enums\Permission;
 use App\Models\PageTranslation;
 use App\Models\User;
+use App\Services\Booking\BookingProvider;
 use App\Services\Localization\LocalizedUrlGenerator;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,7 @@ class HomeLinkResolver
                 HomeLinkTarget::Articles => Route::has('articles.index'),
                 HomeLinkTarget::Services => Route::has('services.index'),
                 HomeLinkTarget::Projects => Route::has('projects.index'),
+                HomeLinkTarget::Booking => Route::has('booking') && BookingProvider::url() !== null,
                 HomeLinkTarget::Contact, HomeLinkTarget::Portfolio, HomeLinkTarget::Page => true,
             },
         ));
@@ -75,6 +77,7 @@ class HomeLinkResolver
             HomeLinkTarget::Projects => $this->urls->url('projects.index', [], $locale),
             HomeLinkTarget::Login => $this->urls->url('login', [], $locale),
             HomeLinkTarget::Register => $this->urls->url('register', [], $locale),
+            HomeLinkTarget::Booking => $this->urls->url('booking', [], $locale),
             HomeLinkTarget::Page => isset($publishedPages[$action->pageId ?? 0])
                 ? $this->urls->url('pages.show', ['slug' => $publishedPages[$action->pageId ?? 0]->slug], $locale)
                 : null,

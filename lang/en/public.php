@@ -179,6 +179,7 @@ return [
         'paginationSummary' => 'Page :page of :total',
     ],
     'contact' => [
+        'incompatibleSelection' => 'Choose the option compatible with your other selection.',
         'twoPeopleRequired' => 'This massage is for two people.',
         'close' => 'Close the form',
         'selectPlaceholder' => 'Choose…',

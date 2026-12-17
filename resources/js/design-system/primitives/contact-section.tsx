@@ -304,7 +304,7 @@ export function ContactSection({
         >
             {formError && <Alert title={formError} tone="danger" />}
             <ErrorSummary title={errorSummaryTitle} items={summaryItems} />
-            {embedded && !fieldOrder ? (
+            {embedded && order.join(',') === 'name,email,questions,message' ? (
                 <>
                     <div className="grid items-start gap-4 sm:grid-cols-2">
                         {fields.name}

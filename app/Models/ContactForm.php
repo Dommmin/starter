@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\JsonArray;
+use App\Data\Contact\ContactFormConfiguration;
 use Carbon\CarbonImmutable;
 use Database\Factories\ContactFormFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,12 +19,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $key Stable identifier used by home sections and submissions.
  * @property array<string, string> $title Keyed by locale.
+ * @property array<string, mixed>|null $configuration
  * @property bool $enabled
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Collection<int, ContactFormField> $fields
  */
-#[Fillable(['key', 'title', 'enabled'])]
+#[Fillable(['key', 'title', 'enabled', 'configuration'])]
 class ContactForm extends Model
 {
     /** @use HasFactory<ContactFormFactory> */
@@ -42,7 +44,20 @@ class ContactForm extends Model
         return [
             'title' => JsonArray::class,
             'enabled' => 'boolean',
+            'configuration' => JsonArray::class,
         ];
+    }
+
+    public function publicConfiguration(): ContactFormConfiguration
+    {
+        if ($this->configuration !== null) {
+            return ContactFormConfiguration::from($this->configuration);
+        }
+
+        // Compatibility with seeded bookings and local forms created before this migration.
+        return new ContactFormConfiguration(rules: $this->key === 'booking' ? [
+            ['source' => 'treatment', 'value' => 'visit_for_two', 'target' => 'people', 'selection' => 'two'],
+        ] : []);
     }
 
     /**

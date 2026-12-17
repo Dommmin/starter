@@ -196,8 +196,11 @@ class StoreContactMessageRequest extends FormRequest
                     $validator->errors()->add('form', __('public.contact.errors.formExpired'));
                 }
 
-                if ($key === 'booking' && $this->input('fields.treatment') === 'visit_for_two' && $this->input('fields.people') !== 'two') {
-                    $validator->errors()->add('fields.people', __('public.contact.twoPeopleRequired'));
+                foreach ($this->contactForm()?->publicConfiguration()->rules ?? [] as $rule) {
+                    if ($this->input('fields.'.$rule['source']) === $rule['value']
+                        && $this->input('fields.'.$rule['target']) !== $rule['selection']) {
+                        $validator->errors()->add('fields.'.$rule['target'], __('public.contact.incompatibleSelection'));
+                    }
                 }
 
                 if ($validator->errors()->has('form_token')) {

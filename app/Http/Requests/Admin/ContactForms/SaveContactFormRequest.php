@@ -47,6 +47,15 @@ class SaveContactFormRequest extends FormRequest
             'key' => ['required', 'string', 'regex:'.self::KEY_PATTERN, Rule::unique('contact_forms', 'key')->ignore($form instanceof ContactForm ? $form->id : null)],
             'enabled' => ['required', 'boolean'],
             'title' => ['required', 'array:'.implode(',', $this->locales())],
+            'configuration' => ['sometimes', 'required', 'array:order,rules', 'required_array_keys:order,rules'],
+            'configuration.order' => ['required_with:configuration', 'array', 'list', 'size:4'],
+            'configuration.order.*' => ['required', 'distinct', Rule::in(['name', 'email', 'questions', 'message'])],
+            'configuration.rules' => ['array', 'list', 'max:20'],
+            'configuration.rules.*' => ['required', 'array:source,value,target,selection'],
+            'configuration.rules.*.source' => ['required', 'string', 'regex:'.self::KEY_PATTERN],
+            'configuration.rules.*.value' => ['required', 'string', 'regex:'.self::KEY_PATTERN],
+            'configuration.rules.*.target' => ['required', 'string', 'distinct', 'regex:'.self::KEY_PATTERN],
+            'configuration.rules.*.selection' => ['required', 'string', 'regex:'.self::KEY_PATTERN],
             'fields' => ['present', 'array', 'list', 'max:'.self::MAX_FIELDS],
             'fields.*' => ['required', 'array:key,type,required,label,options'],
             'fields.*.key' => ['required', 'string', 'regex:'.self::KEY_PATTERN, 'distinct'],
@@ -74,6 +83,7 @@ class SaveContactFormRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                $selects = [];
                 foreach ((array) $this->input('fields', []) as $index => $field) {
                     if (! is_array($field) || ($field['type'] ?? null) !== ContactFieldType::Select->value) {
                         continue;
@@ -81,11 +91,27 @@ class SaveContactFormRequest extends FormRequest
 
                     $options = self::parseOptions((string) ($field['options'] ?? ''), $this->locales());
                     $values = array_column($options, 'value');
+                    if (is_string($field['key'] ?? null)) {
+                        $selects[$field['key']] = $values;
+                    }
 
                     if ($options === [] || count($options) > self::MAX_OPTIONS) {
                         $validator->errors()->add("fields.{$index}.options", __('admin.contactForms.errors.optionsCount', ['max' => self::MAX_OPTIONS]));
                     } elseif (count($values) !== count(array_unique($values)) || preg_grep(self::KEY_PATTERN, $values, PREG_GREP_INVERT) !== []) {
                         $validator->errors()->add("fields.{$index}.options", __('admin.contactForms.errors.optionsFormat'));
+                    }
+                }
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $rules = $this->input('configuration.rules', []);
+                $targets = array_column($rules, 'target');
+                foreach ($rules as $index => $rule) {
+                    if (in_array($rule['source'], $targets, true)
+                        || ! in_array($rule['value'], $selects[$rule['source']] ?? [], true)
+                        || ! in_array($rule['selection'], $selects[$rule['target']] ?? [], true)) {
+                        $validator->errors()->add("configuration.rules.{$index}.source", __('admin.contactForms.invalidRule'));
                     }
                 }
             },
@@ -102,7 +128,7 @@ class SaveContactFormRequest extends FormRequest
     /**
      * Normalized attributes of the form and its fields in order.
      *
-     * @return array{key: string, enabled: bool, title: array<string, string>, fields: list<array{key: string, type: ContactFieldType, required: bool, label: array<string, string>, options: list<array{value: string, label: array<string, string>}>|null}>}
+     * @return array{key: string, enabled: bool, configuration?: array<string, mixed>, title: array<string, string>, fields: list<array{key: string, type: ContactFieldType, required: bool, label: array<string, string>, options: list<array{value: string, label: array<string, string>}>|null}>}
      */
     public function formValues(): array
     {
@@ -125,6 +151,7 @@ class SaveContactFormRequest extends FormRequest
             'enabled' => (bool) $validated['enabled'],
             'title' => self::texts($validated['title']),
             'fields' => $fields,
+            ...array_intersect_key($validated, ['configuration' => true]),
         ];
     }
 

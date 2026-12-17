@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: Content API
+  version: 1.0.0
+  description: >
+    Articles written from outside the panel. Module `article_api`, off by
+    default. Tokens are issued on the server: `content-api:token`.
+paths:
+  /api/v1/articles:
+    post:
+      summary: Create an article, or update it while no visitor can read it yet
+      description: >
+        One markdown file per locale with a YAML header. The default public
+        locale is required. The article is matched by locale and slug; a header
+        key that is left out keeps the current value. Publishing, scheduling and
+        changing a scheduled article need the `articles:publish` ability.
+        Covers and images are set in the panel. 30 authenticated requests per minute per IP.
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              description: A file field named after each locale, at most 512 KB.
+              properties:
+                pl: { type: string, format: binary }
+                en: { type: string, format: binary }
+                de: { type: string, format: binary }
+            example:
+              pl: |
+                ---
+                title: Mój wpis
+                slug: moj-wpis
+                excerpt: Zajawka
+                meta_description: Opis dla wyszukiwarek
+                tags: [Laravel, CI]
+                series: Nazwa istniejącej serii
+                series_part: 2
+                status: draft
+                published_on: 2027-01-31
+                ---
+
+                Treść w Markdown.
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Article' } } } }
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Article' } } } }
+        '401': { description: Missing, expired or revoked token }
+        '403': { description: The token or the account may not do this }
+        '404': { description: The module is off }
+        '409': { description: Already published; edit it in the panel }
+        '422': { description: Invalid files; `errors` lists the fields }
+        '429': { description: Too many requests }
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+  schemas:
+    Article:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            id: { type: integer }
+            edit_url: { type: string, format: uri }
+            translations:
+              type: object
+              additionalProperties:
+                type: object
+                properties:
+                  title: { type: string }
+                  slug: { type: string }
+                  status: { type: string, enum: [draft, published] }
+                  published_at: { type: [string, 'null'], format: date-time }

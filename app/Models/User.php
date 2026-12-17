@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Sanctum\HasApiTokens;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -43,7 +44,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasApiTokens, HasFactory, HasPushSubscriptions, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * @var array<string, mixed>
@@ -56,6 +57,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         static::deleting(function (User $user): void {
             $user->pushSubscriptions()->delete();
             $user->notifications()->delete();
+            $user->tokens()->delete();
         });
     }
 
@@ -104,6 +106,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return app()->environment('local')
             || $this->checkPermissionTo($permission instanceof Permission ? $permission->value : $permission);
+    }
+
+    /**
+     * Whether the account meets the panel's sign-in requirements, which API
+     * tokens of the account have to meet on every request too.
+     */
+    public function canUseContentApi(): bool
+    {
+        return $this->hasPermission(Permission::PanelAccess)
+            && $this->hasVerifiedEmail()
+            && (! config('fortify.require_two_factor_for_admin') || $this->two_factor_confirmed_at !== null);
     }
 
     /**

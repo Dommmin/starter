@@ -65,6 +65,10 @@ Schedule::command('ops:check-pagespeed')
     ->onOneServer()
     ->withoutOverlapping();
 
+Schedule::command('sanctum:prune-expired --hours=24')
+    ->daily()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')
     ->everyFiveMinutes()
     ->onOneServer();

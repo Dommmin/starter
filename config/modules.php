@@ -25,4 +25,8 @@ return [
     // Public search of pages, articles, projects and services. On by default.
     'search' => (bool) env('MODULE_SEARCH', true),
 
+    // Token API for writing articles from outside the panel, e.g. by an AI
+    // agent. Off by default: it is a second way to change content.
+    'article_api' => (bool) env('MODULE_ARTICLE_API', false),
+
 ];

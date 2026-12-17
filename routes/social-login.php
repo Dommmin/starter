@@ -16,3 +16,8 @@ Route::middleware(['module:social_login', 'throttle:20,1'])
         Route::get('/{provider}', [SocialLoginController::class, 'redirect'])->name('social.redirect');
         Route::get('/{provider}/callback', [SocialLoginController::class, 'callback'])->name('social.callback');
     });
+
+Route::middleware(['module:social_login', 'auth', 'password.confirm'])
+    ->delete('/settings/social/{provider}', [SocialLoginController::class, 'unlink'])
+    ->whereIn('provider', ['google', 'github'])
+    ->name('social.unlink');

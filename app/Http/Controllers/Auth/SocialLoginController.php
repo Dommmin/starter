@@ -71,6 +71,17 @@ class SocialLoginController extends Controller
         };
     }
 
+    /**
+     * Removes the signed-in account's own identity for one provider. The
+     * account keeps its password (or can set one through "forgot password").
+     */
+    public function unlink(Request $request, string $provider): RedirectResponse
+    {
+        $request->user()->socialIdentities()->where('provider', $provider)->delete();
+
+        return $this->back(route('profile.edit'), 'success', __('auth.social.unlinked', ['provider' => $this->label($provider)]));
+    }
+
     private function register(Request $request, ?User $user): RedirectResponse
     {
         abort_if($user === null, 500);

@@ -17,7 +17,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * keeps its catalog brand. `announcement` is the bar above the public
  * header while it is on and within its time window, otherwise null.
  * `showLoginLink` is false when the administrator hid the sign-in link of
- * the public header.
+ * the public header. `stickyHeader` keeps the header on top while the page
+ * scrolls, in a narrower form.
  */
 #[TypeScript]
 class SiteSettingsData extends Data
@@ -35,5 +36,6 @@ class SiteSettingsData extends Data
         public array $social,
         public ?SiteAnnouncementData $announcement = null,
         public bool $showLoginLink = true,
+        public bool $stickyHeader = false,
     ) {}
 }

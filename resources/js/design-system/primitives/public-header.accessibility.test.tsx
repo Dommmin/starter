@@ -12,6 +12,7 @@ const currentPage = vi.hoisted(() => ({
     registerUrl: '/register' as string | null,
     search: null as { url: string; suggestionsUrl: string } | null,
     showLoginLink: true,
+    stickyHeader: false,
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -23,7 +24,10 @@ vi.mock('@inertiajs/react', () => ({
                 registerUrl: currentPage.registerUrl,
             },
             i18n: { alternateUrls: {} },
-            site: { showLoginLink: currentPage.showLoginLink },
+            site: {
+                showLoginLink: currentPage.showLoginLink,
+                stickyHeader: currentPage.stickyHeader,
+            },
             ...(currentPage.search ? { search: currentPage.search } : {}),
         },
     }),
@@ -103,6 +107,7 @@ afterEach(async () => {
     currentPage.registerUrl = '/register';
     currentPage.search = null;
     currentPage.showLoginLink = true;
+    currentPage.stickyHeader = false;
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -110,6 +115,44 @@ afterEach(async () => {
 });
 
 describe('PublicHeader', () => {
+    it('stays in the flow unless the sticky header is on, then narrows after scrolling', async () => {
+        const plain = await render(<PublicHeader />);
+        expect(plain.querySelector('header')?.className).not.toContain(
+            'sticky',
+        );
+        await act(async () => {
+            mountedRoots.splice(0).forEach((root) => root.unmount());
+        });
+        document.body.replaceChildren();
+
+        currentPage.stickyHeader = true;
+        const container = await render(<PublicHeader />);
+        const header = container.querySelector('header');
+        const row = () =>
+            container.querySelector<HTMLElement>('header .max-w-6xl');
+        expect(header?.className).toContain('sticky');
+        expect(row()?.className).toContain('h-16');
+
+        await act(async () => {
+            Object.defineProperty(window, 'scrollY', {
+                value: 120,
+                configurable: true,
+            });
+            window.dispatchEvent(new Event('scroll'));
+        });
+        expect(row()?.className).toContain('h-14');
+        expect(row()?.className).not.toContain('h-16');
+
+        await act(async () => {
+            Object.defineProperty(window, 'scrollY', {
+                value: 0,
+                configurable: true,
+            });
+            window.dispatchEvent(new Event('scroll'));
+        });
+        expect(row()?.className).toContain('h-16');
+    });
+
     it('is a solid bar by default and a transparent one over an opening photo', async () => {
         const solid = await render(<PublicHeader />);
         const solidClass = solid.querySelector('header')?.className ?? '';

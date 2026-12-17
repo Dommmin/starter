@@ -162,6 +162,7 @@ function makeEditor(
             contactRecipients: [],
             contactAutoReply: false,
             showLoginLink: true,
+            stickyHeader: false,
             announcementEnabled: false,
             articleDisplay: {
                 reading_time: true,
@@ -389,6 +390,7 @@ describe('SiteSettingsForm', () => {
             lead_reminder_hours: '24',
             default_content_format: 'tiptap',
             show_login_link: true,
+            sticky_header: false,
             announcement_link_url: '/contact',
             announcement_starts_on: '2026-12-24',
             announcement_ends_on: null,

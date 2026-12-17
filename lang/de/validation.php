@@ -293,6 +293,7 @@ return [
         'service_ids.*' => 'Leistung',
         'site_key' => 'Websiteschlüssel',
         'show_login_link' => 'Anmeldelink',
+        'sticky_header' => 'fixierte Navigationsleiste',
         'site_name' => 'Name der Website',
         'site_url' => 'Adresse der Website',
         'slug' => 'Adresse (Slug)',

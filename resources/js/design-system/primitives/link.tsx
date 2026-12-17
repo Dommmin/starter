@@ -58,6 +58,16 @@ export function Link({
         );
     }
 
+    // The browser handles fragment links and contact protocols: Inertia would
+    // drop `mailto:` and visit the address as a page.
+    if (/^(?:#|mailto:|tel:)/i.test(targetHref)) {
+        return (
+            <a href={targetHref} aria-label={ariaLabel} className={classes}>
+                {children}
+            </a>
+        );
+    }
+
     return (
         <InertiaLink
             href={targetHref}

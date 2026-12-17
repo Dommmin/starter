@@ -48,6 +48,18 @@ const navigation: CommandPaletteItem[] = [
     },
 ];
 
+const indexOnly: CommandPaletteItem[] = [
+    {
+        id: 'settings-theme',
+        label: 'Theme',
+        group: 'Site settings',
+        href: '/admin/site-settings#section-theme',
+        icon: LayoutGrid,
+        searchOnly: true,
+        keywords: ['colours'],
+    },
+];
+
 const found: CommandPaletteItem[] = [
     {
         id: 'pages-7',
@@ -61,7 +73,10 @@ const found: CommandPaletteItem[] = [
 
 const mountedRoots: Root[] = [];
 
-async function render(search: CommandPaletteSearch): Promise<void> {
+async function render(
+    search: CommandPaletteSearch,
+    items: CommandPaletteItem[] = navigation,
+): Promise<void> {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -73,7 +88,7 @@ async function render(search: CommandPaletteSearch): Promise<void> {
                 <CommandPalette
                     open
                     onOpenChange={() => {}}
-                    items={navigation}
+                    items={items}
                     search={search}
                 />
             </I18nProvider>,
@@ -122,6 +137,24 @@ afterEach(() => {
 });
 
 describe('CommandPalette search', () => {
+    it('hides index-only items until a query matches them', async () => {
+        await render({ load: vi.fn().mockResolvedValue([]), labels }, [
+            ...navigation,
+            ...indexOnly,
+        ]);
+
+        expect(optionLabels()).toEqual(['Dashboard']);
+
+        await type('site settings');
+        expect(optionLabels()).toEqual(['Theme']);
+
+        await type('colours');
+        expect(optionLabels()).toEqual(['Theme']);
+
+        await type('nothing-like-this');
+        expect(optionLabels()).toEqual([]);
+    });
+
     it('loads records after the delay and lists them after local items', async () => {
         const load = vi.fn().mockResolvedValue(found);
         await render({ load, labels });

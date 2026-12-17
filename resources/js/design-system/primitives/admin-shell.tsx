@@ -44,12 +44,22 @@ import type { NotificationCenterProps } from './notification-center';
 
 type Href = NonNullable<InertiaLinkProps['href']>;
 
+/** A sub-section of a nav item: indexed by the command palette, not drawn in the sidebar. */
+export type AdminNavChild = {
+    id: string;
+    label: string;
+    href: Href;
+    keywords?: string[];
+};
+
 export type AdminNavItem = {
     id: string;
     label: string;
     href: Href;
     icon: LucideIcon;
     isCurrent: boolean;
+    /** Found only by searching the command palette. */
+    children?: AdminNavChild[];
 };
 
 export type AdminNavGroup = {
@@ -571,13 +581,24 @@ export function AdminShell({
     const commandItems: CommandPaletteItem[] = [
         ...navGroups.flatMap((group) => group.items),
         ...footerItems,
-    ].map((item) => ({
-        id: item.id,
-        label: item.label,
-        group: navigationGroupLabel,
-        href: item.href,
-        icon: item.icon,
-    }));
+    ].flatMap((item) => [
+        {
+            id: item.id,
+            label: item.label,
+            group: navigationGroupLabel,
+            href: item.href,
+            icon: item.icon,
+        },
+        ...(item.children ?? []).map((child) => ({
+            id: `${item.id}-${child.id}`,
+            label: child.label,
+            group: item.label,
+            href: child.href,
+            icon: item.icon,
+            keywords: child.keywords,
+            searchOnly: true,
+        })),
+    ]);
     commandItems.push(...extraCommandItems);
 
     const sidebarProps = {

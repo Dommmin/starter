@@ -24,6 +24,7 @@ import {
 import { MarkdownField, type MarkdownFieldLabels } from './markdown-field';
 import type { MarkdownMedia } from './markdown-media-image';
 import { NumberField } from './number-field';
+import { RadioGroupField, type RadioGroupOption } from './radio-group-field';
 import {
     RepeaterField,
     type RepeaterFieldLabels,
@@ -189,6 +190,11 @@ export type ResourceFormField<Values extends ResourceFormValues> =
                   name: KeysOfType<Values, string>;
                   options: SelectFieldOption[];
                   placeholder?: string;
+              }
+            | {
+                  type: 'radio';
+                  name: KeysOfType<Values, string>;
+                  options: RadioGroupOption[];
               }
             | {
                   /**
@@ -635,6 +641,22 @@ export function ResourceForm<Values extends ResourceFormValues>({
                         {...common}
                         min={field.min}
                         max={field.max}
+                        required={field.required}
+                        value={stringValue(values[field.name])}
+                        onChange={(value) =>
+                            onChange(
+                                field.name,
+                                value as Values[typeof field.name],
+                            )
+                        }
+                    />
+                );
+            case 'radio':
+                return (
+                    <RadioGroupField
+                        key={field.name}
+                        {...common}
+                        options={field.options}
                         required={field.required}
                         value={stringValue(values[field.name])}
                         onChange={(value) =>

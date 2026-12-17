@@ -18,6 +18,7 @@ export const MAX_TESTIMONIAL_STATS = 4;
 export const MAX_PROJECTS = 12;
 export const MAX_MEMBERS = 8;
 export const MAX_PLANS = 4;
+export const MAX_PRICE_ROWS = 12;
 
 /** Mirrors `PricingContentData::CURRENCIES`. */
 export const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF'] as const;
@@ -37,6 +38,7 @@ export type SectionFormValues = {
     eyebrow: string;
     title: string;
     description: string;
+    variant: App.Enums.HeroVariant | typeof NONE;
     limit: string;
     primaryLabel: string;
     primaryTarget: string;
@@ -53,12 +55,18 @@ export type SectionFormValues = {
     projectIds: string[];
     /** Contact form key of a `contact` section; NONE = the default form. */
     formKey: string;
+    showSteps: boolean;
+    steps: string;
+    showDetails: boolean;
+    /** Layout of a `pricing` section. */
+    layout: App.Enums.PricingLayout;
 };
 
 const blank: SectionFormValues = {
     eyebrow: '',
     title: '',
     description: '',
+    variant: NONE,
     limit: '',
     primaryLabel: '',
     primaryTarget: NONE,
@@ -72,6 +80,10 @@ const blank: SectionFormValues = {
     stats: [],
     projectIds: [],
     formKey: NONE,
+    showSteps: true,
+    steps: '',
+    showDetails: false,
+    layout: 'cards',
 };
 
 function actionValues(
@@ -99,6 +111,7 @@ export function toFormValues(section: Section): SectionFormValues {
         case 'hero':
             return {
                 ...blank,
+                variant: section.content.variant ?? NONE,
                 eyebrow: section.content.eyebrow ?? '',
                 title: section.content.title,
                 description: section.content.description ?? '',
@@ -169,6 +182,9 @@ export function toFormValues(section: Section): SectionFormValues {
                 title: section.content.title,
                 description: section.content.description ?? '',
                 formKey: section.content.formKey ?? NONE,
+                showSteps: section.content.showSteps,
+                steps: section.content.steps.join('\n'),
+                showDetails: section.content.showDetails,
             };
         case 'portfolio':
             return {
@@ -204,6 +220,7 @@ export function toFormValues(section: Section): SectionFormValues {
                 title: section.content.title ?? '',
                 description: section.content.description ?? '',
                 note: section.content.note ?? '',
+                layout: section.content.layout,
                 items: section.content.items.map((plan) => ({
                     name: plan.name,
                     price: priceValue(plan.priceMinor),
@@ -222,6 +239,8 @@ export function toFormValues(section: Section): SectionFormValues {
                         plan.action?.pageId === undefined
                             ? ''
                             : String(plan.action.pageId),
+                    serviceId:
+                        plan.serviceId === null ? NONE : String(plan.serviceId),
                 })),
             };
     }
@@ -307,6 +326,7 @@ export function toContent(
     switch (type) {
         case 'hero':
             return {
+                variant: values.variant === NONE ? null : values.variant,
                 eyebrow: orNull(values.eyebrow),
                 title: values.title,
                 description: orNull(values.description),
@@ -365,6 +385,9 @@ export function toContent(
                 title: values.title,
                 description: orNull(values.description),
                 formKey: values.formKey === NONE ? null : values.formKey,
+                showSteps: values.showSteps,
+                steps: toList(values.steps, /\n/),
+                showDetails: values.showDetails,
             };
         case 'portfolio':
             return {
@@ -396,6 +419,7 @@ export function toContent(
                 title: orNull(values.title),
                 description: orNull(values.description),
                 note: orNull(values.note),
+                layout: values.layout,
                 items: values.items.map((plan) => {
                     const target = plan.actionTarget ?? NONE;
 
@@ -408,6 +432,10 @@ export function toContent(
                         description: orNull(plan.description ?? ''),
                         features: toList(plan.features ?? '', /\n/),
                         highlighted: plan.highlighted === HIGHLIGHT_YES,
+                        serviceId:
+                            (plan.serviceId ?? NONE) === NONE
+                                ? null
+                                : intOrNull(plan.serviceId),
                         action:
                             target === NONE
                                 ? null
@@ -462,6 +490,10 @@ export function toFieldErrors(
         }
 
         const field = key.startsWith('content.') ? key.slice(8) : key;
+        if (/^steps\.\d+$/.test(field)) {
+            mapped.steps ??= message;
+            continue;
+        }
         const planField = /^(items\.\d+)\.(\w+)(?:\.(\w+))?$/.exec(field);
 
         if (planField && PLAN_FIELDS[planField[2]]) {

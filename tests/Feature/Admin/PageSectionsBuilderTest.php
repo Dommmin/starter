@@ -49,6 +49,7 @@ test('admin can switch page to sections mode, manage page sections, and render t
                 'secondaryAction' => null,
                 'imageId' => null,
                 'stats' => [],
+                'variant' => 'overlay',
             ],
         ])
         ->assertRedirect(route('admin.pages.sections.edit', [$page, $hero]));
@@ -79,7 +80,8 @@ test('admin can switch page to sections mode, manage page sections, and render t
             ->where('layoutMode', 'sections')
             ->has('sections', 2)
             ->where('sections.0.type', 'cta')
-            ->where('sections.1.type', 'hero'));
+            ->where('sections.1.type', 'hero')
+            ->where('sections.1.content.variant', 'overlay'));
 
     $this->actingAs($admin)
         ->patch(route('admin.pages.sections.visibility', [$page, $cta]), [

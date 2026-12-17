@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { HomeSections } from '@/components/home/home-sections';
+import { hasOverlayOpening } from '@/design-system/compositions';
 import { BackToTop, PublicChrome, Seo } from '@/design-system/primitives';
 import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
@@ -15,10 +16,7 @@ export default function Welcome() {
             .i18n?.alternateUrls ?? {};
     const canonicalUrl = alternateUrls[locale];
     const { hero } = useComposition();
-    const headerOverlay =
-        hero === 'overlay' &&
-        sections[0]?.type === 'hero' &&
-        sections[0].content.image !== null;
+    const headerOverlay = hasOverlayOpening(sections[0], hero);
 
     return (
         <>

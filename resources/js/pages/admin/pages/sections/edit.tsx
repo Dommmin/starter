@@ -33,6 +33,7 @@ export default function AdminPageSectionsEdit() {
                 <SectionForm
                     key={editor.section.id}
                     editor={editor}
+                    shared={sharedUses !== null}
                     updateAction={update({
                         page: pageId,
                         pageSection: editor.section.id,

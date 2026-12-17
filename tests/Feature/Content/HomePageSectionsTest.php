@@ -16,6 +16,7 @@ use App\Data\Home\TeamMemberData;
 use App\Data\Media\MediaImageData;
 use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionType;
+use App\Enums\PricingLayout;
 use App\Models\ArticleTranslation;
 use App\Models\Faq;
 use App\Models\HomeSection;
@@ -153,6 +154,29 @@ test('team photos are resolved per member and a deleted one is dropped', functio
             ->where('sections.0.content.items.0.skills', ['Laravel'])
             ->where('sections.0.content.items.1.photo', null)
         );
+});
+
+test('a price list links only to services published in the page language', function () {
+    $published = Service::factory()->create(['published' => true, 'slug' => 'fillings']);
+    ServiceTranslation::factory()->for($published)->create(['locale' => 'pl', 'slug' => 'wypelnienia']);
+    $draft = Service::factory()->create(['published' => false]);
+    $content = new PricingContentData(
+        items: [new PricingPlanData(name: 'Filling', serviceId: $published->id), new PricingPlanData(name: 'Draft', serviceId: $draft->id)],
+        layout: PricingLayout::List,
+    );
+    foreach (['en', 'pl', 'de'] as $locale) {
+        HomeSection::factory()->ofType(HomeSectionType::Pricing)->enabled()->create(['locale' => $locale, 'content' => $content]);
+    }
+    $urls = app(LocalizedUrlGenerator::class);
+
+    foreach (['en' => ['/', 'fillings'], 'pl' => ['/pl', 'wypelnienia']] as $locale => [$path, $slug]) {
+        $this->get($path)->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('sections.0.content.layout', 'list')
+            ->where('sections.0.content.items.0.serviceUrl', $urls->url('services.show', ['slug' => $slug], $locale))
+            ->where('sections.0.content.items.1.serviceUrl', null)
+        );
+    }
+    $this->get('/de')->assertInertia(fn (Assert $inertia) => $inertia->where('sections.0.content.items.0.serviceUrl', null));
 });
 
 test('pricing plan actions are resolved and an unpublished page action is dropped', function () {

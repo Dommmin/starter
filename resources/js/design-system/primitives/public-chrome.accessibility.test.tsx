@@ -123,6 +123,71 @@ afterEach(async () => {
 });
 
 describe('PublicChrome', () => {
+    it('keeps the compact footer links accessible and skips empty columns', async () => {
+        sharedProps.current.direction = 'professional';
+        const container = await render(
+            <PublicChrome
+                footer={{
+                    groups: [
+                        {
+                            id: 'empty',
+                            kind: 'group',
+                            label: 'Empty',
+                            children: [],
+                        },
+                        {
+                            id: 'policy',
+                            kind: 'internal',
+                            label: 'Privacy',
+                            href: '/privacy',
+                        },
+                    ],
+                }}
+            >
+                <p>Body</p>
+            </PublicChrome>,
+        );
+        const footer = container.querySelector('footer');
+        expect(footer?.dataset.layout).toBe('compact');
+        expect(footer?.textContent).not.toContain('Empty');
+        expect(footer?.querySelector('a[href="/privacy"]')?.textContent).toBe(
+            'Privacy',
+        );
+    });
+
+    it.each(['clinic', 'editorial'])(
+        'presents %s hours separately without repeating the wordmark',
+        async (direction) => {
+            sharedProps.current.direction = direction;
+            const container = await render(
+                <PublicChrome
+                    footer={{
+                        contact: {
+                            email: 'desk@example.test',
+                            openingHours: [
+                                { days: 'Mon', hours: '08:00–15:00' },
+                            ],
+                        },
+                    }}
+                >
+                    <p>Body</p>
+                </PublicChrome>,
+            );
+            const footer = container.querySelector('footer');
+            expect(footer?.dataset.layout).toBe('contact');
+            expect(footer?.querySelectorAll('dl')).toHaveLength(1);
+            expect(footer?.querySelector('dd')?.textContent).toBe(
+                '08:00–15:00',
+            );
+            expect(
+                footer?.querySelector('[data-slot="footer-wordmark"]'),
+            ).toBeNull();
+            expect(
+                footer?.querySelector('a[href="mailto:desk@example.test"]'),
+            ).not.toBeNull();
+        },
+    );
+
     it('frames the page with the header, the skip-link target and the footer', async () => {
         const container = await render(
             <PublicChrome

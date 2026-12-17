@@ -2,6 +2,7 @@
 
 namespace App\Data\Home;
 
+use App\Enums\HeroVariant;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -27,5 +28,6 @@ class HeroContentData extends Data
         public ?int $imageId = null,
         #[DataCollectionOf(HeroStatData::class)]
         public array $stats = [],
+        public ?HeroVariant $variant = null,
     ) {}
 }

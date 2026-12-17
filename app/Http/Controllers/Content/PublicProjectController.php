@@ -76,6 +76,7 @@ class PublicProjectController extends Controller
                 perPage: $paginator->perPage(),
             ),
             locale: $locale,
+            contactUrl: $this->contactUrl($locale),
         ));
     }
 

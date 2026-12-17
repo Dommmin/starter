@@ -3,6 +3,7 @@
 namespace App\Actions\Content;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Data\Home\HeroContentData;
 use App\Enums\AuditAction;
 use App\Enums\HomeSectionType;
 use App\Models\Article;
@@ -113,6 +114,16 @@ class RestoreContentRevision
     {
         $block = $blockId === null ? null : ContentBlock::query()->find($blockId);
 
-        return $block !== null && $block->content->toArray() == $content->toArray() ? $block->id : null;
+        if ($block === null) {
+            return null;
+        }
+
+        $blockContent = $block->content->toArray();
+        $sectionContent = $content->toArray();
+        if ($content instanceof HeroContentData && $block->content instanceof HeroContentData) {
+            unset($blockContent['variant'], $sectionContent['variant']);
+        }
+
+        return $blockContent == $sectionContent ? $block->id : null;
     }
 }

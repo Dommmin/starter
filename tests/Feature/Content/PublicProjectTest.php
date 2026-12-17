@@ -111,14 +111,17 @@ test('the detail links the published services of the project in the page languag
         ->where('services.0.title', 'Wnętrza'));
 });
 
-test('the detail offers the contact section only when the language has one enabled', function () {
+test('the list and the detail offer the contact section only when the language has one enabled', function () {
     Project::factory()->create(['published' => true, 'slug' => 'loft']);
 
     $this->get('/projects/loft')->assertInertia(fn ($page) => $page->where('contactUrl', null));
+    $this->get('/projects')->assertInertia(fn ($page) => $page->where('contactUrl', null));
 
     HomeSection::factory()->ofType(HomeSectionType::Contact)->enabled()->create();
 
     $this->get('/projects/loft')->assertInertia(fn ($page) => $page
+        ->where('contactUrl', route('home').'#contact'));
+    $this->get('/projects')->assertInertia(fn ($page) => $page
         ->where('contactUrl', route('home').'#contact'));
 });
 

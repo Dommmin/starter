@@ -3,6 +3,7 @@
 namespace App\Actions\Content;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Data\Home\HeroContentData;
 use App\Enums\AuditAction;
 use App\Models\ContentBlock;
 use App\Models\Page;
@@ -29,12 +30,13 @@ class ContentBlocks
     {
         return DB::transaction(function () use ($page, $section, $name, $actor): ContentBlock {
             $this->snapshots->record($page, $actor->id);
+            $content = $this->sharedContent($section->content);
 
             $block = ContentBlock::query()->create([
                 'name' => $name,
                 'locale' => $section->locale,
                 'type' => $section->type,
-                'content' => $section->content,
+                'content' => $content,
             ]);
             $section->forceFill(['content_block_id' => $block->id])->save();
 
@@ -75,7 +77,7 @@ class ContentBlocks
      * Store new content in the block and in every linked section. Must run
      * inside the caller's transaction.
      */
-    public function update(int $blockId, Data $content, User $actor): void
+    public function update(int $blockId, int $editedSectionId, Data $content, User $actor): void
     {
         $block = ContentBlock::query()->whereKey($blockId)->lockForUpdate()->firstOrFail();
         $sections = $block->sections()->with('page')->orderBy('id')->lockForUpdate()->get();
@@ -84,15 +86,31 @@ class ContentBlocks
             $this->snapshots->record($page, $actor->id);
         }
 
-        $block->forceFill(['content' => $content])->save();
+        $block->forceFill(['content' => $this->sharedContent($content)])->save();
 
         foreach ($sections as $section) {
-            $section->forceFill(['content' => $content])->save();
+            $sectionContent = $content;
+            if ($section->id !== $editedSectionId && $content instanceof HeroContentData && $section->content instanceof HeroContentData) {
+                $sectionContent = clone $content;
+                $sectionContent->variant = $section->content->variant;
+            }
+
+            $section->forceFill(['content' => $sectionContent])->save();
         }
 
         $this->audit->handle(AuditAction::ContentBlockUpdated, $block, $actor, [
             'sections' => RecordAuditEvent::change(null, $sections->count()),
         ]);
+    }
+
+    private function sharedContent(Data $content): Data
+    {
+        if ($content instanceof HeroContentData) {
+            $content = clone $content;
+            $content->variant = null;
+        }
+
+        return $content;
     }
 
     /**

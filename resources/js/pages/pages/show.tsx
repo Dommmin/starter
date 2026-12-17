@@ -1,5 +1,6 @@
 import { ContentPreviewBar } from '@/components/content/content-preview-bar';
 import { HomeSections } from '@/components/home/home-sections';
+import { hasOverlayOpening } from '@/design-system/compositions';
 import {
     BackToTop,
     ContentBody,
@@ -11,6 +12,7 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 
 export default function PageShow({
@@ -31,6 +33,11 @@ export default function PageShow({
     contactForm,
 }: App.Data.Content.PublicPageData) {
     const { t, formatDate } = useTranslation();
+    const { hero } = useComposition();
+    const headerOverlay =
+        !preview &&
+        layoutMode === 'sections' &&
+        hasOverlayOpening(sections?.[0], hero);
     const canonical = alternates[locale];
 
     return (
@@ -63,7 +70,7 @@ export default function PageShow({
                 }}
             />
 
-            <PublicChrome>
+            <PublicChrome headerOverlay={headerOverlay}>
                 {preview && <ContentPreviewBar preview={preview} />}
                 {layoutMode === 'sections' && sections !== null ? (
                     <>

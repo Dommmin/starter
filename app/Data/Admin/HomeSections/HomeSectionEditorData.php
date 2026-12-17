@@ -21,6 +21,7 @@ class HomeSectionEditorData extends Data
      * @param  list<HomePageOptionData>  $pages
      * @param  list<HomeContactFormOptionData>  $contactForms
      * @param  list<RecordOptionData>  $projects  Catalog projects a portfolio section can show; empty for other types.
+     * @param  list<RecordOptionData>  $services  Catalog services a price list can link to; empty for other types.
      */
     public function __construct(
         public HomeSectionFormData $section,
@@ -30,5 +31,6 @@ class HomeSectionEditorData extends Data
         public HomeSectionAbilitiesData $can,
         public array $contactForms = [],
         public array $projects = [],
+        public array $services = [],
     ) {}
 }

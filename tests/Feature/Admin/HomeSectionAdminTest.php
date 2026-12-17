@@ -10,12 +10,14 @@ use App\Data\Home\TestimonialsContentData;
 use App\Enums\AuditAction;
 use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionType;
+use App\Enums\PricingLayout;
 use App\Models\AuditLog;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
+use App\Models\Service;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -186,6 +188,47 @@ test('an editor saves the content of a section and the change is audited', funct
         ->and(array_keys($log->changes ?? []))->toEqualCanonicalizing([
             'content.eyebrow', 'content.title', 'content.description', 'content.primaryAction',
         ]);
+});
+
+test('a hero layout can be saved and reset without changing the other language', function () {
+    $editor = User::factory()->editor()->create();
+    [$hero] = sectionsOf();
+    [$translatedHero] = sectionsOf('pl');
+    $stats = [['value' => '25', 'label' => 'Projects']];
+
+    $this->actingAs($editor)->put(route('admin.home-sections.update', $hero), heroPayload($hero, [
+        'variant' => 'portrait',
+        'stats' => $stats,
+    ]))->assertRedirect(route('admin.home-sections.edit', $hero));
+
+    $this->get(route('admin.home-sections.edit', $hero))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('section.content.variant', 'portrait')
+            ->where('section.content.stats', $stats)
+            ->where('section.content.primaryAction.label', 'Write to us')
+            ->etc());
+    expect($translatedHero->refresh()->content->toArray()['variant'])->toBeNull();
+
+    $this->put(route('admin.home-sections.update', $hero), heroPayload($hero->refresh(), [
+        'variant' => null,
+        'stats' => $stats,
+    ]))->assertSessionHasNoErrors();
+
+    expect($hero->refresh()->content->toArray()['variant'])->toBeNull();
+});
+
+test('an unknown hero layout returns 422 on the variant field and leaves the content intact', function () {
+    $editor = User::factory()->editor()->create();
+    [$hero] = sectionsOf();
+    $original = $hero->content->toArray();
+
+    $this->actingAs($editor)
+        ->putJson(route('admin.home-sections.update', $hero), heroPayload($hero, ['variant' => 'unknown']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('content.variant');
+
+    expect($hero->refresh()->content->toArray())->toBe($original);
 });
 
 test('feature items are stored as the closed schema', function () {
@@ -428,6 +471,25 @@ test('pricing plans are stored with an integer price and a page action', functio
         ->and($content?->note)->toBe('Prices are net.');
 });
 
+test('a price list holds more items than cards and links them to services', function () {
+    $editor = User::factory()->editor()->create();
+    $pricing = HomeSection::factory()->ofType(HomeSectionType::Pricing)->create();
+    $service = Service::factory()->create();
+    $content = ['title' => null, 'description' => null, 'note' => null, 'layout' => 'list', 'items' => array_fill(0, 5, pricingPlan(['serviceId' => $service->id]))];
+    $url = route('admin.home-sections.update', $pricing);
+
+    $this->actingAs($editor)->putJson($url, [
+        'updated_at' => $pricing->updated_at?->toIso8601String(),
+        'content' => [...$content, 'layout' => 'cards'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('content.items');
+    expect($pricing->refresh()->content->items)->toBe([]);
+
+    $this->put($url, ['updated_at' => $pricing->updated_at?->toIso8601String(), 'content' => $content])->assertSessionHasNoErrors();
+    expect($pricing->refresh()->content->layout)->toBe(PricingLayout::List)
+        ->and($pricing->content->items)->toHaveCount(5)
+        ->and($pricing->content->items[4]->serviceId)->toBe($service->id);
+});
+
 test('pricing plans are validated', function (array $plan, string $error) {
     $editor = User::factory()->editor()->create();
     $pricing = HomeSection::factory()->ofType(HomeSectionType::Pricing)->create();
@@ -447,6 +509,7 @@ test('pricing plans are validated', function (array $plan, string $error) {
     'markup in feature' => [['features' => ['<script>x</script>']], 'content.items.0.features.0'],
     'page action without page' => [['action' => ['label' => 'Go', 'target' => 'page', 'pageId' => null]], 'content.items.0.action.pageId'],
     'action without label' => [['action' => ['label' => '', 'target' => 'contact', 'pageId' => null]], 'content.items.0.action.label'],
+    'missing service' => [['serviceId' => 999999], 'content.items.0.serviceId'],
     'unknown action target' => [['action' => ['label' => 'Go', 'target' => 'https://evil.test', 'pageId' => null]], 'content.items.0.action.target'],
 ]);
 

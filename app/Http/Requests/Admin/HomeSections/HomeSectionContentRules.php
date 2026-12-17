@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\HomeSections;
 
+use App\Data\Home\ContactContentData;
 use App\Data\Home\FaqContentData;
 use App\Data\Home\FeaturesContentData;
 use App\Data\Home\HeroContentData;
@@ -13,13 +14,17 @@ use App\Data\Home\ServicesContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TeamMemberData;
 use App\Data\Home\TestimonialsContentData;
+use App\Enums\HeroVariant;
 use App\Enums\HomeIcon;
 use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionType;
+use App\Enums\PricingLayout;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
+use App\Models\Service;
 use App\Rules\DamImage;
 use App\Services\Home\HomeLinkResolver;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 
 /**
@@ -43,13 +48,14 @@ final class HomeSectionContentRules
     {
         return match ($type) {
             HomeSectionType::Hero => [
-                'content' => ['required', 'array:eyebrow,title,description,primaryAction,secondaryAction,imageId,stats'],
+                'content' => ['required', 'array:eyebrow,title,description,primaryAction,secondaryAction,imageId,stats,variant'],
                 'content.eyebrow' => $this->text(60),
                 'content.title' => $this->text(120, required: true),
                 'content.description' => $this->text(500),
                 ...$this->action('content.primaryAction', $locale),
                 ...$this->action('content.secondaryAction', $locale),
                 'content.imageId' => $this->image(),
+                'content.variant' => ['nullable', Rule::enum(HeroVariant::class)],
                 'content.stats' => ['present', 'array', 'list', 'max:'.HeroContentData::MAX_STATS],
                 'content.stats.*' => ['required', 'array:value,label'],
                 'content.stats.*.value' => $this->text(12, required: true),
@@ -124,12 +130,18 @@ final class HomeSectionContentRules
                 'content.items.*.skills.*' => $this->text(40, required: true),
             ],
             HomeSectionType::Pricing => [
-                'content' => ['required', 'array:title,description,note,items'],
+                'content' => ['required', 'array:title,description,note,items,layout'],
+                'content.layout' => ['sometimes', Rule::enum(PricingLayout::class)],
                 'content.title' => $this->text(120),
                 'content.description' => $this->text(500),
                 'content.note' => $this->text(300),
-                'content.items' => ['present', 'array', 'list', 'max:'.PricingContentData::MAX_ITEMS],
-                'content.items.*' => ['required', 'array:name,priceMinor,currency,priceFrom,period,description,features,highlighted,action'],
+                'content.items' => ['present', 'array', 'list', Rule::when(
+                    fn (Fluent $input): bool => data_get($input->toArray(), 'content.layout') === PricingLayout::List->value,
+                    ['max:'.PricingContentData::MAX_ITEMS],
+                    ['max:'.PricingContentData::MAX_CARDS],
+                )],
+                'content.items.*' => ['required', 'array:name,priceMinor,currency,priceFrom,period,description,features,highlighted,action,serviceId'],
+                'content.items.*.serviceId' => ['nullable', 'integer', Rule::exists(Service::class, 'id')],
                 'content.items.*.name' => $this->text(60, required: true),
                 'content.items.*.priceMinor' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
                 'content.items.*.currency' => ['required', Rule::in(PricingContentData::CURRENCIES)],
@@ -148,10 +160,14 @@ final class HomeSectionContentRules
                 'content.limit' => ['nullable', 'integer', 'min:1', 'max:'.ServicesContentData::MAX_LIMIT],
             ],
             HomeSectionType::Contact => [
-                'content' => ['required', 'array:title,description,formKey'],
+                'content' => ['required', 'array:title,description,formKey,showSteps,steps,showDetails'],
+                'content.showDetails' => ['sometimes', 'boolean'],
                 'content.title' => $this->text(120, required: true),
                 'content.description' => $this->text(500),
                 'content.formKey' => ['nullable', 'string', Rule::exists('contact_forms', 'key')],
+                'content.showSteps' => ['sometimes', 'boolean'],
+                'content.steps' => ['sometimes', 'array', 'list', 'max:'.ContactContentData::MAX_STEPS],
+                'content.steps.*' => $this->text(160, required: true),
             ],
         };
     }

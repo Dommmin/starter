@@ -1,8 +1,10 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { heroVariants, resolveHeroVariant } from '@/design-system/compositions';
 import {
     Alert,
     ConflictDialog,
+    HeroLayoutThumbnail,
     PageHeader,
     ResourceForm,
     Stack,
@@ -10,11 +12,13 @@ import {
     type ResourceFormField,
     type ResourceFormSection,
 } from '@/design-system/primitives';
+import { useComposition } from '@/hooks/use-composition';
 import { useMediaImagePicker } from '@/hooks/use-media-image-picker';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
 import { multiSelectLabels } from '@/lib/multi-select-labels';
 import { edit, index, update } from '@/routes/admin/home-sections';
+import { HeroPreview } from './hero-preview';
 import {
     MAX_ARTICLES_LIMIT,
     MAX_FAQ_LIMIT,
@@ -27,6 +31,7 @@ import {
     HIGHLIGHT_YES,
     MAX_MEMBERS,
     MAX_PLANS,
+    MAX_PRICE_ROWS,
     MAX_PROJECTS,
     MAX_TESTIMONIALS,
     NONE,
@@ -57,6 +62,7 @@ export type SectionFormProps = {
     updateAction?: { url: string; method: 'put' };
     editUrl?: string;
     cancelHref?: string | { url: string };
+    shared?: boolean;
 };
 
 /**
@@ -69,12 +75,14 @@ export function SectionForm({
     updateAction,
     editUrl,
     cancelHref,
+    shared = false,
 }: SectionFormProps) {
-    const { section, linkTargets, pages, projects } = editor;
+    const { section, linkTargets, pages, projects, services } = editor;
     const { t } = useTranslation();
     const form = useForm<SectionFormValues>(toFormValues(section));
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const imagePicker = useMediaImagePicker();
+    const { hero: heroDefault } = useComposition();
     const typeLabel = t(`admin.homeSections.types.${section.type}`);
 
     const errors = toFieldErrors(
@@ -278,6 +286,24 @@ export function SectionForm({
                                 label: option.title,
                             })),
                         ],
+                    },
+                    {
+                        type: 'switch',
+                        name: 'showSteps',
+                        label: t('admin.homeSections.fields.showSteps'),
+                    },
+                    {
+                        type: 'textarea',
+                        name: 'steps',
+                        rows: 4,
+                        label: t('admin.homeSections.fields.steps'),
+                        hint: t('admin.homeSections.fields.stepsHelp'),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'showDetails',
+                        label: t('admin.homeSections.fields.showDetails'),
+                        hint: t('admin.homeSections.fields.showDetailsHint'),
                     },
                 ];
             case 'features':
@@ -577,10 +603,27 @@ export function SectionForm({
                     text('title'),
                     description,
                     {
+                        type: 'radio',
+                        name: 'layout',
+                        label: t('admin.homeSections.fields.pricingLayout'),
+                        options: (['cards', 'list'] as const).map((value) => ({
+                            value,
+                            label: t(
+                                `admin.homeSections.pricingLayouts.${value}.label`,
+                            ),
+                            description: t(
+                                `admin.homeSections.pricingLayouts.${value}.description`,
+                            ),
+                        })),
+                    },
+                    {
                         type: 'repeater',
                         name: 'items',
                         label: t('admin.homeSections.fields.plans'),
-                        maxItems: MAX_PLANS,
+                        maxItems:
+                            form.data.layout === 'list'
+                                ? MAX_PRICE_ROWS
+                                : MAX_PLANS,
                         newItem: () => ({
                             name: '',
                             price: '',
@@ -593,6 +636,7 @@ export function SectionForm({
                             actionTarget: NONE,
                             actionLabel: '',
                             actionPageId: '',
+                            serviceId: NONE,
                         }),
                         labels: {
                             add: t('admin.homeSections.fields.planAdd'),
@@ -736,6 +780,28 @@ export function SectionForm({
                                     label: page.title,
                                 })),
                             },
+                            {
+                                type: 'select',
+                                name: 'serviceId',
+                                label: t(
+                                    'admin.homeSections.fields.planService',
+                                ),
+                                hint: t(
+                                    'admin.homeSections.fields.planServiceHint',
+                                ),
+                                options: [
+                                    {
+                                        value: NONE,
+                                        label: t(
+                                            'admin.homeSections.fields.planServiceNone',
+                                        ),
+                                    },
+                                    ...services.map((service) => ({
+                                        value: String(service.id),
+                                        label: service.label,
+                                    })),
+                                ],
+                            },
                         ],
                     },
                     {
@@ -748,6 +814,12 @@ export function SectionForm({
     }
 
     const hasActions = section.type === 'hero' || section.type === 'cta';
+    const variant = form.data.variant === NONE ? null : form.data.variant;
+    const currentHeroLayout = variant ?? heroDefault;
+    const hasHeroImage = form.data.imageId !== '';
+    const heroNeedsImage =
+        resolveHeroVariant(variant, heroDefault, hasHeroImage) !==
+        currentHeroLayout;
     const sections: ResourceFormSection<SectionFormValues>[] = [
         {
             id: 'content',
@@ -763,6 +835,61 @@ export function SectionForm({
                           ...actionFields('primary'),
                           ...actionFields('secondary'),
                       ],
+                  },
+              ]
+            : []),
+        ...(section.type === 'hero'
+            ? [
+                  {
+                      id: 'hero-layout',
+                      title: t('admin.homeSections.heroLayout.title'),
+                      description: shared
+                          ? t('admin.homeSections.heroLayout.shared')
+                          : undefined,
+                      fields: [
+                          {
+                              type: 'radio',
+                              name: 'variant',
+                              label: t('admin.homeSections.heroLayout.field'),
+                              hint: heroNeedsImage
+                                  ? t(
+                                        'admin.homeSections.heroLayout.missingImage',
+                                    )
+                                  : undefined,
+                              options: ([NONE, ...heroVariants] as const).map(
+                                  (layout) => ({
+                                      value: layout,
+                                      label: t(
+                                          `admin.homeSections.heroLayout.options.${layout}.label`,
+                                      ),
+                                      description: t(
+                                          `admin.homeSections.heroLayout.options.${layout}.description`,
+                                      ),
+                                      illustration: (
+                                          <HeroLayoutThumbnail
+                                              layout={
+                                                  layout === NONE
+                                                      ? undefined
+                                                      : layout
+                                              }
+                                          />
+                                      ),
+                                  }),
+                              ),
+                          } satisfies Field,
+                      ],
+                      footer: (
+                          <HeroPreview
+                              values={form.data}
+                              imageUrl={
+                                  hasHeroImage
+                                      ? imagePicker.previewUrl(
+                                            Number(form.data.imageId),
+                                        )
+                                      : undefined
+                              }
+                          />
+                      ),
                   },
               ]
             : []),

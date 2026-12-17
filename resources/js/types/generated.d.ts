@@ -459,6 +459,7 @@ declare namespace App {
                     can: App.Data.Admin.HomeSections.HomeSectionAbilitiesData;
                     contactForms: App.Data.Admin.HomeSections.HomeContactFormOptionData[];
                     projects: App.Data.Listing.RecordOptionData[];
+                    services: App.Data.Listing.RecordOptionData[];
                 };
                 export type HomeSectionFormData = {
                     id: number;
@@ -1487,6 +1488,7 @@ declare namespace App {
                 items: App.Data.Content.PublicProjectSummaryData[];
                 pagination: App.Data.Listing.ListPaginationData;
                 locale: string;
+                contactUrl: string | null;
             };
             export type PublicProjectSummaryData = {
                 title: string;
@@ -1516,11 +1518,13 @@ declare namespace App {
                 ogImage: string | null;
                 contactUrl: string | null;
                 projects: App.Data.Content.PublicRelatedLinkData[];
+                endsWithAction: boolean;
             };
             export type PublicServiceListData = {
                 items: App.Data.Content.PublicServiceSummaryData[];
                 pagination: App.Data.Listing.ListPaginationData;
                 locale: string;
+                contactUrl: string | null;
             };
             export type PublicServiceSummaryData = {
                 title: string;
@@ -1551,6 +1555,9 @@ declare namespace App {
                 title: string;
                 description: string | null;
                 formKey: string | null;
+                showSteps: boolean;
+                steps: string[];
+                showDetails: boolean;
             };
             export type CtaContentData = {
                 title: string;
@@ -1581,6 +1588,7 @@ declare namespace App {
                 secondaryAction: App.Data.Home.HomeActionData | null;
                 imageId: number | null;
                 stats: App.Data.Home.HeroStatData[];
+                variant: App.Enums.HeroVariant | null;
             };
             export type HeroStatData = {
                 value: string;
@@ -1616,6 +1624,7 @@ declare namespace App {
                 image: App.Data.Media.MediaImageData | null;
                 imageAlt: string;
                 stats: App.Data.Home.HeroStatData[];
+                variant: App.Enums.HeroVariant | null;
             };
             export type HomeLatestArticlesData = {
                 title: string | null;
@@ -1645,6 +1654,7 @@ declare namespace App {
                 description: string | null;
                 items: App.Data.Home.HomePricingPlanData[];
                 note: string | null;
+                layout: App.Enums.PricingLayout;
             };
             export type HomePricingPlanData = {
                 name: string;
@@ -1656,6 +1666,7 @@ declare namespace App {
                 features: string[];
                 highlighted: boolean;
                 action: App.Data.Home.HomeLinkData | null;
+                serviceUrl: string | null;
             };
             export type HomeSectionData = {
                 id: number;
@@ -1726,6 +1737,7 @@ declare namespace App {
                 title: string | null;
                 description: string | null;
                 note: string | null;
+                layout: App.Enums.PricingLayout;
             };
             export type PricingPlanData = {
                 name: string;
@@ -1737,6 +1749,7 @@ declare namespace App {
                 features: string[];
                 highlighted: boolean;
                 action: App.Data.Home.HomeActionData | null;
+                serviceId: number | null;
             };
             export type ServicesContentData = {
                 title: string | null;
@@ -2043,6 +2056,12 @@ declare namespace App {
             | 'activity';
         export type HealthCheckStatus = 'ok' | 'fail' | 'skipped';
         export type HealthStatus = 'ok' | 'degraded' | 'fail';
+        export type HeroVariant =
+            | 'split'
+            | 'overlay'
+            | 'portrait'
+            | 'image-left'
+            | 'text';
         export type HomeIcon =
             | 'palette'
             | 'lock'
@@ -2219,6 +2238,7 @@ declare namespace App {
             | 'users.create'
             | 'users.update'
             | 'users.delete';
+        export type PricingLayout = 'cards' | 'list';
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;

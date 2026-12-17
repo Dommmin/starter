@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\HomeSections;
 
 use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Home\ListPortfolioProjectOptions;
+use App\Actions\Home\ListPricingServiceOptions;
 use App\Actions\Home\ReorderHomeSections;
 use App\Actions\Home\ToggleHomeSection;
 use App\Actions\Home\UpdateHomeSection;
@@ -74,7 +75,7 @@ class HomeSectionController extends Controller
     /**
      * Show the content form of the section.
      */
-    public function edit(Request $request, HomeSection $homeSection, ShareRecordHistory $recordHistory, ListPortfolioProjectOptions $projectOptions): Response
+    public function edit(Request $request, HomeSection $homeSection, ShareRecordHistory $recordHistory, ListPortfolioProjectOptions $projectOptions, ListPricingServiceOptions $serviceOptions): Response
     {
         $recordHistory->handle($request->user(), $homeSection);
 
@@ -103,6 +104,7 @@ class HomeSectionController extends Controller
                 ),
             )->all()),
             projects: $homeSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($homeSection->locale) : [],
+            services: $homeSection->type === HomeSectionType::Pricing ? $serviceOptions->handle($homeSection->locale) : [],
         ));
     }
 

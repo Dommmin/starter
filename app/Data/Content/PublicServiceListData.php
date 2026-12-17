@@ -19,5 +19,6 @@ class PublicServiceListData extends Data
         public array $items,
         public ListPaginationData $pagination,
         public string $locale,
+        public ?string $contactUrl,
     ) {}
 }

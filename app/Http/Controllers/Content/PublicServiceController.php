@@ -67,6 +67,7 @@ class PublicServiceController extends Controller
                 perPage: $paginator->perPage(),
             ),
             locale: $locale,
+            contactUrl: $this->contactUrl($locale),
         ));
     }
 
@@ -134,6 +135,7 @@ class PublicServiceController extends Controller
             ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
             contactUrl: $this->contactUrl($locale),
             projects: $this->projectLinks($service, $locale),
+            endsWithAction: (array_last($meta->body['content'] ?? [])['type'] ?? null) === 'ctaButton',
         ));
     }
 

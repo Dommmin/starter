@@ -21,11 +21,28 @@ const hero: Section = {
         primaryAction: { label: 'About', target: 'page', pageId: 4 },
         secondaryAction: null,
         imageId: 7,
+        variant: null,
         stats: [{ value: '300+', label: 'Projects' }],
     },
 };
 
 describe('home section form values', () => {
+    it('keeps hidden contact instructions and splits them only on new lines', () => {
+        const content = {
+            title: 'Booking',
+            description: null,
+            formKey: 'visit',
+            showSteps: false,
+            steps: ['Pick a date, then a time', 'Check your email'],
+            showDetails: true,
+        };
+        const values = toFormValues({ ...hero, type: 'contact', content });
+        expect(toContent('contact', values)).toEqual(content);
+        expect(toFieldErrors({ 'content.steps.1': 'Too long' })).toEqual({
+            steps: 'Too long',
+        });
+    });
+
     it('round-trips hero content with buttons', () => {
         const values = toFormValues(hero);
 
@@ -40,7 +57,29 @@ describe('home section form values', () => {
             primaryAction: { label: 'About', target: 'page', pageId: 4 },
             secondaryAction: null,
             imageId: 7,
+            variant: null,
             stats: [{ value: '300+', label: 'Projects' }],
+        });
+    });
+
+    it('reopens a saved portrait layout and can return to the theme default', () => {
+        if (hero.type !== 'hero') {
+            throw new Error('Expected a hero fixture');
+        }
+
+        const values = toFormValues({
+            ...hero,
+            content: { ...hero.content, variant: 'portrait' },
+        });
+
+        expect(toContent('hero', values)).toMatchObject({
+            variant: 'portrait',
+            imageId: 7,
+            primaryAction: { label: 'About', target: 'page', pageId: 4 },
+            stats: [{ value: '300+', label: 'Projects' }],
+        });
+        expect(toContent('hero', { ...values, variant: NONE })).toMatchObject({
+            variant: null,
         });
     });
 
@@ -192,6 +231,7 @@ describe('home section form values', () => {
                 title: 'Pricing',
                 description: null,
                 note: null,
+                layout: 'list',
                 items: [
                     {
                         name: 'Start',
@@ -203,6 +243,7 @@ describe('home section form values', () => {
                         features: ['Five pages', 'Contact form, maps'],
                         highlighted: true,
                         action: { label: 'Ask', target: 'page', pageId: 4 },
+                        serviceId: 7,
                     },
                 ],
             },
@@ -218,6 +259,7 @@ describe('home section form values', () => {
             title: 'Pricing',
             description: null,
             note: null,
+            layout: 'list',
             items: [
                 {
                     name: 'Start',
@@ -229,6 +271,7 @@ describe('home section form values', () => {
                     features: ['Five pages', 'Contact form, maps'],
                     highlighted: true,
                     action: { label: 'Ask', target: 'page', pageId: 4 },
+                    serviceId: 7,
                 },
             ],
         });
@@ -238,7 +281,13 @@ describe('home section form values', () => {
         const values = toFormValues({
             ...hero,
             type: 'pricing',
-            content: { title: null, description: null, note: null, items: [] },
+            content: {
+                title: null,
+                description: null,
+                note: null,
+                layout: 'cards',
+                items: [],
+            },
         });
         const plan = {
             name: 'P',

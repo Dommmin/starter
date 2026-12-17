@@ -256,6 +256,9 @@ return [
             'faq' => 'Pytania',
         ],
         'seePricing' => 'Zobacz cennik',
+        'contactDetailsTitle' => 'Kontakt',
+        'contactEmail' => 'E-mail',
+        'contactPhone' => 'Telefon',
         'contactStepsTitle' => 'Co dalej',
         'contactStep1' => 'Piszesz, czego potrzebujesz.',
         'contactStep2' => 'Odpowiadamy i dopytujemy o szczegóły.',
@@ -316,6 +319,8 @@ return [
     'quote' => [
         'title' => 'Zapytaj o cenę',
         'description' => 'Opisz, czego potrzebujesz, a odpowiemy zakresem i ceną.',
+        'matterTitle' => 'Opisz swoją sprawę',
+        'matterDescription' => 'Napisz, czego dotyczy i czy wiąże się z nią jakiś termin. Odpowiemy, jaki może być następny krok.',
         'email' => 'Napisz do nas',
     ],
 

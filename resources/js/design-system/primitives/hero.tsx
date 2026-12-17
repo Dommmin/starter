@@ -7,7 +7,7 @@ import { Stack } from './stack';
 import { Text } from './text';
 
 type HeroAlign = 'start' | 'center';
-type HeroLayout = 'split' | 'overlay';
+type HeroLayout = App.Enums.HeroVariant;
 
 export type HeroProps = {
     eyebrow?: string;
@@ -27,8 +27,9 @@ export type HeroProps = {
     align?: HeroAlign;
     /**
      * `split`: copy beside the media. `overlay`: the media fills the opening
-     * (a photo with a scrim) and the copy sits over its lower left; without
-     * media it falls back to `split`.
+     * (a photo with a scrim) and the copy sits over its lower left.
+     * `portrait` crops the media to an arched portrait. `image-left` moves
+     * the media to the left on wide screens. `text` keeps the copy alone.
      */
     layout?: HeroLayout;
 };
@@ -76,6 +77,11 @@ export function Hero({
     align = 'start',
     layout = 'split',
 }: HeroProps) {
+    if (layout === 'text') {
+        media = undefined;
+        align = 'center';
+    }
+
     if (layout === 'overlay' && media) {
         return (
             <section
@@ -160,10 +166,22 @@ export function Hero({
             <Section spacing="relaxed">
                 {media ? (
                     <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-                        <div className="motion-safe:animate-in motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:slide-in-from-bottom-6">
+                        <div
+                            className={cn(
+                                'motion-safe:animate-in motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:slide-in-from-bottom-6',
+                                layout === 'image-left' && 'lg:order-2',
+                            )}
+                        >
                             {copy}
                         </div>
-                        {mediaDepth ? (
+                        {layout === 'portrait' ? (
+                            <div
+                                data-slot="hero-media"
+                                className="mx-auto aspect-[4/5] w-full max-w-[28rem] overflow-hidden rounded-t-[50%] bg-surface-subtle [&_img]:size-full [&_img]:object-cover [&_picture]:block [&_picture]:size-full"
+                            >
+                                {media}
+                            </div>
+                        ) : mediaDepth && layout === 'split' ? (
                             <div
                                 className="relative isolate [perspective:1200px]"
                                 onPointerMove={tilt}
@@ -181,7 +199,13 @@ export function Hero({
                                 </div>
                             </div>
                         ) : (
-                            <div>{media}</div>
+                            <div
+                                className={cn(
+                                    layout === 'image-left' && 'lg:order-1',
+                                )}
+                            >
+                                {media}
+                            </div>
                         )}
                     </div>
                 ) : (

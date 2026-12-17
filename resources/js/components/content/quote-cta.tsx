@@ -19,8 +19,9 @@ type QuoteCtaProps = {
 
 /**
  * High-contrast quote call to action, taking the contact details from the
- * shared `site` settings. With `contactUrl` (detail pages) the primary button
- * leads to the contact form. Renders nothing when the composition has no quote
+ * shared `site` settings. With `contactUrl` the primary button leads to the
+ * contact form. The `default` variant invites to describe a matter, because
+ * professional services rarely start with a price. Renders nothing when the composition has no quote
  * CTA or when there is nothing to press.
  */
 export function QuoteCta({ contactUrl }: QuoteCtaProps) {
@@ -46,8 +47,8 @@ export function QuoteCta({ contactUrl }: QuoteCtaProps) {
         return (
             <CTA
                 tone="default"
-                title={t('quote.title')}
-                description={t('quote.description')}
+                title={t('quote.matterTitle')}
+                description={t('quote.matterDescription')}
                 actions={
                     <>
                         {primary && (

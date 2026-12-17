@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Pages;
 use App\Actions\Content\ContentBlocks;
 use App\Actions\Home\EnsureHomeSections;
 use App\Actions\Home\ListPortfolioProjectOptions;
+use App\Actions\Home\ListPricingServiceOptions;
 use App\Data\Admin\HomeSections\HomeContactFormOptionData;
 use App\Data\Admin\HomeSections\HomePageOptionData;
 use App\Data\Admin\HomeSections\HomeSectionAbilitiesData;
@@ -119,7 +120,7 @@ class PageSectionController extends Controller
         return to_route('admin.pages.sections.edit', [$page, $section]);
     }
 
-    public function edit(Request $request, Page $page, PageSection $pageSection, ListPortfolioProjectOptions $projectOptions): Response
+    public function edit(Request $request, Page $page, PageSection $pageSection, ListPortfolioProjectOptions $projectOptions, ListPricingServiceOptions $serviceOptions): Response
     {
         abort_if($pageSection->page_id !== $page->id, 404);
 
@@ -151,6 +152,7 @@ class PageSectionController extends Controller
                 ),
             )->all()),
             projects: $pageSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($pageSection->locale) : [],
+            services: $pageSection->type === HomeSectionType::Pricing ? $serviceOptions->handle($pageSection->locale) : [],
         );
 
         return Inertia::render('admin/pages/sections/edit', new PageSectionEditorData(
@@ -191,7 +193,7 @@ class PageSectionController extends Controller
 
             if ($locked->content_block_id !== null) {
                 // Records a revision of every page that uses the block.
-                $this->blocks->update($locked->content_block_id, $content, $actor);
+                $this->blocks->update($locked->content_block_id, $locked->id, $content, $actor);
 
                 return;
             }

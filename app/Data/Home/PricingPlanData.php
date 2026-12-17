@@ -29,5 +29,7 @@ class PricingPlanData extends Data
         public array $features = [],
         public bool $highlighted = false,
         public ?HomeActionData $action = null,
+        /** Catalog service the name links to. */
+        public ?int $serviceId = null,
     ) {}
 }

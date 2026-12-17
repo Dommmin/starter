@@ -3,6 +3,7 @@
 namespace App\Data\Home;
 
 use App\Data\Media\MediaImageData;
+use App\Enums\HeroVariant;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -25,5 +26,6 @@ class HomeHeroData extends Data
         public ?MediaImageData $image,
         public string $imageAlt,
         public array $stats,
+        public ?HeroVariant $variant = null,
     ) {}
 }

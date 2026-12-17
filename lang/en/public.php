@@ -252,6 +252,9 @@ return [
             'faq' => 'Questions',
         ],
         'seePricing' => 'See pricing',
+        'contactDetailsTitle' => 'Contact',
+        'contactEmail' => 'Email',
+        'contactPhone' => 'Phone',
         'contactStepsTitle' => 'What happens next',
         'contactStep1' => 'You tell us what you need.',
         'contactStep2' => 'We reply and ask about the details.',
@@ -312,6 +315,8 @@ return [
     'quote' => [
         'title' => 'Ask for a quote',
         'description' => 'Tell us what you need and we will reply with the scope and the price.',
+        'matterTitle' => 'Describe your matter',
+        'matterDescription' => 'Tell us what it is about and whether there is a deadline. We will reply with a possible next step.',
         'email' => 'Write to us',
     ],
 

@@ -778,7 +778,7 @@ class SiteSettingsRepository
         $lines = array_filter([
             $snapshot['address_line'],
             trim(($snapshot['postal_code'] ?? '').' '.($snapshot['city'] ?? '')),
-            $snapshot['country_code'],
+            $snapshot['address_line'] || $snapshot['postal_code'] ? $snapshot['country_code'] : null,
         ], fn (?string $line): bool => $line !== null && $line !== '');
 
         return $lines === [] ? null : implode("\n", $lines);

@@ -132,8 +132,6 @@ function HomeSectionContent({
     context: PageContext;
     tone: BandTone;
 }) {
-    const { t } = useTranslation();
-
     switch (section.type) {
         case 'features':
             return (
@@ -157,7 +155,6 @@ function HomeSectionContent({
             return (
                 <ContactForm
                     contactForm={contactForm}
-                    eyebrow={t('home.eyebrows.contact')}
                     title={section.content.title}
                     description={section.content.description}
                     aside={
@@ -708,7 +705,7 @@ function TeamSection({
                             spotlight
                         >
                             <Stack gap="default">
-                                {member.photo ? (
+                                {member.photo && (
                                     <Image
                                         src={member.photo.src}
                                         srcset={member.photo.srcset}
@@ -718,12 +715,6 @@ function TeamSection({
                                         alt={member.photoAlt}
                                         sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
                                         frame="square"
-                                    />
-                                ) : (
-                                    <Avatar
-                                        name={member.name}
-                                        fallback={initials(member.name)}
-                                        size="lg"
                                     />
                                 )}
                                 <Stack gap="none">
@@ -803,6 +794,7 @@ function PricingSection({
                             id: `${index}-${plan.name}`,
                             name: plan.name,
                             href: plan.serviceUrl ?? undefined,
+                            action: plan.action ?? undefined,
                             price: price(plan),
                             period: plan.period ?? undefined,
                             description: plan.description ?? undefined,

@@ -160,8 +160,11 @@ test('a price list links only to services published in the page language', funct
     $published = Service::factory()->create(['published' => true, 'slug' => 'fillings']);
     ServiceTranslation::factory()->for($published)->create(['locale' => 'pl', 'slug' => 'wypelnienia']);
     $draft = Service::factory()->create(['published' => false]);
+    $appointment = PageTranslation::factory()->published()->create(['slug' => 'visit']);
+    PageTranslation::factory()->locale('pl')->published()->create(['page_id' => $appointment->page_id, 'slug' => 'wizyta']);
+    $action = new HomeActionData(label: 'Book', target: HomeLinkTarget::Page, pageId: $appointment->page_id);
     $content = new PricingContentData(
-        items: [new PricingPlanData(name: 'Filling', serviceId: $published->id), new PricingPlanData(name: 'Draft', serviceId: $draft->id)],
+        items: [new PricingPlanData(name: 'Filling', action: $action, serviceId: $published->id), new PricingPlanData(name: 'Draft', serviceId: $draft->id)],
         layout: PricingLayout::List,
     );
     foreach (['en', 'pl', 'de'] as $locale) {
@@ -173,6 +176,7 @@ test('a price list links only to services published in the page language', funct
         $this->get($path)->assertInertia(fn (Assert $inertia) => $inertia
             ->where('sections.0.content.layout', 'list')
             ->where('sections.0.content.items.0.serviceUrl', $urls->url('services.show', ['slug' => $slug], $locale))
+            ->where('sections.0.content.items.0.action.url', $urls->url('pages.show', ['slug' => $locale === 'pl' ? 'wizyta' : 'visit'], $locale).'#service=fillings')
             ->where('sections.0.content.items.1.serviceUrl', null)
         );
     }

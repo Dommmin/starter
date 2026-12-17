@@ -123,13 +123,15 @@ class PrepareE2eCommand extends Command
     /**
      * The catalog journey (home → project → service → contact) uses the
      * neutral demo set: its services, projects and images, shown in the
-     * portfolio section of the English and the Polish home page. The other
-     * sections stay the landing ones the home journeys expect.
+     * portfolio section of the English and the Polish home page, with its
+     * price list and enquiry form. The other sections stay the landing ones
+     * the home journeys expect.
      */
     private function prepareCatalog(): void
     {
         $set = new NeutralDemoSeeder;
         $set->catalog();
+        $set->enquiry();
 
         foreach (NeutralDemoSeeder::LOCALES as $locale) {
             HomeSection::query()->updateOrCreate(

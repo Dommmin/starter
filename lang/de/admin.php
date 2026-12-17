@@ -263,6 +263,7 @@ return [
         'searching' => 'Suche…',
         'searchError' => 'Die Suche ist nicht verfügbar. Die Module der Liste funktionieren weiterhin.',
         'groups' => [
+            'settings' => 'Einstellungen',
             'pages' => 'Seiten',
             'articles' => 'Artikel',
             'tags' => 'Tags',

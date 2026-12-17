@@ -1838,6 +1838,7 @@ declare namespace App {
                 kind: 'internal' | 'anchor' | 'external' | 'group';
                 newTab: boolean;
                 children: App.Data.Navigation.NavigationItemData[];
+                legal?: boolean;
             };
         }
         namespace Reactions {

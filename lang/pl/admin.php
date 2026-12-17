@@ -263,6 +263,7 @@ return [
         'searching' => 'Szukam…',
         'searchError' => 'Wyszukiwanie niedostępne. Moduły z listy nadal działają.',
         'groups' => [
+            'settings' => 'Ustawienia',
             'pages' => 'Strony',
             'articles' => 'Artykuły',
             'tags' => 'Tagi',

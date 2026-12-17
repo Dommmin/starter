@@ -133,10 +133,20 @@ export function Footer({
             </dl>
         </div>
     ) : null;
-    const groupColumns = groups.filter((group) =>
+    const legalLinks = groups
+        .flatMap((group) => [group, ...(group.children ?? [])])
+        .filter(isNavLink)
+        .filter((link) => link.legal);
+    const menu: NavItem[] = groups
+        .filter((group) => !group.legal)
+        .map((group) => ({
+            ...group,
+            children: group.children?.filter((link) => !link.legal),
+        }));
+    const groupColumns = menu.filter((group) =>
         group.children?.some(isNavLink),
     );
-    const looseLinks = groups
+    const looseLinks = menu
         .filter((group) => (group.children ?? []).length === 0)
         .filter(isNavLink);
 
@@ -320,7 +330,7 @@ export function Footer({
                             {brandName ?? t('brand.name')}
                         </p>
                     )}
-                    <div className="flex flex-col items-start justify-between gap-4 border-t border-border-subtle pt-6 sm:flex-row sm:items-center">
+                    <div className="flex flex-col items-start justify-between gap-2 border-t border-border-subtle pt-4 lg:flex-row lg:items-center">
                         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
                             <Text variant="caption" tone="muted">
                                 {copyright}
@@ -338,7 +348,19 @@ export function Footer({
                                 </button>
                             )}
                         </div>
-                        {trailing}
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:justify-end">
+                            {trailing}
+                            {legalLinks.map((link) => (
+                                <NavItemLink
+                                    key={link.id}
+                                    item={link}
+                                    classes={cn(
+                                        linkClasses,
+                                        'inline-flex min-h-11 items-center text-xs wrap-anywhere',
+                                    )}
+                                />
+                            ))}
+                        </div>
                     </div>
                 </div>
             </Container>

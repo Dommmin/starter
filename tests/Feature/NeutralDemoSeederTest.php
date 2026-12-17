@@ -72,8 +72,32 @@ test('a project leads to its services and to the contact section in the page lan
         ->where('services.0', ['title' => 'Doradztwo', 'url' => url('/pl/services/doradztwo')])
         ->where('contactUrl', url('/pl').'#contact'));
 
+    // The service page leads to the enquiry form of the set with the service preselected.
     $this->get('/services/consulting')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('contactUrl', route('home').'#contact'));
+        ->where('contactUrl', url('/contact').'#service=consulting'));
+    $this->get('/pl/services/doradztwo')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('contactUrl', url('/pl/kontakt').'#service=consulting'));
+});
+
+test('the price list carries every service into the enquiry form', function () {
+    $this->get('/pricing')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('sections.0.type', 'pricing')
+        ->where('sections.0.content.items.0.name', 'Consulting')
+        ->where('sections.0.content.items.0.serviceUrl', url('/services/consulting'))
+        ->where('sections.0.content.items.0.action.url', url('/contact').'#service=consulting')
+        ->where('sections.0.content.items.1.action.url', url('/contact').'#service=implementation'));
+
+    $this->get('/pl/cennik')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('sections.0.content.items.0.name', 'Doradztwo')
+        ->where('sections.0.content.items.0.serviceUrl', url('/pl/services/doradztwo'))
+        ->where('sections.0.content.items.0.action.url', url('/pl/kontakt').'#service=consulting'));
+
+    $this->get('/contact')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('contactForm.form.key', 'enquiry')
+        ->has('contactForm.form.fields', 1)
+        ->where('contactForm.form.fields.0.key', 'service')
+        ->where('contactForm.form.fields.0.options.0', ['value' => 'consulting', 'label' => 'Consulting'])
+        ->where('contactForm.form.fields.0.options.1', ['value' => 'implementation', 'label' => 'Implementation']));
 });
 
 test('the draft and the missing translation are not public', function () {

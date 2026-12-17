@@ -8,12 +8,18 @@ use App\Data\Home\CtaContentData;
 use App\Data\Home\HeroContentData;
 use App\Data\Home\HomeActionData;
 use App\Data\Home\PortfolioContentData;
+use App\Data\Home\PricingContentData;
+use App\Data\Home\PricingPlanData;
+use App\Enums\ContactFieldType;
 use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionAnchor;
 use App\Enums\HomeSectionType;
 use App\Enums\MenuItemType;
 use App\Enums\MenuLocation;
+use App\Enums\PricingLayout;
+use App\Models\Page;
 use App\Models\Project;
+use App\Models\Service;
 use App\Services\Navigation\PublicNavigation;
 use Database\Seeders\Demo\DemoSetSeeder;
 use Database\Seeders\Demo\RichText;
@@ -43,9 +49,13 @@ class NeutralDemoSeeder extends DemoSetSeeder
      */
     public const array IMAGES = ['office', 'workshop', 'wide'];
 
+    /** Key of the form the price list and the service pages lead to. */
+    public const string ENQUIRY_FORM = 'enquiry';
+
     public function run(): void
     {
         $this->catalog();
+        $this->enquiry();
         $this->home();
         $this->menus();
     }
@@ -104,6 +114,125 @@ class NeutralDemoSeeder extends DemoSetSeeder
                 intval(...),
                 Project::query()->whereIn('slug', ['riverside-office', 'biuro-nad-rzeka', 'workshop-series', 'autumn-launch', 'jesienne-otwarcie'])->orderBy('position')->orderBy('id')->pluck('id')->all(),
             )),
+        );
+    }
+
+    /**
+     * Price list and enquiry form of the set. Every plan of the list links
+     * to the form with its service preselected, and the service page links
+     * to the same form (its slug comes from `storefront/<theme>`).
+     */
+    public function enquiry(): void
+    {
+        $services = array_values(Service::query()
+            ->whereIn('slug', ['consulting', 'doradztwo', 'implementation', 'wdrozenia'])
+            ->with('translations')
+            ->orderBy('position')->orderBy('id')->get()->all());
+
+        $this->contactForm(self::ENQUIRY_FORM, ['en' => 'Ask about a service', 'pl' => 'Zapytaj o usługę'], [
+            [
+                'key' => 'service',
+                'type' => ContactFieldType::Select,
+                'required' => false,
+                'label' => ['en' => 'Service', 'pl' => 'Usługa'],
+                'options' => array_map(fn (Service $service): array => [
+                    // The key the price list and the service page put in the fragment.
+                    'value' => str_replace('-', '_', $service->slug),
+                    'label' => [
+                        'en' => $this->serviceName($service, 'en'),
+                        'pl' => $this->serviceName($service, 'pl'),
+                    ],
+                ], $services),
+            ],
+        ]);
+
+        $contact = $this->page([
+            'en' => [
+                'title' => 'Contact',
+                'slug' => 'contact',
+                'description' => 'Tell us what you need and we will come back to you.',
+                'sections' => [
+                    [HomeSectionType::Contact, new ContactContentData(title: 'Ask about a service', formKey: self::ENQUIRY_FORM)],
+                ],
+            ],
+            'pl' => [
+                'title' => 'Kontakt',
+                'slug' => 'kontakt',
+                'description' => 'Napisz, czego potrzebujesz, a wrócimy z odpowiedzią.',
+                'sections' => [
+                    [HomeSectionType::Contact, new ContactContentData(title: 'Zapytaj o usługę', formKey: self::ENQUIRY_FORM)],
+                ],
+            ],
+        ]);
+
+        $this->page([
+            'en' => [
+                'title' => 'Pricing',
+                'slug' => 'pricing',
+                'description' => 'Example prices of the two services of the set.',
+                'sections' => [
+                    [HomeSectionType::Pricing, new PricingContentData(
+                        items: $this->plans('en', $services, $contact->id),
+                        title: 'Prices',
+                        description: 'Every price is an example; the final amount depends on the scope.',
+                        layout: PricingLayout::List,
+                    )],
+                ],
+            ],
+            'pl' => [
+                'title' => 'Cennik',
+                'slug' => 'cennik',
+                'description' => 'Przykładowe ceny dwóch usług zestawu.',
+                'sections' => [
+                    [HomeSectionType::Pricing, new PricingContentData(
+                        items: $this->plans('pl', $services, $contact->id),
+                        title: 'Ceny',
+                        description: 'Każda cena jest przykładowa; ostateczna kwota zależy od zakresu.',
+                        layout: PricingLayout::List,
+                    )],
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Name of the service in one language; the name of the record when the
+     * language has no translation.
+     */
+    private function serviceName(Service $service, string $locale): string
+    {
+        $translation = $service->translation($locale);
+
+        return $translation === null ? $service->name : $translation->name;
+    }
+
+    /**
+     * @param  list<Service>  $services
+     * @return list<PricingPlanData>
+     */
+    private function plans(string $locale, array $services, int $pageId): array
+    {
+        $polish = $locale === 'pl';
+        $features = $polish
+            ? [['Mapa obecnych procesów', 'Plan zmian w kolejności'], ['Praca w krótkich etapach', 'Gotowe do użycia po każdym etapie']]
+            : [['A map of today’s processes', 'A plan of changes in order'], ['Work in short stages', 'Ready to use after every stage']];
+
+        return array_map(
+            fn (Service $service, int $index): PricingPlanData => new PricingPlanData(
+                name: $this->serviceName($service, $locale),
+                priceMinor: [120000, 480000][$index],
+                priceFrom: true,
+                period: $polish ? 'miesiąc' : 'month',
+                features: $features[$index],
+                action: new HomeActionData(
+                    label: $polish ? 'Zapytaj o usługę' : 'Ask about a service',
+                    target: HomeLinkTarget::Page,
+                    pageId: $pageId,
+                ),
+                serviceId: $service->id,
+            ),
+            $services,
+            array_keys($services),
         );
     }
 

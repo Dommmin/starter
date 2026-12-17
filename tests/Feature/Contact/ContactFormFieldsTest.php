@@ -1,6 +1,7 @@
 <?php
 
 use App\Data\Home\ContactContentData;
+use App\Enums\ContactFieldType;
 use App\Enums\HomeSectionType;
 use App\Http\Requests\Contact\StoreContactMessageRequest;
 use App\Jobs\DeliverContactWebhook;
@@ -141,4 +142,20 @@ test('a contact section cannot point at a form that does not exist', function ()
             'content' => ['title' => 'Contact', 'description' => null, 'formKey' => 'missing'],
         ])
         ->assertSessionHasErrors('content.formKey');
+});
+
+test('a massage for two rejects an inconsistent number of guests', function () {
+    $form = ContactForm::factory()->create(['key' => 'booking', 'enabled' => true]);
+    foreach (['treatment' => ['visit_for_two'], 'people' => ['one', 'two']] as $key => $values) {
+        ContactFormField::factory()->for($form, 'form')->create([
+            'key' => $key,
+            'type' => ContactFieldType::Select,
+            'required' => true,
+            'options' => array_map(fn (string $value): array => ['value' => $value, 'label' => ['en' => $value]], $values),
+        ]);
+    }
+
+    $this->post(route('contact.store'), quotePayload(['form' => 'booking', 'fields' => ['treatment' => 'visit_for_two', 'people' => 'one']]))
+        ->assertSessionHasErrors('fields.people');
+    expect(ContactMessage::query()->count())->toBe(0);
 });

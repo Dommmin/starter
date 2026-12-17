@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Stack } from './stack';
@@ -14,6 +14,8 @@ export type DisclosureCardProps = {
     defaultOpen?: boolean;
     /** Opens the card when it turns true, e.g. a field inside is invalid. */
     forceOpen?: boolean;
+    /** Fragment that links to this card (`/page#anchor`); the card opens for it. */
+    anchor?: string;
     children: ReactNode;
     className?: never;
     style?: never;
@@ -31,6 +33,7 @@ export function DisclosureCard({
     level = 2,
     defaultOpen = false,
     forceOpen = false,
+    anchor,
     children,
 }: DisclosureCardProps) {
     const id = useId();
@@ -47,10 +50,17 @@ export function DisclosureCard({
         }
     }
 
+    useEffect(() => {
+        if (anchor && window.location.hash === `#${anchor}`) {
+            setIsOpen(true);
+        }
+    }, [anchor]);
+
     return (
         <section
+            id={anchor}
             aria-labelledby={`${id}-title`}
-            className="rounded-lg border border-border-subtle"
+            className="scroll-mt-20 rounded-lg border border-border-subtle"
         >
             <Title>
                 <button

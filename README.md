@@ -73,6 +73,22 @@ make init-project ARGS='--name="Acme" --locales=pl,en --default-locale=pl --admi
 
 Nie uruchamiaj równolegle starego `composer dev`, Herda ani hostowego Vite dla tego checkoutu. Zwykłe zmiany PHP/React są widoczne przez bind mount i HMR. Worker (Horizon) wymaga `make restart` lub `make artisan ARGS='horizon:terminate'` po zmianie kodu. Po zmianie Dockerfile: `make build`, następnie `make restart`. Po zmianie lockfile: `make deps` i `make up`; instalacja zatrzymuje usługi aplikacji, aby nie pracowały na częściowo wymienionych zależnościach. `make assets` buduje SSR, ale nie uruchamia osobnego serwera SSR ze zbudowanego bundle; development SSR zapewnia Vite.
 
+## API artykułów (dla agentów)
+
+Moduł `article_api` pozwala tworzyć artykuły z plików Markdown bez logowania do panelu. Domyślnie wyłączony: włącz `MODULE_ARTICLE_API=true`, a token wydaj na serwerze:
+
+```bash
+php artisan content-api:token redaktor@example.test
+```
+
+Token działa tylko dla zweryfikowanego konta z dostępem do panelu i włączonym 2FA, domyślnie przez 90 dni i tworzy wyłącznie szkice. `--publish` pozwala też publikować i planować. `php artisan content-api:revoke <email>` usuwa tokeny konta. Format żądania: [`docs/api/content-api.openapi.yaml`](docs/api/content-api.openapi.yaml).
+
+```bash
+curl -X POST https://example.test/api/v1/articles \
+  -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" \
+  -F "pl=@wpis.pl.md" -F "en=@wpis.en.md"
+```
+
 ## Commity, CI i deploy
 
 Przed pierwszym commitem zainstaluj hostowy [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1), następnie uruchom `make hooks`. Hooki są wersjonowane w `.githooks`, a PHP/Node uruchamiają w kontenerze (`.githooks/app-run`: z UID/GID hosta jak `make`, a w worktree z zamontowanym katalogiem `.git` głównego repo); nie wykonują automatycznego formatowania ani stagingu. Commit i tytuł PR mają format `type(scope): opis`, z małymi literami typu i limitem 72 znaków. Dozwolone typy: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `style`, `revert`.

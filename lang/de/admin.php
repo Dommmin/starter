@@ -1033,6 +1033,10 @@ return [
         'nextPage' => 'Nächste Seite',
         'paginationSummary' => 'Einträge :from–:to von :total',
         'actions' => [
+            'api_token' => [
+                'issued' => 'API-Token ausgestellt',
+                'revoked' => 'API-Token widerrufen',
+            ],
             'search_console' => [
                 'updated' => 'Verbindung zur Google Search Console geändert',
             ],

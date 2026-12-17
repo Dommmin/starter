@@ -40,7 +40,7 @@ class BlockChangesInDemo
             return $next($request);
         }
 
-        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+        if ($request->is('api/*') || ($request->expectsJson() && ! $request->header('X-Inertia'))) {
             return response()->json(['message' => __('common.demo.blocked')], Response::HTTP_FORBIDDEN);
         }
 

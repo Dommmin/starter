@@ -156,6 +156,9 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('content-api', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by('content-api|'.$request->ip()));
+
         // As-you-type search fires a request per pause in typing.
         RateLimiter::for('search', fn (Request $request): Limit => Limit::perMinute(60)
             ->by('search|'.$request->ip()));

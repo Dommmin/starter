@@ -149,4 +149,12 @@ return [
             'line_3' => 'If you did not request a password reset, no further action is required.',
         ],
     ],
+    'social' => [
+        'cancelled' => 'Sign-in was cancelled. Nothing was changed.',
+        'failed' => 'Signing in with :provider did not work. Please try again.',
+        'passwordRequired' => 'An account with this e-mail address already exists. Sign in with your password, then connect :provider in your profile settings.',
+        'rejected' => ':provider did not confirm an e-mail address for this account, or the account is already connected elsewhere.',
+        'registrationClosed' => 'New accounts cannot be created on this site.',
+        'linked' => ':provider is now connected to your account.',
+    ],
 ];

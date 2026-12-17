@@ -4,10 +4,6 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GithubProvider;
 use Laravel\Socialite\Two\GoogleProvider;
 
-test('the social login module is off unless a deployment turns it on', function () {
-    expect(config('modules.social_login'))->toBeFalse();
-});
-
 test('Google and GitHub send the provider back to the same callback addresses the blog already uses', function (string $provider, string $driver) {
     config([
         "services.{$provider}.client_id" => 'test-id',

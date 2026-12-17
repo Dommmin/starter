@@ -149,4 +149,12 @@ return [
             'line_3' => 'Wenn Sie kein Zurücksetzen des Passworts angefordert haben, ist keine weitere Aktion erforderlich.',
         ],
     ],
+    'social' => [
+        'cancelled' => 'Die Anmeldung wurde abgebrochen. Es wurde nichts geändert.',
+        'failed' => 'Die Anmeldung mit :provider hat nicht funktioniert. Bitte versuchen Sie es erneut.',
+        'passwordRequired' => 'Ein Konto mit dieser E-Mail-Adresse existiert bereits. Melden Sie sich mit Ihrem Passwort an und verbinden Sie :provider danach in den Profileinstellungen.',
+        'rejected' => ':provider hat für dieses Konto keine E-Mail-Adresse bestätigt, oder das Konto ist bereits anderweitig verbunden.',
+        'registrationClosed' => 'Auf dieser Website können keine neuen Konten angelegt werden.',
+        'linked' => ':provider ist jetzt mit Ihrem Konto verbunden.',
+    ],
 ];

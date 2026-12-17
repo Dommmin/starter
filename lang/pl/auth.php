@@ -149,4 +149,12 @@ return [
             'line_3' => 'Jeśli prośba o reset hasła nie pochodziła od Ciebie, zignoruj tę wiadomość.',
         ],
     ],
+    'social' => [
+        'cancelled' => 'Logowanie zostało anulowane. Nic nie zostało zmienione.',
+        'failed' => 'Logowanie przez :provider nie powiodło się. Spróbuj ponownie.',
+        'passwordRequired' => 'Konto z tym adresem e-mail już istnieje. Zaloguj się hasłem, a potem połącz :provider w ustawieniach profilu.',
+        'rejected' => ':provider nie potwierdził adresu e-mail tego konta albo konto jest już połączone gdzie indziej.',
+        'registrationClosed' => 'Na tej stronie nie można zakładać nowych kont.',
+        'linked' => ':provider jest teraz połączony z Twoim kontem.',
+    ],
 ];

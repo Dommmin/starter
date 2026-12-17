@@ -9,6 +9,7 @@ require __DIR__.'/health.php';
 require __DIR__.'/seo.php';
 require __DIR__.'/front.php';
 require __DIR__.'/auth.php';
+require __DIR__.'/social-login.php';
 
 // Alias for default public locale: single 301 redirect to canonical root
 $localizationConfig = app(LocalizationConfig::class);

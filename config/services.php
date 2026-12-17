@@ -35,6 +35,23 @@ return [
         ],
     ],
 
+    // Social login (module `social_login`). The callback addresses carry no
+    // locale prefix, so the same address works in every language and in the
+    // provider consoles of existing sites.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', config('app.url').'/auth/google/callback'),
+    ],
+
+    'github' => [
+        'client_id' => env('GITHUB_CLIENT_ID'),
+        'client_secret' => env('GITHUB_CLIENT_SECRET'),
+        'redirect' => env('GITHUB_REDIRECT_URI', config('app.url').'/auth/github/callback'),
+        // The primary verified address is read from the e-mail list.
+        'scopes' => ['user:email'],
+    ],
+
     'plausible' => [
         // Privacy-friendly analytics, loaded only after the visitor allows
         // the analytics category of the cookie banner (config/consent.php).

@@ -151,7 +151,10 @@ class SaveContactFormRequest extends FormRequest
             'enabled' => (bool) $validated['enabled'],
             'title' => self::texts($validated['title']),
             'fields' => $fields,
-            ...array_intersect_key($validated, ['configuration' => true]),
+            ...(isset($validated['configuration']) ? ['configuration' => [
+                'order' => $validated['configuration']['order'],
+                'rules' => $validated['configuration']['rules'],
+            ]] : []),
         ];
     }
 

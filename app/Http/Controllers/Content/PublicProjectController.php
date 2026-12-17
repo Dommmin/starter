@@ -211,7 +211,7 @@ class PublicProjectController extends Controller
             }
 
             $translation = $defaultLocale ? null : $record->translation($locale);
-            $url = $this->urls->url('projects.show', ['slug' => $translation?->slug ?? $record->slug], $locale);
+            $url = $this->urls->url('projects.show', ['slug' => $translation->slug ?? $record->slug], $locale);
 
             return $translation === null
                 ? PublicProjectSummaryData::fromModel($record, $url)

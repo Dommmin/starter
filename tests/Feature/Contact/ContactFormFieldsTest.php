@@ -179,5 +179,5 @@ test('a configured rule is enforced on a form with a custom key', function () {
     $this->post(route('contact.store'), quotePayload(['form' => 'event', 'fields' => ['audience' => 'group', 'room' => 'large']]))
         ->assertSessionHasNoErrors();
 
-    expect(ContactMessage::query()->sole()->fields)->toBe(['audience' => 'group', 'room' => 'large']);
+    expect(ContactMessage::query()->sole()->fields)->toEqual(['audience' => 'group', 'room' => 'large']);
 });

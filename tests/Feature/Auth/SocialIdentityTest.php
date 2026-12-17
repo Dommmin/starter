@@ -3,6 +3,7 @@
 use App\Models\SocialIdentity;
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 test('a provider identity belongs to one account only', function () {
@@ -16,7 +17,8 @@ test('an account links each provider once', function () {
     $user = User::factory()->create();
     SocialIdentity::factory()->for($user)->create(['provider' => 'google']);
 
-    expect(fn () => SocialIdentity::factory()->for($user)->create(['provider' => 'google', 'provider_user_id' => 'other']))
+    // A savepoint keeps PostgreSQL from aborting the test transaction on the violation.
+    expect(fn () => DB::transaction(fn () => SocialIdentity::factory()->for($user)->create(['provider' => 'google', 'provider_user_id' => 'other'])))
         ->toThrow(QueryException::class);
 
     SocialIdentity::factory()->for($user)->create(['provider' => 'github']);

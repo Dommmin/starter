@@ -13,6 +13,7 @@ enum Module: string
     case Newsletter = 'newsletter';
     case Search = 'search';
     case ArticleApi = 'article_api';
+    case SocialLogin = 'social_login';
 
     public function isEnabled(): bool
     {

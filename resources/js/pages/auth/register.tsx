@@ -9,6 +9,9 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import SocialLoginButtons, {
+    type SocialLoginProvider,
+} from '@/components/auth/social-login-buttons';
 import { useTranslation } from '@/i18n';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { getLocalizedLoginRoute } from '@/lib/localized-routes';
@@ -18,6 +21,7 @@ type Props = {
     passwordRules: string;
     /** Localized sign-up endpoint; the backend owns it because Wayfinder skips disabled registration routes. */
     registerAction: string;
+    socialProviders?: SocialLoginProvider[];
 };
 
 const FIELD_ORDER = [
@@ -27,7 +31,11 @@ const FIELD_ORDER = [
     'password_confirmation',
 ] as const;
 
-export default function Register({ passwordRules, registerAction }: Props) {
+export default function Register({
+    passwordRules,
+    registerAction,
+    socialProviders = [],
+}: Props) {
     const { t, locale, defaultLocale } = useTranslation();
     const form = useForm({
         name: '',
@@ -66,6 +74,8 @@ export default function Register({ passwordRules, registerAction }: Props) {
             />
 
             <Stack gap="default">
+                <SocialLoginButtons providers={socialProviders} />
+
                 <form
                     method="post"
                     action={registerAction}

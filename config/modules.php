@@ -29,4 +29,8 @@ return [
     // agent. Off by default: it is a second way to change content.
     'article_api' => (bool) env('MODULE_ARTICLE_API', false),
 
+    // Sign-in with a Google or GitHub account. Off by default: it needs an
+    // OAuth application at each provider and its secrets in `.env`.
+    'social_login' => (bool) env('MODULE_SOCIAL_LOGIN', false),
+
 ];

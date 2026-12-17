@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\RedirectIfTwoFactorAuthenticatable;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\SocialProvider;
 use App\Http\Responses\AuthenticatedResponse;
 use App\Services\Localization\LocalizedUrlGenerator;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -70,6 +71,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
+            'socialProviders' => SocialProvider::buttons(),
             'status' => $request->session()->get('status'),
             'devLoginUrl' => app()->environment('local') && Route::has('dev.login') ? route('dev.login') : null,
             'demoLoginUrl' => config('demo.enabled') && Route::has('demo.login') ? route('demo.login') : null,
@@ -92,6 +94,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::registerView(fn () => Inertia::render('auth/register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'registerAction' => app(LocalizedUrlGenerator::class)->url('register.store'),
+            'socialProviders' => SocialProvider::buttons(),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));

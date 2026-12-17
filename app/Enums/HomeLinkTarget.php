@@ -22,4 +22,6 @@ enum HomeLinkTarget: string
     case Register = 'register';
     /** A published CMS page selected by `pageId`. */
     case Page = 'page';
+    /** The embedded booking calendar; offered only while `BOOKING_URL` is valid. */
+    case Booking = 'booking';
 }

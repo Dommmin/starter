@@ -2096,7 +2096,8 @@ declare namespace App {
             | 'projects'
             | 'login'
             | 'register'
-            | 'page';
+            | 'page'
+            | 'booking';
         export type HomeSectionAnchor =
             | 'hero'
             | 'features'

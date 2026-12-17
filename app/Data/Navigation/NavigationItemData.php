@@ -26,6 +26,7 @@ class NavigationItemData extends Data
         public string $kind,
         public bool $newTab,
         public array $children,
+        public bool|Optional $legal,
     ) {}
 
     /**
@@ -51,6 +52,7 @@ class NavigationItemData extends Data
             kind: is_string($item['kind'] ?? null) ? $item['kind'] : 'internal',
             newTab: ($item['newTab'] ?? false) === true,
             children: $children,
+            legal: ($item['legal'] ?? false) === true ? true : Optional::create(),
         );
     }
 }

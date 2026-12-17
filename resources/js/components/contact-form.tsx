@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
     Alert,
     ContactSection,
@@ -82,12 +82,55 @@ export function ContactForm({
         form: contactForm.form?.key ?? null,
         fields: emptyExtraValues(extraFields),
     });
+    // Apply the hint once after hydration. The form owns subsequent edits.
+    const initialized = useRef(false);
+    useEffect(() => {
+        if (embedded || initialized.current) {
+            return;
+        }
+        initialized.current = true;
+        const key = new URLSearchParams(window.location.hash.slice(1)).get(
+            'service',
+        );
+        if (!key) {
+            return;
+        }
+        const field = extraFields.find(
+            (item) =>
+                item.type === 'select' &&
+                (item.key === 'service' || item.key === 'treatment') &&
+                item.options.some((option) => option.value === key),
+        );
+        if (field && !form.data.fields[field.key]) {
+            form.setData((data) => ({
+                ...data,
+                fields: {
+                    ...data.fields,
+                    [field.key]: key,
+                    ...(field.key === 'treatment' &&
+                    key === 'visit_for_two' &&
+                    'people' in data.fields
+                        ? { people: 'two' }
+                        : {}),
+                },
+            }));
+        }
+    }, [embedded, extraFields, form]);
+
     const errors = form.errors as Partial<Record<string, string>>;
 
     function setExtraValue(key: string, value: string | boolean) {
         form.setData((data) => ({
             ...data,
-            fields: { ...data.fields, [key]: value },
+            fields: {
+                ...data.fields,
+                [key]: value,
+                ...(key === 'treatment' &&
+                value === 'visit_for_two' &&
+                'people' in data.fields
+                    ? { people: 'two' }
+                    : {}),
+            },
         }));
     }
 
@@ -168,7 +211,13 @@ export function ContactForm({
                           required: field.required,
                           value: String(form.data.fields[field.key] ?? ''),
                           error: errors[`fields.${field.key}`],
-                          options: field.options,
+                          options:
+                              field.key === 'people' &&
+                              form.data.fields.treatment === 'visit_for_two'
+                                  ? field.options.filter(
+                                        (option) => option.value === 'two',
+                                    )
+                                  : field.options,
                           placeholder: t('contact.selectPlaceholder'),
                           onChange: (value: string) =>
                               setExtraValue(field.key, value),

@@ -13,8 +13,10 @@ use App\Http\Controllers\Controller;
 use App\Models\HomeSection;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
+use App\Repositories\Content\PageRepository;
 use App\Repositories\Content\ServiceRepository;
 use App\Repositories\Home\HomeSectionRepository;
+use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
@@ -40,6 +42,7 @@ class PublicServiceController extends Controller
         private readonly HomeSectionRepository $sections,
         private readonly RichTextRenderer $richText,
         private readonly ServiceRepository $services,
+        private readonly PageRepository $pages,
     ) {}
 
     /**
@@ -133,7 +136,7 @@ class PublicServiceController extends Controller
             seoDescription: $meta->seo_description,
             noindex: $meta->noindex,
             ogImage: $shareImage === null ? null : url(MediaImageData::fromAsset($shareImage)->src),
-            contactUrl: $this->contactUrl($locale),
+            contactUrl: $this->serviceContactUrl($locale, $service) ?? $this->contactUrl($locale),
             projects: $this->projectLinks($service, $locale),
             endsWithAction: (array_last($meta->body['content'] ?? [])['type'] ?? null) === 'ctaButton',
         ));
@@ -169,6 +172,18 @@ class PublicServiceController extends Controller
         }
 
         return $links;
+    }
+
+    private function serviceContactUrl(string $locale, Service $service): ?string
+    {
+        $theme = app(SiteSettingsRepository::class)->appearance()->theme;
+        $key = "storefront/{$theme}.services.contactPage";
+        $slug = trans($key, [], $locale);
+        if (! is_string($slug) || $slug === $key || $this->pages->findPublishedTranslation($locale, $slug) === null) {
+            return null;
+        }
+
+        return $this->urls->url('pages.show', ['slug' => $slug], $locale).'#service='.rawurlencode(str_replace('-', '_', $service->slug));
     }
 
     /**

@@ -179,6 +179,7 @@ return [
         'paginationSummary' => 'Strona :page z :total',
     ],
     'contact' => [
+        'twoPeopleRequired' => 'Ten masaż jest przeznaczony dla dwóch osób.',
         'close' => 'Zamknij formularz',
         'selectPlaceholder' => 'Wybierz…',
         'title' => 'Skontaktuj się z nami',

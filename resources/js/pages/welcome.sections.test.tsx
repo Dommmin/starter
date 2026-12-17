@@ -330,7 +330,7 @@ describe('HomeSections', () => {
                             description: null,
                             features: ['Anaesthetic included'],
                             highlighted: false,
-                            action: null,
+                            action: { label: 'Book a visit', url: '/visit' },
                             serviceUrl: '/services/fillings',
                         },
                         {
@@ -359,6 +359,14 @@ describe('HomeSections', () => {
         expect(rows[0].querySelector('a')?.getAttribute('href')).toBe(
             '/services/fillings',
         );
+        expect(rows[0].querySelector('a[href="/visit"]')?.textContent).toBe(
+            'Book a visit',
+        );
+        expect(
+            rows[0]
+                .querySelector('a[href="/visit"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Book a visit — Filling');
         expect(rows[1].querySelector('a')).toBeNull();
         expect(rows[1].textContent).toContain('Quote on request');
     });

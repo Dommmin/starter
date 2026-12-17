@@ -15,6 +15,7 @@ use App\Data\Home\HomeFaqData;
 use App\Data\Home\HomeFaqItemData;
 use App\Data\Home\HomeHeroData;
 use App\Data\Home\HomeLatestArticlesData;
+use App\Data\Home\HomeLinkData;
 use App\Data\Home\HomePortfolioData;
 use App\Data\Home\HomePortfolioItemData;
 use App\Data\Home\HomePricingData;
@@ -188,8 +189,11 @@ class BuildHomeSections
                     description: $plan->description,
                     features: $plan->features,
                     highlighted: $plan->highlighted,
-                    action: $this->links->resolve($plan->action, $locale, $publishedPages, $viewer),
-                    serviceUrl: $serviceUrls[$plan->serviceId] ?? null,
+                    action: $this->pricingAction(
+                        $this->links->resolve($plan->action, $locale, $publishedPages, $viewer),
+                        $plan->action?->target === HomeLinkTarget::Page ? ($serviceUrls[$plan->serviceId]['key'] ?? null) : null,
+                    ),
+                    serviceUrl: $serviceUrls[$plan->serviceId]['url'] ?? null,
                 ), $content->items),
                 note: $content->note,
                 layout: $content->layout,
@@ -275,11 +279,21 @@ class BuildHomeSections
         return $cards;
     }
 
+    private function pricingAction(?HomeLinkData $action, ?string $serviceKey): ?HomeLinkData
+    {
+        if ($action === null || $serviceKey === null || str_contains($action->url, '#')) {
+            return $action;
+        }
+
+        // A fragment keeps the selection out of the request and referrer.
+        return new HomeLinkData($action->label, $action->url.'#service='.rawurlencode($serviceKey));
+    }
+
     /**
      * Pages of the services a price list links to, by service id. A service
      * that is unpublished or has no version in the language is left out.
      *
-     * @return array<int, string>
+     * @return array<int, array{url: string, key: string}>
      */
     private function serviceUrls(PricingContentData $content, string $locale): array
     {
@@ -295,7 +309,10 @@ class BuildHomeSections
         foreach ($services as $service) {
             $slug = $isDefault ? $service->slug : $service->translation($locale)?->slug;
             if ($slug !== null) {
-                $urls[$service->id] = $this->urls->url('services.show', ['slug' => $slug], $locale);
+                $urls[$service->id] = [
+                    'url' => $this->urls->url('services.show', ['slug' => $slug], $locale),
+                    'key' => str_replace('-', '_', $service->slug),
+                ];
             }
         }
 

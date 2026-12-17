@@ -69,6 +69,7 @@ export function BrandLogo({ href, ariaLabel, image, name }: BrandLogoProps) {
                     </span>
                     {name ? (
                         <span
+                            data-slot="site-logo-name"
                             title={name}
                             className="min-w-0 truncate font-heading text-base tracking-tight text-foreground sm:text-lg"
                         >

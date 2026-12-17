@@ -8,8 +8,8 @@ import {
     PublicChrome,
     RichTextContent,
     Section,
-    SplitLayout,
     Seo,
+    SplitLayout,
     Stack,
     Text,
 } from '@/design-system/primitives';
@@ -49,6 +49,51 @@ export default function PublicServiceShow({
             }
         ).i18n?.alternateUrls ?? {};
 
+    const isSplit = serviceDetail === 'split';
+    const intro = (
+        <header data-service-intro>
+            <Stack gap="default">
+                <Link href={listUrl}>{t('services.backToList')}</Link>
+                <Stack gap="tight">
+                    <Heading level={1} variant="page" id="service-title">
+                        {title}
+                    </Heading>
+                    {summary && <Text variant="lead">{summary}</Text>}
+                    {updatedAt && (
+                        <Text variant="caption" tone="muted">
+                            {t('services.updatedOn', {
+                                date: formatDate(updatedAt, {
+                                    dateStyle: 'long',
+                                }),
+                            })}
+                        </Text>
+                    )}
+                </Stack>
+            </Stack>
+        </header>
+    );
+    const coverImage = cover && (
+        <div data-service-cover>
+            <Image
+                src={cover.src}
+                srcset={cover.srcset}
+                sources={cover.sources}
+                width={cover.width}
+                height={cover.height}
+                alt={coverAlt}
+                sizes="(min-width: 80rem) 68rem, 100vw"
+                frame="wide"
+                fit="cover"
+                priority
+            />
+        </div>
+    );
+    const content = bodyHtml && (
+        <div data-service-body>
+            <RichTextContent html={bodyHtml} />
+        </div>
+    );
+
     return (
         <>
             <Seo
@@ -70,107 +115,35 @@ export default function PublicServiceShow({
             />
 
             <PublicChrome>
-                {cover && (
-                    <Section spacing="compact" container="wide">
-                        <Image
-                            src={cover.src}
-                            srcset={cover.srcset}
-                            sources={cover.sources}
-                            width={cover.width}
-                            height={cover.height}
-                            alt={coverAlt}
-                            sizes="(min-width: 80rem) 72rem, 100vw"
-                            frame="wide"
-                            fit="cover"
-                            priority
-                        />
-                    </Section>
-                )}
-                {serviceDetail === 'split' ? (
-                    <Section spacing="default" container="wide">
-                        <article>
+                <Section
+                    id="service-detail"
+                    spacing="default"
+                    container={isSplit || cover ? 'wide' : 'reading'}
+                    ariaLabelledBy="service-title"
+                >
+                    <article data-service-detail={serviceDetail}>
+                        {isSplit && (coverImage || content) ? (
                             <SplitLayout
                                 ratio="primary-narrow"
                                 gap="relaxed"
                                 stickyPrimary
-                                primary={
-                                    <Stack gap="default">
-                                        <Link href={listUrl}>
-                                            {t('services.backToList')}
-                                        </Link>
-
-                                        <Stack gap="tight">
-                                            <Heading level={1} variant="page">
-                                                {title}
-                                            </Heading>
-                                            {updatedAt && (
-                                                <Text
-                                                    variant="caption"
-                                                    tone="muted"
-                                                >
-                                                    {t('services.updatedOn', {
-                                                        date: formatDate(
-                                                            updatedAt,
-                                                            {
-                                                                dateStyle:
-                                                                    'long',
-                                                            },
-                                                        ),
-                                                    })}
-                                                </Text>
-                                            )}
-                                        </Stack>
-                                    </Stack>
-                                }
+                                primary={intro}
                                 secondary={
                                     <Stack gap="relaxed">
-                                        {summary && (
-                                            <Text variant="lead">
-                                                {summary}
-                                            </Text>
-                                        )}
-
-                                        {bodyHtml && (
-                                            <RichTextContent html={bodyHtml} />
-                                        )}
+                                        {coverImage}
+                                        {content}
                                     </Stack>
                                 }
                             />
-                        </article>
-                    </Section>
-                ) : (
-                    <Section spacing="default" container="reading">
-                        <article>
-                            <Stack gap="default">
-                                <Link href={listUrl}>
-                                    {t('services.backToList')}
-                                </Link>
-                                <Stack gap="tight">
-                                    <Heading level={1} variant="page">
-                                        {title}
-                                    </Heading>
-                                    {updatedAt && (
-                                        <Text variant="caption" tone="muted">
-                                            {t('services.updatedOn', {
-                                                date: formatDate(updatedAt, {
-                                                    dateStyle: 'long',
-                                                }),
-                                            })}
-                                        </Text>
-                                    )}
-                                    {summary && (
-                                        <Text variant="lead" tone="muted">
-                                            {summary}
-                                        </Text>
-                                    )}
-                                </Stack>
-                                {bodyHtml && (
-                                    <RichTextContent html={bodyHtml} />
-                                )}
+                        ) : (
+                            <Stack gap="relaxed">
+                                {intro}
+                                {coverImage}
+                                {content}
                             </Stack>
-                        </article>
-                    </Section>
-                )}
+                        )}
+                    </article>
+                </Section>
                 <NextSteps
                     heading={t('services.projectsHeading')}
                     links={projects}

@@ -16,6 +16,13 @@ export type DemoJourney = {
      */
     readonly project?: string;
     readonly projectPath?: string;
+    readonly submitLabel?: string;
+    readonly pricing?: {
+        path: string;
+        field: string;
+        value: string;
+        destination: string;
+    };
     readonly service: string;
     readonly servicePath: string;
     /** Further pages of the set for the screenshots. */

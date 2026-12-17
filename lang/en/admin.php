@@ -263,6 +263,7 @@ return [
         'searching' => 'Searching…',
         'searchError' => 'Search is unavailable. The modules in the list still work.',
         'groups' => [
+            'settings' => 'Settings',
             'pages' => 'Pages',
             'articles' => 'Articles',
             'tags' => 'Tags',

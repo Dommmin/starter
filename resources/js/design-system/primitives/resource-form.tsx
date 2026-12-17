@@ -488,6 +488,7 @@ export function ResourceForm<Values extends ResourceFormValues>({
                 description={section.description}
                 collapsible={section.collapsible}
                 forceOpen={hasErrors(section)}
+                anchor={`section-${section.id}`}
             >
                 {section.fields.map((field) =>
                     renderField(

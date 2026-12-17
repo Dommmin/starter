@@ -287,3 +287,12 @@ test('a catalog list item without a label is left out of the menu', function () 
 
     expect(app(PublicNavigation::class)->for(MenuLocation::Header, 'en'))->toBe([]);
 });
+
+test('legal footer links follow the page slug even with a custom menu label', function (string $slug) {
+    $page = navigationPage('document');
+    $page->translations()->update(['slug' => $slug]);
+    MenuItem::factory()->in(MenuLocation::Footer, 'en')->page($page)->create(['label' => 'Details']);
+
+    $this->get('/')->assertInertia(fn (Assert $inertia) => $inertia
+        ->where('navigation.footer.0.legal', true));
+})->with(['privacy-policy', 'terms-of-service']);

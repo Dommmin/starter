@@ -99,6 +99,11 @@ class HandleInertiaRequests extends Middleware
     {
         $i18n = $this->localization->getPayload($request);
         if ($i18n['area'] === 'public') {
+            $theme = $this->siteSettings->appearance()->theme;
+            $copy = trans("storefront/{$theme}", [], $i18n['locale']);
+            if (is_array($copy)) {
+                $i18n['messages'] = array_replace_recursive($i18n['messages'], $copy);
+            }
             $i18n['alternateUrls'] = $this->alternateUrls($request);
         }
 

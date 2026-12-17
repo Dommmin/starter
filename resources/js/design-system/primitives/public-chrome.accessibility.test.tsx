@@ -137,6 +137,7 @@ describe('PublicChrome', () => {
                         },
                         {
                             id: 'policy',
+                            legal: true,
                             kind: 'internal',
                             label: 'Privacy',
                             href: '/privacy',
@@ -149,6 +150,8 @@ describe('PublicChrome', () => {
         );
         const footer = container.querySelector('footer');
         expect(footer?.dataset.layout).toBe('compact');
+        expect(footer?.querySelector('[data-slot="footer-links"]')).toBeNull();
+        expect(footer?.querySelectorAll('a[href="/privacy"]')).toHaveLength(1);
         expect(footer?.textContent).not.toContain('Empty');
         expect(footer?.querySelector('a[href="/privacy"]')?.textContent).toBe(
             'Privacy',

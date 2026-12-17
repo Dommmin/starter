@@ -16,6 +16,29 @@ const contactLabels = {
 test.describe(`catalog journey of the ${demoSet} demo set`, () => {
     for (const journey of journeysOf(demoSet)) {
         const { contact, send } = contactLabels[journey.locale];
+        const pricing = journey.pricing;
+        if (pricing) {
+            test(`${journey.locale}: selecting a price carries an editable service into the form`, async ({
+                page,
+            }) => {
+                await page.goto(pricing.path);
+                await page
+                    .locator(
+                        `[data-slot="price-list"] a[href$="#service=${pricing.value}"]`,
+                    )
+                    .click();
+                await expect(page).toHaveURL(
+                    `${pricing.destination}#service=${pricing.value}`,
+                );
+                const selection = page.locator(
+                    `select[name="fields[${pricing.field}]"]`,
+                );
+                await expect(selection).toHaveValue(pricing.value);
+                await page.goto(pricing.destination + '#service=unknown');
+                await page.reload();
+                await expect(selection).toHaveValue('');
+            });
+        }
         const alternate =
             journey.locale === 'en' ? /hreflang="pl"/i : /hreflang="en"/i;
         const { project, projectPath } = journey;
@@ -94,11 +117,23 @@ test.describe(`catalog journey of the ${demoSet} demo set`, () => {
                 page.getByRole('heading', { level: 1, name: journey.service }),
             ).toBeVisible();
 
+            if (pricing) {
+                await page
+                    .locator(`main a[href*="${pricing.destination}#service="]`)
+                    .click();
+                await expect(
+                    page.locator(`select[name="fields[${pricing.field}]"]`),
+                ).not.toHaveValue('');
+                return;
+            }
+
             // On a page without the contact section the link opens the form
             // in a dialog (contact-modal-layout) and keeps the visitor here.
             await page.getByRole('link', { name: contact }).click();
             await expect(
-                page.getByRole('dialog').getByRole('button', { name: send }),
+                page
+                    .getByRole('dialog')
+                    .getByRole('button', { name: journey.submitLabel ?? send }),
             ).toBeVisible();
             await expect(page).toHaveURL(new RegExp(`${journey.servicePath}$`));
 

@@ -101,6 +101,12 @@ test('only clean images with variants are exposed and a deleted logo disappears'
         ->and(SiteSetting::query()->sole()->logo_media_id)->toBeNull();
 });
 
+test('a city on its own does not show a standalone country code', function () {
+    SiteSetting::factory()->create(['city' => 'Gdynia', 'address_line' => null, 'postal_code' => null, 'country_code' => 'PL']);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('site.contact.address', 'Gdynia'));
+});
+
 test('public pages share the site settings without the contact form recipient', function () {
     $settings = SiteSetting::factory()->create([
         'site_name' => 'Acme',

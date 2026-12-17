@@ -13,6 +13,9 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import SocialLoginButtons, {
+    type SocialLoginProvider,
+} from '@/components/auth/social-login-buttons';
 import { useTranslation } from '@/i18n';
 import { focusFirstError } from '@/lib/focus-first-error';
 import {
@@ -22,6 +25,7 @@ import {
 
 type Props = {
     status?: string;
+    socialProviders?: SocialLoginProvider[];
     canResetPassword: boolean;
     /** Local-only one-click administrator login; null in other environments. */
     devLoginUrl?: string | null;
@@ -33,6 +37,7 @@ const FIELD_ORDER = ['email', 'password'] as const;
 
 export default function Login({
     status,
+    socialProviders = [],
     canResetPassword,
     devLoginUrl = null,
     demoLoginUrl = null,
@@ -89,6 +94,8 @@ export default function Login({
                 {status && <Alert tone="success" title={status} />}
 
                 <PasskeyVerify />
+
+                <SocialLoginButtons providers={socialProviders} />
 
                 <form
                     method={formTarget.method}

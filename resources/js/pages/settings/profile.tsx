@@ -1,6 +1,9 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import ConnectedAccounts, {
+    type SocialAccount,
+} from '@/components/connected-accounts';
 import DeleteUser from '@/components/delete-user';
 import { PushDeviceSettings } from '@/components/push-device-settings';
 import {
@@ -29,11 +32,13 @@ export default function Profile({
     status,
     commentNotifications = null,
     pushPublicKey = null,
+    socialAccounts = [],
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     commentNotifications?: boolean | null;
     pushPublicKey?: string | null;
+    socialAccounts?: SocialAccount[];
 }) {
     const { auth } = usePage<PageProps>().props;
     const { t } = useTranslation();
@@ -173,6 +178,8 @@ export default function Profile({
                 {pushPublicKey !== null && (
                     <PushDeviceSettings publicKey={pushPublicKey} />
                 )}
+
+                <ConnectedAccounts accounts={socialAccounts} />
 
                 <DeleteUser />
             </Stack>

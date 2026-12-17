@@ -58,6 +58,7 @@ export * from './hero';
 export * from './hero-layout-thumbnail';
 export * from './icon';
 export * from './icon-button';
+export * from './provider-mark';
 export * from './gallery';
 export * from './image';
 export * from './image-picker-field';

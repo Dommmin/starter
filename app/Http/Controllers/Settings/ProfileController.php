@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Enums\Module;
+use App\Enums\SocialProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -22,6 +23,7 @@ class ProfileController extends Controller
     public function edit(Request $request, PushConfig $push): Response
     {
         return Inertia::render('settings/profile', [
+            'socialAccounts' => SocialProvider::accountsOf($request->user()),
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             // Null hides the switch while the module is off.

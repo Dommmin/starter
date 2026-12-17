@@ -179,6 +179,7 @@ return [
         'paginationSummary' => 'Seite :page von :total',
     ],
     'contact' => [
+        'twoPeopleRequired' => 'Diese Massage ist für zwei Personen vorgesehen.',
         'close' => 'Formular schließen',
         'selectPlaceholder' => 'Bitte wählen…',
         'title' => 'Kontakt',

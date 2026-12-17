@@ -19,5 +19,6 @@ export type NavItem = {
     kind: NavItemKind;
     /** Opens the target in a new tab with an accessible hint. */
     newTab?: boolean;
+    legal?: boolean;
     children?: NavItem[];
 };

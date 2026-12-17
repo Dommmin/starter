@@ -263,6 +263,7 @@ return [
         'searching' => 'Suche…',
         'searchError' => 'Die Suche ist nicht verfügbar. Die Module der Liste funktionieren weiterhin.',
         'groups' => [
+            'settings' => 'Einstellungen',
             'pages' => 'Seiten',
             'articles' => 'Artikel',
             'tags' => 'Tags',
@@ -1872,6 +1873,8 @@ return [
             'recipientHelp' => 'Nachrichten aus dem Kontaktformular werden an diese Adresse gesendet. Ohne Angabe wird die Adresse aus der Serverkonfiguration verwendet.',
             'defaultTheme' => 'Standarddesign',
             'defaultThemeHelp' => 'Gilt, bis Besucher selbst ein Design wählen.',
+            'stickyHeader' => 'Fixierte Navigationsleiste',
+            'stickyHeaderHelp' => 'Die Leiste bleibt beim Scrollen oben und wird schmaler.',
             'showLoginLink' => 'Anmeldelink in der Kopfzeile',
             'showLoginLinkHelp' => 'Für Besucher der Website sichtbar. Auch ohne den Link ist die Anmeldung unter /login möglich.',
             'favicon' => 'Browser-Symbol (Favicon)',

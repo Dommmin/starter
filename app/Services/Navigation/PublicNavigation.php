@@ -10,6 +10,7 @@ use App\Models\MenuItem;
 use App\Repositories\Navigation\MenuItemRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizedUrlGenerator;
+use App\Support\Content\LegalPages;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository as Cache;
 
@@ -81,7 +82,7 @@ class PublicNavigation
 
     public static function cacheKey(MenuLocation $location, string $locale): string
     {
-        return "navigation:{$location->value}:{$locale}";
+        return "navigation:v2:{$location->value}:{$locale}";
     }
 
     /**
@@ -160,6 +161,7 @@ class PublicNavigation
         $label = trim((string) $item->label);
         $href = null;
         $kind = 'internal';
+        $legal = false;
 
         switch ($item->type) {
             case MenuItemType::Page:
@@ -167,6 +169,7 @@ class PublicNavigation
                 if ($translation === null) {
                     return null;
                 }
+                $legal = in_array($translation->slug, array_column(LegalPages::SLUGS, $locale), true);
                 $href = $this->urls->url('pages.show', ['slug' => $translation->slug], $locale);
                 $label = $label !== '' ? $label : $translation->title;
                 break;
@@ -241,6 +244,10 @@ class PublicNavigation
             'newTab' => $item->type === MenuItemType::External && $item->open_in_new_tab,
             'children' => [],
         ];
+
+        if ($legal) {
+            $entry['legal'] = true;
+        }
 
         if ($href !== null) {
             $entry['href'] = $href;

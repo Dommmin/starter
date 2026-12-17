@@ -263,6 +263,7 @@ return [
         'searching' => 'Searching…',
         'searchError' => 'Search is unavailable. The modules in the list still work.',
         'groups' => [
+            'settings' => 'Settings',
             'pages' => 'Pages',
             'articles' => 'Articles',
             'tags' => 'Tags',
@@ -1872,6 +1873,8 @@ return [
             'recipientHelp' => 'Messages from the contact form are sent to this address. When empty, the address from the server configuration is used.',
             'defaultTheme' => 'Default theme',
             'defaultThemeHelp' => 'Used until a visitor picks a theme themselves.',
+            'stickyHeader' => 'Sticky navigation bar',
+            'stickyHeaderHelp' => 'The bar stays on top while the page scrolls and becomes narrower.',
             'showLoginLink' => 'Sign-in link in the header',
             'showLoginLinkHelp' => 'Shown to visitors of the site. When it is off, you can still sign in at /login.',
             'favicon' => 'Browser icon (favicon)',

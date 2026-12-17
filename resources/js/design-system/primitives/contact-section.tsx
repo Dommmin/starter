@@ -9,7 +9,6 @@ import {
 import { Alert } from './alert';
 import { Button } from './button';
 import { ErrorSummary, type ErrorSummaryItem } from './error-summary';
-import { Grid } from './grid';
 import { Heading } from './heading';
 import { Section } from './section';
 import type { SelectFieldOption } from './select-field';
@@ -256,6 +255,7 @@ export function ContactSection({
         </div>
     ) : (
         <form
+            data-slot="contact-form"
             onSubmit={(event) => {
                 event.preventDefault();
                 if (isPending) {
@@ -344,16 +344,27 @@ export function ContactSection({
 
     if (aside) {
         return (
-            <Section spacing="relaxed" tone={tone} container="wide">
-                <Grid layout="split-asymmetric" gap="relaxed">
-                    <Stack gap="relaxed">
-                        {heading}
+            <Section spacing="default" tone={tone} container="wide">
+                <div
+                    data-slot="contact-layout"
+                    className="grid items-start gap-6 lg:grid-cols-[5fr_7fr] lg:grid-rows-[auto_1fr] lg:gap-12"
+                >
+                    {heading}
+                    <div
+                        data-slot="contact-panel"
+                        className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+                    >
+                        <Surface tone="raised" radius="lg" padding="default">
+                            {content}
+                        </Surface>
+                    </div>
+                    <div
+                        data-slot="contact-aside"
+                        className="min-w-0 lg:col-start-1 lg:row-start-2"
+                    >
                         {aside}
-                    </Stack>
-                    <Surface tone="raised" radius="lg" padding="default">
-                        {content}
-                    </Surface>
-                </Grid>
+                    </div>
+                </div>
             </Section>
         );
     }

@@ -7,6 +7,7 @@ export type PriceListItem = {
     name: string;
     /** Makes the name a link, e.g. to the service. */
     href?: string;
+    action?: { url: string; label: string };
     /** Formatted amount, e.g. "from PLN 280". */
     price: string;
     /** Duration or unit, e.g. "45 min". */
@@ -62,6 +63,16 @@ export function PriceList({ items, headingLevel = 3 }: PriceListProps) {
                             {item.notes?.map((note) => (
                                 <Text key={note}>{note}</Text>
                             ))}
+                        </div>
+                    )}
+                    {item.action && (
+                        <div className="col-span-2 text-sm lg:col-start-3 lg:text-right">
+                            <Link
+                                href={item.action.url}
+                                ariaLabel={`${item.action.label} — ${item.name}`}
+                            >
+                                {item.action.label}
+                            </Link>
                         </div>
                     )}
                 </li>

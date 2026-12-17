@@ -87,6 +87,8 @@ export type AdminShellProps = {
     logoutHref: Href;
     /** Record search of the command palette (⌘K). */
     commandSearch?: CommandPaletteSearch;
+    /** Extra local entries of the command palette, e.g. settings sections. */
+    commandItems?: CommandPaletteItem[];
     /** The bell in the topbar. */
     notifications?: NotificationCenterProps;
     children: ReactNode;
@@ -534,6 +536,7 @@ export function AdminShell({
     profileHref,
     logoutHref,
     commandSearch,
+    commandItems: extraCommandItems = [],
     notifications,
     children,
 }: AdminShellProps) {
@@ -575,6 +578,7 @@ export function AdminShell({
         href: item.href,
         icon: item.icon,
     }));
+    commandItems.push(...extraCommandItems);
 
     const sidebarProps = {
         brandName,

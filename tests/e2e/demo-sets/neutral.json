@@ -6,7 +6,13 @@
         "projectPath": "/projects/riverside-office",
         "service": "Consulting",
         "servicePath": "/services/consulting",
-        "pages": []
+        "pages": ["/pricing", "/contact"],
+        "pricing": {
+            "path": "/pricing",
+            "field": "service",
+            "value": "consulting",
+            "destination": "/contact"
+        }
     },
     {
         "locale": "pl",
@@ -15,6 +21,12 @@
         "projectPath": "/pl/projects/biuro-nad-rzeka",
         "service": "Doradztwo",
         "servicePath": "/pl/services/doradztwo",
-        "pages": []
+        "pages": ["/pl/cennik", "/pl/kontakt"],
+        "pricing": {
+            "path": "/pl/cennik",
+            "field": "service",
+            "value": "consulting",
+            "destination": "/pl/kontakt"
+        }
     }
 ]

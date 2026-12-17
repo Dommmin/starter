@@ -32,7 +32,6 @@ import type {
     AdminBreadcrumb,
     AdminNavGroup,
     AdminNavItem,
-    CommandPaletteItem,
 } from '@/design-system/primitives';
 import { useAdminSearch } from '@/hooks/use-admin-search';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -87,17 +86,40 @@ export default function AdminLayout({
         label: string,
         href: AdminNavItem['href'],
         icon: AdminNavItem['icon'],
+        children?: AdminNavItem['children'],
     ): AdminNavItem => ({
         id,
         label,
         href,
         icon,
         isCurrent: isCurrentOrParentUrl(href),
+        children,
     });
 
     const when = (condition: unknown, item: AdminNavItem) =>
         condition ? [item] : [];
     const enabled = (module: string) => !disabledModules?.includes(module);
+
+    // Sections of the site settings screen: found by the palette, not drawn in the sidebar.
+    const siteSettingsChildren: AdminNavItem['children'] = [
+        'theme',
+        'general',
+        'appearance',
+        'contact',
+        'hours',
+        'social',
+        'seo',
+        'notifications',
+        'article',
+        'announcement',
+    ].map((id) => ({
+        id,
+        label:
+            id === 'theme'
+                ? t('admin.themes.title')
+                : t(`admin.siteSettings.sections.${id}.title`),
+        href: `${siteSettingsEdit().url}#section-${id}`,
+    }));
 
     const navGroups: AdminNavGroup[] = [
         {
@@ -273,6 +295,7 @@ export default function AdminLayout({
                         t('admin.nav.siteSettings'),
                         siteSettingsEdit(),
                         SlidersHorizontal,
+                        siteSettingsChildren,
                     ),
                 ),
                 ...when(
@@ -316,36 +339,6 @@ export default function AdminLayout({
         },
     ].filter((group) => group.items.length > 0);
 
-    // Sections of the site settings screen, so the palette finds e.g. "Motyw".
-    const settingsGroup = t('admin.command.groups.settings');
-    const settingsItems: CommandPaletteItem[] = auth.can.manageSiteSettings
-        ? [
-              { id: 'theme', label: t('admin.themes.title'), icon: Palette },
-              ...[
-                  'general',
-                  'appearance',
-                  'contact',
-                  'hours',
-                  'social',
-                  'seo',
-                  'notifications',
-                  'article',
-                  'announcement',
-              ].map((id) => ({
-                  id,
-                  label: t(`admin.siteSettings.sections.${id}.title`),
-                  icon: SlidersHorizontal,
-              })),
-          ].map(({ id, label, icon }) => ({
-              id: `site-settings-${id}`,
-              label,
-              group: settingsGroup,
-              description: t('admin.nav.siteSettings'),
-              href: `${siteSettingsEdit().url}#section-${id}`,
-              icon,
-          }))
-        : [];
-
     const footerItems: AdminNavItem[] = when(
         auth.can.manageTrash,
         section('trash', t('admin.trash.navLabel'), trashIndex(), Trash2),
@@ -382,7 +375,6 @@ export default function AdminLayout({
             profileHref={editProfile()}
             logoutHref={logout()}
             commandSearch={commandSearch}
-            commandItems={settingsItems}
             notifications={notifications}
         >
             {demo ? (

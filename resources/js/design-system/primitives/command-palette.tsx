@@ -18,6 +18,13 @@ export type CommandPaletteItem = {
     icon: LucideIcon;
     /** Secondary line, e.g. the slug or e-mail of a found record. */
     description?: string | null;
+    /**
+     * Index-only entry (e.g. a sub-section of a screen): hidden until the user
+     * types a query, then matched like any other item.
+     */
+    searchOnly?: boolean;
+    /** Extra words the query is matched against, besides label and group. */
+    keywords?: string[];
 };
 
 export type CommandPaletteSearch = {
@@ -63,7 +70,7 @@ function Kbd({ children }: { children: string }) {
 }
 
 function matches(item: CommandPaletteItem, query: string): boolean {
-    return `${item.label} ${item.group}`
+    return `${item.label} ${item.group} ${item.description ?? ''} ${(item.keywords ?? []).join(' ')}`
         .toLocaleLowerCase()
         .includes(query.toLocaleLowerCase());
 }
@@ -132,7 +139,7 @@ export function CommandPalette({
     const visibleItems = useMemo(
         () => [
             ...(trimmedQuery === ''
-                ? items
+                ? items.filter((item) => item.searchOnly !== true)
                 : items.filter((item) => matches(item, trimmedQuery))),
             ...(current?.items ?? []),
         ],

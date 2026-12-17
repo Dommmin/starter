@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Home\EnsureHomeSections;
+use App\Data\Home\HeroContentData;
+use App\Enums\HeroVariant;
 use App\Enums\HomeSectionType;
 use App\Models\ContentBlock;
 use App\Models\ContentRevision;
@@ -59,6 +61,45 @@ test('a detached section stops following the block', function () {
     $this->actingAs($editor)->post(route('admin.pages.sections.detach', [$page, $section]));
 
     expect($section->refresh()->content_block_id)->toBeNull();
+});
+
+test('the hero layout belongs to a single placement of the shared block', function () {
+    $editor = User::factory()->editor()->create();
+    [$first] = pageWithCta();
+    [$second] = pageWithCta();
+    $hero = $first->sections()->create([
+        'locale' => 'en', 'type' => HomeSectionType::Hero, 'position' => 2, 'enabled' => true,
+        'content' => new HeroContentData(title: 'Opening', variant: HeroVariant::Portrait),
+    ]);
+
+    $this->actingAs($editor)
+        ->post(route('admin.pages.sections.share', [$first, $hero]), ['name' => 'Opening'])
+        ->assertSessionHasNoErrors();
+    $block = ContentBlock::query()->sole();
+    $this->post(route('admin.pages.blocks.insert', $second), ['content_block_id' => $block->id])
+        ->assertSessionHasNoErrors();
+    $otherHero = $second->sections()->where('content_block_id', $block->id)->sole();
+
+    expect($otherHero->content->toArray()['variant'])->toBeNull();
+
+    $this->put(route('admin.pages.sections.update', [$second, $otherHero]), [
+        'updated_at' => $otherHero->updated_at?->toIso8601String(),
+        'content' => [...$otherHero->content->toArray(), 'title' => 'New shared title', 'variant' => 'overlay'],
+    ])->assertSessionHasNoErrors();
+
+    expect($hero->refresh()->content->toArray())
+        ->toMatchArray(['variant' => 'portrait', 'title' => 'New shared title']);
+    expect($otherHero->refresh()->content->toArray())
+        ->toMatchArray(['variant' => 'overlay', 'title' => 'New shared title']);
+    expect($block->refresh()->content->toArray())
+        ->toMatchArray(['variant' => null, 'title' => 'New shared title']);
+
+    $this->delete(route('admin.pages.sections.destroy', [$first, $hero]))->assertSessionHasNoErrors();
+    $revision = ContentRevision::query()->where('subject_id', $first->id)->latest('id')->firstOrFail();
+    $this->post(route('admin.pages.revisions.restore', [$first, $revision->id]))->assertSessionHasNoErrors();
+
+    expect($first->sections()->where('content_block_id', $block->id)->sole()->content->toArray()['variant'])
+        ->toBe('portrait');
 });
 
 test('a block in use cannot be deleted', function () {

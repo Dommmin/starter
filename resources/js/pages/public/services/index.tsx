@@ -22,6 +22,7 @@ export default function PublicServicesIndex({
     items,
     pagination,
     locale,
+    contactUrl,
 }: App.Data.Content.PublicServiceListData) {
     const { t } = useTranslation();
     const { serviceList } = useComposition();
@@ -87,7 +88,7 @@ export default function PublicServicesIndex({
                         )}
                     </Stack>
                 </Section>
-                <QuoteCta />
+                <QuoteCta contactUrl={contactUrl} />
             </PublicChrome>
         </>
     );

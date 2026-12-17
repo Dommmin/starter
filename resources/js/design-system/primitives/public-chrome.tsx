@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
 import { AccessibilitySwitcher } from './accessibility-switcher';
 import { AnnouncementBar } from './announcement-bar';
@@ -91,6 +92,7 @@ export function PublicChrome({
     const site = sharedSite as App.Data.Settings.SiteSettingsData | undefined;
     const cookieConsent = useCookieConsent(consent);
 
+    const composition = useComposition();
     const siteBrand = useSiteBrand();
     const resolvedLogo = logo ?? siteBrand.logo;
     const brandName = siteBrand.brandName;
@@ -194,6 +196,12 @@ export function PublicChrome({
                 />
 
                 <Footer
+                    layout={
+                        composition.footer === 'compact' &&
+                        contact?.openingHours?.length
+                            ? 'contact'
+                            : composition.footer
+                    }
                     copyright={copyright}
                     groups={footer?.groups ?? navigation?.footer}
                     contact={contact}

@@ -252,6 +252,9 @@ return [
             'faq' => 'Fragen',
         ],
         'seePricing' => 'Preise ansehen',
+        'contactDetailsTitle' => 'Kontakt',
+        'contactEmail' => 'E-Mail',
+        'contactPhone' => 'Telefon',
         'contactStepsTitle' => 'So geht es weiter',
         'contactStep1' => 'Sie schreiben, was Sie brauchen.',
         'contactStep2' => 'Wir antworten und fragen nach.',
@@ -312,6 +315,8 @@ return [
     'quote' => [
         'title' => 'Preis anfragen',
         'description' => 'Schreiben Sie uns, was Sie brauchen. Wir antworten mit Umfang und Preis.',
+        'matterTitle' => 'Schildern Sie Ihr Anliegen',
+        'matterDescription' => 'Schreiben Sie uns, worum es geht und ob es eine Frist gibt. Wir antworten mit einem möglichen nächsten Schritt.',
         'email' => 'Schreiben Sie uns',
     ],
 

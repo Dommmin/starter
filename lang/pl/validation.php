@@ -158,6 +158,8 @@ return [
     'uuid' => 'Pole :attribute musi być poprawnym UUID.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'days' => 'liczba dni',
+        'publish' => 'publikacja',
         'pl' => 'plik (polski)',
         'en' => 'plik (angielski)',
         'de' => 'plik (niemiecki)',
@@ -425,6 +427,13 @@ return [
         'content.items.*.features.*' => 'cecha planu',
         'content.items.*' => 'pozycja',
         'content.stats.*' => 'statystyka',
+        'content.variant' => 'układ',
+        'content.showDetails' => 'dane kontaktowe przy formularzu',
+        'content.showSteps' => 'lista „Co dalej”',
+        'content.steps' => 'kroki',
+        'content.steps.*' => 'krok',
+        'content.layout' => 'układ cennika',
+        'content.items.*.serviceId' => 'usługa',
     ],
     'navigation' => [
         'max_depth' => 'Menu ma najwyżej dwa poziomy: rodzic musi być pozycją pierwszego poziomu, a pozycja z pozycjami podrzędnymi nie może stać się podrzędną.',

@@ -158,6 +158,8 @@ return [
     'uuid' => 'Das Feld :attribute muss eine gültige UUID sein.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'days' => 'Anzahl der Tage',
+        'publish' => 'Veröffentlichung',
         'pl' => 'polnische Datei',
         'en' => 'englische Datei',
         'de' => 'deutsche Datei',
@@ -425,6 +427,13 @@ return [
         'content.items.*.features.*' => 'Planmerkmal',
         'content.items.*' => 'Eintrag',
         'content.stats.*' => 'Kennzahl',
+        'content.variant' => 'Layout',
+        'content.showDetails' => 'Kontaktdaten neben dem Formular',
+        'content.showSteps' => 'Liste der nächsten Schritte',
+        'content.steps' => 'Schritte',
+        'content.steps.*' => 'Schritt',
+        'content.layout' => 'Preislayout',
+        'content.items.*.serviceId' => 'Leistung',
     ],
     'navigation' => [
         'max_depth' => 'Menüs haben höchstens zwei Ebenen: Der übergeordnete Eintrag muss auf der ersten Ebene liegen, und ein Eintrag mit Untereinträgen kann kein Untereintrag werden.',

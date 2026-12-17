@@ -47,6 +47,19 @@ afterEach(async () => {
 });
 
 describe('Button href', () => {
+    it.each(['mailto:office@example.com', 'tel:+48123456789'])(
+        'leaves %s to the browser',
+        async (href) => {
+            const container = await render(
+                <Button href={href}>Contact</Button>,
+            );
+            const link = container.querySelector('a');
+
+            expect(link?.getAttribute('href')).toBe(href);
+            expect(link?.hasAttribute('data-inertia-link')).toBe(false);
+        },
+    );
+
     it('renders an in-page anchor as a plain link without an Inertia visit', async () => {
         const container = await render(
             <Button href="#contact" variant="outline">

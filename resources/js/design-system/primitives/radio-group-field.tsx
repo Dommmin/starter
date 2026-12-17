@@ -1,11 +1,12 @@
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export type RadioGroupOption = {
     value: string;
     label: string;
     description?: string;
+    illustration?: ReactNode;
     disabled?: boolean;
 };
 
@@ -48,6 +49,7 @@ export function RadioGroupField({
     const errorId = error ? `${reactId}-error` : undefined;
     const describedBy =
         [descriptionId, errorId].filter(Boolean).join(' ') || undefined;
+    const illustrated = options.some((option) => option.illustration);
 
     return (
         <div className="flex flex-col gap-1.5">
@@ -74,20 +76,38 @@ export function RadioGroupField({
                 aria-labelledby={groupLabelId}
                 aria-describedby={describedBy}
                 aria-invalid={error ? true : undefined}
-                className="flex flex-col gap-2.5"
+                className={cn(
+                    '[&_input[type=radio]]:hidden',
+                    illustrated
+                        ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-3'
+                        : 'flex flex-col gap-2.5',
+                )}
             >
-                {options.map((option) => {
-                    const optionId = `${reactId}-${option.value}`;
+                {options.map((option, index) => {
+                    const optionId =
+                        index === 0 ? reactId : `${reactId}-${option.value}`;
+                    const optionLabelId = `${optionId}-option-label`;
+                    const optionDescriptionId = `${optionId}-option-description`;
 
                     return (
                         <div
                             key={option.value}
-                            className="flex items-start gap-2.5"
+                            className={cn(
+                                'flex items-start gap-2.5',
+                                illustrated &&
+                                    'rounded-lg border border-border-subtle p-3 has-data-[state=checked]:border-primary',
+                            )}
                         >
                             <RadioGroupPrimitive.Item
                                 id={optionId}
                                 value={option.value}
                                 disabled={option.disabled}
+                                aria-labelledby={optionLabelId}
+                                aria-describedby={
+                                    option.description
+                                        ? optionDescriptionId
+                                        : undefined
+                                }
                                 className={cn(
                                     'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-input shadow-xs outline-none data-[state=checked]:border-primary',
                                     'focus-visible:ring-[3px] focus-visible:ring-ring/50',
@@ -99,13 +119,24 @@ export function RadioGroupField({
                             </RadioGroupPrimitive.Item>
                             <label
                                 htmlFor={optionId}
-                                className="flex flex-col gap-0.5"
+                                className={cn(
+                                    'flex flex-col gap-0.5',
+                                    illustrated &&
+                                        'w-full cursor-pointer gap-1.5',
+                                )}
                             >
-                                <span className="text-sm leading-tight font-medium">
+                                {option.illustration}
+                                <span
+                                    id={optionLabelId}
+                                    className="text-sm leading-tight font-medium"
+                                >
                                     {option.label}
                                 </span>
                                 {option.description && (
-                                    <span className="text-xs text-muted-foreground">
+                                    <span
+                                        id={optionDescriptionId}
+                                        className="text-xs text-muted-foreground"
+                                    >
                                         {option.description}
                                     </span>
                                 )}

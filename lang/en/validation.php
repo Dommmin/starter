@@ -158,6 +158,8 @@ return [
     'uuid' => 'The :attribute field must be a valid UUID.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'days' => 'number of days',
+        'publish' => 'publishing',
         'pl' => 'Polish file',
         'en' => 'English file',
         'de' => 'German file',
@@ -425,6 +427,13 @@ return [
         'content.items.*.features.*' => 'plan feature',
         'content.items.*' => 'item',
         'content.stats.*' => 'stat',
+        'content.variant' => 'layout',
+        'content.showDetails' => 'contact details beside the form',
+        'content.showSteps' => 'next steps list',
+        'content.steps' => 'steps',
+        'content.steps.*' => 'step',
+        'content.layout' => 'price layout',
+        'content.items.*.serviceId' => 'service',
     ],
     'navigation' => [
         'max_depth' => 'Menus have at most two levels: the parent must be a first-level item, and an item with children cannot become a child.',

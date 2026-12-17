@@ -10,6 +10,7 @@ use App\Data\Seo\SeoDefaultsData;
 use App\Data\Seo\SeoOrganizationData;
 use App\Enums\Module;
 use App\Enums\Permission;
+use App\Models\Article;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\NewsletterSubscriber;
@@ -116,6 +117,7 @@ class HandleInertiaRequests extends Middleware
                     'viewContactMessages' => $request->user()?->can('viewAny', ContactMessage::class) ?? false,
                     'manageRedirects' => $request->user()?->can('viewAny', Redirect::class) ?? false,
                     'manageNewsletter' => $request->user()?->can('viewAny', NewsletterSubscriber::class) ?? false,
+                    'manageApiTokens' => Module::ArticleApi->isEnabled() && ($request->user()?->can('create', Article::class) ?? false),
                 ],
             ],
             'locale' => app()->getLocale(),

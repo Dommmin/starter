@@ -36,6 +36,7 @@ use App\Models\MediaAsset;
 use App\Models\PageSection;
 use App\Models\PageTranslation;
 use App\Models\Project;
+use App\Models\Service;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
 use App\Repositories\Content\PageRepository;
@@ -116,6 +117,7 @@ class BuildHomeSections
     private function content(HomeSection|PageSection $section, string $locale, array $publishedPages, Collection $images, ?User $viewer): HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData|HomeServicesData
     {
         $content = $section->content;
+        $serviceUrls = $content instanceof PricingContentData ? $this->serviceUrls($content, $locale) : [];
 
         return match (true) {
             $content instanceof HeroContentData => new HomeHeroData(
@@ -127,6 +129,7 @@ class BuildHomeSections
                 image: $this->image($content->imageId, $images),
                 imageAlt: $this->imageAlt($content->imageId, $images),
                 stats: $content->stats,
+                variant: $content->variant,
             ),
             $content instanceof CtaContentData => new HomeCtaData(
                 title: $content->title,
@@ -186,8 +189,10 @@ class BuildHomeSections
                     features: $plan->features,
                     highlighted: $plan->highlighted,
                     action: $this->links->resolve($plan->action, $locale, $publishedPages, $viewer),
+                    serviceUrl: $serviceUrls[$plan->serviceId] ?? null,
                 ), $content->items),
                 note: $content->note,
+                layout: $content->layout,
             ),
             $content instanceof ServicesContentData => new HomeServicesData(
                 items: $this->serviceCards($locale, $content->limit),
@@ -268,6 +273,33 @@ class BuildHomeSections
         }
 
         return $cards;
+    }
+
+    /**
+     * Pages of the services a price list links to, by service id. A service
+     * that is unpublished or has no version in the language is left out.
+     *
+     * @return array<int, string>
+     */
+    private function serviceUrls(PricingContentData $content, string $locale): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(fn ($plan): ?int => $plan->serviceId, $content->items))));
+        if ($ids === []) {
+            return [];
+        }
+
+        $isDefault = $locale === $this->config->getPublicDefault();
+        $services = Service::query()->whereKey($ids)->where('published', true)->with('translations')->get();
+
+        $urls = [];
+        foreach ($services as $service) {
+            $slug = $isDefault ? $service->slug : $service->translation($locale)?->slug;
+            if ($slug !== null) {
+                $urls[$service->id] = $this->urls->url('services.show', ['slug' => $slug], $locale);
+            }
+        }
+
+        return $urls;
     }
 
     /**

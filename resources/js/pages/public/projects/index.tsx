@@ -27,6 +27,7 @@ export default function PublicProjectsIndex({
     items,
     pagination,
     locale,
+    contactUrl,
 }: App.Data.Content.PublicProjectListData) {
     const { t, formatDate } = useTranslation();
     const { projectList } = useComposition();
@@ -197,7 +198,7 @@ export default function PublicProjectsIndex({
                         )}
                     </Stack>
                 </Section>
-                <QuoteCta />
+                <QuoteCta contactUrl={contactUrl} />
             </PublicChrome>
         </>
     );

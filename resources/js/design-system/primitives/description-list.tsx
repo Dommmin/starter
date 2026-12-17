@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 export type DescriptionListItem = {
     id: string;
@@ -10,6 +11,8 @@ export type DescriptionListProps = {
     items: DescriptionListItem[];
     /** Translated placeholder shown when an item's value is null/undefined/empty. */
     emptyValuePlaceholder?: string;
+    /** Short labels and values (e.g. opening hours) share a line at any width. */
+    inline?: boolean;
     className?: never;
     style?: never;
 };
@@ -17,6 +20,7 @@ export type DescriptionListProps = {
 export function DescriptionList({
     items,
     emptyValuePlaceholder = '—',
+    inline = false,
 }: DescriptionListProps) {
     /**
      * Label and value sit side by side only when the list itself is at least
@@ -35,7 +39,12 @@ export function DescriptionList({
                 return (
                     <div
                         key={item.id}
-                        className="grid grid-cols-1 gap-x-6 gap-y-1 border-b border-border-subtle py-3 last:border-b-0 @md:grid-cols-[minmax(0,200px)_1fr]"
+                        className={cn(
+                            'grid gap-x-6 gap-y-1 border-b border-border-subtle py-3 last:border-b-0',
+                            inline
+                                ? 'grid-cols-[5.5rem_minmax(0,1fr)]'
+                                : 'grid-cols-1 @md:grid-cols-[minmax(0,200px)_1fr]',
+                        )}
                     >
                         <dt className="text-sm font-medium text-muted-foreground">
                             {item.label}

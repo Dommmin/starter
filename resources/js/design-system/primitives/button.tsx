@@ -146,8 +146,8 @@ export function Button({
             );
         }
 
-        // In-page anchor (`#section`): a plain link, no Inertia visit.
-        if (download || targetHref.startsWith('#')) {
+        // The browser handles downloads, fragment links and contact protocols.
+        if (download || /^(?:#|mailto:|tel:)/i.test(targetHref)) {
             return (
                 <a
                     href={targetHref}

@@ -13,9 +13,18 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 class ContactContentData extends Data
 {
+    public const int MAX_STEPS = 4;
+
+    /**
+     * @param  list<string>  $steps  Empty keeps the translated defaults.
+     */
     public function __construct(
         public string $title,
         public ?string $description = null,
         public ?string $formKey = null,
+        public bool $showSteps = true,
+        public array $steps = [],
+        /** Opening hours and contact details of the site settings. */
+        public bool $showDetails = false,
     ) {}
 }

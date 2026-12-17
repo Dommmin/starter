@@ -32,5 +32,6 @@ class PublicServiceData extends Data
         public ?string $ogImage = null,
         public ?string $contactUrl = null,
         public array $projects = [],
+        public bool $endsWithAction = false,
     ) {}
 }

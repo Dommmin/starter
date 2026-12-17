@@ -4,9 +4,21 @@ info:
   version: 1.0.0
   description: >
     Articles written from outside the panel. Module `article_api`, off by
-    default. Tokens are issued on the server: `content-api:token`.
+    default. Tokens are created in account settings (API tokens) or with
+    `content-api:token`.
 paths:
   /api/v1/articles:
+    get:
+      summary: Articles, newest first, drafts included (50 per page)
+      security:
+        - token: []
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: '`data` holds articles as below, `links` and `meta` the pagination'
+        '401': { description: Missing, expired or revoked token }
+        '403': { description: The token or the account may not do this }
     post:
       summary: Create an article, or update it while no visitor can read it yet
       description: >
@@ -52,6 +64,20 @@ paths:
         '409': { description: Already published; edit it in the panel }
         '422': { description: Invalid files; `errors` lists the fields }
         '429': { description: Too many requests }
+  /api/v1/tags:
+    get:
+      summary: Every tag (`slug`, `name` per locale)
+      security:
+        - token: []
+      responses:
+        '200': { description: OK }
+  /api/v1/series:
+    get:
+      summary: Every series (`name` per locale, `taken_parts`)
+      security:
+        - token: []
+      responses:
+        '200': { description: OK }
 components:
   securitySchemes:
     token:

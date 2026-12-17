@@ -264,7 +264,10 @@ export default function PublicProjectShow({
                         </article>
                     </Section>
                 )}
-                <Section spacing="default" container="reading">
+                <Section
+                    spacing="default"
+                    container={projectDetail === 'column' ? 'reading' : 'wide'}
+                >
                     <ShareButtons url={canonical} title={title} />
                 </Section>
                 <NextSteps

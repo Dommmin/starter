@@ -2,6 +2,7 @@
 
 namespace App\Data\Home;
 
+use App\Enums\PricingLayout;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -19,5 +20,6 @@ class HomePricingData extends Data
         public ?string $description,
         public array $items,
         public ?string $note,
+        public PricingLayout $layout,
     ) {}
 }

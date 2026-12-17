@@ -24,5 +24,7 @@ class HomePricingPlanData extends Data
         public array $features,
         public bool $highlighted,
         public ?HomeLinkData $action,
+        /** Page of the linked service, when published in the page language. */
+        public ?string $serviceUrl,
     ) {}
 }

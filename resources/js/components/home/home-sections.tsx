@@ -11,29 +11,30 @@ import {
     Grid,
     CoverList,
     Heading,
-    Hero,
     Icon,
     Image,
     Inline,
     isBentoWide,
     Link,
     NumberedList,
+    PriceList,
     ProjectTile,
     Reveal,
     Section,
     Separator,
     Stack,
     StatList,
-    type StatListItem,
     Surface,
     Text,
 } from '@/design-system/primitives';
 import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
+import { ContactDetails } from './contact-details';
+import { HeroSection } from './hero-section';
 import { homeIcons } from './home-icons';
+import { SectionActions, toStatItems } from './section-parts';
 
 type HomeSection = App.Data.Home.HomeSectionData;
-type HomeLink = App.Data.Home.HomeLinkData;
 
 type HomeSectionsProps = {
     sections: HomeSection[];
@@ -104,22 +105,20 @@ function bandTone(index: number, hasHero: boolean): BandTone {
 
 /** What sections may borrow from the rest of the page. */
 type PageContext = {
-    /** Anchor of the pricing section, when the page shows one. */
+    /** Anchor of the pricing section, when the page shows one below the features. */
     pricingAnchor: string | null;
 };
 
 function pageContext(sections: HomeSection[]): PageContext {
-    const pricing = sections.find((section) => section.type === 'pricing');
+    const features = sections.findIndex(
+        (section) => section.type === 'features',
+    );
+    // A list already read needs no button that scrolls back to it.
+    const pricing = sections
+        .slice(features + 1)
+        .find((section) => section.type === 'pricing');
 
     return { pricingAnchor: pricing?.anchor ?? null };
-}
-
-function toStatItems(stats: App.Data.Home.HeroStatData[]): StatListItem[] {
-    return stats.map((stat, index) => ({
-        id: `${index}-${stat.label}`,
-        value: stat.value,
-        label: stat.label,
-    }));
 }
 
 function HomeSectionContent({
@@ -161,7 +160,21 @@ function HomeSectionContent({
                     eyebrow={t('home.eyebrows.contact')}
                     title={section.content.title}
                     description={section.content.description}
-                    aside={<ContactSteps />}
+                    aside={
+                        (section.content.showSteps ||
+                            section.content.showDetails) && (
+                            <Stack gap="relaxed">
+                                {section.content.showSteps && (
+                                    <ContactSteps
+                                        steps={section.content.steps}
+                                    />
+                                )}
+                                {section.content.showDetails && (
+                                    <ContactDetails />
+                                )}
+                            </Stack>
+                        )
+                    }
                     tone={tone}
                 />
             );
@@ -181,8 +194,12 @@ function HomeSectionContent({
 }
 
 /** How the first contact goes, beside the contact form. */
-function ContactSteps() {
+function ContactSteps({ steps }: { steps: string[] }) {
     const { t } = useTranslation();
+    const descriptions =
+        steps.length > 0
+            ? steps
+            : [1, 2, 3].map((step) => t(`home.contactStep${step}`));
 
     return (
         <Stack gap="default">
@@ -191,9 +208,9 @@ function ContactSteps() {
             </Heading>
             <NumberedList
                 size="compact"
-                items={[1, 2, 3].map((step) => ({
-                    id: String(step),
-                    description: t(`home.contactStep${step}`),
+                items={descriptions.map((description, index) => ({
+                    id: String(index),
+                    description,
                 }))}
             />
         </Stack>
@@ -202,110 +219,6 @@ function ContactSteps() {
 
 function assertNever(value: never): never {
     throw new Error(`Unsupported home section: ${JSON.stringify(value)}`);
-}
-
-function Actions({
-    primary,
-    secondary,
-    secondaryVariant = 'outline',
-}: {
-    primary: HomeLink | null;
-    secondary: HomeLink | null;
-    /**
-     * `outline` takes the page colours, so on an inverted surface (CTA) it
-     * would disappear; `secondary` keeps its own fill there.
-     */
-    secondaryVariant?: 'outline' | 'secondary';
-}) {
-    if (!primary && !secondary) {
-        return null;
-    }
-
-    // A lone secondary action (e.g. the primary one was dropped for a
-    // signed-in viewer) becomes the main action of the section.
-    const main = primary ?? secondary;
-    const extra = primary ? secondary : null;
-
-    return (
-        <>
-            {main && (
-                <Button variant="primary" size="lg" href={main.url}>
-                    {main.label}
-                </Button>
-            )}
-            {extra && (
-                <Button variant={secondaryVariant} size="lg" href={extra.url}>
-                    {extra.label}
-                </Button>
-            )}
-        </>
-    );
-}
-
-/**
- * Hero copy with the key figures counting up under the actions and an
- * optional DAM image beside it (the LCP image, so it loads eagerly) in a
- * raised frame with depth.
- */
-function HeroSection({ content }: { content: App.Data.Home.HomeHeroData }) {
-    const { image } = content;
-    const overlay = useComposition().hero === 'overlay' && image !== null;
-    const stats = toStatItems(content.stats);
-
-    return (
-        <Hero
-            eyebrow={content.eyebrow ?? undefined}
-            title={content.title}
-            description={content.description ?? undefined}
-            actions={
-                content.primaryAction || content.secondaryAction ? (
-                    <Actions
-                        primary={content.primaryAction}
-                        secondary={content.secondaryAction}
-                    />
-                ) : undefined
-            }
-            proof={
-                stats.length > 0 ? (
-                    <Stack gap="relaxed">
-                        <Separator />
-                        <StatList animate align="start" items={stats} />
-                    </Stack>
-                ) : undefined
-            }
-            layout={overlay ? 'overlay' : 'split'}
-            media={
-                image && overlay ? (
-                    <Image
-                        src={image.src}
-                        srcset={image.srcset}
-                        sources={image.sources}
-                        width={image.width}
-                        height={image.height}
-                        alt={content.imageAlt}
-                        sizes="100vw"
-                        fit="cover"
-                        priority
-                    />
-                ) : image ? (
-                    <Surface tone="raised" padding="none" radius="lg">
-                        <Image
-                            src={image.src}
-                            srcset={image.srcset}
-                            sources={image.sources}
-                            width={image.width}
-                            height={image.height}
-                            alt={content.imageAlt}
-                            sizes="(min-width: 64rem) 36rem, 100vw"
-                            priority
-                        />
-                    </Surface>
-                ) : undefined
-            }
-            mediaDepth={!overlay}
-            align={image ? 'start' : 'center'}
-        />
-    );
 }
 
 /**
@@ -883,123 +796,141 @@ function PricingSection({
                     description={content.description}
                     split
                 />
-                {/* Four plans pair up, so the last one is not alone in a row of three. */}
-                <Grid layout={content.items.length === 4 ? 'split' : 'cards'}>
-                    {content.items.map((plan, index) => {
-                        const tone = plan.highlighted ? 'inverted' : 'default';
-                        const textTone = plan.highlighted
-                            ? 'inverted'
-                            : 'muted';
+                {content.layout === 'list' ? (
+                    <PriceList
+                        headingLevel={content.title ? 3 : 2}
+                        items={content.items.map((plan, index) => ({
+                            id: `${index}-${plan.name}`,
+                            name: plan.name,
+                            href: plan.serviceUrl ?? undefined,
+                            price: price(plan),
+                            period: plan.period ?? undefined,
+                            description: plan.description ?? undefined,
+                            notes: plan.features,
+                        }))}
+                    />
+                ) : (
+                    <Grid
+                        layout={content.items.length === 4 ? 'split' : 'cards'}
+                    >
+                        {content.items.map((plan, index) => {
+                            const tone = plan.highlighted
+                                ? 'inverted'
+                                : 'default';
+                            const textTone = plan.highlighted
+                                ? 'inverted'
+                                : 'muted';
 
-                        return (
-                            <Surface
-                                key={`${index}-${plan.name}`}
-                                as="article"
-                                tone={tone}
-                                radius="lg"
-                            >
-                                <Stack gap="default">
-                                    <Inline
-                                        justify="between"
-                                        align="center"
-                                        wrap
-                                    >
-                                        <Heading
-                                            level={content.title ? 3 : 2}
-                                            variant="group"
-                                            tone={
-                                                plan.highlighted
-                                                    ? 'inverted'
-                                                    : 'default'
-                                            }
+                            return (
+                                <Surface
+                                    key={`${index}-${plan.name}`}
+                                    as="article"
+                                    tone={tone}
+                                    radius="lg"
+                                >
+                                    <Stack gap="default">
+                                        <Inline
+                                            justify="between"
+                                            align="center"
+                                            wrap
                                         >
-                                            {plan.name}
-                                        </Heading>
-                                        {plan.highlighted && (
-                                            <Badge tone="neutral">
-                                                {t('home.recommended')}
-                                            </Badge>
-                                        )}
-                                    </Inline>
-                                    <Stack gap="none">
-                                        <Text
-                                            variant={
-                                                plan.priceMinor === null
-                                                    ? 'lead'
-                                                    : 'figure'
-                                            }
-                                            as="p"
-                                            tone={
-                                                plan.highlighted
-                                                    ? 'inverted'
-                                                    : 'default'
-                                            }
-                                        >
-                                            {price(plan)}
-                                        </Text>
-                                        {plan.period && (
-                                            <Text
-                                                variant="caption"
-                                                as="p"
-                                                tone={textTone}
+                                            <Heading
+                                                level={content.title ? 3 : 2}
+                                                variant="group"
+                                                tone={
+                                                    plan.highlighted
+                                                        ? 'inverted'
+                                                        : 'default'
+                                                }
                                             >
-                                                {plan.period}
+                                                {plan.name}
+                                            </Heading>
+                                            {plan.highlighted && (
+                                                <Badge tone="neutral">
+                                                    {t('home.recommended')}
+                                                </Badge>
+                                            )}
+                                        </Inline>
+                                        <Stack gap="none">
+                                            <Text
+                                                variant={
+                                                    plan.priceMinor === null
+                                                        ? 'lead'
+                                                        : 'figure'
+                                                }
+                                                as="p"
+                                                tone={
+                                                    plan.highlighted
+                                                        ? 'inverted'
+                                                        : 'default'
+                                                }
+                                            >
+                                                {price(plan)}
                                             </Text>
-                                        )}
-                                    </Stack>
-                                    {plan.description && (
-                                        <Text tone={textTone}>
-                                            {plan.description}
-                                        </Text>
-                                    )}
-                                    {plan.features.length > 0 && (
-                                        <Stack as="ul" gap="tight">
-                                            {plan.features.map(
-                                                (feature, featureIndex) => (
-                                                    <li
-                                                        key={`${featureIndex}-${feature}`}
-                                                    >
-                                                        <Inline
-                                                            gap="tight"
-                                                            align="center"
-                                                        >
-                                                            <Icon
-                                                                icon={Check}
-                                                                size="sm"
-                                                                tone="primary"
-                                                            />
-                                                            <Text
-                                                                tone={
-                                                                    plan.highlighted
-                                                                        ? 'inverted'
-                                                                        : 'default'
-                                                                }
-                                                            >
-                                                                {feature}
-                                                            </Text>
-                                                        </Inline>
-                                                    </li>
-                                                ),
+                                            {plan.period && (
+                                                <Text
+                                                    variant="caption"
+                                                    as="p"
+                                                    tone={textTone}
+                                                >
+                                                    {plan.period}
+                                                </Text>
                                             )}
                                         </Stack>
-                                    )}
-                                    {plan.action && (
-                                        <Button
-                                            variant={
-                                                plan.highlighted
-                                                    ? 'primary'
-                                                    : 'outline'
-                                            }
-                                            href={plan.action.url}
-                                        >
-                                            {plan.action.label}
-                                        </Button>
-                                    )}
-                                </Stack>
-                            </Surface>
-                        );
-                    })}
-                </Grid>
+                                        {plan.description && (
+                                            <Text tone={textTone}>
+                                                {plan.description}
+                                            </Text>
+                                        )}
+                                        {plan.features.length > 0 && (
+                                            <Stack as="ul" gap="tight">
+                                                {plan.features.map(
+                                                    (feature, featureIndex) => (
+                                                        <li
+                                                            key={`${featureIndex}-${feature}`}
+                                                        >
+                                                            <Inline
+                                                                gap="tight"
+                                                                align="center"
+                                                            >
+                                                                <Icon
+                                                                    icon={Check}
+                                                                    size="sm"
+                                                                    tone="primary"
+                                                                />
+                                                                <Text
+                                                                    tone={
+                                                                        plan.highlighted
+                                                                            ? 'inverted'
+                                                                            : 'default'
+                                                                    }
+                                                                >
+                                                                    {feature}
+                                                                </Text>
+                                                            </Inline>
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </Stack>
+                                        )}
+                                        {plan.action && (
+                                            <Button
+                                                variant={
+                                                    plan.highlighted
+                                                        ? 'primary'
+                                                        : 'outline'
+                                                }
+                                                href={plan.action.url}
+                                            >
+                                                {plan.action.label}
+                                            </Button>
+                                        )}
+                                    </Stack>
+                                </Surface>
+                            );
+                        })}
+                    </Grid>
+                )}
                 {content.note && (
                     <Text variant="caption" tone="muted">
                         {content.note}
@@ -1017,7 +948,7 @@ function CtaSection({ content }: { content: App.Data.Home.HomeCtaData }) {
             description={content.description ?? undefined}
             tone="inverted"
             actions={
-                <Actions
+                <SectionActions
                     primary={content.primaryAction}
                     secondary={content.secondaryAction}
                     secondaryVariant="secondary"

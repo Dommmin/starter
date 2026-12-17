@@ -111,6 +111,26 @@ test('without a chosen form the home page uses the default form', function () {
     );
 });
 
+test('editing contact instructions preserves the form and rejects invalid steps', function () {
+    config(['fortify.require_two_factor_for_admin' => false]);
+    $section = HomeSection::factory()->ofType(HomeSectionType::Contact)->enabled()->create();
+    $this->actingAs(User::factory()->admin()->create());
+    $url = route('admin.home-sections.update', $section);
+    $content = ['title' => 'Visit', 'formKey' => 'quote', 'showSteps' => false, 'steps' => ['Pick a date', 'Check email']];
+    $this->put($url, ['updated_at' => $section->updated_at?->toIso8601String(), 'content' => $content])
+        ->assertSessionHasNoErrors();
+    $section->refresh();
+    expect($section->content->showSteps)->toBeFalse()
+        ->and($section->content->steps)->toBe($content['steps'])
+        ->and($section->content->formKey)->toBe('quote');
+
+    $this->put($url, [
+        'updated_at' => $section->updated_at?->toIso8601String(),
+        'content' => [...$content, 'steps' => ['<b>HTML</b>']],
+    ])->assertSessionHasErrors('content.steps.0');
+    expect($section->refresh()->content->steps)->toBe($content['steps']);
+});
+
 test('a contact section cannot point at a form that does not exist', function () {
     config(['fortify.require_two_factor_for_admin' => false]);
     $section = HomeSection::factory()->ofType(HomeSectionType::Contact)->create();

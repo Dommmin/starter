@@ -78,15 +78,34 @@ test('the list and the detail carry the cover with its alt text, and none withou
         ->where('cover', null)->where('coverAlt', ''));
 });
 
-test('the detail offers the contact section only when the language has one enabled', function () {
+test('the list and the detail offer the contact section only when the language has one enabled', function () {
     Service::factory()->create(['published' => true, 'slug' => 'interiors']);
 
     $this->get('/services/interiors')->assertInertia(fn ($page) => $page->where('contactUrl', null));
+    $this->get('/services')->assertInertia(fn ($page) => $page->where('contactUrl', null));
 
     HomeSection::factory()->ofType(HomeSectionType::Contact)->enabled()->create();
 
     $this->get('/services/interiors')->assertInertia(fn ($page) => $page
         ->where('contactUrl', route('home').'#contact'));
+    $this->get('/services')->assertInertia(fn ($page) => $page
+        ->where('contactUrl', route('home').'#contact'));
+});
+
+test('only a closing action in the current translation replaces the default enquiry', function () {
+    $action = ['type' => 'ctaButton', 'attrs' => ['label' => 'Contact', 'href' => '/contact']];
+    $paragraph = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'More information']]];
+    $service = Service::factory()->create([
+        'published' => true, 'slug' => 'consulting',
+        'body' => ['type' => 'doc', 'content' => [$paragraph, $action]],
+    ]);
+    ServiceTranslation::factory()->for($service)->create([
+        'locale' => 'pl', 'slug' => 'doradztwo',
+        'body' => ['type' => 'doc', 'content' => [$action, $paragraph]],
+    ]);
+
+    $this->get('/services/consulting')->assertInertia(fn (Assert $page) => $page->where('endsWithAction', true));
+    $this->get('/pl/services/doradztwo')->assertInertia(fn (Assert $page) => $page->where('endsWithAction', false));
 });
 
 test('the detail renders the body of the page language below the description', function () {

@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { HomeSections } from '@/components/home/home-sections';
+import { hasOverlayOpening } from '@/design-system/compositions';
 import { I18nProvider } from '@/i18n';
 
 const visual = vi.hoisted(() => ({
@@ -17,8 +18,10 @@ vi.mock('@/hooks/use-visual-direction', () => ({
     useVisualDirection: () => visual.direction,
 }));
 
+const shared = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: {} }),
+    usePage: () => shared,
     Link: ({
         children,
         href,
@@ -99,6 +102,7 @@ const sections: Section[] = [
             image: null,
             imageAlt: '',
             stats: [],
+            variant: null,
         },
     },
     {
@@ -158,7 +162,14 @@ const sections: Section[] = [
         id: 6,
         type: 'contact',
         anchor: 'contact',
-        content: { title: 'Talk to us', description: null, formKey: null },
+        content: {
+            title: 'Talk to us',
+            description: null,
+            formKey: null,
+            showSteps: true,
+            steps: [],
+            showDetails: false,
+        },
     },
     {
         id: 7,
@@ -198,6 +209,7 @@ async function render(list: Section[]): Promise<HTMLElement> {
 
 afterEach(async () => {
     visual.direction = 'default';
+    shared.props = {};
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -205,6 +217,176 @@ afterEach(async () => {
 });
 
 describe('HomeSections', () => {
+    it('overlays the header only on an opening hero with a visible background', () => {
+        const first = sections[0];
+        if (first.type !== 'hero') {
+            throw new Error('Expected the opening fixture to be a hero');
+        }
+        expect(hasOverlayOpening(undefined, 'overlay')).toBe(false);
+        expect(hasOverlayOpening(sections[1], 'overlay')).toBe(false);
+        expect(hasOverlayOpening(first, 'overlay')).toBe(false);
+        const image = {
+            src: '/cover.jpg',
+            srcset: '',
+            sources: [],
+            width: 900,
+            height: 600,
+        };
+        const content = { ...first.content, image };
+        expect(hasOverlayOpening({ ...first, content }, 'overlay')).toBe(true);
+        expect(
+            hasOverlayOpening(
+                { ...first, content: { ...content, variant: 'text' } },
+                'overlay',
+            ),
+        ).toBe(false);
+        expect(
+            hasOverlayOpening(
+                { ...first, content: { ...content, variant: 'overlay' } },
+                'split',
+            ),
+        ).toBe(true);
+    });
+
+    it('can replace or hide the contact instructions while keeping the form', async () => {
+        const content = {
+            title: 'Visit',
+            description: null,
+            formKey: null,
+            steps: ['Choose a day', 'Check your email'],
+            showSteps: true,
+            showDetails: false,
+        };
+        const visible = await render([
+            { id: 1, type: 'contact', anchor: 'contact', content },
+        ]);
+        expect(visible.textContent).toContain('Check your email');
+        const hidden = await render([
+            {
+                id: 1,
+                type: 'contact',
+                anchor: 'contact',
+                content: { ...content, showSteps: false },
+            },
+        ]);
+        expect(hidden.textContent).not.toContain('Check your email');
+        expect(hidden.querySelector('form')).not.toBeNull();
+    });
+
+    it('shows the opening hours and the email of the site beside the form', async () => {
+        shared.props = {
+            site: {
+                contact: {
+                    email: 'desk@example.com',
+                    phone: null,
+                    openingHours: [
+                        { day: 'monday', opens: '08:00', closes: '18:00' },
+                        { day: 'tuesday', opens: '08:00', closes: '18:00' },
+                    ],
+                },
+            },
+        };
+        const container = await render([
+            {
+                id: 1,
+                type: 'contact',
+                anchor: 'contact',
+                content: {
+                    title: 'Visit',
+                    description: null,
+                    formKey: null,
+                    steps: [],
+                    showSteps: false,
+                    showDetails: true,
+                },
+            },
+        ]);
+
+        expect(container.textContent).toContain('08:00–18:00');
+        expect(
+            container.querySelector('a[href="mailto:desk@example.com"]'),
+        ).not.toBeNull();
+        expect(container.querySelector('form')).not.toBeNull();
+    });
+
+    it('renders a price list whose items link to their services', async () => {
+        const container = await render([
+            {
+                id: 1,
+                type: 'pricing',
+                anchor: 'pricing',
+                content: {
+                    title: 'Prices',
+                    description: null,
+                    note: null,
+                    layout: 'list',
+                    items: [
+                        {
+                            name: 'Filling',
+                            priceMinor: 28000,
+                            currency: 'PLN',
+                            priceFrom: true,
+                            period: '45 min',
+                            description: null,
+                            features: ['Anaesthetic included'],
+                            highlighted: false,
+                            action: null,
+                            serviceUrl: '/services/fillings',
+                        },
+                        {
+                            name: 'X-ray',
+                            priceMinor: null,
+                            currency: 'PLN',
+                            priceFrom: false,
+                            period: null,
+                            description: null,
+                            features: [],
+                            highlighted: false,
+                            action: null,
+                            serviceUrl: null,
+                        },
+                    ],
+                },
+            },
+        ]);
+
+        const rows = container.querySelectorAll('#pricing ul > li');
+        expect(rows).toHaveLength(2);
+        const first = (rows[0].textContent ?? '').replace(/\u00a0/g, ' ');
+        expect(first).toContain('from PLN 280');
+        expect(first).toContain('45 min');
+        expect(first).toContain('Anaesthetic included');
+        expect(rows[0].querySelector('a')?.getAttribute('href')).toBe(
+            '/services/fillings',
+        );
+        expect(rows[1].querySelector('a')).toBeNull();
+        expect(rows[1].textContent).toContain('Quote on request');
+    });
+
+    it('offers the prices from the features only when they come further down', async () => {
+        const features = sections.find(({ type }) => type === 'features');
+        const pricing = {
+            id: 90,
+            type: 'pricing',
+            anchor: 'pricing',
+            content: {
+                title: 'Prices',
+                description: null,
+                note: null,
+                layout: 'list',
+                items: [],
+            },
+        } satisfies Section;
+        if (!features) {
+            throw new Error('Expected a features fixture');
+        }
+
+        const before = await render([features, pricing]);
+        expect(before.querySelector('a[href="#pricing"]')).not.toBeNull();
+        const after = await render([pricing, features]);
+        expect(after.querySelector('a[href="#pricing"]')).toBeNull();
+    });
+
     it('renders every section type in the given order under its fixed anchor', async () => {
         const container = await render(sections);
 
@@ -354,6 +536,7 @@ describe('HomeSections', () => {
                     },
                     imageAlt: 'Our studio',
                     stats: [{ value: '300+', label: 'Projects' }],
+                    variant: null,
                 },
             },
         ]);
@@ -391,6 +574,7 @@ describe('HomeSections', () => {
                     },
                     imageAlt: 'Our studio',
                     stats: [],
+                    variant: null,
                 },
             },
         ]);
@@ -402,6 +586,68 @@ describe('HomeSections', () => {
             'eager',
         );
     });
+
+    it.each([
+        {
+            variant: 'portrait',
+            image: true,
+            displayedLayout: 'portrait',
+            hasImage: true,
+        },
+        {
+            variant: 'overlay',
+            image: false,
+            displayedLayout: 'split',
+            hasImage: false,
+        },
+        {
+            variant: 'text',
+            image: true,
+            displayedLayout: 'text',
+            hasImage: false,
+        },
+    ] as const)(
+        'applies $variant over the editorial default and renders $displayedLayout',
+        async ({ variant, image, displayedLayout, hasImage }) => {
+            visual.direction = 'editorial';
+            const container = await render([
+                {
+                    id: 1,
+                    type: 'hero',
+                    anchor: 'hero',
+                    content: {
+                        eyebrow: null,
+                        title: 'Hero title',
+                        description: null,
+                        primaryAction: { label: 'Contact', url: '#contact' },
+                        secondaryAction: null,
+                        image: image
+                            ? {
+                                  sources: [],
+                                  src: '/media/hero.jpg',
+                                  srcset: '',
+                                  width: 1200,
+                                  height: 800,
+                              }
+                            : null,
+                        variant,
+                        imageAlt: 'Our studio',
+                        stats: [],
+                    },
+                },
+            ]);
+
+            const hero = container.querySelector(
+                `#hero > [data-hero-variant="${displayedLayout}"]`,
+            );
+            expect(hero?.querySelector('h1')?.textContent).toBe('Hero title');
+            expect(hero?.querySelector('a')?.getAttribute('href')).toBe(
+                '#contact',
+            );
+            expect(Boolean(hero?.querySelector('img'))).toBe(hasImage);
+            expect(hero?.querySelector('[data-tone="inverted"]')).toBeNull();
+        },
+    );
 
     it('renders portfolio projects with category, thumbnail and an external link', async () => {
         const container = await render([
@@ -509,6 +755,7 @@ describe('HomeSections', () => {
             action: null,
             currency: 'PLN',
             priceFrom: false,
+            serviceUrl: null,
         };
         const container = await render([
             {
@@ -519,6 +766,7 @@ describe('HomeSections', () => {
                     title: 'Pricing',
                     description: null,
                     note: 'Prices are net.',
+                    layout: 'cards',
                     items: [
                         {
                             ...plan,

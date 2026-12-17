@@ -299,6 +299,8 @@ return [
     ],
 
     'projects' => [
+        'previousProject' => 'Vorheriges Projekt',
+        'nextProject' => 'Nächstes Projekt',
         'servicesHeading' => 'Leistungen in diesem Projekt',
         'title' => 'Projekte',
         'description' => 'Ausgewählte Arbeiten: Umfang, Ablauf und Ergebnis.',

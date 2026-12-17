@@ -159,3 +159,19 @@ test('a project without a body has none and a body image whose asset is gone is 
     $this->get('/projects/gallery')->assertOk()->assertInertia(fn ($page) => $page
         ->where('bodyHtml', fn (?string $html) => str_contains((string) $html, 'Before') && ! str_contains((string) $html, '<img')));
 });
+
+test('project navigation follows the published catalog in the current language', function () {
+    $previous = Project::factory()->create(['published' => true, 'position' => 1]);
+    $current = Project::factory()->create(['published' => true, 'position' => 2]);
+    Project::factory()->create(['published' => false, 'position' => 3]);
+    $next = Project::factory()->create(['published' => true, 'position' => 4]);
+
+    $this->get(route('projects.show', ['slug' => $current->slug]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('previousProject.title', $previous->name)
+            ->where('nextProject.title', $next->name));
+
+    ProjectTranslation::factory()->for($current)->create(['locale' => 'pl', 'slug' => 'realizacja']);
+    $this->get('/pl/projects/realizacja')->assertInertia(fn (Assert $page) => $page
+        ->where('previousProject', null)->where('nextProject', null));
+});

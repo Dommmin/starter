@@ -1483,6 +1483,8 @@ declare namespace App {
                 ogImage: string | null;
                 services: App.Data.Content.PublicRelatedLinkData[];
                 contactUrl: string | null;
+                previousProject: App.Data.Content.PublicProjectSummaryData | null;
+                nextProject: App.Data.Content.PublicProjectSummaryData | null;
             };
             export type PublicProjectListData = {
                 items: App.Data.Content.PublicProjectSummaryData[];

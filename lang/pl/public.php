@@ -303,6 +303,8 @@ return [
     ],
 
     'projects' => [
+        'previousProject' => 'Poprzednia realizacja',
+        'nextProject' => 'Następna realizacja',
         'servicesHeading' => 'Usługi w tym projekcie',
         'title' => 'Realizacje',
         'description' => 'Wybrane prace: zakres, przebieg i efekt.',

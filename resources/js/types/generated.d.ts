@@ -2177,7 +2177,8 @@ declare namespace App {
             | 'reactions'
             | 'newsletter'
             | 'search'
-            | 'article_api';
+            | 'article_api'
+            | 'social_login';
         export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
         export type PanelNotificationKind =
             | 'contactReceived'
@@ -2287,6 +2288,13 @@ declare namespace App {
             | 'project'
             | 'service';
         export type SeoAuditStatus = 'running' | 'finished' | 'failed';
+        export type SocialLoginOutcome =
+            | 'logged_in'
+            | 'linked'
+            | 'created'
+            | 'needs_password_login'
+            | 'registration_closed'
+            | 'rejected';
         export type SocialNetwork =
             | 'facebook'
             | 'instagram'
@@ -2295,6 +2303,7 @@ declare namespace App {
             | 'youtube'
             | 'tiktok'
             | 'github';
+        export type SocialProvider = 'google' | 'github';
         export type TextRewriteMode =
             | 'shorten'
             | 'simplify'

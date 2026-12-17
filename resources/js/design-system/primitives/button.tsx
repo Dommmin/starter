@@ -28,10 +28,22 @@ type ButtonTarget =
           /** A value starting with `#` renders a plain in-page anchor (no Inertia visit). */
           href?: ButtonHref;
           external?: false;
+          fullPage?: false;
       }
     | {
           href: ButtonHref;
           external: true;
+          fullPage?: false;
+      }
+    | {
+          href: ButtonHref;
+          external?: false;
+          /**
+           * A plain `<a>` and a full page load instead of an Inertia visit, for
+           * an address that answers with a redirect to another site (sign-in
+           * with a provider). Only valid together with `href`.
+           */
+          fullPage: true;
       };
 
 export type ButtonProps = ButtonTarget & {
@@ -82,6 +94,7 @@ export function Button({
     size = 'default',
     href,
     external = false,
+    fullPage = false,
     download,
     isPending = false,
     disabled = false,
@@ -147,7 +160,7 @@ export function Button({
         }
 
         // The browser handles downloads, fragment links and contact protocols.
-        if (download || /^(?:#|mailto:|tel:)/i.test(targetHref)) {
+        if (download || fullPage || /^(?:#|mailto:|tel:)/i.test(targetHref)) {
             return (
                 <a
                     href={targetHref}

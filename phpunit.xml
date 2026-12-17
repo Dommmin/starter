@@ -21,6 +21,7 @@
         <env name="APP_ENV" value="testing"/>
         <!-- Off by default in the app; tests run with every module on. -->
         <env name="MODULE_ARTICLE_API" value="true"/>
+        <env name="MODULE_SOCIAL_LOGIN" value="true"/>
         <!-- Image drawing is switched on only by its own tests. -->
         <env name="SEO_OG_IMAGES" value="false"/>
     </php>

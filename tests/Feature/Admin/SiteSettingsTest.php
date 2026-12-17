@@ -549,3 +549,33 @@ test('an invalid sign-in link switch is rejected and nothing is saved', function
 
     expect(SiteSetting::query()->exists())->toBeFalse();
 });
+
+test('the sticky header is off by default, can be turned on and is kept when the form omits it', function () {
+    $this->get('/')->assertInertia(fn (Assert $inertia) => $inertia->where('site.stickyHeader', false));
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin)
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['sticky_header' => true]))
+        ->assertSessionHasNoErrors();
+
+    $settings = SiteSetting::query()->sole();
+    expect($settings->sticky_header)->toBeTrue()
+        ->and(AuditLog::query()->sole()->changes['sticky_header'])->toEqual(['old' => false, 'new' => true]);
+
+    $this->put(route('admin.site-settings.update'), siteSettingsPayload([
+        'updated_at' => $settings->updated_at->toIso8601String(),
+    ]))->assertSessionHasNoErrors();
+
+    expect($settings->fresh()->sticky_header)->toBeTrue();
+
+    auth()->logout();
+    $this->get('/')->assertInertia(fn (Assert $inertia) => $inertia->where('site.stickyHeader', true));
+});
+
+test('an invalid sticky header switch is rejected and nothing is saved', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['sticky_header' => 'maybe']))
+        ->assertSessionHasErrors('sticky_header');
+
+    expect(SiteSetting::query()->exists())->toBeFalse();
+});

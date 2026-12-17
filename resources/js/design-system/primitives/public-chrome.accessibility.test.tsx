@@ -110,6 +110,7 @@ function makeSite(
         ],
         announcement: null,
         showLoginLink: true,
+        stickyHeader: false,
         ...overrides,
     };
 }

@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { Image } from './image';
 import type { MarkdownMedia } from './markdown-media-image';
@@ -12,6 +12,7 @@ export type GalleryItem = {
 
 export type GalleryProps = {
     items: readonly GalleryItem[];
+    cover?: boolean;
     columns?: 2 | 3 | 4;
     className?: never;
     style?: never;
@@ -31,8 +32,9 @@ const iconButton =
  * trap, Escape, arrow keys and previous/next controls, returning focus to
  * the thumbnail.
  */
-export function Gallery({ items, columns = 3 }: GalleryProps) {
+export function Gallery({ items, columns = 3, cover = false }: GalleryProps) {
     const { t } = useTranslation();
+    const opener = useRef<HTMLButtonElement | null>(null);
     const [index, setIndex] = useState<number | null>(null);
     const current = index === null ? undefined : items[index];
 
@@ -45,12 +47,19 @@ export function Gallery({ items, columns = 3 }: GalleryProps) {
 
     return (
         <>
-            <ul className={`grid gap-2 ${columnMap[columns]}`}>
+            <ul
+                className={
+                    cover ? undefined : `grid gap-2 ${columnMap[columns]}`
+                }
+            >
                 {items.map((item, position) => (
                     <li key={`${item.image.src}-${position}`}>
                         <button
                             type="button"
-                            onClick={() => setIndex(position)}
+                            onClick={(event) => {
+                                opener.current = event.currentTarget;
+                                setIndex(position);
+                            }}
                             aria-label={t('gallery.open', {
                                 number: position + 1,
                                 total: items.length,
@@ -64,8 +73,13 @@ export function Gallery({ items, columns = 3 }: GalleryProps) {
                                 width={item.image.width}
                                 height={item.image.height}
                                 alt={item.alt}
-                                sizes="(min-width: 48rem) 16rem, 50vw"
-                                frame="square"
+                                sizes={
+                                    cover
+                                        ? '(min-width: 80rem) 72rem, 100vw'
+                                        : '(min-width: 48rem) 16rem, 50vw'
+                                }
+                                frame={cover ? 'wide' : 'square'}
+                                priority={cover}
                             />
                         </button>
                     </li>
@@ -83,6 +97,10 @@ export function Gallery({ items, columns = 3 }: GalleryProps) {
                     <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
                     <DialogPrimitive.Content
                         aria-describedby={undefined}
+                        onCloseAutoFocus={(event) => {
+                            event.preventDefault();
+                            opener.current?.focus();
+                        }}
                         onKeyDown={(event) => {
                             if (event.key === 'ArrowLeft') {
                                 move(-1);

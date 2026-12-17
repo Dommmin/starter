@@ -159,3 +159,25 @@ test('a massage for two rejects an inconsistent number of guests', function () {
         ->assertSessionHasErrors('fields.people');
     expect(ContactMessage::query()->count())->toBe(0);
 });
+
+test('a configured rule is enforced on a form with a custom key', function () {
+    $form = ContactForm::factory()->create(['key' => 'event', 'enabled' => true, 'configuration' => [
+        'order' => ['questions', 'name', 'email', 'message'],
+        'rules' => [['source' => 'audience', 'value' => 'group', 'target' => 'room', 'selection' => 'large']],
+    ]]);
+    foreach (['audience' => ['group', 'solo'], 'room' => ['small', 'large']] as $key => $values) {
+        ContactFormField::factory()->for($form, 'form')->create([
+            'key' => $key,
+            'type' => ContactFieldType::Select,
+            'required' => true,
+            'options' => array_map(fn (string $value): array => ['value' => $value, 'label' => ['en' => $value]], $values),
+        ]);
+    }
+
+    $this->post(route('contact.store'), quotePayload(['form' => 'event', 'fields' => ['audience' => 'group', 'room' => 'small']]))
+        ->assertSessionHasErrors('fields.room');
+    $this->post(route('contact.store'), quotePayload(['form' => 'event', 'fields' => ['audience' => 'group', 'room' => 'large']]))
+        ->assertSessionHasNoErrors();
+
+    expect(ContactMessage::query()->sole()->fields)->toEqual(['audience' => 'group', 'room' => 'large']);
+});

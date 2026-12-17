@@ -35,5 +35,7 @@ class PublicProjectData extends Data
         public ?string $ogImage = null,
         public array $services = [],
         public ?string $contactUrl = null,
+        public ?PublicProjectSummaryData $previousProject = null,
+        public ?PublicProjectSummaryData $nextProject = null,
     ) {}
 }

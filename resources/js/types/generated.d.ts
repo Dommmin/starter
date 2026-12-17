@@ -281,6 +281,7 @@ declare namespace App {
                     enabled: boolean;
                     title: Record<string, string>;
                     fields: App.Data.Admin.ContactForms.ContactFormFieldFormData[];
+                    configuration: App.Data.Contact.ContactFormConfiguration | null;
                 };
                 export type ContactFormIndexData = {
                     items: App.Data.Admin.ContactForms.ContactFormListItemData[];
@@ -1325,6 +1326,15 @@ declare namespace App {
             };
         }
         namespace Contact {
+            export type ContactFormConfiguration = {
+                order: Array<'name' | 'email' | 'questions' | 'message'>;
+                rules: {
+                    source: string;
+                    value: string;
+                    target: string;
+                    selection: string;
+                }[];
+            };
             export type ContactFormData = {
                 token: string;
                 form: App.Data.Contact.PublicContactFormData | null;
@@ -1344,6 +1354,7 @@ declare namespace App {
                 key: string;
                 title: string;
                 fields: App.Data.Contact.PublicContactFieldData[];
+                configuration: App.Data.Contact.ContactFormConfiguration | null;
             };
         }
         namespace Content {
@@ -1484,6 +1495,8 @@ declare namespace App {
                 ogImage: string | null;
                 services: App.Data.Content.PublicRelatedLinkData[];
                 contactUrl: string | null;
+                previousProject: App.Data.Content.PublicProjectSummaryData | null;
+                nextProject: App.Data.Content.PublicProjectSummaryData | null;
             };
             export type PublicProjectListData = {
                 items: App.Data.Content.PublicProjectSummaryData[];

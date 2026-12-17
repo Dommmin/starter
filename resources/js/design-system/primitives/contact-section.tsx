@@ -1,4 +1,5 @@
 import {
+    Fragment,
     lazy,
     Suspense,
     useEffect,
@@ -120,6 +121,7 @@ export type ContactSectionProps = {
     embedded?: boolean;
     /** Configured fields, in order; see `ContactSectionExtraField`. */
     extraFields?: ContactSectionExtraField[];
+    fieldOrder?: Array<'name' | 'email' | 'questions' | 'message'>;
 };
 
 export function ContactSection({
@@ -142,32 +144,18 @@ export function ContactSection({
     tone = 'default',
     embedded = false,
     extraFields = [],
+    fieldOrder,
 }: ContactSectionProps) {
     const reactId = useId();
     const nameFieldId = `${reactId}-name`;
     const emailFieldId = `${reactId}-email`;
     const messageFieldId = `${reactId}-message`;
 
-    const summaryItems: ErrorSummaryItem[] = [];
-    if (errors.name) {
-        summaryItems.push({
-            fieldId: nameFieldId,
-            label: labels.name,
-            message: errors.name,
-        });
-    }
-    if (errors.email) {
-        summaryItems.push({
-            fieldId: emailFieldId,
-            label: labels.email,
-            message: errors.email,
-        });
-    }
-
-    // The summary lists errors in the order of the fields on screen.
     const extraFieldId = (name: string) => `${reactId}-extra-${name}`;
     const questions = extraFields.filter((field) => field.type !== 'checkbox');
     const consents = extraFields.filter((field) => field.type === 'checkbox');
+    const order: NonNullable<ContactSectionProps['fieldOrder']> =
+        fieldOrder ?? ['name', 'email', 'questions', 'message'];
     const extraErrors = (fields: ContactSectionExtraField[]) =>
         fields.flatMap((field) =>
             field.error
@@ -180,15 +168,20 @@ export function ContactSection({
                   ]
                 : [],
         );
-
-    summaryItems.push(...extraErrors(questions));
-    if (errors.message) {
-        summaryItems.push({
-            fieldId: messageFieldId,
-            label: labels.message,
-            message: errors.message,
-        });
-    }
+    const ids = {
+        name: nameFieldId,
+        email: emailFieldId,
+        message: messageFieldId,
+    };
+    const summaryItems: ErrorSummaryItem[] = order.flatMap((key) => {
+        if (key === 'questions') {
+            return extraErrors(questions);
+        }
+        const message = errors[key];
+        return message
+            ? [{ fieldId: ids[key], label: labels[key], message }]
+            : [];
+    });
     summaryItems.push(...extraErrors(consents));
 
     const hasSuccess = success !== undefined && success !== null;
@@ -244,6 +237,48 @@ export function ContactSection({
             )}
         </Stack>
     );
+    const fields = {
+        name: (
+            <TextField
+                id={nameFieldId}
+                name="name"
+                label={labels.name}
+                value={values.name}
+                onChange={(name) => onChange({ ...values, name })}
+                error={errors.name}
+                autoComplete="name"
+                disabled={isPending}
+                required
+            />
+        ),
+        email: (
+            <TextField
+                id={emailFieldId}
+                name="email"
+                type="email"
+                label={labels.email}
+                value={values.email}
+                onChange={(email) => onChange({ ...values, email })}
+                error={errors.email}
+                autoComplete="email"
+                disabled={isPending}
+                required
+            />
+        ),
+        questions: renderExtraFields(questions),
+        message: (
+            <TextareaField
+                id={messageFieldId}
+                name="message"
+                label={labels.message}
+                value={values.message}
+                onChange={(message) => onChange({ ...values, message })}
+                error={errors.message}
+                disabled={isPending}
+                required
+            />
+        ),
+    };
     const content = hasSuccess ? (
         <div
             ref={successRef}
@@ -269,49 +304,18 @@ export function ContactSection({
         >
             {formError && <Alert title={formError} tone="danger" />}
             <ErrorSummary title={errorSummaryTitle} items={summaryItems} />
-            {/* The wide dialog has room for both on one line. */}
-            <div
-                className={
-                    embedded
-                        ? 'grid items-start gap-4 sm:grid-cols-2'
-                        : 'contents'
-                }
-            >
-                <TextField
-                    id={nameFieldId}
-                    name="name"
-                    label={labels.name}
-                    value={values.name}
-                    onChange={(name) => onChange({ ...values, name })}
-                    error={errors.name}
-                    autoComplete="name"
-                    disabled={isPending}
-                    required
-                />
-                <TextField
-                    id={emailFieldId}
-                    name="email"
-                    type="email"
-                    label={labels.email}
-                    value={values.email}
-                    onChange={(email) => onChange({ ...values, email })}
-                    error={errors.email}
-                    autoComplete="email"
-                    disabled={isPending}
-                    required
-                />
-            </div>
-            {renderExtraFields(questions)}
-            <TextareaField
-                id={messageFieldId}
-                name="message"
-                label={labels.message}
-                value={values.message}
-                onChange={(message) => onChange({ ...values, message })}
-                error={errors.message}
-                disabled={isPending}
-                required
-            />
+            {embedded && order.join(',') === 'name,email,questions,message' ? (
+                <>
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
+                        {fields.name}
+                        {fields.email}
+                    </div>
+                    {fields.questions}
+                    {fields.message}
+                </>
+            ) : (
+                order.map((key) => <Fragment key={key}>{fields[key]}</Fragment>)
+            )}
             {renderExtraFields(consents)}
             {spamTrap && (
                 <div aria-hidden="true" className="sr-only">

@@ -50,6 +50,19 @@ function emptyExtraValues(
     );
 }
 
+function applyRules(
+    fields: ContactFormFields['fields'],
+    rules: App.Data.Contact.ContactFormConfiguration['rules'],
+): ContactFormFields['fields'] {
+    for (const rule of rules) {
+        if (fields[rule.source] === rule.value && rule.target in fields) {
+            fields[rule.target] = rule.selection;
+        }
+    }
+
+    return fields;
+}
+
 const HONEYPOT_FIELD = 'website';
 
 /**
@@ -71,6 +84,7 @@ export function ContactForm({
     const [isSent, setIsSent] = useState(false);
     const [requestError, setRequestError] = useState<string | undefined>();
     const [challengeRound, setChallengeRound] = useState(0);
+    const configuration = contactForm.form?.configuration;
     const extraFields = contactForm.form?.fields ?? [];
     const form = useForm<ContactFormFields>({
         name: '',
@@ -104,33 +118,23 @@ export function ContactForm({
         if (field && !form.data.fields[field.key]) {
             form.setData((data) => ({
                 ...data,
-                fields: {
-                    ...data.fields,
-                    [field.key]: key,
-                    ...(field.key === 'treatment' &&
-                    key === 'visit_for_two' &&
-                    'people' in data.fields
-                        ? { people: 'two' }
-                        : {}),
-                },
+                fields: applyRules(
+                    { ...data.fields, [field.key]: key },
+                    configuration?.rules ?? [],
+                ),
             }));
         }
-    }, [embedded, extraFields, form]);
+    }, [configuration, embedded, extraFields, form]);
 
     const errors = form.errors as Partial<Record<string, string>>;
 
     function setExtraValue(key: string, value: string | boolean) {
         form.setData((data) => ({
             ...data,
-            fields: {
-                ...data.fields,
-                [key]: value,
-                ...(key === 'treatment' &&
-                value === 'visit_for_two' &&
-                'people' in data.fields
-                    ? { people: 'two' }
-                    : {}),
-            },
+            fields: applyRules(
+                { ...data.fields, [key]: value },
+                configuration?.rules ?? [],
+            ),
         }));
     }
 
@@ -171,6 +175,7 @@ export function ContactForm({
 
     return (
         <ContactSection
+            fieldOrder={configuration?.order}
             eyebrow={eyebrow}
             title={title ?? t('contact.title')}
             description={
@@ -211,13 +216,15 @@ export function ContactForm({
                           required: field.required,
                           value: String(form.data.fields[field.key] ?? ''),
                           error: errors[`fields.${field.key}`],
-                          options:
-                              field.key === 'people' &&
-                              form.data.fields.treatment === 'visit_for_two'
-                                  ? field.options.filter(
-                                        (option) => option.value === 'two',
-                                    )
-                                  : field.options,
+                          options: field.options.filter((option) =>
+                              (configuration?.rules ?? []).every(
+                                  (rule) =>
+                                      rule.target !== field.key ||
+                                      form.data.fields[rule.source] !==
+                                          rule.value ||
+                                      option.value === rule.selection,
+                              ),
+                          ),
                           placeholder: t('contact.selectPlaceholder'),
                           onChange: (value: string) =>
                               setExtraValue(field.key, value),

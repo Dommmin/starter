@@ -21,6 +21,7 @@ class PublicContactFormData extends Data
         public string $key,
         public string $title,
         public array $fields,
+        public ?ContactFormConfiguration $configuration = null,
     ) {}
 
     /**
@@ -30,6 +31,7 @@ class PublicContactFormData extends Data
     {
         return new self(
             key: $form->key,
+            configuration: $form->publicConfiguration(),
             title: $form->titleIn($locale, $fallback),
             fields: array_values($form->fields->map(
                 fn (ContactFormField $field): PublicContactFieldData => PublicContactFieldData::fromField($field, $locale, $fallback),

@@ -140,3 +140,28 @@ test('the list and the editor show the forms to administrators', function () {
             ->where('canDelete', true)
         );
 });
+
+test('the editor saves the field order and rejects rules with an unknown option', function () {
+    $payload = contactFormPayload();
+    $payload['fields'][0]['type'] = 'select';
+    $payload['fields'][0]['options'] = 'group | Group';
+    $payload['configuration'] = [
+        'order' => ['questions', 'message', 'name', 'email'],
+        'rules' => [['source' => 'guests', 'value' => 'group', 'target' => 'room', 'selection' => 'large']],
+    ];
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.contact-forms.store'), $payload)
+        ->assertSessionHasNoErrors();
+
+    $form = ContactForm::query()->sole();
+    expect($form->configuration)->toEqual($payload['configuration']);
+    $this->get(route('admin.contact-forms.edit', $form))
+        ->assertInertia(fn (Assert $page) => $page->where('form.configuration', $payload['configuration']));
+
+    $payload['updated_at'] = $form->updated_at?->toIso8601String();
+    $payload['configuration']['rules'][0]['selection'] = 'missing';
+    $this->put(route('admin.contact-forms.update', $form), $payload)
+        ->assertSessionHasErrors('configuration.rules.0.source');
+    expect($form->fresh()->configuration['rules'][0]['selection'])->toBe('large');
+});

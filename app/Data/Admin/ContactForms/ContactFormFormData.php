@@ -2,6 +2,7 @@
 
 namespace App\Data\Admin\ContactForms;
 
+use App\Data\Contact\ContactFormConfiguration;
 use App\Models\ContactForm;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -24,6 +25,7 @@ class ContactFormFormData extends Data
         public bool $enabled,
         public array $title,
         public array $fields,
+        public ?ContactFormConfiguration $configuration = null,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ class ContactFormFormData extends Data
             id: $form->id,
             updatedAt: $form->updated_at?->toIso8601String(),
             key: $form->key,
+            configuration: $form->publicConfiguration(),
             enabled: $form->enabled,
             title: array_combine($locales, array_map(fn (string $locale): string => $form->title[$locale] ?? '', $locales)),
             fields: array_values($form->fields->map(fn ($field): ContactFormFieldFormData => ContactFormFieldFormData::fromField($field, $locales))->all()),

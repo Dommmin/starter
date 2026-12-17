@@ -6,7 +6,7 @@ import {
     CardContent,
     Grid,
     Heading,
-    Image,
+    Gallery,
     Link,
     PublicChrome,
     RichTextContent,
@@ -43,6 +43,8 @@ export default function PublicProjectShow({
     outcome,
     services,
     contactUrl,
+    previousProject,
+    nextProject,
 }: App.Data.Content.PublicProjectData) {
     const { t, formatDate } = useTranslation();
     const { projectDetail } = useComposition();
@@ -77,17 +79,9 @@ export default function PublicProjectShow({
             <PublicChrome>
                 {cover && (
                     <Section spacing="compact" container="wide">
-                        <Image
-                            src={cover.src}
-                            srcset={cover.srcset}
-                            sources={cover.sources}
-                            width={cover.width}
-                            height={cover.height}
-                            alt={coverAlt}
-                            sizes="(min-width: 80rem) 72rem, 100vw"
-                            frame="wide"
-                            fit="cover"
-                            priority
+                        <Gallery
+                            items={[{ image: cover, alt: coverAlt }]}
+                            cover
                         />
                     </Section>
                 )}
@@ -270,6 +264,34 @@ export default function PublicProjectShow({
                 >
                     <ShareButtons url={canonical} title={title} />
                 </Section>
+                {(previousProject || nextProject) && (
+                    <Section spacing="default" container="wide">
+                        <nav aria-label={t('projects.title')}>
+                            <Grid layout="split">
+                                {[previousProject, nextProject].map(
+                                    (project, index) =>
+                                        project && (
+                                            <Stack
+                                                key={project.url}
+                                                gap="tight"
+                                            >
+                                                <Text variant="label">
+                                                    {t(
+                                                        index === 0
+                                                            ? 'projects.previousProject'
+                                                            : 'projects.nextProject',
+                                                    )}
+                                                </Text>
+                                                <Link href={project.url}>
+                                                    {project.title}
+                                                </Link>
+                                            </Stack>
+                                        ),
+                                )}
+                            </Grid>
+                        </nav>
+                    </Section>
+                )}
                 <NextSteps
                     heading={t('projects.servicesHeading')}
                     links={services}

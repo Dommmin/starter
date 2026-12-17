@@ -155,6 +155,7 @@ return [
         'passwordRequired' => 'Ein Konto mit dieser E-Mail-Adresse existiert bereits. Melden Sie sich mit Ihrem Passwort an und verbinden Sie :provider danach in den Profileinstellungen.',
         'rejected' => ':provider hat für dieses Konto keine E-Mail-Adresse bestätigt, oder das Konto ist bereits anderweitig verbunden.',
         'registrationClosed' => 'Auf dieser Website können keine neuen Konten angelegt werden.',
+        'confirmPassword' => 'Bestätigen Sie zuerst Ihr Passwort und verbinden Sie das Konto dann erneut.',
         'linked' => ':provider ist jetzt mit Ihrem Konto verbunden.',
     ],
 ];

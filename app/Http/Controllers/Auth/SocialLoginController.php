@@ -18,8 +18,16 @@ use Throwable;
 
 class SocialLoginController extends Controller
 {
-    public function redirect(string $provider): ProviderRedirect
+    public function redirect(Request $request, string $provider): ProviderRedirect|RedirectResponse
     {
+        // Linking a provider gives a lasting way in, so a signed-in account
+        // confirms its password first (then comes back here).
+        if ($request->user() !== null && ! $this->passwordRecentlyConfirmed($request)) {
+            $request->session()->put('url.intended', $request->fullUrl());
+
+            return redirect()->route('password.confirm');
+        }
+
         return Socialite::driver($provider)->redirect();
     }
 
@@ -32,6 +40,11 @@ class SocialLoginController extends Controller
     {
         $authenticated = $request->user();
         $back = $authenticated === null ? route('login') : route('profile.edit');
+
+        // The same gate again here: the callback can be reached without the start route.
+        if ($authenticated !== null && ! $this->passwordRecentlyConfirmed($request)) {
+            return $this->back($back, 'error', __('auth.social.confirmPassword'));
+        }
 
         if ($request->filled('error')) {
             return $this->back($back, 'error', __('auth.social.cancelled'));
@@ -91,6 +104,16 @@ class SocialLoginController extends Controller
         Inertia::flash('toast', ['type' => $type, 'message' => $message]);
 
         return redirect($url);
+    }
+
+    /**
+     * Same window as the `password.confirm` middleware.
+     */
+    private function passwordRecentlyConfirmed(Request $request): bool
+    {
+        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
+
+        return time() - $confirmedAt <= (int) config('auth.password_timeout', 10800);
     }
 
     private function label(string $provider): string

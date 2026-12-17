@@ -115,7 +115,7 @@ test('a signed-in account links the provider and lands on its profile', function
     $user = User::factory()->create();
     fakeProvider('github', fn () => githubPerson('42', null));
 
-    $this->actingAs($user)->get('/auth/github/callback')
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get('/auth/github/callback')
         ->assertRedirect(route('profile.edit'))
         ->assertInertiaFlash('toast.type', 'success');
 
@@ -145,3 +145,35 @@ test('a closed site sends a newcomer back to sign-in with a message and creates 
     $this->assertGuest();
     expect(User::query()->where('email', 'fresh@example.com')->exists())->toBeFalse();
 });
+
+test('linking a provider to a signed-in account starts with a password confirmation', function () {
+    $user = User::factory()->create();
+    Socialite::shouldReceive('driver')->never();
+
+    $this->actingAs($user)->get('/auth/github')->assertRedirect(route('password.confirm'));
+
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time() - config('auth.password_timeout') - 1])
+        ->get('/auth/github')->assertRedirect(route('password.confirm'));
+});
+
+test('a confirmed session goes on to the provider', function () {
+    fakeProvider('github', fn () => githubPerson());
+
+    $this->actingAs(User::factory()->create())->withSession(['auth.password_confirmed_at' => time()])
+        ->get('/auth/github')->assertRedirect('https://github.example/authorize');
+});
+
+test('a callback for a signed-in account links nothing without a fresh password confirmation', function (?int $age) {
+    $user = User::factory()->create();
+    Socialite::shouldReceive('driver')->never();
+    $session = $age === null ? [] : ['auth.password_confirmed_at' => time() - $age];
+
+    $this->actingAs($user)->withSession($session)->get('/auth/github/callback')
+        ->assertRedirect(route('profile.edit'))
+        ->assertInertiaFlash('toast.message', __('auth.social.confirmPassword'));
+
+    expect($user->socialIdentities()->count())->toBe(0);
+})->with([
+    'never confirmed' => [null],
+    'confirmed long ago' => [fn () => config('auth.password_timeout') + 60],
+]);

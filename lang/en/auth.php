@@ -155,6 +155,7 @@ return [
         'passwordRequired' => 'An account with this e-mail address already exists. Sign in with your password, then connect :provider in your profile settings.',
         'rejected' => ':provider did not confirm an e-mail address for this account, or the account is already connected elsewhere.',
         'registrationClosed' => 'New accounts cannot be created on this site.',
+        'confirmPassword' => 'Confirm your password first, then connect the account again.',
         'linked' => ':provider is now connected to your account.',
     ],
 ];

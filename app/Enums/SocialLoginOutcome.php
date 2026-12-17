@@ -19,6 +19,9 @@ enum SocialLoginOutcome: string
     /** The address belongs to an existing account; the person must sign in with the password first. */
     case NeedsPasswordLogin = 'needs_password_login';
 
+    /** A new account would be needed, but registration is closed on this site. */
+    case RegistrationClosed = 'registration_closed';
+
     /** Nothing happened: unverified address, provider account in use, or provider already linked. */
     case Rejected = 'rejected';
 }

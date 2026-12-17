@@ -4,6 +4,7 @@ use App\Actions\Auth\ResolveSocialUser;
 use App\Enums\SocialLoginOutcome;
 use App\Models\SocialIdentity;
 use App\Models\User;
+use Laravel\Fortify\Features;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
 /**
@@ -20,7 +21,10 @@ function googleUser(string $id = 'g-1', ?string $email = 'person@example.com', b
 }
 
 beforeEach(function () {
-    config(['services.github.scopes' => ['user:email']]);
+    config([
+        'services.github.scopes' => ['user:email'],
+        'fortify.features' => [...array_diff(config('fortify.features'), [Features::registration()]), Features::registration()],
+    ]);
 });
 
 test('a known identity signs in its account, whatever address the provider reports today', function () {
@@ -105,4 +109,17 @@ test('a new verified person gets an account with no panel role and a stored iden
         ->and($user?->panelRole())->toBeNull()
         ->and($user?->socialIdentities()->first()?->only(['provider', 'provider_user_id', 'email']))
         ->toBe(['provider' => 'github', 'provider_user_id' => '42', 'email' => 'Newbie@Example.com']);
+});
+
+test('a closed site creates no account from a provider, but known accounts still sign in', function () {
+    config(['fortify.features' => array_values(array_diff(config('fortify.features'), [Features::registration()]))]);
+    $known = SocialIdentity::factory()->create(['provider' => 'github', 'provider_user_id' => '1']);
+
+    $stranger = app(ResolveSocialUser::class)->handle('github', remoteUser('2', 'new@example.com'));
+    $member = app(ResolveSocialUser::class)->handle('github', remoteUser('1', 'x@example.com'));
+
+    expect($stranger->outcome)->toBe(SocialLoginOutcome::RegistrationClosed)
+        ->and(User::query()->count())->toBe(1)
+        ->and($member->outcome)->toBe(SocialLoginOutcome::LoggedIn)
+        ->and($member->user?->is($known->user))->toBeTrue();
 });

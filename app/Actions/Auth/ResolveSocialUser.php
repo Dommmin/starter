@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Features;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 
 /**
@@ -55,6 +56,11 @@ class ResolveSocialUser
 
         if (User::query()->whereRaw('lower(email) = ?', [Str::lower($email)])->exists()) {
             return new SocialLoginResult(SocialLoginOutcome::NeedsPasswordLogin);
+        }
+
+        // A closed site (APP_REGISTRATION_ENABLED=false) takes in nobody new this way either.
+        if (! Features::enabled(Features::registration())) {
+            return new SocialLoginResult(SocialLoginOutcome::RegistrationClosed);
         }
 
         $user = DB::transaction(function () use ($provider, $remote, $remoteId, $email): User {

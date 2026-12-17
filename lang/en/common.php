@@ -32,6 +32,7 @@ return [
         'logout' => 'Log out',
         'profile' => 'Profile',
         'security' => 'Security',
+        'apiTokens' => 'API tokens',
         'appearance' => 'Appearance',
         'settings' => 'Settings',
         'openAdmin' => 'Open admin panel',

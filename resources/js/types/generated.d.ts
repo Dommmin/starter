@@ -1884,6 +1884,20 @@ declare namespace App {
             };
         }
         namespace Settings {
+            export type ApiTokenData = {
+                id: number;
+                name: string;
+                canPublish: boolean;
+                createdAt: string | null;
+                lastUsedAt: string | null;
+                expiresAt: string | null;
+            };
+            export type ApiTokensPageData = {
+                tokens: App.Data.Settings.ApiTokenData[];
+                canIssue: boolean;
+                canPublish: boolean;
+                endpoint: string;
+            };
             export type OpeningHoursDayData = {
                 day: App.Enums.Weekday;
                 opens: string | null;

@@ -220,3 +220,29 @@ it('removes the tokens of a deleted account', function (): void {
 
     expect($user->tokens()->count())->toBe(0);
 });
+
+it('lists articles, tags and series, drafts included', function (): void {
+    $series = ArticleSeries::query()->create(['name' => ['pl' => 'Seria', 'en' => 'Series']]);
+    $token = apiToken();
+    sendArticle(['pl' => articleFile(['tags' => '[CI]', 'series' => 'Seria', 'series_part' => 2])], $token)->assertCreated();
+    app('auth')->forgetGuards();
+
+    $this->getJson('/api/v1/articles', ['Authorization' => "Bearer {$token}"])
+        ->assertOk()
+        ->assertJsonPath('data.0.translations.pl.slug', 'moj-wpis')
+        ->assertJsonPath('data.0.translations.pl.status', 'draft')
+        ->assertJsonPath('meta.total', 1);
+    $this->getJson('/api/v1/tags', ['Authorization' => "Bearer {$token}"])->assertOk()->assertJsonPath('data.0.slug', 'ci');
+    $this->getJson('/api/v1/series', ['Authorization' => "Bearer {$token}"])
+        ->assertOk()
+        ->assertJsonPath('data.0.name.pl', 'Seria')
+        ->assertJsonPath('data.0.taken_parts', [2]);
+});
+
+it('refuses the lists without a token or panel access', function (string $path): void {
+    $this->getJson($path)->assertUnauthorized();
+    app('auth')->forgetGuards();
+
+    $this->getJson($path, ['Authorization' => 'Bearer '.apiToken(apiAuthor(attributes: ['two_factor_confirmed_at' => null]))])
+        ->assertForbidden();
+})->with(['/api/v1/articles', '/api/v1/tags', '/api/v1/series']);

@@ -311,6 +311,26 @@ class ArticleRepository implements AdminSearchSource
             ->count();
     }
 
+    /**
+     * Newest articles first, drafts included (content API).
+     *
+     * @return LengthAwarePaginator<int, Article>
+     */
+    public function apiPage(int $perPage): LengthAwarePaginator
+    {
+        return Article::query()->with('translations')->latest('id')->paginate($perPage);
+    }
+
+    /**
+     * Every series with the part numbers already used (content API).
+     *
+     * @return Collection<int, ArticleSeries>
+     */
+    public function allSeriesWithParts(): Collection
+    {
+        return ArticleSeries::query()->with('articles:id,series_id,series_part')->orderBy('id')->get();
+    }
+
     public function model(): string
     {
         return Article::class;

@@ -22,6 +22,7 @@ export type AuthAbilities = {
     manageTrash: boolean;
     manageRedirects: boolean;
     manageNewsletter: boolean;
+    manageApiTokens: boolean;
 };
 
 export type Auth = {

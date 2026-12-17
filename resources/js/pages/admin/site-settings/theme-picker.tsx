@@ -60,6 +60,7 @@ export function ThemePicker({
                 name: t(`admin.themes.${activeTheme}.name`),
             })}
             defaultOpen
+            anchor="section-theme"
             forceOpen={!isSaved}
         >
             <link rel="stylesheet" href={styles.url()} />

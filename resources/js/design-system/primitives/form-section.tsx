@@ -11,6 +11,8 @@ export type FormSectionProps = {
     collapsible?: boolean;
     /** Unfolds a collapsible section, e.g. while a field in it is invalid. */
     forceOpen?: boolean;
+    /** Fragment that links to the section (`/page#anchor`). */
+    anchor?: string;
     children: ReactNode;
     className?: never;
     style?: never;
@@ -21,6 +23,7 @@ export function FormSection({
     description,
     collapsible = false,
     forceOpen = false,
+    anchor,
     children,
 }: FormSectionProps) {
     const headingId = useId();
@@ -32,6 +35,7 @@ export function FormSection({
                 description={description}
                 level={3}
                 forceOpen={forceOpen}
+                anchor={anchor}
             >
                 {children}
             </DisclosureCard>
@@ -40,8 +44,9 @@ export function FormSection({
 
     return (
         <section
+            id={anchor}
             aria-labelledby={headingId}
-            className="border-b border-border-subtle pb-6 last:border-b-0 last:pb-0"
+            className="scroll-mt-20 border-b border-border-subtle pb-6 last:border-b-0 last:pb-0"
         >
             <Stack gap="default">
                 <Stack gap="tight">

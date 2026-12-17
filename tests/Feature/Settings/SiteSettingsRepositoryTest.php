@@ -145,6 +145,7 @@ test('public pages share the site settings without the contact form recipient', 
             ],
             'announcement' => null,
             'showLoginLink' => true,
+            'stickyHeader' => false,
         ])
         ->where('seo.siteName', 'Acme')
         ->where('seo.defaultTitle', 'Acme — software house')

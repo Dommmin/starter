@@ -83,6 +83,7 @@ use Throwable;
  *     announcement: array{enabled: bool, tone: string, display?: string, link_url: string|null, starts_at: string|null, ends_at: string|null},
  *     article_display?: array{reading_time: bool, toc: bool, related: bool, neighbours: bool, updated_at: bool, author: bool},
  *     show_login_link?: bool,
+ *     sticky_header?: bool,
  * }
  */
 class SiteSettingsRepository
@@ -135,6 +136,7 @@ class SiteSettingsRepository
             announcement: $this->announcement($locale),
             // Settings never saved, or a snapshot cached before this field.
             showLoginLink: $snapshot['show_login_link'] ?? true,
+            stickyHeader: $snapshot['sticky_header'] ?? false,
         );
     }
 
@@ -617,6 +619,7 @@ class SiteSettingsRepository
             'maintenance_until' => $settings->maintenance_until?->toIso8601String(),
             'article_display' => $settings->articleDisplay(),
             'show_login_link' => $settings->show_login_link,
+            'sticky_header' => $settings->sticky_header,
             'announcement' => [
                 'enabled' => $settings->announcement_enabled,
                 'tone' => $settings->announcement_tone->value,

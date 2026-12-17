@@ -104,6 +104,7 @@ type SiteSettingsFormState = Record<SharedField, string> & {
     contact_auto_reply: boolean;
     announcement_enabled: boolean;
     show_login_link: boolean;
+    sticky_header: boolean;
 } & Record<ArticleSwitch, boolean>;
 
 /** Switches of the public article page, sent as `article_display`. */
@@ -140,6 +141,7 @@ type TabValues = Record<TextKey, string> &
         contact_auto_reply: boolean;
         announcement_enabled: boolean;
         show_login_link: boolean;
+        sticky_header: boolean;
     };
 
 function socialField(network: SocialNetwork): `social_links.${SocialNetwork}` {
@@ -241,6 +243,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         })),
         contact_auto_reply: settings.contactAutoReply,
         show_login_link: settings.showLoginLink,
+        sticky_header: settings.stickyHeader,
         announcement_enabled: settings.announcementEnabled,
         announcement_tone: settings.announcementTone,
         announcement_display: settings.announcementDisplay,
@@ -286,6 +289,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
         'contact_auto_reply',
         'announcement_enabled',
         'show_login_link',
+        'sticky_header',
         ...form.data.contact_recipients.map(
             (_, position) => `contact_recipients.${position}`,
         ),
@@ -342,6 +346,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
 
         if (name === 'show_login_link' && typeof value === 'boolean') {
             form.setData('show_login_link', value);
+
+            return;
+        }
+
+        if (name === 'sticky_header' && typeof value === 'boolean') {
+            form.setData('sticky_header', value);
 
             return;
         }
@@ -427,6 +437,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 .filter((email) => email !== ''),
             contact_auto_reply: data.contact_auto_reply,
             show_login_link: data.show_login_link,
+            sticky_header: data.sticky_header,
             theme: nullable(data.theme),
             default_theme: data.default_theme,
             favicon_media_id:
@@ -583,6 +594,12 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         name: 'show_login_link',
                         label: t('admin.siteSettings.fields.showLoginLink'),
                         hint: t('admin.siteSettings.fields.showLoginLinkHelp'),
+                    },
+                    {
+                        type: 'switch',
+                        name: 'sticky_header',
+                        label: t('admin.siteSettings.fields.stickyHeader'),
+                        hint: t('admin.siteSettings.fields.stickyHeaderHelp'),
                     },
                     {
                         type: 'image',
@@ -1194,6 +1211,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         contact_recipients: form.data.contact_recipients,
                         contact_auto_reply: form.data.contact_auto_reply,
                         show_login_link: form.data.show_login_link,
+                        sticky_header: form.data.sticky_header,
                         announcement_enabled: form.data.announcement_enabled,
                         ...Object.fromEntries(
                             ARTICLE_SWITCHES.map((name) => [

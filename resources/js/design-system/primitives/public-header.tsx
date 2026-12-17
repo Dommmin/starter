@@ -253,6 +253,7 @@ export function PublicHeader({
             brandName={brandName}
             switchersInMobileMenu
             overlay={overlay}
+            sticky={site?.stickyHeader ?? false}
             navigation={
                 navItems.length > 0 ? (
                     <ul className="flex items-center gap-1">

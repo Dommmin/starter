@@ -293,6 +293,7 @@ return [
         'service_ids.*' => 'usługa',
         'site_key' => 'klucz witryny',
         'show_login_link' => 'link logowania',
+        'sticky_header' => 'przyklejony pasek nawigacji',
         'site_name' => 'nazwa strony',
         'site_url' => 'adres strony',
         'slug' => 'adres (slug)',

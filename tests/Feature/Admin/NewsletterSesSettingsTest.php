@@ -41,6 +41,10 @@ test('SES needs a region and credentials', function () {
         'ses_smtp_password' => null,
     ]))->assertSessionHasErrors(['ses_region', 'ses_smtp_username', 'ses_smtp_password']);
 
+    expect(session('errors')->first('ses_smtp_password'))->toContain(__('admin.newsletter.sesPassword'))
+        ->and(session('errors')->first('ses_region'))->toContain(__('admin.newsletter.sesRegion'))
+        ->and(session('errors')->first('ses_region'))->not->toContain('delivery');
+
     expect(NewsletterSetting::query()->count())->toBe(0);
 });
 

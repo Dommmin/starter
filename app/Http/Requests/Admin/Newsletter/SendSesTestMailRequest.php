@@ -31,4 +31,24 @@ class SendSesTestMailRequest extends FormRequest
             'from_address' => ['nullable', 'email:rfc', 'max:254'],
         ];
     }
+
+    /**
+     * Field names as the panel shows them.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'delivery' => __('admin.newsletter.delivery'),
+            'ses_region' => __('admin.newsletter.sesRegion'),
+            'ses_smtp_username' => __('admin.newsletter.sesUsername'),
+            'ses_smtp_password' => __('admin.newsletter.sesPassword'),
+            'ses_configuration_set' => __('admin.newsletter.sesConfigurationSet'),
+            'ses_sns_topic_arn' => __('admin.newsletter.sesSnsTopicArn'),
+            'ses_rate_per_second' => __('admin.newsletter.sesRatePerSecond'),
+            'from_name' => __('admin.newsletter.fromName'),
+            'from_address' => __('admin.newsletter.fromAddress'),
+        ];
+    }
 }

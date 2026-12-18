@@ -58,9 +58,37 @@ class UpdateNewsletterSettingsRequest extends FormRequest
 
             foreach (['ses_smtp_username', 'ses_smtp_password'] as $field) {
                 if (blank($this->input($field)) && blank($setting->{$field})) {
-                    $validator->errors()->add($field, __('validation.required'));
+                    $validator->errors()->add($field, __('validation.required', ['attribute' => $validator->getDisplayableAttribute($field)]));
                 }
             }
         }];
+    }
+
+    /**
+     * Field names as the panel shows them.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'delivery' => __('admin.newsletter.delivery'),
+            'ses_region' => __('admin.newsletter.sesRegion'),
+            'ses_smtp_username' => __('admin.newsletter.sesUsername'),
+            'ses_smtp_password' => __('admin.newsletter.sesPassword'),
+            'ses_configuration_set' => __('admin.newsletter.sesConfigurationSet'),
+            'ses_sns_topic_arn' => __('admin.newsletter.sesSnsTopicArn'),
+            'ses_rate_per_second' => __('admin.newsletter.sesRatePerSecond'),
+            'from_name' => __('admin.newsletter.fromName'),
+            'from_address' => __('admin.newsletter.fromAddress'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['ses_region.required_if' => __('validation.required')];
     }
 }

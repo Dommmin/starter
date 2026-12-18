@@ -83,13 +83,23 @@ class LeadMagnet extends Model
     }
 
     /**
+     * Texts in the locale, then any other language of the material.
+     *
+     * @return array{title?: string, description?: string, cta_label?: string}
+     */
+    public function contentIn(string $locale): array
+    {
+        $content = $this->content[$locale] ?? array_values($this->content ?? [])[0] ?? [];
+
+        return is_array($content) ? $content : [];
+    }
+
+    /**
      * Title in the locale, then any other language of the material.
      */
     public function titleIn(string $locale): string
     {
-        $content = $this->content[$locale] ?? array_values($this->content ?? [])[0] ?? [];
-
-        return (string) ($content['title'] ?? '');
+        return (string) ($this->contentIn($locale)['title'] ?? '');
     }
 
     /**

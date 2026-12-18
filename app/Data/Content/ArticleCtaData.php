@@ -12,10 +12,15 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 class ArticleCtaData extends Data
 {
+    /**
+     * @param  string  $buttonLabel  Empty when the box offers a material.
+     * @param  string  $url  Empty when the box offers a material.
+     */
     public function __construct(
         public string $title,
         public string $text,
         public string $buttonLabel,
         public string $url,
+        public ?LeadMagnetOfferData $magnet = null,
     ) {}
 }

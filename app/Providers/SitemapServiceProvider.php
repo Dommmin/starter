@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Seo\LeadMagnetsSitemapSource;
 use App\Actions\Seo\ProjectsSitemapSource;
 use App\Actions\Seo\ServicesSitemapSource;
 use App\Contracts\Seo\SitemapSource;
@@ -22,6 +23,7 @@ class SitemapServiceProvider extends ServiceProvider
         $this->app->tag([
             ServicesSitemapSource::class,
             ProjectsSitemapSource::class,
+            LeadMagnetsSitemapSource::class,
             // app:make-resource: sitemap sources
         ], SitemapSource::class);
     }

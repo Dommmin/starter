@@ -10,6 +10,7 @@ use App\Http\Controllers\Content\PublicProjectController;
 use App\Http\Controllers\Content\PublicServiceController;
 use App\Http\Controllers\LeadMagnets\LeadMagnetDownloadController;
 use App\Http\Controllers\LeadMagnets\LeadMagnetRequestController;
+use App\Http\Controllers\LeadMagnets\PublicLeadMagnetController;
 use App\Http\Controllers\Newsletter\NewsletterActionController;
 use App\Http\Controllers\Newsletter\NewsletterSubscriptionController;
 use App\Http\Controllers\Reactions\ReactionController;
@@ -84,6 +85,10 @@ Route::middleware(['module:newsletter', 'signed', 'throttle:30,1'])
 
 // Materials offered for a newsletter sign-up (module on).
 Route::middleware('module:lead_magnets')->group(function () {
+    Route::get('/materials/{slug}', [PublicLeadMagnetController::class, 'show'])
+        ->where('slug', PageTranslationRules::SLUG_ROUTE_PATTERN)
+        ->name('lead-magnets.show');
+
     Route::post('/lead-magnet-requests', [LeadMagnetRequestController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('lead-magnets.store');

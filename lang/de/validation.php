@@ -235,6 +235,7 @@ return [
         'layout.*.visible' => 'Sichtbarkeit der Kachel',
         'layout.*.range' => 'Datenzeitraum',
         'layout_mode' => 'Layoutmodus',
+        'lead_magnet_id' => 'Material',
         'lead_magnet_media_id' => 'Leadmagnet',
         'lead_reminder_hours' => 'Erinnerungsfrist',
         'lead_status' => 'Anfragestatus',

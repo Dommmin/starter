@@ -7,6 +7,8 @@ use App\Data\Content\ArticleExtrasData;
 use App\Data\Content\ArticleLinkData;
 use App\Data\Content\ArticleSeriesData;
 use App\Data\Content\ArticleSeriesPartData;
+use App\Data\Content\LeadMagnetOfferData;
+use App\Enums\Module;
 use App\Models\ArticleCta;
 use App\Models\ArticleTranslation;
 use App\Repositories\Content\ArticleRepository;
@@ -89,13 +91,16 @@ class BuildArticleExtras
 
     /**
      * The first enabled box in the reader's language that shares a tag with
-     * the article, otherwise the default one.
+     * the article, otherwise the default one. A box that offers a material
+     * nobody can get is left out of the choice, so the article falls back to
+     * the next matching or the default box.
      */
     private function cta(ArticleTranslation $translation): ?ArticleCtaData
     {
         $locale = $translation->locale;
-        $boxes = ArticleCta::query()->where('enabled', true)->with('tags')->orderBy('sort_order')->orderBy('id')->get()
-            ->filter(fn (ArticleCta $cta): bool => isset($cta->content[$locale]));
+        $boxes = ArticleCta::query()->where('enabled', true)->with(['tags', 'leadMagnet'])->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (ArticleCta $cta): bool => isset($cta->content[$locale]))
+            ->filter(fn (ArticleCta $cta): bool => $this->offersMaterial($cta));
         $tagIds = $translation->article->tags->modelKeys();
 
         $chosen = $boxes->first(fn (ArticleCta $cta): bool => array_intersect($cta->tags->modelKeys(), $tagIds) !== [])
@@ -106,8 +111,28 @@ class BuildArticleExtras
         }
 
         $content = $chosen->content[$locale];
+        $magnet = $chosen->leadMagnet;
 
-        return new ArticleCtaData($content['title'], $content['text'], $content['button_label'], $content['url']);
+        return new ArticleCtaData(
+            $content['title'],
+            $content['text'],
+            $content['button_label'] ?? '',
+            $content['url'] ?? '',
+            $magnet === null ? null : LeadMagnetOfferData::fromModel($magnet, $locale),
+        );
+    }
+
+    /**
+     * A box with a material is shown only while the module is on and the
+     * material itself is switched on.
+     */
+    private function offersMaterial(ArticleCta $cta): bool
+    {
+        if ($cta->lead_magnet_id === null) {
+            return true;
+        }
+
+        return Module::LeadMagnets->isEnabled() && $cta->leadMagnet?->enabled === true;
     }
 
     private function series(ArticleTranslation $translation): ?ArticleSeriesData

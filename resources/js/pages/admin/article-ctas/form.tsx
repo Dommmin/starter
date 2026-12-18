@@ -35,10 +35,14 @@ const LABELS: Record<TextField, string> = {
 /** Flat editor state: `{field}__{locale}` per language and the settings. */
 type FormValues = Record<`${TextField}__${string}`, string> & {
     tag_ids: string[];
+    lead_magnet_id: string;
     enabled: boolean;
     is_default: boolean;
     sort_order: string;
 };
+
+/** Radix Select has no empty value, so "a link" needs its own. */
+const NO_MATERIAL = 'none';
 
 const textKey = (field: TextField, locale: string) =>
     `${field}__${locale}` as const;
@@ -64,6 +68,10 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
             ),
         ),
         tag_ids: record.tagIds.map(String),
+        lead_magnet_id:
+            record.leadMagnetId === null
+                ? NO_MATERIAL
+                : String(record.leadMagnetId),
         enabled: record.enabled,
         is_default: record.isDefault,
         sort_order: String(record.sortOrder),
@@ -108,6 +116,10 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
                 ]),
             ),
             tag_ids: data.tag_ids.map(Number),
+            lead_magnet_id:
+                data.lead_magnet_id === NO_MATERIAL
+                    ? null
+                    : Number(data.lead_magnet_id),
             enabled: data.enabled,
             is_default: data.is_default,
             sort_order: Number(data.sort_order || 0),
@@ -239,6 +251,26 @@ export function ArticleCtaEditor({ editor }: ArticleCtaEditorProps) {
                                     label: option.label,
                                 })),
                                 labels: multiSelectLabels(t),
+                            },
+                            {
+                                type: 'select',
+                                name: 'lead_magnet_id',
+                                label: t('admin.articleCtas.fields.leadMagnet'),
+                                hint: t(
+                                    'admin.articleCtas.fields.leadMagnetHelp',
+                                ),
+                                options: [
+                                    {
+                                        value: NO_MATERIAL,
+                                        label: t(
+                                            'admin.articleCtas.fields.noMaterial',
+                                        ),
+                                    },
+                                    ...editor.magnetOptions.map((option) => ({
+                                        value: String(option.id),
+                                        label: option.label,
+                                    })),
+                                ],
                             },
                             {
                                 type: 'switch',

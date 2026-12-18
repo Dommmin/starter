@@ -235,6 +235,7 @@ return [
         'layout.*.visible' => 'widoczność kafla',
         'layout.*.range' => 'zakres danych',
         'layout_mode' => 'układ',
+        'lead_magnet_id' => 'materiał',
         'lead_magnet_media_id' => 'plik dla subskrybentów',
         'lead_reminder_hours' => 'czas do przypomnienia',
         'lead_status' => 'status zapytania',

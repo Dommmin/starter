@@ -235,6 +235,7 @@ return [
         'layout.*.visible' => 'widget visibility',
         'layout.*.range' => 'data range',
         'layout_mode' => 'layout mode',
+        'lead_magnet_id' => 'material',
         'lead_magnet_media_id' => 'lead magnet',
         'lead_reminder_hours' => 'reminder delay',
         'lead_status' => 'lead status',

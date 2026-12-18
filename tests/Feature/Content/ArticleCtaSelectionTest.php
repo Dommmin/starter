@@ -1,9 +1,11 @@
 <?php
 
 use App\Actions\Content\BuildArticleExtras;
+use App\Data\Content\ArticleCtaData;
 use App\Models\Article;
 use App\Models\ArticleCta;
 use App\Models\ArticleTranslation;
+use App\Models\LeadMagnet;
 use App\Models\Tag;
 
 function ctaArticle(string $locale = 'en', ?Tag $tag = null): ArticleTranslation
@@ -68,6 +70,48 @@ test('an article without boxes or in a preview has none', function () {
     ctaNamed('Default', ['is_default' => true]);
 
     expect(ctaTitle(ctaArticle(), preview: true))->toBeNull();
+});
+
+function magnetCta(ArticleTranslation $translation): ?ArticleCtaData
+{
+    return app(BuildArticleExtras::class)->handle($translation->fresh(), null, 'Text')->cta;
+}
+
+test('a box with a material offers its form instead of a link', function () {
+    config(['modules.newsletter' => true, 'modules.lead_magnets' => true]);
+    $magnet = LeadMagnet::factory()->create([
+        'slug' => 'checklist',
+        'content' => ['en' => ['title' => 'Launch checklist', 'description' => 'Everything to check.', 'cta_label' => 'Download']],
+    ]);
+
+    ctaNamed('Offer', ['is_default' => true, 'lead_magnet_id' => $magnet->id]);
+
+    $cta = magnetCta(ctaArticle());
+
+    expect($cta?->title)->toBe('Offer en')
+        ->and($cta?->magnet?->slug)->toBe('checklist')
+        ->and($cta?->magnet?->title)->toBe('Launch checklist')
+        ->and($cta?->magnet?->ctaLabel)->toBe('Download');
+});
+
+test('a box whose material is off, or whose module is off, is skipped in the choice', function () {
+    config(['modules.newsletter' => true, 'modules.lead_magnets' => true]);
+    $tag = Tag::factory()->create();
+    $magnet = LeadMagnet::factory()->create();
+
+    ctaNamed('Material', ['sort_order' => 1, 'lead_magnet_id' => $magnet->id], $tag);
+    ctaNamed('Default', ['is_default' => true]);
+
+    expect(ctaTitle(ctaArticle(tag: $tag)))->toBe('Material en');
+
+    $magnet->update(['enabled' => false]);
+
+    expect(ctaTitle(ctaArticle(tag: $tag)))->toBe('Default en');
+
+    $magnet->update(['enabled' => true]);
+    config(['modules.lead_magnets' => false]);
+
+    expect(ctaTitle(ctaArticle(tag: $tag)))->toBe('Default en');
 });
 
 test('deleting the matched tag leaves the article working', function () {

@@ -43,6 +43,7 @@ declare namespace App {
                     cta: App.Data.Admin.ArticleCtas.ArticleCtaFormData;
                     locales: App.Data.Content.ContentLocalesData;
                     tagOptions: App.Data.Listing.RecordOptionData[];
+                    magnetOptions: App.Data.Listing.RecordOptionData[];
                     canDelete: boolean;
                     canUpdate: boolean;
                 };
@@ -62,6 +63,7 @@ declare namespace App {
                     enabled: boolean;
                     isDefault: boolean;
                     sortOrder: number;
+                    leadMagnetId: number | null;
                 };
                 export type ArticleCtaIndexData = {
                     items: App.Data.Admin.ArticleCtas.ArticleCtaListItemData[];
@@ -1400,6 +1402,7 @@ declare namespace App {
                 text: string;
                 buttonLabel: string;
                 url: string;
+                magnet: App.Data.Content.LeadMagnetOfferData | null;
             };
             export type ArticleExtrasData = {
                 readingMinutes: number | null;
@@ -1454,6 +1457,22 @@ declare namespace App {
                 state: App.Enums.ContentPreviewState;
                 publishAt: string | null;
                 editUrl: string | null;
+            };
+            export type LeadMagnetOfferData = {
+                slug: string;
+                title: string;
+                description: string;
+                ctaLabel: string;
+                coverUrl: string | null;
+            };
+            export type LeadMagnetPageData = {
+                offer: App.Data.Content.LeadMagnetOfferData;
+                canonical: string;
+                locale: string;
+                alternates: Record<string, string>;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+                ogImage: string | null;
             };
             export type MaintenancePageData = {
                 contactEmail: string | null;

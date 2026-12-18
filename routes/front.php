@@ -8,6 +8,8 @@ use App\Http\Controllers\Content\HomeController;
 use App\Http\Controllers\Content\PublicArticleController;
 use App\Http\Controllers\Content\PublicProjectController;
 use App\Http\Controllers\Content\PublicServiceController;
+use App\Http\Controllers\LeadMagnets\LeadMagnetDownloadController;
+use App\Http\Controllers\LeadMagnets\LeadMagnetRequestController;
 use App\Http\Controllers\Newsletter\NewsletterActionController;
 use App\Http\Controllers\Newsletter\NewsletterSubscriptionController;
 use App\Http\Controllers\Reactions\ReactionController;
@@ -79,6 +81,18 @@ Route::middleware(['module:newsletter', 'signed', 'throttle:30,1'])
         Route::post('/unsubscribe', [NewsletterActionController::class, 'unsubscribe'])->whereNumber('subscriber');
         Route::get('/download', [NewsletterActionController::class, 'download'])->whereNumber('subscriber')->name('newsletter.download');
     });
+
+// Materials offered for a newsletter sign-up (module on).
+Route::middleware('module:lead_magnets')->group(function () {
+    Route::post('/lead-magnet-requests', [LeadMagnetRequestController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('lead-magnets.store');
+
+    Route::get('/newsletter-subscriptions/{subscriber}/materials/{magnet:slug}', [LeadMagnetDownloadController::class, 'show'])
+        ->whereNumber('subscriber')
+        ->middleware(['signed', 'throttle:30,1'])
+        ->name('lead-magnets.download');
+});
 
 Route::get('/book-appointment', BookingController::class)->name('booking');
 

@@ -255,6 +255,8 @@ return [
         'from_address' => 'Absenderadresse',
         'mailerlite_webhook_secret' => 'MailerLite-Webhook-Geheimnis',
         'maintenance' => 'Wartungsmodus',
+        'magnet' => 'Material',
+        'source' => 'Quelle',
         'manifest' => 'Importdatei',
         'map_latitude' => 'Breitengrad',
         'map_longitude' => 'Längengrad',

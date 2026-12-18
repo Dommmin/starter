@@ -63,8 +63,9 @@ Route::post('/webhooks/mailerlite', MailerLiteWebhookController::class)
     ->name('webhooks.mailerlite');
 
 // Signed by the AWS certificate of the topic; the signature replaces the CSRF token.
+// A large send can bounce in bursts; SNS gives up after a few retries.
 Route::post('/webhooks/ses', SesWebhookController::class)
-    ->middleware(['module:newsletter', 'throttle:120,1'])
+    ->middleware(['module:newsletter', 'throttle:600,1'])
     ->name('webhooks.ses');
 
 // Content catch-all routes must stay last: default locale without prefix,

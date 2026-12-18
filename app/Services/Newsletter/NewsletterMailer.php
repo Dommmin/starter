@@ -20,22 +20,26 @@ class NewsletterMailer
     /**
      * The name of the mailer to send with, or null for the app mailer.
      */
-    public static function mailer(): ?string
+    public static function mailer(?NewsletterSetting $setting = null): ?string
     {
-        $setting = NewsletterSetting::current();
+        $setting ??= NewsletterSetting::current();
 
         if ($setting->delivery !== NewsletterDelivery::Ses) {
             return null;
         }
 
-        config(['mail.mailers.newsletter-ses' => self::smtpConfig(
+        $config = self::smtpConfig(
             (string) $setting->ses_region,
             (string) $setting->ses_smtp_username,
             (string) $setting->ses_smtp_password,
-        )]);
+        );
 
-        // A long-running worker must not keep the transport of the old settings.
-        Mail::purge('newsletter-ses');
+        // A long-running worker keeps its SMTP connection between mails and
+        // drops it only when the panel settings changed.
+        if (config('mail.mailers.newsletter-ses') !== $config) {
+            config(['mail.mailers.newsletter-ses' => $config]);
+            Mail::purge('newsletter-ses');
+        }
 
         return 'newsletter-ses';
     }
@@ -43,9 +47,9 @@ class NewsletterMailer
     /**
      * @return array{address: string, name: string}
      */
-    public static function from(): array
+    public static function from(?NewsletterSetting $setting = null): array
     {
-        $setting = NewsletterSetting::current();
+        $setting ??= NewsletterSetting::current();
 
         return [
             'address' => (string) ($setting->from_address ?: config('mail.from.address')),
@@ -53,9 +57,9 @@ class NewsletterMailer
         ];
     }
 
-    public static function configurationSet(): ?string
+    public static function configurationSet(?NewsletterSetting $setting = null): ?string
     {
-        $setting = NewsletterSetting::current();
+        $setting ??= NewsletterSetting::current();
 
         return $setting->delivery === NewsletterDelivery::Ses && filled($setting->ses_configuration_set)
             ? $setting->ses_configuration_set

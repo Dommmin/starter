@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Newsletter;
 
+use App\Models\NewsletterSetting;
 use App\Models\NewsletterSubscriber;
 use App\Services\Newsletter\NewsletterMailer;
 use DateTime;
@@ -70,16 +71,17 @@ abstract class NewsletterMail extends Notification implements ShouldBeEncrypted,
             ->subject(__("{$prefix}.subject", $replace, $subscriber->locale))
             ->line(__("{$prefix}.line", $replace, $subscriber->locale));
 
-        $from = NewsletterMailer::from();
+        $setting = NewsletterSetting::current();
+        $from = NewsletterMailer::from($setting);
         $mail->from($from['address'], $from['name']);
 
-        $mailer = NewsletterMailer::mailer();
+        $mailer = NewsletterMailer::mailer($setting);
 
         if ($mailer !== null) {
             $mail->mailer($mailer);
         }
 
-        $configurationSet = NewsletterMailer::configurationSet();
+        $configurationSet = NewsletterMailer::configurationSet($setting);
 
         if ($configurationSet !== null) {
             $mail->withSymfonyMessage(function (Email $message) use ($configurationSet): void {

@@ -9,6 +9,7 @@ use App\Notifications\Newsletter\ConfirmSubscription;
 use App\Notifications\Newsletter\SubscriptionConfirmed;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Queue\Middleware\RateLimited;
+use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mime\Email;
 
 beforeEach(function () {
@@ -41,6 +42,18 @@ test('a settings change reaches the next mail without a restart', function () {
 
     $notification->toMail($this->subscriber);
     expect(config('mail.mailers.newsletter-ses.host'))->toBe('email-smtp.eu-west-1.amazonaws.com');
+});
+
+test('unchanged settings keep the open SMTP connection between mails', function () {
+    NewsletterSetting::factory()->ses()->create();
+    $notification = new ConfirmSubscription($this->url);
+
+    $notification->toMail($this->subscriber);
+    $first = Mail::mailer('newsletter-ses');
+
+    $notification->toMail($this->subscriber);
+
+    expect(Mail::mailer('newsletter-ses'))->toBe($first);
 });
 
 test('the app delivery keeps the default mailer', function () {

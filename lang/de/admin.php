@@ -2579,6 +2579,16 @@ return [
         'urlNotAllowed' => 'Diese Adresse ist nicht erlaubt. Nutze eine öffentliche https-Adresse ohne Anmeldedaten, Parameter und Fragment. Lokale Adressen aktiviert nur die Serverkonfiguration.',
     ],
     'assistant' => [
+        'features' => [
+            'seo_meta' => 'SEO-Beschreibung',
+            'media_alt_text' => 'Alternativtext für Bilder',
+            'translation' => 'Übersetzung',
+            'text_rewrite' => 'Textverbesserung',
+            'message_classification' => 'Nachrichtenklassifizierung',
+            'faq_generator' => 'FAQ-Generator',
+            'reply_draft' => 'Antwortentwurf',
+            'chat' => 'Chat',
+        ],
         'suggest' => 'Vorschlagen',
         'suggestAlt' => 'Beschreibung vorschlagen',
         'suggestion' => 'Vorschlag des KI-Assistenten',

@@ -2583,6 +2583,16 @@ return [
         'urlNotAllowed' => 'Ten adres nie jest dozwolony. Użyj publicznego adresu https bez loginu, parametrów i fragmentu. Adresy lokalne włącza tylko konfiguracja serwera.',
     ],
     'assistant' => [
+        'features' => [
+            'seo_meta' => 'Opis SEO',
+            'media_alt_text' => 'Tekst alternatywny obrazu',
+            'translation' => 'Tłumaczenie',
+            'text_rewrite' => 'Poprawa tekstu',
+            'message_classification' => 'Klasyfikacja wiadomości',
+            'faq_generator' => 'Generator FAQ',
+            'reply_draft' => 'Szkic odpowiedzi',
+            'chat' => 'Czat',
+        ],
         'suggest' => 'Zaproponuj',
         'suggestAlt' => 'Zaproponuj opis',
         'suggestion' => 'Propozycja asystenta AI',

@@ -2579,6 +2579,16 @@ return [
         'urlNotAllowed' => 'This address is not allowed. Use a public https address without a login, query or fragment. Only the server configuration enables local addresses.',
     ],
     'assistant' => [
+        'features' => [
+            'seo_meta' => 'SEO description',
+            'media_alt_text' => 'Image alt text',
+            'translation' => 'Translation',
+            'text_rewrite' => 'Text improvement',
+            'message_classification' => 'Message classification',
+            'faq_generator' => 'FAQ generator',
+            'reply_draft' => 'Reply draft',
+            'chat' => 'Chat',
+        ],
         'suggest' => 'Suggest',
         'suggestAlt' => 'Suggest description',
         'suggestion' => 'AI assistant suggestion',

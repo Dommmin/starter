@@ -15,6 +15,12 @@ Schedule::command('audit:prune')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Conversations of the panel chat, with their messages and run states.
+Schedule::command('assistant:prune-conversations')
+    ->daily()
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Schedule::command('change-log:prune')
     ->daily()
     ->onOneServer()

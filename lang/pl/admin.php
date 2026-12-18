@@ -1164,6 +1164,9 @@ return [
             'content' => [
                 'revision_restored' => 'Przywrócono wersję rekordu',
             ],
+            'change_set' => [
+                'undone' => 'Cofnięto zestaw zmian',
+            ],
             'home_section' => [
                 'updated' => 'Zmieniono sekcję strony głównej',
                 'toggled' => 'Pokazano lub ukryto sekcję strony głównej',

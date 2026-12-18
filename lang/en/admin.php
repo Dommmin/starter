@@ -1164,6 +1164,9 @@ return [
             'content' => [
                 'revision_restored' => 'Restored a version of a record',
             ],
+            'change_set' => [
+                'undone' => 'Change set undone',
+            ],
             'home_section' => [
                 'updated' => 'Home page section updated',
                 'toggled' => 'Home page section shown or hidden',

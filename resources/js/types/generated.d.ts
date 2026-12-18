@@ -1298,6 +1298,20 @@ declare namespace App {
                 providerHost: string;
             };
         }
+        namespace ChangeLog {
+            export type UndoOutcomeData = {
+                undone: number[];
+                conflicts: {
+                    entryId: number;
+                    fields: string[];
+                }[];
+                refused: {
+                    entryId: number;
+                    reason: string;
+                }[];
+                undoSetId: number | null;
+            };
+        }
         namespace Comments {
             export type ArticleCommentsData = {
                 items: App.Data.Comments.CommentData[];
@@ -2082,9 +2096,13 @@ declare namespace App {
             | 'content_block.updated'
             | 'content_block.deleted'
             | 'content.revision_restored'
+            | 'change_set.undone'
             | 'comment.approved'
             | 'comment.hidden'
             | 'comment.deleted';
+        export type ChangeOperation = 'create' | 'update';
+        export type ChangeSetSource = 'assistant' | 'undo';
+        export type ChangeSetStatus = 'open' | 'published' | 'discarded';
         export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =

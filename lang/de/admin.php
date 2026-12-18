@@ -1164,6 +1164,9 @@ return [
             'content' => [
                 'revision_restored' => 'Datensatzversion wiederhergestellt',
             ],
+            'change_set' => [
+                'undone' => 'Änderungssatz rückgängig gemacht',
+            ],
             'home_section' => [
                 'updated' => 'Startseitenabschnitt geändert',
                 'toggled' => 'Startseitenabschnitt ein- oder ausgeblendet',

@@ -2,22 +2,26 @@
 
 namespace App\Actions\Content;
 
+use App\Contracts\Content\Snapshotable;
 use App\Data\Admin\Revisions\RevisionListItemData;
 use App\Models\Article;
+use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\Content\ContentSnapshots;
+use App\Support\Content\SnapshotSubjects;
 use Inertia\Inertia;
 
 /**
  * Share the earlier versions of the edited record as the `revisions` page
- * prop, only for users who may change it.
+ * prop, only for users who may change it. Every version carries the
+ * addresses of its comparison and of its restore.
  */
 class ShareContentRevisions
 {
     public function __construct(private readonly ContentSnapshots $snapshots) {}
 
-    public function handle(?User $user, Page|Article $record): void
+    public function handle(?User $user, Page|Article|Snapshotable $record): void
     {
         if ($user === null || ! $user->can('update', $record)) {
             return;
@@ -28,7 +32,33 @@ class ShareContentRevisions
             ->orderByDesc('id')
             ->limit(ContentSnapshots::KEEP)
             ->get()
-            ->map(RevisionListItemData::fromRevision(...))
+            ->map(fn (ContentRevision $revision): RevisionListItemData => RevisionListItemData::fromRevision(
+                $revision,
+                $this->address($record, $revision, 'show'),
+                $this->address($record, $revision, 'restore'),
+            ))
             ->all()));
+    }
+
+    /**
+     * The route of the record type for `show` (the comparison) or `restore`;
+     * pages and articles keep their own routes.
+     */
+    private function address(Page|Article|Snapshotable $record, ContentRevision $revision, string $action): string
+    {
+        return match (true) {
+            $record instanceof Page => route("admin.pages.revisions.{$action}", [$record, $revision->id]),
+            $record instanceof Article => route("admin.articles.revisions.{$action}", [$record, $revision->id]),
+            default => route("admin.records.revisions.{$action}", [$this->typeKey($record), $record->id, $revision->id]),
+        };
+    }
+
+    private function typeKey(Snapshotable $record): string
+    {
+        $key = array_search($record::class, SnapshotSubjects::MAP, true);
+
+        abort_if($key === false, 404);
+
+        return $key;
     }
 }

@@ -1,4 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
+import { ContentRevisions } from '@/components/admin/content-revisions';
 import { RecordHistory } from '@/components/admin/record-history';
 import { Stack } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
@@ -16,6 +17,7 @@ export default function AdminNavigationEdit() {
             <Head title={t('admin.navigation.editTitle')} />
             <Stack gap="relaxed">
                 <MenuItemForm key={editor.item.id} editor={editor} />
+                <ContentRevisions />
                 <RecordHistory />
             </Stack>
         </>

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin\Faqs;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Audit\ShareRecordHistory;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Faqs\CreateFaq;
 use App\Actions\Faqs\DuplicateFaq;
 use App\Actions\Faqs\ReorderFaqs;
@@ -125,8 +127,11 @@ class FaqController extends Controller
     /**
      * Show the form for editing the faq.
      */
-    public function edit(Request $request, Faq $faq): Response
+    public function edit(Request $request, Faq $faq, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions): Response
     {
+        $recordHistory->handle($request->user(), $faq);
+        $revisions->handle($request->user(), $faq);
+
         return Inertia::render('admin/faqs/edit', new FaqEditorData(
             faq: FaqFormData::fromModel($faq),
             can: $this->abilities($request, $faq),

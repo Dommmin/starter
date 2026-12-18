@@ -20,17 +20,11 @@ type RevisionsProps = {
 const KEPT_REVISIONS = 20;
 
 /**
- * Earlier versions of the edited page or article, newest first, with a
- * confirmed restore. Rendered only when the server shares `revisions`,
- * i.e. for users who may change the record.
+ * Earlier versions of the edited record, newest first, with a confirmed
+ * restore. Rendered only when the server shares `revisions`, i.e. for users
+ * who may change the record; every version carries its own addresses.
  */
-export function ContentRevisions({
-    restoreUrl,
-    changesUrl,
-}: {
-    restoreUrl: (revision: number) => string;
-    changesUrl: (revision: number) => string;
-}) {
+export function ContentRevisions() {
     const { revisions } = usePage<RevisionsProps>().props;
     const { t, formatDate } = useTranslation();
     const [selected, setSelected] = useState<number | null>(null);
@@ -41,13 +35,20 @@ export function ContentRevisions({
         return null;
     }
 
+    const selectedRevision = revisions?.find(
+        (revision) => revision.id === selected,
+    );
+    const comparedRevision = revisions?.find(
+        (revision) => revision.id === compared,
+    );
+
     const restore = () => {
-        if (selected === null) {
+        if (selectedRevision === undefined) {
             return;
         }
 
         router.post(
-            restoreUrl(selected),
+            selectedRevision.restoreUrl,
             {},
             {
                 // The form must reload with the restored content.
@@ -121,10 +122,10 @@ export function ContentRevisions({
                         }))}
                     />
                 )}
-                {compared !== null && (
+                {comparedRevision !== undefined && (
                     <RevisionChanges
-                        key={compared}
-                        url={changesUrl(compared)}
+                        key={comparedRevision.id}
+                        url={comparedRevision.showUrl}
                     />
                 )}
                 <Text variant="caption" tone="muted">

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin\Services;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Content\ReorderCatalog;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Services\CreateService;
 use App\Actions\Services\UpdateService;
 use App\Data\Admin\Content\CatalogOrderData;
@@ -121,8 +123,11 @@ class ServiceController extends Controller
     /**
      * Show the form for editing the service.
      */
-    public function edit(Request $request, Service $service): Response
+    public function edit(Request $request, Service $service, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions): Response
     {
+        $recordHistory->handle($request->user(), $service);
+        $revisions->handle($request->user(), $service);
+
         return Inertia::render('admin/services/edit', $this->editor($request, ServiceFormData::fromModel($service->load('translations')), $service));
     }
 

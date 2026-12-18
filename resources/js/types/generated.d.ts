@@ -961,6 +961,8 @@ declare namespace App {
                     createdAt: string;
                     authorName: string | null;
                     titles: string[];
+                    showUrl: string;
+                    restoreUrl: string;
                 };
             }
             namespace SavedViews {
@@ -2038,6 +2040,12 @@ declare namespace App {
             | 'redirect.created'
             | 'redirect.updated'
             | 'redirect.deleted'
+            | 'service.created'
+            | 'service.updated'
+            | 'service.deleted'
+            | 'faq.created'
+            | 'faq.updated'
+            | 'faq.deleted'
             | 'faq.duplicated'
             | 'faq.reordered'
             | 'assistant.suggested'
@@ -2052,6 +2060,7 @@ declare namespace App {
             | 'content_block.created'
             | 'content_block.updated'
             | 'content_block.deleted'
+            | 'content.revision_restored'
             | 'comment.approved'
             | 'comment.hidden'
             | 'comment.deleted';

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Navigation;
 
 use App\Actions\Audit\ShareRecordHistory;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Navigation\CreateMenuItem;
 use App\Actions\Navigation\DeleteMenuItem;
 use App\Actions\Navigation\ReorderMenuItems;
@@ -100,9 +101,10 @@ class MenuItemController extends Controller
     /**
      * Show the form for editing the item.
      */
-    public function edit(Request $request, MenuItem $menuItem, ShareRecordHistory $recordHistory): Response
+    public function edit(Request $request, MenuItem $menuItem, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions): Response
     {
         $recordHistory->handle($request->user(), $menuItem);
+        $revisions->handle($request->user(), $menuItem);
 
         $menuItem = $this->items->forEditor($menuItem);
 

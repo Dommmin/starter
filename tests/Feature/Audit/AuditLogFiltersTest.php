@@ -92,9 +92,22 @@ test('filters the audit log by an inclusive date range', function () {
 
     $this->actingAs($admin)->get(route('admin.audit.index', ['from' => '2026-03-03']))
         ->assertOk()
-        ->assertInertia(fn (Assert $inertia) => $inertia->has('items', 2));
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->has('items', 2)
+            ->where('items.0.id', $after->id)
+            ->where('items.1.id', $lastDay->id)
+        );
+});
 
-    expect($before->id)->not->toBe($after->id);
+test('a record id without its type is rejected', function () {
+    $admin = User::factory()->admin()->create();
+    $service = Service::factory()->create();
+
+    $this->actingAs($admin)->get(route('admin.audit.index', ['subject_id' => $service->id]))
+        ->assertSessionHasErrors('subject_type');
+
+    $this->actingAs($admin)->get(route('admin.audit.index', ['subject_type' => 'all', 'subject_id' => $service->id]))
+        ->assertSessionHasErrors('subject_type');
 });
 
 test('rejects an unknown record type and a malformed date', function () {

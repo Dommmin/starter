@@ -28,6 +28,7 @@ const initialPage = {
                         fields: 'Zmienione pola: :fields',
                         change: ':field: :old → :new',
                         changedOnly: ':field: zmieniono',
+                        restored: 'Przywrócono wersję #:revision',
                     },
                     revisions: {
                         diff: {
@@ -35,6 +36,7 @@ const initialPage = {
                                 name: 'Nazwa',
                                 body: 'Treść',
                                 published: 'Opublikowany',
+                                revision: 'Wersja',
                             },
                         },
                     },
@@ -145,6 +147,40 @@ describe('RecordHistory', () => {
 
         expect(container.textContent).toContain('Nazwa: Stara → Nowa');
         expect(container.textContent).toContain('Treść: zmieniono');
+        // The values are listed one by one, so the field names are not repeated.
+        expect(container.textContent).not.toContain('Zmienione pola');
+    });
+
+    it('shows a restore as a sentence instead of a field change', async () => {
+        pageProps = {
+            recordHistory: {
+                limit: 10,
+                entries: [
+                    {
+                        id: 6,
+                        createdAt: '2026-10-16T09:00:00+00:00',
+                        actorName: 'Ada',
+                        action: 'content.revision_restored',
+                        subjectType: 'service',
+                        subjectId: 1,
+                        changedFields: ['revision'],
+                        changes: [
+                            {
+                                field: 'revision',
+                                old: null,
+                                new: '12',
+                                redacted: false,
+                            },
+                        ],
+                    },
+                ],
+            },
+        };
+
+        const container = await render();
+
+        expect(container.textContent).toContain('Przywrócono wersję #12');
+        expect(container.textContent).not.toContain('Wersja: — → 12');
     });
 
     it('shows booleans as yes and no, an empty value as a dash and an unknown field by its name', async () => {

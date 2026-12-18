@@ -32,6 +32,28 @@ final class AuditChanges
     }
 
     /**
+     * The same values for every stored translation, keyed `locale.field`.
+     *
+     * @param  iterable<Model>  $translations
+     * @param  list<string>  $auditedFields
+     * @param  list<string>  $redactedFields
+     * @return array<string, mixed>
+     */
+    public static function translationValues(iterable $translations, array $auditedFields, array $redactedFields): array
+    {
+        $values = [];
+        foreach ($translations as $translation) {
+            $locale = (string) $translation->getAttribute('locale');
+
+            foreach ([...$auditedFields, ...$redactedFields] as $field) {
+                $values["{$locale}.{$field}"] = self::value($translation, $field);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
      * Changes of a created record: the values of the audited fields and the
      * fact that the redacted ones were filled.
      *
@@ -43,7 +65,11 @@ final class AuditChanges
     {
         $changes = [];
         foreach ($auditedFields as $field) {
-            $changes[$field] = RecordAuditEvent::change(null, self::value($model, $field));
+            $value = self::value($model, $field);
+
+            if ($value !== null) {
+                $changes[$field] = RecordAuditEvent::change(null, $value);
+            }
         }
         foreach ($redactedFields as $field) {
             if (self::value($model, $field) !== null) {
@@ -52,6 +78,19 @@ final class AuditChanges
         }
 
         return $changes;
+    }
+
+    /**
+     * The same for the translations of a created record.
+     *
+     * @param  iterable<Model>  $translations
+     * @param  list<string>  $auditedFields
+     * @param  list<string>  $redactedFields
+     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
+     */
+    public static function translationsCreated(iterable $translations, array $auditedFields, array $redactedFields): array
+    {
+        return self::translationsUpdated($translations, [], $auditedFields, $redactedFields);
     }
 
     /**
@@ -68,14 +107,47 @@ final class AuditChanges
         $changes = [];
         foreach ($auditedFields as $field) {
             $new = self::value($model, $field);
-            if ($new !== $old[$field]) {
-                $changes[$field] = RecordAuditEvent::change($old[$field], $new);
+            if (self::differs($old[$field] ?? null, $new)) {
+                $changes[$field] = RecordAuditEvent::change($old[$field] ?? null, $new);
             }
         }
         foreach ($redactedFields as $field) {
-            if (self::value($model, $field) !== $old[$field]) {
+            if (self::differs($old[$field] ?? null, self::value($model, $field))) {
                 $changes[$field] = RecordAuditEvent::redacted();
             }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The same for the translations of an updated record: a language that was
+     * added, removed or changed, keyed `locale.field`.
+     *
+     * @param  iterable<Model>  $translations
+     * @param  array<string, mixed>  $old  Values from {@see self::translationValues()}.
+     * @param  list<string>  $auditedFields
+     * @param  list<string>  $redactedFields
+     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
+     */
+    public static function translationsUpdated(iterable $translations, array $old, array $auditedFields, array $redactedFields): array
+    {
+        $new = self::translationValues($translations, $auditedFields, $redactedFields);
+        $changes = [];
+
+        foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $key) {
+            $before = $old[$key] ?? null;
+            $after = $new[$key] ?? null;
+
+            if (! self::differs($before, $after)) {
+                continue;
+            }
+
+            $field = substr((string) $key, (int) strrpos((string) $key, '.') + 1);
+
+            $changes[$key] = in_array($field, $auditedFields, true)
+                ? RecordAuditEvent::change($before, $after)
+                : RecordAuditEvent::redacted();
         }
 
         return $changes;
@@ -112,5 +184,37 @@ final class AuditChanges
         $value = $model->getAttribute($field);
 
         return $value instanceof BackedEnum ? $value->value : $value;
+    }
+
+    /**
+     * Whether two audit values differ. A JSON column comes back from the
+     * database and from the form with the keys in another order, so arrays are
+     * compared after their keys are sorted; everything else strictly.
+     */
+    private static function differs(mixed $before, mixed $after): bool
+    {
+        if (is_array($before) || is_array($after)) {
+            return self::canonical($before) !== self::canonical($after);
+        }
+
+        return $before !== $after;
+    }
+
+    private static function canonical(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $canonical = [];
+        foreach ($value as $key => $item) {
+            $canonical[$key] = self::canonical($item);
+        }
+
+        if (! array_is_list($canonical)) {
+            ksort($canonical, SORT_STRING);
+        }
+
+        return $canonical;
     }
 }

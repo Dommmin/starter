@@ -10,6 +10,7 @@ use App\Models\Page;
 use App\Models\User;
 use App\Services\Content\ContentSnapshots;
 use App\Support\Content\SnapshotSubjects;
+use Illuminate\Database\Eloquent\Model;
 use Inertia\Inertia;
 
 /**
@@ -21,7 +22,7 @@ class ShareContentRevisions
 {
     public function __construct(private readonly ContentSnapshots $snapshots) {}
 
-    public function handle(?User $user, Page|Article|Snapshotable $record): void
+    public function handle(?User $user, Page|Article|(Snapshotable&Model) $record): void
     {
         if ($user === null || ! $user->can('update', $record)) {
             return;
@@ -44,16 +45,16 @@ class ShareContentRevisions
      * The route of the record type for `show` (the comparison) or `restore`;
      * pages and articles keep their own routes.
      */
-    private function address(Page|Article|Snapshotable $record, ContentRevision $revision, string $action): string
+    private function address(Page|Article|(Snapshotable&Model) $record, ContentRevision $revision, string $action): string
     {
         return match (true) {
             $record instanceof Page => route("admin.pages.revisions.{$action}", [$record, $revision->id]),
             $record instanceof Article => route("admin.articles.revisions.{$action}", [$record, $revision->id]),
-            default => route("admin.records.revisions.{$action}", [$this->typeKey($record), $record->id, $revision->id]),
+            default => route("admin.records.revisions.{$action}", [$this->typeKey($record), $record->getKey(), $revision->id]),
         };
     }
 
-    private function typeKey(Snapshotable $record): string
+    private function typeKey(Snapshotable&Model $record): string
     {
         $key = array_search($record::class, SnapshotSubjects::MAP, true);
 

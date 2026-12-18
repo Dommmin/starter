@@ -31,7 +31,14 @@ class CreateService
             $service = Service::query()->create($attributes);
             $this->syncTranslations->handle($service->translations(), $translations ?? []);
 
-            $this->audit->handle(AuditAction::ServiceCreated, $service, $actor, AuditChanges::created($service, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
+            $this->audit->handle(AuditAction::ServiceCreated, $service, $actor, [
+                ...AuditChanges::created($service, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS),
+                ...AuditChanges::translationsCreated(
+                    $service->translations()->orderBy('locale')->get(),
+                    UpdateService::TRANSLATION_AUDITED_FIELDS,
+                    UpdateService::TRANSLATION_REDACTED_FIELDS,
+                ),
+            ]);
 
             return $service;
         });

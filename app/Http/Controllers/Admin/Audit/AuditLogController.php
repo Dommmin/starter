@@ -52,10 +52,9 @@ class AuditLogController extends Controller
             ]),
             actions: AuditAction::cases(),
             subjectTypes: AuditSubjectLinks::types(),
-            actors: $this->auditLogs->actors()
+            actors: array_values($this->auditLogs->actors()
                 ->map(fn (User $actor): AuditActorOptionData => new AuditActorOptionData(id: $actor->id, name: $actor->name))
-                ->values()
-                ->all(),
+                ->all()),
         ));
     }
 }

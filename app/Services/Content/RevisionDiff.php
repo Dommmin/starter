@@ -9,6 +9,7 @@ use App\Data\Admin\Revisions\RevisionDiffLineData;
 use App\Models\Article;
 use App\Models\ContentRevision;
 use App\Models\Page;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 
 /**
@@ -61,7 +62,7 @@ class RevisionDiff
      * {@see Snapshotable}: the fields of the record itself without a locale,
      * the fields of its translations under their language.
      */
-    public function handleRecord(Snapshotable $record, ContentRevision $revision): RevisionDiffData
+    public function handleRecord(Snapshotable&Model $record, ContentRevision $revision): RevisionDiffData
     {
         $old = $revision->snapshot;
         $new = $this->snapshots->capture($record);

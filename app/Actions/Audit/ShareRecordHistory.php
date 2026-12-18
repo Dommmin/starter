@@ -33,7 +33,7 @@ class ShareRecordHistory
 
         Inertia::share('recordHistory', new RecordHistoryData(
             entries: array_values($this->auditLogs->forSubject($subject, self::LIMIT)
-                ->map(AuditLogListItemData::fromAuditLog(...))
+                ->map(fn (AuditLog $log): AuditLogListItemData => AuditLogListItemData::fromAuditLog($log))
                 ->all()),
             limit: self::LIMIT,
             subjectType: $subjectType,

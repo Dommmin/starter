@@ -26,7 +26,7 @@ class ListAuditLogsRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge(collect(['subject_id', 'actor', 'from', 'to'])
+        $this->merge(collect(['subject_type', 'subject_id', 'actor', 'from', 'to'])
             ->filter(fn (string $key): bool => $this->input($key) === 'all')
             ->mapWithKeys(fn (string $key): array => [$key => null])
             ->all());
@@ -58,8 +58,12 @@ class ListAuditLogsRequest extends FormRequest
      */
     public function rules(): array
     {
+        $rules = $this->listQuery()->rules();
+
         return [
-            ...$this->listQuery()->rules(),
+            ...$rules,
+            // An id alone would match a record of another type.
+            'subject_type' => [...($rules['subject_type'] ?? []), 'required_with:subject_id'],
             'subject_id' => ['nullable', 'integer', 'min:1'],
             'actor' => ['nullable', 'integer', 'min:1'],
             'from' => ['nullable', 'date_format:Y-m-d'],

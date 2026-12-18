@@ -8,6 +8,7 @@ use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\User;
 use App\Services\Content\ContentSnapshots;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -111,6 +112,51 @@ test('every versioned record shares the revisions with the addresses of its own 
         fn ($record, $revision) => route('admin.articles.revisions.restore', [$record, $revision->id]),
     ],
 ]);
+
+test('every version is titled by the field its record type shows', function (string $editRoute, Closure $record, array $titles) {
+    $admin = User::factory()->admin()->create();
+    $record = $record();
+    $revision = sharedRevisionOf($record);
+
+    $this->actingAs($admin)->get(route($editRoute, $record))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('revisions.0.id', $revision->id)
+            ->where('revisions.0.titles', $titles)
+        );
+})->with([
+    'service' => ['admin.services.edit', fn () => Service::factory()->create(['name' => 'Warsztaty']), ['Warsztaty']],
+    'faq' => ['admin.faqs.edit', fn () => Faq::factory()->create(['question' => 'Ile to kosztuje?']), ['Ile to kosztuje?']],
+    'menu item' => ['admin.navigation.edit', fn () => MenuItem::factory()->create(['label' => 'Kontakt']), ['Kontakt']],
+]);
+
+test('a home section version is titled by its content', function () {
+    $admin = User::factory()->admin()->create();
+    $section = HomeSection::factory()->ofType(HomeSectionType::Hero)->create();
+    $revision = sharedRevisionOf($section);
+    $title = $section->fresh()->toContentSnapshot()['content']['title'];
+
+    $this->actingAs($admin)->get(route('admin.home-sections.edit', $section))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('revisions.0.id', $revision->id)
+            ->where('revisions.0.titles', [$title])
+        );
+});
+
+test('a service version is titled by the name of every language', function () {
+    $admin = User::factory()->admin()->create();
+    $service = Service::factory()->create(['name' => 'Warsztaty']);
+    ServiceTranslation::factory()->for($service)->create(['locale' => 'pl', 'name' => 'Warsztaty PL']);
+    $revision = sharedRevisionOf($service);
+
+    $this->actingAs($admin)->get(route('admin.services.edit', $service))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('revisions.0.id', $revision->id)
+            ->where('revisions.0.titles', ['Warsztaty', 'PL: Warsztaty PL'])
+        );
+});
 
 test('a user who may not read the audit log gets the revisions without the history', function (string $editRoute, Closure $record) {
     $editor = User::factory()->editor()->create();

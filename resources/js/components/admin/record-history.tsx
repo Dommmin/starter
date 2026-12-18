@@ -20,6 +20,9 @@ const FIELD_LABELS = 'admin.revisions.diff.fields';
 /** Shown instead of a value that was empty before or after the change. */
 const EMPTY_VALUE = '—';
 
+/** Action of a restore; its `revision` change is shown as a sentence. */
+const RESTORED_ACTION = 'content.revision_restored';
+
 /**
  * Label of a recorded field: its catalog name without the language prefix
  * (`en.title` → “Title”), or the raw field name when the catalog has none.
@@ -48,6 +51,36 @@ function changeValue(t: TranslationFunction, value: string | null): string {
     }
 
     return value;
+}
+
+/**
+ * One line of an entry: the sentence of a restore, or the old and the new
+ * value of a field (only the fact of the change for a redacted one).
+ */
+function changeLine(
+    t: TranslationFunction,
+    action: string,
+    change: App.Data.Admin.Audit.AuditChangeData,
+): string {
+    if (
+        action === RESTORED_ACTION &&
+        change.field === 'revision' &&
+        !change.redacted
+    ) {
+        return t('admin.history.restored', {
+            revision: change.new ?? EMPTY_VALUE,
+        });
+    }
+
+    const field = fieldLabel(t, change.field);
+
+    return change.redacted
+        ? t('admin.history.changedOnly', { field })
+        : t('admin.history.change', {
+              field,
+              old: changeValue(t, change.old),
+              new: changeValue(t, change.new),
+          });
 }
 
 /**
@@ -99,45 +132,30 @@ export function RecordHistory() {
                                             ),
                                         })}
                                     </Text>
-                                    {entry.changedFields.length > 0 && (
-                                        <Text variant="caption" tone="muted">
-                                            {t('admin.history.fields', {
-                                                fields: entry.changedFields.join(
-                                                    ', ',
-                                                ),
-                                            })}
-                                        </Text>
-                                    )}
+                                    {entry.changes.length === 0 &&
+                                        entry.changedFields.length > 0 && (
+                                            <Text
+                                                variant="caption"
+                                                tone="muted"
+                                            >
+                                                {t('admin.history.fields', {
+                                                    fields: entry.changedFields.join(
+                                                        ', ',
+                                                    ),
+                                                })}
+                                            </Text>
+                                        )}
                                     {entry.changes.map((change) => (
                                         <Text
                                             key={change.field}
                                             variant="caption"
                                             tone="muted"
                                         >
-                                            {change.redacted
-                                                ? t(
-                                                      'admin.history.changedOnly',
-                                                      {
-                                                          field: fieldLabel(
-                                                              t,
-                                                              change.field,
-                                                          ),
-                                                      },
-                                                  )
-                                                : t('admin.history.change', {
-                                                      field: fieldLabel(
-                                                          t,
-                                                          change.field,
-                                                      ),
-                                                      old: changeValue(
-                                                          t,
-                                                          change.old,
-                                                      ),
-                                                      new: changeValue(
-                                                          t,
-                                                          change.new,
-                                                      ),
-                                                  })}
+                                            {changeLine(
+                                                t,
+                                                entry.action,
+                                                change,
+                                            )}
                                         </Text>
                                     ))}
                                 </Stack>

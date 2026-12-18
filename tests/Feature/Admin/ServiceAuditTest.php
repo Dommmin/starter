@@ -2,7 +2,9 @@
 
 use App\Models\AuditLog;
 use App\Models\Service;
+use App\Models\ServiceTranslation;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 
 beforeEach(function () {
     config(['fortify.require_two_factor_for_admin' => false]);
@@ -105,6 +107,96 @@ test('a changed service body is audited as redacted without its content', functi
     expect(array_keys($entry->changes))->toBe(['body'])
         ->and($entry->changes['body'])->toBe(['redacted' => true])
         ->and(json_encode($entry->changes))->not->toContain('Secret new body');
+});
+
+test('a changed translation is audited as locale.field', function () {
+    $admin = User::factory()->admin()->create();
+    $service = Service::factory()->create([
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty',
+        'published' => true,
+    ]);
+    ServiceTranslation::factory()->for($service)->create([
+        'locale' => 'pl',
+        'name' => 'Stara nazwa',
+        'description' => 'Opis uslugi',
+        'slug' => 'stara-nazwa',
+    ]);
+
+    $this->actingAs($admin)->put(route('admin.services.update', $service), [
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty',
+        'published' => true,
+        'translations' => ['pl' => ['name' => 'Nowa nazwa', 'description' => 'Opis uslugi', 'slug' => 'stara-nazwa']],
+        'updated_at' => $service->updated_at?->toIso8601String(),
+    ])->assertSessionHasNoErrors();
+
+    $entry = AuditLog::query()->where('action', 'service.updated')->sole();
+
+    expect(array_keys($entry->changes))->toBe(['pl.name'])
+        ->and($entry->changes['pl.name'])->toBe(['old' => 'Stara nazwa', 'new' => 'Nowa nazwa']);
+});
+
+test('a changed translation body is audited as redacted without its content', function () {
+    $admin = User::factory()->admin()->create();
+    $service = Service::factory()->create([
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty',
+        'published' => true,
+    ]);
+    ServiceTranslation::factory()->for($service)->create([
+        'locale' => 'pl',
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty-pl',
+    ]);
+
+    $this->actingAs($admin)->put(route('admin.services.update', $service), [
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty',
+        'published' => true,
+        'translations' => ['pl' => [
+            'name' => 'Warsztaty',
+            'description' => 'Opis uslugi',
+            'slug' => 'warsztaty-pl',
+            'body' => serviceAuditBody('Secret translation body'),
+        ]],
+        'updated_at' => $service->updated_at?->toIso8601String(),
+    ])->assertSessionHasNoErrors();
+
+    $entry = AuditLog::query()->where('action', 'service.updated')->sole();
+
+    expect(array_keys($entry->changes))->toBe(['pl.body'])
+        ->and($entry->changes['pl.body'])->toBe(['redacted' => true])
+        ->and(json_encode($entry->changes))->not->toContain('Secret translation body');
+});
+
+test('saving an unchanged body writes no audit entry and no revision', function () {
+    $admin = User::factory()->admin()->create();
+    $body = serviceAuditBody('Tresc');
+    $service = Service::factory()->create([
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty',
+        'published' => true,
+        'body' => $body,
+    ]);
+
+    $this->actingAs($admin)->put(route('admin.services.update', $service), [
+        'name' => 'Warsztaty',
+        'description' => 'Opis uslugi',
+        'slug' => 'warsztaty',
+        'published' => true,
+        'body' => $body,
+        'updated_at' => $service->updated_at?->toIso8601String(),
+    ])->assertSessionHasNoErrors();
+
+    expect(AuditLog::query()->count())->toBe(0)
+        ->and(app(ContentSnapshots::class)->query($service)->count())->toBe(0);
 });
 
 test('service destroy audits service.deleted', function () {

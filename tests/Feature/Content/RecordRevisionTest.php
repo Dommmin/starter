@@ -1,8 +1,13 @@
 <?php
 
+use App\Actions\Services\UpdateService;
+use App\Data\Home\HeroContentData;
+use App\Enums\HomeSectionType;
 use App\Enums\MenuItemType;
 use App\Models\AuditLog;
 use App\Models\ContentRevision;
+use App\Models\Faq;
+use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
@@ -128,6 +133,65 @@ test('user without update ability gets 403 and nothing changes', function () {
         ->and($snapshots->query($service)->count())->toBe(1)
         ->and(AuditLog::query()->count())->toBe(0);
 });
+
+test('restoring the slug of a published service keeps its old address working', function () {
+    $editor = User::factory()->editor()->create();
+    $service = Service::factory()->create(['slug' => 'uslugi-a', 'published' => true]);
+    $revision = storedRevisionOf($service);
+
+    app(UpdateService::class)->handle(
+        $service,
+        ['slug' => 'uslugi-b'],
+        $service->updated_at->toIso8601String(),
+        null,
+        $editor,
+    );
+
+    expect($service->fresh()->slug)->toBe('uslugi-b');
+
+    $this->actingAs($editor)->post(route('admin.records.revisions.restore', ['service', $service->id, $revision->id]))
+        ->assertRedirect();
+
+    expect($service->fresh()->slug)->toBe('uslugi-a');
+
+    // The redirect of the rename would hide the restored page.
+    $this->get(route('services.show', ['slug' => 'uslugi-a']))->assertOk();
+    $this->get(route('services.show', ['slug' => 'uslugi-b']))->assertRedirect(route('services.show', ['slug' => 'uslugi-a']));
+});
+
+test('restoring over HTTP brings the content back, keeps the state and stores one more version', function (string $type, Closure $make, Closure $change, Closure $restored) {
+    $editor = User::factory()->editor()->create();
+    $record = $make();
+    $revision = storedRevisionOf($record);
+    $snapshots = app(ContentSnapshots::class);
+
+    $change($record);
+
+    $this->actingAs($editor)->post(route('admin.records.revisions.restore', [$type, $record->id, $revision->id]))
+        ->assertRedirect();
+
+    expect($restored($record->fresh()))->toBeTrue()
+        ->and($snapshots->query($record)->count())->toBe(2);
+})->with([
+    'faq' => [
+        'faq',
+        fn () => Faq::factory()->create(['question' => 'Old question', 'published' => false]),
+        fn (Faq $faq) => $faq->update(['question' => 'New question', 'published' => true]),
+        fn (Faq $faq) => $faq->question === 'Old question' && $faq->published === true,
+    ],
+    'home section' => [
+        'home-section',
+        fn () => HomeSection::factory()->ofType(HomeSectionType::Hero)->create(['enabled' => false]),
+        fn (HomeSection $section) => $section->update(['content' => HeroContentData::from(['title' => 'New title']), 'enabled' => true]),
+        fn (HomeSection $section) => $section->content->title !== 'New title' && $section->enabled === true,
+    ],
+    'menu item' => [
+        'menu-item',
+        fn () => MenuItem::factory()->create(['label' => 'Old label']),
+        fn (MenuItem $item) => $item->update(['label' => 'New label']),
+        fn (MenuItem $item) => $item->label === 'Old label',
+    ],
+]);
 
 test('a menu item restore is refused when the page it points to is gone', function () {
     $editor = User::factory()->editor()->create();

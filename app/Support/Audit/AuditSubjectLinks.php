@@ -65,26 +65,6 @@ final class AuditSubjectLinks
     }
 
     /**
-     * The edit URL of the record, or null when the record no longer exists or
-     * its type is unknown.
-     *
-     * @param  string  $subjectType  A type key (`service`) or a stored `subject_type` (`App\Models\Service`).
-     */
-    public static function url(string $subjectType, ?int $subjectId): ?string
-    {
-        $entry = self::MAP[$subjectType] ?? self::entryForClass($subjectType);
-
-        if ($entry === null || $subjectId === null) {
-            return null;
-        }
-
-        $class = $entry['class'];
-        $record = $class::query()->find($subjectId);
-
-        return $record === null ? null : route($entry['route'], $record);
-    }
-
-    /**
      * The edit URL of every entry's record, keyed by audit entry id; one query
      * per record type instead of one per entry.
      *
@@ -109,8 +89,9 @@ final class AuditSubjectLinks
 
         foreach ($idsByType as $type => $ids) {
             $class = self::MAP[$type]['class'];
+            $model = new $class;
 
-            foreach ($class::query()->whereKey($ids)->get() as $record) {
+            foreach ($class::query()->whereKey($ids)->get([$model->getKeyName()]) as $record) {
                 $records[$type][(int) $record->getKey()] = $record;
             }
         }
@@ -123,15 +104,5 @@ final class AuditSubjectLinks
         }
 
         return $urls;
-    }
-
-    /**
-     * @return array{class: class-string<Model>, route: string}|null
-     */
-    private static function entryForClass(string $subjectClass): ?array
-    {
-        $type = self::typeFor($subjectClass);
-
-        return $type === null ? null : self::MAP[$type];
     }
 }

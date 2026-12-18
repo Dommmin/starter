@@ -17,6 +17,7 @@ use App\Models\Service;
 use App\Models\ServiceTranslation;
 use App\Models\User;
 use App\Services\Content\ContentSnapshots;
+use App\Support\Services\ServiceSlugs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +38,8 @@ class RestoreRecordRevision
         private readonly ContentSnapshots $snapshots,
         private readonly RecordAuditEvent $audit,
         private readonly GuardMenuItemParent $guard,
+        private readonly ServiceSlugs $serviceSlugs,
+        private readonly RedirectRenamedSlugs $redirectRenamedSlugs,
     ) {}
 
     /**
@@ -46,14 +49,21 @@ class RestoreRecordRevision
     {
         DB::transaction(function () use ($record, $revision, $actor): void {
             /** @var Snapshotable&Model $locked */
-            $locked = $record::query()->whereKey($record->id)->lockForUpdate()->firstOrFail();
+            $locked = $record::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
 
             $this->refuseUnrestorable($locked, $revision->snapshot);
 
             $this->snapshots->record($locked, $actor->id);
 
+            // A restored slug must not leave a redirect that hides the page.
+            $slugsBefore = $locked instanceof Service && $locked->published ? $this->serviceSlugs->of($locked) : [];
+
             $locked->applyContentSnapshot($revision->snapshot);
             $locked->forceFill(['updated_at' => $locked->freshTimestamp()])->save();
+
+            if ($slugsBefore !== []) {
+                $this->redirectRenamedSlugs->handle('services.show', $slugsBefore, $this->serviceSlugs->of($locked), $actor);
+            }
 
             $this->audit->handle(
                 AuditAction::RecordRevisionRestored,

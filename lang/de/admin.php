@@ -1130,7 +1130,15 @@ return [
                 'updated' => 'Weiterleitung geändert',
                 'deleted' => 'Weiterleitung gelöscht',
             ],
+            'service' => [
+                'created' => 'Leistung erstellt',
+                'updated' => 'Leistung geändert',
+                'deleted' => 'Leistung gelöscht',
+            ],
             'faq' => [
+                'created' => 'FAQ-Frage erstellt',
+                'updated' => 'FAQ-Frage geändert',
+                'deleted' => 'FAQ-Frage gelöscht',
                 'duplicated' => 'FAQ-Frage dupliziert',
                 'reordered' => 'Reihenfolge der FAQ-Fragen geändert',
             ],

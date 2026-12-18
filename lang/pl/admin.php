@@ -1130,7 +1130,15 @@ return [
                 'updated' => 'Przekierowanie zmienione',
                 'deleted' => 'Przekierowanie usunięte',
             ],
+            'service' => [
+                'created' => 'Usługa utworzona',
+                'updated' => 'Usługa zmieniona',
+                'deleted' => 'Usługa usunięta',
+            ],
             'faq' => [
+                'created' => 'Pytanie FAQ utworzone',
+                'updated' => 'Pytanie FAQ zmienione',
+                'deleted' => 'Pytanie FAQ usunięte',
                 'duplicated' => 'Utworzono kopię pytania FAQ',
                 'reordered' => 'Zmieniono kolejność pytań FAQ',
             ],

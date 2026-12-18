@@ -64,6 +64,12 @@ enum AuditAction: string
     case RedirectCreated = 'redirect.created';
     case RedirectUpdated = 'redirect.updated';
     case RedirectDeleted = 'redirect.deleted';
+    case ServiceCreated = 'service.created';
+    case ServiceUpdated = 'service.updated';
+    case ServiceDeleted = 'service.deleted';
+    case FaqCreated = 'faq.created';
+    case FaqUpdated = 'faq.updated';
+    case FaqDeleted = 'faq.deleted';
     case FaqDuplicated = 'faq.duplicated';
     case FaqsReordered = 'faq.reordered';
     case AssistantSuggested = 'assistant.suggested';

@@ -1130,7 +1130,15 @@ return [
                 'updated' => 'Redirect updated',
                 'deleted' => 'Redirect deleted',
             ],
+            'service' => [
+                'created' => 'Service created',
+                'updated' => 'Service updated',
+                'deleted' => 'Service deleted',
+            ],
             'faq' => [
+                'created' => 'FAQ question created',
+                'updated' => 'FAQ question updated',
+                'deleted' => 'FAQ question deleted',
                 'duplicated' => 'FAQ question duplicated',
                 'reordered' => 'FAQ questions reordered',
             ],

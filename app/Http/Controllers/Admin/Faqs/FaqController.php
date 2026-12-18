@@ -28,6 +28,7 @@ use App\Http\Requests\Admin\Faqs\StoreManyFaqsRequest;
 use App\Http\Requests\Admin\Faqs\UpdateFaqRequest;
 use App\Models\Faq;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Audit\AuditChanges;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,7 @@ class FaqController extends Controller
     public function __construct(
         private readonly LocalizationConfig $localization,
         private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
     ) {}
 
     /**
@@ -198,6 +200,8 @@ class FaqController extends Controller
     {
         DB::transaction(function () use ($request, $faq): void {
             $this->audit->handle(AuditAction::FaqDeleted, $faq, $request->user(), AuditChanges::deleted($faq, UpdateFaq::AUDITED_FIELDS, UpdateFaq::REDACTED_FIELDS));
+
+            $this->snapshots->forget($faq);
 
             $faq->delete();
         });

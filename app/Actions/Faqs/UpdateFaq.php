@@ -6,6 +6,7 @@ use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
 use App\Models\Faq;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use App\Support\Audit\AuditChanges;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,10 @@ class UpdateFaq
      */
     public const array REDACTED_FIELDS = ['answer'];
 
-    public function __construct(private readonly RecordAuditEvent $audit) {}
+    public function __construct(
+        private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attributes  Validated field values.
@@ -59,11 +63,17 @@ class UpdateFaq
                 $attributes['position'] = CreateFaq::nextPosition();
             }
 
+            $previous = $this->snapshots->capture($locked);
+
             $old = AuditChanges::values($locked, self::AUDITED_FIELDS, self::REDACTED_FIELDS);
 
             $locked->fill($attributes)
                 ->forceFill(['updated_at' => $locked->freshTimestamp()])
                 ->save();
+
+            if ($this->snapshots->capture($locked) != $previous) {
+                $this->snapshots->record($locked, $actor?->id, $previous);
+            }
 
             if ($actor !== null) {
                 $changes = AuditChanges::updated($locked, $old, self::AUDITED_FIELDS, self::REDACTED_FIELDS);

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Contracts\Content\Snapshotable;
 use App\Enums\MenuItemType;
 use App\Enums\MenuLocation;
+use BackedEnum;
 use Carbon\CarbonImmutable;
 use Database\Factories\MenuItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 
 /**
  * One entry of a public navigation menu (header or footer) in one locale.
@@ -45,10 +48,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'location', 'locale', 'parent_id', 'position', 'type', 'page_id', 'article_id',
     'anchor', 'url', 'label', 'open_in_new_tab', 'created_by', 'updated_by',
 ])]
-class MenuItem extends Model
+class MenuItem extends Model implements Snapshotable
 {
     /** @use HasFactory<MenuItemFactory> */
     use HasFactory;
+
+    /**
+     * Content fields of the record; the parent, the position and the
+     * authors are not versioned.
+     *
+     * @var list<string>
+     */
+    private const array SNAPSHOT_FIELDS = [
+        'location', 'locale', 'type', 'page_id', 'article_id',
+        'anchor', 'url', 'label', 'open_in_new_tab',
+    ];
 
     /**
      * @var array<string, mixed>
@@ -136,5 +150,27 @@ class MenuItem extends Model
             MenuItemType::Article => $this->article_id === null,
             default => false,
         };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toContentSnapshot(): array
+    {
+        $snapshot = [];
+        foreach (self::SNAPSHOT_FIELDS as $field) {
+            $value = $this->getAttribute($field);
+            $snapshot[$field] = $value instanceof BackedEnum ? $value->value : $value;
+        }
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function applyContentSnapshot(array $snapshot): void
+    {
+        $this->fill(Arr::only($snapshot, self::SNAPSHOT_FIELDS));
     }
 }

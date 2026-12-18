@@ -2,6 +2,7 @@
 
 namespace App\Services\Content;
 
+use App\Contracts\Content\Snapshotable;
 use App\Models\Article;
 use App\Models\ContentRevision;
 use App\Models\Page;
@@ -9,8 +10,9 @@ use App\Models\PageSection;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Keeps the history of page and article content. Callers record a snapshot
- * inside their transaction, before they change anything.
+ * Keeps the history of the content of pages, articles and every other
+ * record that is {@see Snapshotable}. Callers record a snapshot inside their
+ * transaction, before they change anything.
  */
 class ContentSnapshots
 {
@@ -18,11 +20,14 @@ class ContentSnapshots
     public const int KEEP = 20;
 
     /**
-     * Store the current content, unless it equals the newest stored one.
+     * Store the given content, unless it equals the newest stored one; the
+     * content of the record itself when none is given.
+     *
+     * @param  array<string, mixed>|null  $snapshot  Content captured before the change, when the record already holds the new one.
      */
-    public function record(Page|Article $record, ?int $authorId): void
+    public function record(Page|Article|Snapshotable $record, ?int $authorId, ?array $snapshot = null): void
     {
-        $snapshot = $this->capture($record);
+        $snapshot ??= $this->capture($record);
         $latest = $this->query($record)->orderByDesc('id')->first();
 
         if ($latest !== null && $latest->snapshot == $snapshot) {
@@ -46,7 +51,7 @@ class ContentSnapshots
     /**
      * Remove the history of a record that is deleted for good.
      */
-    public function forget(Page|Article $record): void
+    public function forget(Page|Article|Snapshotable $record): void
     {
         $this->query($record)->delete();
     }
@@ -54,7 +59,7 @@ class ContentSnapshots
     /**
      * @return Builder<ContentRevision>
      */
-    public function query(Page|Article $record): Builder
+    public function query(Page|Article|Snapshotable $record): Builder
     {
         return ContentRevision::query()
             ->where('subject_type', $record->getMorphClass())
@@ -64,8 +69,12 @@ class ContentSnapshots
     /**
      * @return array<string, mixed>
      */
-    public function capture(Page|Article $record): array
+    public function capture(Page|Article|Snapshotable $record): array
     {
+        if ($record instanceof Snapshotable) {
+            return $record->toContentSnapshot();
+        }
+
         $translations = [];
         foreach ($record->translations()->orderBy('locale')->get() as $translation) {
             $translations[$translation->locale] = [

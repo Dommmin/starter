@@ -8,6 +8,7 @@ use App\Actions\Content\SyncTranslations;
 use App\Enums\AuditAction;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Audit\AuditChanges;
 use Illuminate\Support\Carbon;
@@ -40,6 +41,7 @@ class UpdateService
         private readonly RedirectRenamedSlugs $redirectRenamedSlugs,
         private readonly LocalizationConfig $config,
         private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
     ) {}
 
     /**
@@ -61,6 +63,8 @@ class UpdateService
                 ]);
             }
 
+            $previous = $this->snapshots->capture($locked);
+
             $slugsBefore = $locked->published ? $this->slugs($locked) : [];
             $old = AuditChanges::values($locked, self::AUDITED_FIELDS, self::REDACTED_FIELDS);
 
@@ -70,6 +74,10 @@ class UpdateService
 
             if ($translations !== null) {
                 $this->syncTranslations->handle($locked->translations(), $translations);
+            }
+
+            if ($this->snapshots->capture($locked) != $previous) {
+                $this->snapshots->record($locked, $actor?->id, $previous);
             }
 
             if ($actor !== null) {

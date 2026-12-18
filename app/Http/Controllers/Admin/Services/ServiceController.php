@@ -26,6 +26,7 @@ use App\Http\Requests\Admin\Services\StoreServiceRequest;
 use App\Http\Requests\Admin\Services\UpdateServiceRequest;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Audit\AuditChanges;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +45,7 @@ class ServiceController extends Controller
     public function __construct(
         private readonly LocalizationConfig $config,
         private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
     ) {}
 
     /**
@@ -144,6 +146,8 @@ class ServiceController extends Controller
         DB::transaction(function () use ($request, $service): void {
             $this->audit->handle(AuditAction::ServiceDeleted, $service, $request->user(), AuditChanges::deleted($service, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
 
+            $this->snapshots->forget($service);
+
             $service->delete();
         });
 
@@ -168,6 +172,8 @@ class ServiceController extends Controller
 
             foreach ($records as $record) {
                 $this->audit->handle(AuditAction::ServiceDeleted, $record, $request->user(), AuditChanges::deleted($record, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
+
+                $this->snapshots->forget($record);
             }
 
             return Service::query()->whereKey($records->modelKeys())->delete();

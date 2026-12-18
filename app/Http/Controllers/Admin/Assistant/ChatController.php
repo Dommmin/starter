@@ -119,11 +119,11 @@ class ChatController extends Controller
             ->limit(self::CONVERSATIONS_LIMIT)
             ->get(['id', 'title', 'updated_at']);
 
-        return $rows->map(fn (object $row): ChatConversationData => new ChatConversationData(
+        return array_values($rows->map(fn (object $row): ChatConversationData => new ChatConversationData(
             id: (string) $row->id,
             title: (string) $row->title,
             updatedAt: $this->timestamp($row->updated_at),
-        ))->all();
+        ))->all());
     }
 
     /**
@@ -142,13 +142,14 @@ class ChatController extends Controller
             ->orderByDesc('id')
             ->limit(self::MESSAGES_LIMIT)
             ->get(['role', 'content', 'created_at'])
-            ->reverse();
+            ->reverse()
+            ->values();
 
-        return $rows->map(fn (object $row): ChatMessageData => new ChatMessageData(
+        return array_values($rows->map(fn (object $row): ChatMessageData => new ChatMessageData(
             role: (string) $row->role,
             content: (string) $row->content,
             createdAt: $this->timestamp($row->created_at),
-        ))->values()->all();
+        ))->all());
     }
 
     private function lastRun(User $user, string $conversationId): ?ChatMessageRun

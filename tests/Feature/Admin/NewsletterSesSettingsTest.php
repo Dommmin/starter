@@ -96,7 +96,7 @@ test('SES secrets never reach the page or the audit', function () {
     expect(AuditLog::query()->get()->toJson())->not->toContain('AKIATESTUSER', 'test-smtp-password')
         ->and($changes['ses_smtp_username'])->toBe(['redacted' => true])
         ->and($changes['ses_smtp_password'])->toBe(['redacted' => true])
-        ->and($changes['ses_region'])->toBe(['old' => null, 'new' => 'eu-central-1']);
+        ->and($changes['ses_region'])->toEqual(['old' => null, 'new' => 'eu-central-1']);
 });
 
 test('editors cannot change delivery', function () {

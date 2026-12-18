@@ -5,16 +5,18 @@ namespace App\Ai\Tools\Chat;
 use App\Actions\Content\CreateArticle;
 use App\Actions\Content\DuplicateArticle;
 use App\Actions\Content\UpdateArticle;
-use App\Data\Content\ArticleTranslationInputData;
+use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
+use App\Ai\Tools\Chat\Concerns\SavesWorkingCopy;
+use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
 use App\Enums\PublicationStatus;
 use App\Exceptions\ChangeSetFull;
+use App\Http\Requests\Admin\Articles\ArticleInputRules;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -28,9 +30,7 @@ use Laravel\Ai\Tools\Request;
  */
 final class SaveArticleDraftTool implements Tool
 {
-    public const string FULL = 'Zestaw pełny: opublikuj albo odrzuć go przed dalszymi zmianami.';
-
-    public const string NOT_FOUND = 'Nie znaleziono rekordu o podanym id.';
+    use RespondsWithChatResult, SavesWorkingCopy, ValidatesChatInput;
 
     public const string TITLE_REQUIRED = 'Tytuł artykułu jest wymagany.';
 
@@ -98,35 +98,26 @@ final class SaveArticleDraftTool implements Tool
             return $this->refused($denied);
         }
 
-        $title = trim((string) ($arguments['title'] ?? ''));
+        $input = $this->input(null, $arguments);
 
-        if ($title === '') {
+        if ($input === null) {
             return $this->refused(self::TITLE_REQUIRED);
         }
 
-        $slug = $this->freeSlug($arguments, $title, null);
-
-        if ($slug === null) {
-            return $this->refused(self::SLUG_TAKEN);
+        if (($error = $this->firstError($input, $this->rules($input, null))) !== null) {
+            return $this->refused($error);
         }
-
-        $input = new ArticleTranslationInputData(
-            title: $title,
-            slug: $slug,
-            excerpt: $this->text($arguments, 'excerpt'),
-            metaDescription: $this->text($arguments, 'meta_description'),
-            body: null,
-            bodyMarkdown: $this->text($arguments, 'body_markdown'),
-            status: PublicationStatus::Draft,
-            publishedOn: null,
-        );
 
         $article = app(ChangeRecorder::class)->create(
             $this->context->set,
-            fn (): Article => app(CreateArticle::class)->handle($this->context->user, null, [$this->context->locale => $input]),
+            fn (): Article => app(CreateArticle::class)->handle(
+                $this->context->user,
+                null,
+                app(ArticleInputRules::class)->toInput($input),
+            ),
         );
 
-        return $this->saved($article, 'Zapisano nowy szkic artykułu.');
+        return $this->saved($article, 'admin.articles.edit', 'Zapisano nowy szkic artykułu.');
     }
 
     /**
@@ -154,11 +145,17 @@ final class SaveArticleDraftTool implements Tool
      */
     private function changeDraft(Article $article, array $arguments): string
     {
-        $translations = $this->translations($article, $arguments);
+        $input = $this->input($article, $arguments);
 
-        if ($translations === null) {
+        if ($input === null) {
             return $this->refused(self::TITLE_REQUIRED);
         }
+
+        if (($error = $this->firstError($input, $this->rules($input, $article->id))) !== null) {
+            return $this->refused($error);
+        }
+
+        $translations = app(ArticleInputRules::class)->toInput($input);
 
         app(ChangeRecorder::class)->update($this->context->set, $article, fn (): Article => app(UpdateArticle::class)->handle(
             $article,
@@ -169,13 +166,13 @@ final class SaveArticleDraftTool implements Tool
             $this->version($article),
         ));
 
-        return $this->saved($article, 'Zapisano zmiany szkicu artykułu.');
+        return $this->saved($article, 'admin.articles.edit', 'Zapisano zmiany szkicu artykułu.');
     }
 
     /**
      * A published article is never written: its working copy (a draft
-     * duplicate) is created and changed instead, and the entry remembers the
-     * original.
+     * duplicate) is created and changed instead, and the entry remembers
+     * the original.
      *
      * @param  array<string, mixed>  $arguments
      */
@@ -185,43 +182,49 @@ final class SaveArticleDraftTool implements Tool
             return $this->refused($denied);
         }
 
-        $original = app(ChangeRecorder::class)->snapshot($article);
+        $copy = $this->createWorkingCopy(
+            $this->context,
+            $article,
+            fn (Article $source): Article => app(DuplicateArticle::class)->handle($source, $this->context->user),
+            function (Article $copy) use ($arguments): Article {
+                $input = $this->input($copy, $arguments);
 
-        $copy = app(ChangeRecorder::class)->create($this->context->set, function () use ($article, $arguments): Article {
-            $copy = app(DuplicateArticle::class)->handle($article, $this->context->user);
-            $translations = $this->translations($copy, $arguments);
+                if ($input === null) {
+                    throw ValidationException::withMessages(['title' => self::TITLE_REQUIRED]);
+                }
 
-            if ($translations === null) {
-                throw ValidationException::withMessages(['title' => self::TITLE_REQUIRED]);
-            }
+                if (($error = $this->firstError($input, $this->rules($input, $copy->id))) !== null) {
+                    throw ValidationException::withMessages(['content' => $error]);
+                }
 
-            return app(UpdateArticle::class)->handle(
-                $copy,
-                $this->context->user,
-                $copy->cover_media_id,
-                $translations,
-                $this->activeLocales(),
-                $this->version($copy),
-            );
-        });
+                return app(UpdateArticle::class)->handle(
+                    $copy,
+                    $this->context->user,
+                    $copy->cover_media_id,
+                    app(ArticleInputRules::class)->toInput($input),
+                    $this->activeLocales(),
+                    $this->version($copy),
+                );
+            },
+        );
 
-        $this->linkWorkingCopy($copy, $article, $original);
-
-        return $this->saved($copy, "Zapisano kopię roboczą artykułu #{$article->id}; wersja na żywo bez zmian.");
+        return $this->saved($copy, 'admin.articles.edit', "Zapisano kopię roboczą artykułu #{$article->id}; wersja na żywo bez zmian.");
     }
 
     /**
-     * The inputs of every active language: the stored texts, with the texts
-     * of the message language laid over them. A language without a stored
-     * translation keeps none. Every input stays a draft.
+     * The panel payload of every active language: the stored texts, with the
+     * texts of the message language laid over them. A language without a
+     * stored translation keeps none. Every translation stays a draft.
      *
      * @param  array<string, mixed>  $arguments
-     * @return array<string, ArticleTranslationInputData>|null Null when the title is missing.
+     * @return array<string, mixed>|null Null when the title is missing.
      */
-    private function translations(Article $article, array $arguments): ?array
+    private function input(?Article $article, array $arguments): ?array
     {
-        $stored = $article->translations()->withoutGlobalScope(ArticleTranslation::LIVE_PARENT_SCOPE)->get()->keyBy('locale');
-        $inputs = [];
+        $stored = $article === null
+            ? collect()
+            : $article->translations()->withoutGlobalScope(ArticleTranslation::LIVE_PARENT_SCOPE)->get()->keyBy('locale');
+        $translations = [];
 
         foreach ($this->activeLocales() as $locale) {
             $translation = $stored->get($locale);
@@ -229,14 +232,20 @@ final class SaveArticleDraftTool implements Tool
             $title = trim((string) ($target['title'] ?? '')) ?: (string) $translation?->title;
 
             if ($title === '') {
-                if ($locale !== $this->context->locale) {
-                    continue;
+                if ($locale === $this->context->locale) {
+                    return null;
                 }
 
-                return null;
+                continue;
             }
 
-            $slug = $this->freeSlug($target, $title, $translation?->slug);
+            $slug = $this->freeSlug(
+                $target,
+                $title,
+                $translation?->slug,
+                fn (string $slug): bool => $this->slugIsFree($slug, $translation?->slug),
+                'artykul',
+            );
 
             if ($slug === null) {
                 throw ValidationException::withMessages(['slug' => self::SLUG_TAKEN]);
@@ -246,57 +255,43 @@ final class SaveArticleDraftTool implements Tool
                 ? $this->text($target, 'body_markdown')
                 : $translation?->body_markdown;
 
-            $inputs[$locale] = new ArticleTranslationInputData(
-                title: $title,
-                slug: $slug,
-                excerpt: array_key_exists('excerpt', $target)
+            $translations[$locale] = [
+                'title' => $title,
+                'slug' => $slug,
+                'excerpt' => array_key_exists('excerpt', $target)
                     ? $this->text($target, 'excerpt')
                     : $translation?->excerpt,
-                metaDescription: array_key_exists('meta_description', $target)
+                'meta_description' => array_key_exists('meta_description', $target)
                     ? $this->text($target, 'meta_description')
                     : $translation?->meta_description,
                 // A Markdown body replaces the rich text document.
-                body: $markdown === null ? $translation?->body : null,
-                bodyMarkdown: $markdown,
-                status: PublicationStatus::Draft,
-                publishedOn: null,
-                seoTitle: $translation?->seo_title,
-                focusKeyword: $translation?->focus_keyword,
-                noindex: $translation?->noindex ?? false,
-                ogImageMediaId: $translation?->og_image_media_id,
-            );
+                'body' => $markdown === null ? $translation?->body : null,
+                'body_markdown' => $markdown,
+                'status' => PublicationStatus::Draft->value,
+                'published_on' => null,
+                'seo_title' => $translation?->seo_title,
+                'focus_keyword' => $translation?->focus_keyword,
+                'noindex' => (bool) ($translation?->noindex ?? false),
+                'og_image_media_id' => $translation?->og_image_media_id,
+            ];
         }
 
-        return $inputs;
+        return [
+            'cover_media_id' => $article?->cover_media_id,
+            'translations' => $translations,
+        ];
     }
 
     /**
-     * The slug to store: the requested one when it is free, otherwise one
-     * derived from the title, with a number added while it is taken.
+     * The rules of the article form, so the model can store nothing a human
+     * editor could not store.
      *
-     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $input
+     * @return array<string, list<mixed>>
      */
-    private function freeSlug(array $arguments, string $title, ?string $stored): ?string
+    private function rules(array $input, ?int $ignoreArticleId): array
     {
-        $requested = trim((string) ($arguments['slug'] ?? ''));
-
-        if ($requested !== '') {
-            return $this->slugIsFree($requested, $stored) ? $requested : null;
-        }
-
-        $base = $stored ?? (Str::slug($title) ?: 'artykul');
-
-        if ($this->slugIsFree($base, $stored)) {
-            return $base;
-        }
-
-        foreach (range(2, 50) as $number) {
-            if ($this->slugIsFree("{$base}-{$number}", $stored)) {
-                return "{$base}-{$number}";
-            }
-        }
-
-        return null;
+        return app(ArticleInputRules::class)->rules($this->ruleRequest($input), $ignoreArticleId);
     }
 
     private function slugIsFree(string $slug, ?string $stored): bool
@@ -321,77 +316,10 @@ final class SaveArticleDraftTool implements Tool
     }
 
     /**
-     * Remember on the entry of the copy which article it was made from and
-     * what that article held, so publishing the set can move the copy onto
-     * it.
-     *
-     * @param  array<string, mixed>  $original
-     */
-    private function linkWorkingCopy(Article $copy, Article $article, array $original): void
-    {
-        $entry = $this->context->set->entries()
-            ->where('subject_type', $copy->getMorphClass())
-            ->where('subject_id', $copy->getKey())
-            ->orderByDesc('position')
-            ->first();
-
-        $entry?->forceFill([
-            'after' => [
-                ...($entry->after ?? []),
-                '_working_copy_of' => $article->id,
-                '_original' => $original,
-            ],
-        ])->save();
-    }
-
-    /**
      * @return list<string>
      */
     private function activeLocales(): array
     {
         return app(LocalizationConfig::class)->getPublicLocales();
-    }
-
-    private function version(Article $article): string
-    {
-        return $article->updated_at?->toDateTimeString() ?? now()->toDateTimeString();
-    }
-
-    /**
-     * @param  array<string, mixed>  $arguments
-     */
-    private function text(array $arguments, string $key): ?string
-    {
-        $value = $arguments[$key] ?? null;
-
-        return is_string($value) && trim($value) !== '' ? $value : null;
-    }
-
-    private function saved(Article $article, string $message): string
-    {
-        return $this->encode([
-            'status' => 'saved',
-            'id' => $article->id,
-            'editUrl' => route('admin.articles.edit', $article),
-            'message' => $message,
-        ]);
-    }
-
-    private function refused(string $message): string
-    {
-        return $this->encode([
-            'status' => 'refused',
-            'id' => null,
-            'editUrl' => null,
-            'message' => $message,
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function encode(array $payload): string
-    {
-        return (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

@@ -4,11 +4,15 @@ namespace App\Ai\Tools\Chat;
 
 use App\Actions\Faqs\CreateFaq;
 use App\Actions\Faqs\UpdateFaq;
+use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
+use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
 use App\Exceptions\ChangeSetFull;
+use App\Http\Requests\Admin\Faqs\StoreFaqRequest;
 use App\Models\Faq;
 use App\Services\ChangeLog\ChangeRecorder;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -21,9 +25,7 @@ use Laravel\Ai\Tools\Request;
  */
 final class SaveFaqDraftTool implements Tool
 {
-    public const string FULL = 'Zestaw pełny: opublikuj albo odrzuć go przed dalszymi zmianami.';
-
-    public const string NOT_FOUND = 'Nie znaleziono rekordu o podanym id.';
+    use RespondsWithChatResult, ValidatesChatInput;
 
     public const string REQUIRED = 'Pytanie i odpowiedź są wymagane.';
 
@@ -92,17 +94,23 @@ final class SaveFaqDraftTool implements Tool
             return $this->refused(self::REQUIRED);
         }
 
+        $input = [
+            'question' => $question,
+            'answer' => $answer,
+            'locale' => $this->context->locale,
+            'published' => false,
+        ];
+
+        if (($error = $this->firstError($input, StoreFaqRequest::fieldRules())) !== null) {
+            return $this->refused($error);
+        }
+
         $faq = app(ChangeRecorder::class)->create($this->context->set, fn (): Faq => app(CreateFaq::class)->handle(
-            [
-                'question' => $question,
-                'answer' => $answer,
-                'locale' => $this->context->locale,
-                'published' => false,
-            ],
+            $input,
             $this->context->user,
         ));
 
-        return $this->saved($faq, 'Zapisano nowy, nieopublikowany wpis FAQ.');
+        return $this->saved($faq, 'admin.faqs.edit', 'Zapisano nowy, nieopublikowany wpis FAQ.');
     }
 
     /**
@@ -124,70 +132,32 @@ final class SaveFaqDraftTool implements Tool
             return $this->refused(self::PUBLISHED);
         }
 
-        $attributes = [];
+        $question = $this->text($arguments, 'question');
+        $answer = $this->text($arguments, 'answer');
 
-        if (($question = $this->text($arguments, 'question')) !== null) {
-            $attributes['question'] = $question;
-        }
-
-        if (($answer = $this->text($arguments, 'answer')) !== null) {
-            $attributes['answer'] = $answer;
-        }
-
-        if ($attributes === []) {
+        if ($question === null && $answer === null) {
             return $this->refused(self::REQUIRED);
+        }
+
+        $input = [
+            'question' => $question ?? $faq->question,
+            'answer' => $answer ?? $faq->answer,
+            'locale' => $faq->locale,
+            'position' => $faq->position,
+            'published' => false,
+        ];
+
+        if (($error = $this->firstError($input, StoreFaqRequest::fieldRules())) !== null) {
+            return $this->refused($error);
         }
 
         app(ChangeRecorder::class)->update($this->context->set, $faq, fn (): Faq => app(UpdateFaq::class)->handle(
             $faq,
-            $attributes,
+            Arr::only($input, ['question', 'answer']),
             $this->version($faq),
             $this->context->user,
         ));
 
-        return $this->saved($faq, 'Zapisano zmiany nieopublikowanego wpisu FAQ.');
-    }
-
-    private function version(Faq $faq): string
-    {
-        return $faq->updated_at?->toDateTimeString() ?? now()->toDateTimeString();
-    }
-
-    /**
-     * @param  array<string, mixed>  $arguments
-     */
-    private function text(array $arguments, string $key): ?string
-    {
-        $value = $arguments[$key] ?? null;
-
-        return is_string($value) && trim($value) !== '' ? $value : null;
-    }
-
-    private function saved(Faq $faq, string $message): string
-    {
-        return $this->encode([
-            'status' => 'saved',
-            'id' => $faq->id,
-            'editUrl' => route('admin.faqs.edit', $faq),
-            'message' => $message,
-        ]);
-    }
-
-    private function refused(string $message): string
-    {
-        return $this->encode([
-            'status' => 'refused',
-            'id' => null,
-            'editUrl' => null,
-            'message' => $message,
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function encode(array $payload): string
-    {
-        return (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $this->saved($faq, 'admin.faqs.edit', 'Zapisano zmiany nieopublikowanego wpisu FAQ.');
     }
 }

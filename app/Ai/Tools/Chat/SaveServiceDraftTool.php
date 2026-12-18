@@ -4,12 +4,15 @@ namespace App\Ai\Tools\Chat;
 
 use App\Actions\Services\CreateService;
 use App\Actions\Services\UpdateService;
+use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
+use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
 use App\Exceptions\ChangeSetFull;
+use App\Http\Requests\Admin\Services\StoreServiceRequest;
 use App\Models\Service;
 use App\Services\ChangeLog\ChangeRecorder;
+use App\Support\Content\CatalogTranslationInput;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -21,9 +24,7 @@ use Laravel\Ai\Tools\Request;
  */
 final class SaveServiceDraftTool implements Tool
 {
-    public const string FULL = 'Zestaw pełny: opublikuj albo odrzuć go przed dalszymi zmianami.';
-
-    public const string NOT_FOUND = 'Nie znaleziono rekordu o podanym id.';
+    use RespondsWithChatResult, ValidatesChatInput;
 
     public const string NAME_REQUIRED = 'Nazwa i opis usługi są wymagane.';
 
@@ -96,19 +97,40 @@ final class SaveServiceDraftTool implements Tool
             return $this->refused(self::NAME_REQUIRED);
         }
 
-        $slug = $this->freeSlug($arguments, $name, null);
+        $slug = $this->freeSlug($arguments, $name, null, fn (string $slug): bool => $this->slugIsFree($slug), 'usluga');
 
         if ($slug === null) {
             return $this->refused(self::SLUG_TAKEN);
         }
 
+        $input = [
+            'name' => $name,
+            'description' => $description,
+            'slug' => $slug,
+            'published' => false,
+            'body' => null,
+            'cover_media_id' => null,
+            'seo_title' => null,
+            'seo_description' => null,
+            'noindex' => false,
+            'og_image_media_id' => null,
+        ];
+
+        if (($error = $this->firstError($input, StoreServiceRequest::fieldRules(null))) !== null) {
+            return $this->refused($error);
+        }
+
+        if (($error = $this->translationSlugError(null, $slug)) !== null) {
+            return $this->refused($error);
+        }
+
         $service = app(ChangeRecorder::class)->create($this->context->set, fn (): Service => app(CreateService::class)->handle(
-            ['name' => $name, 'description' => $description, 'slug' => $slug, 'published' => false],
+            $input,
             null,
             $this->context->user,
         ));
 
-        return $this->saved($service, 'Zapisano nową, nieopublikowaną usługę.');
+        return $this->saved($service, 'admin.services.edit', 'Zapisano nową, nieopublikowaną usługę.');
     }
 
     /**
@@ -130,119 +152,74 @@ final class SaveServiceDraftTool implements Tool
             return $this->refused(self::PUBLISHED);
         }
 
-        $attributes = [];
+        $name = $this->text($arguments, 'name');
+        $description = $this->text($arguments, 'description');
+        $requested = trim((string) ($arguments['slug'] ?? ''));
 
-        if (($name = $this->text($arguments, 'name')) !== null) {
-            $attributes['name'] = $name;
-        }
-
-        if (($description = $this->text($arguments, 'description')) !== null) {
-            $attributes['description'] = $description;
-        }
-
-        if (trim((string) ($arguments['slug'] ?? '')) !== '') {
-            $slug = $this->freeSlug($arguments, (string) ($attributes['name'] ?? $service->name), $service->slug);
-
-            if ($slug === null) {
-                return $this->refused(self::SLUG_TAKEN);
-            }
-
-            $attributes['slug'] = $slug;
-        }
-
-        if ($attributes === []) {
+        if ($name === null && $description === null && $requested === '') {
             return $this->refused(self::NAME_REQUIRED);
+        }
+
+        $slug = $requested === ''
+            ? $service->slug
+            : $this->freeSlug($arguments, (string) ($name ?? $service->name), $service->slug, fn (string $slug): bool => $this->slugIsFree($slug), 'usluga');
+
+        if ($slug === null) {
+            return $this->refused(self::SLUG_TAKEN);
+        }
+
+        // Everything the form validates is sent back, so a stored value is
+        // never dropped and the rules see the whole record.
+        $input = [
+            'name' => $name ?? $service->name,
+            'description' => $description ?? $service->description,
+            'slug' => $slug,
+            'published' => false,
+            'body' => $service->body,
+            'cover_media_id' => $service->cover_media_id,
+            'seo_title' => $service->seo_title,
+            'seo_description' => $service->seo_description,
+            'noindex' => $service->noindex,
+            'og_image_media_id' => $service->og_image_media_id,
+        ];
+
+        if (($error = $this->firstError($input, StoreServiceRequest::fieldRules($service))) !== null) {
+            return $this->refused($error);
+        }
+
+        if (($error = $this->translationSlugError($service, $slug)) !== null) {
+            return $this->refused($error);
         }
 
         app(ChangeRecorder::class)->update($this->context->set, $service, fn (): Service => app(UpdateService::class)->handle(
             $service,
-            $attributes,
+            $input,
             $this->version($service),
             null,
             $this->context->user,
         ));
 
-        return $this->saved($service, 'Zapisano zmiany nieopublikowanej usługi.');
+        return $this->saved($service, 'admin.services.edit', 'Zapisano zmiany nieopublikowanej usługi.');
     }
 
     /**
-     * The slug to store: the requested one when it is free, otherwise one
-     * derived from the name, with a number added while it is taken.
-     *
-     * @param  array<string, mixed>  $arguments
+     * The slug of the record must also be free among the other-language
+     * versions of the message language; the rules are the ones of the form.
      */
-    private function freeSlug(array $arguments, string $name, ?string $stored): ?string
+    private function translationSlugError(?Service $service, string $slug): ?string
     {
-        $requested = trim((string) ($arguments['slug'] ?? ''));
-
-        if ($requested !== '') {
-            return $this->slugIsFree($requested, $stored) ? $requested : null;
+        if (! in_array($this->context->locale, CatalogTranslationInput::locales(), true)) {
+            return null;
         }
 
-        $base = $stored ?? (Str::slug($name) ?: 'usluga');
-
-        if ($this->slugIsFree($base, $stored)) {
-            return $base;
-        }
-
-        foreach (range(2, 50) as $number) {
-            if ($this->slugIsFree("{$base}-{$number}", $stored)) {
-                return "{$base}-{$number}";
-            }
-        }
-
-        return null;
+        return $this->firstError(
+            ['translations' => [$this->context->locale => ['slug' => $slug]]],
+            StoreServiceRequest::translationRules($service),
+        );
     }
 
-    private function slugIsFree(string $slug, ?string $stored): bool
+    private function slugIsFree(string $slug): bool
     {
-        if ($slug === $stored) {
-            return true;
-        }
-
         return ! Service::query()->where('slug', $slug)->exists();
-    }
-
-    private function version(Service $service): string
-    {
-        return $service->updated_at?->toDateTimeString() ?? now()->toDateTimeString();
-    }
-
-    /**
-     * @param  array<string, mixed>  $arguments
-     */
-    private function text(array $arguments, string $key): ?string
-    {
-        $value = $arguments[$key] ?? null;
-
-        return is_string($value) && trim($value) !== '' ? $value : null;
-    }
-
-    private function saved(Service $service, string $message): string
-    {
-        return $this->encode([
-            'status' => 'saved',
-            'id' => $service->id,
-            'editUrl' => route('admin.services.edit', $service),
-            'message' => $message,
-        ]);
-    }
-
-    private function refused(string $message): string
-    {
-        return $this->encode([
-            'status' => 'refused',
-            'id' => null,
-            'editUrl' => null,
-            'message' => $message,
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function encode(array $payload): string
-    {
-        return (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

@@ -5,16 +5,18 @@ namespace App\Ai\Tools\Chat;
 use App\Actions\Content\CreatePage;
 use App\Actions\Content\DuplicatePage;
 use App\Actions\Content\UpdatePage;
-use App\Data\Content\PageTranslationInputData;
+use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
+use App\Ai\Tools\Chat\Concerns\SavesWorkingCopy;
+use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
 use App\Enums\PublicationStatus;
 use App\Exceptions\ChangeSetFull;
+use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -28,9 +30,7 @@ use Laravel\Ai\Tools\Request;
  */
 final class SavePageDraftTool implements Tool
 {
-    public const string FULL = 'Zestaw pełny: opublikuj albo odrzuć go przed dalszymi zmianami.';
-
-    public const string NOT_FOUND = 'Nie znaleziono rekordu o podanym id.';
+    use RespondsWithChatResult, SavesWorkingCopy, ValidatesChatInput;
 
     public const string TITLE_REQUIRED = 'Tytuł strony jest wymagany.';
 
@@ -96,33 +96,22 @@ final class SavePageDraftTool implements Tool
             return $this->refused($denied);
         }
 
-        $title = trim((string) ($arguments['title'] ?? ''));
+        $input = $this->input(null, $arguments);
 
-        if ($title === '') {
+        if ($input === null) {
             return $this->refused(self::TITLE_REQUIRED);
         }
 
-        $slug = $this->freeSlug($arguments, $title, null);
-
-        if ($slug === null) {
-            return $this->refused(self::SLUG_TAKEN);
+        if (($error = $this->firstError($input, $this->rules($input, null))) !== null) {
+            return $this->refused($error);
         }
-
-        $input = new PageTranslationInputData(
-            title: $title,
-            slug: $slug,
-            metaDescription: $this->text($arguments, 'meta_description'),
-            body: null,
-            bodyMarkdown: $this->text($arguments, 'body_markdown'),
-            status: PublicationStatus::Draft,
-        );
 
         $page = app(ChangeRecorder::class)->create(
             $this->context->set,
-            fn (): Page => app(CreatePage::class)->handle($this->context->user, [$this->context->locale => $input]),
+            fn (): Page => app(CreatePage::class)->handle($this->context->user, app(PageTranslationRules::class)->toInput($input)),
         );
 
-        return $this->saved($page, 'Zapisano nowy szkic strony.');
+        return $this->saved($page, 'admin.pages.edit', 'Zapisano nowy szkic strony.');
     }
 
     /**
@@ -150,11 +139,17 @@ final class SavePageDraftTool implements Tool
      */
     private function changeDraft(Page $page, array $arguments): string
     {
-        $translations = $this->translations($page, $arguments);
+        $input = $this->input($page, $arguments);
 
-        if ($translations === null) {
+        if ($input === null) {
             return $this->refused(self::TITLE_REQUIRED);
         }
+
+        if (($error = $this->firstError($input, $this->rules($input, $page->id))) !== null) {
+            return $this->refused($error);
+        }
+
+        $translations = app(PageTranslationRules::class)->toInput($input);
 
         app(ChangeRecorder::class)->update($this->context->set, $page, fn (): Page => app(UpdatePage::class)->handle(
             $page,
@@ -164,7 +159,7 @@ final class SavePageDraftTool implements Tool
             $this->version($page),
         ));
 
-        return $this->saved($page, 'Zapisano zmiany szkicu strony.');
+        return $this->saved($page, 'admin.pages.edit', 'Zapisano zmiany szkicu strony.');
     }
 
     /**
@@ -179,42 +174,48 @@ final class SavePageDraftTool implements Tool
             return $this->refused($denied);
         }
 
-        $original = app(ChangeRecorder::class)->snapshot($page);
+        $copy = $this->createWorkingCopy(
+            $this->context,
+            $page,
+            fn (Page $source): Page => app(DuplicatePage::class)->handle($source, $this->context->user),
+            function (Page $copy) use ($arguments): Page {
+                $input = $this->input($copy, $arguments);
 
-        $copy = app(ChangeRecorder::class)->create($this->context->set, function () use ($page, $arguments): Page {
-            $copy = app(DuplicatePage::class)->handle($page, $this->context->user);
-            $translations = $this->translations($copy, $arguments);
+                if ($input === null) {
+                    throw ValidationException::withMessages(['title' => self::TITLE_REQUIRED]);
+                }
 
-            if ($translations === null) {
-                throw ValidationException::withMessages(['title' => self::TITLE_REQUIRED]);
-            }
+                if (($error = $this->firstError($input, $this->rules($input, $copy->id))) !== null) {
+                    throw ValidationException::withMessages(['content' => $error]);
+                }
 
-            return app(UpdatePage::class)->handle(
-                $copy,
-                $this->context->user,
-                $translations,
-                $this->activeLocales(),
-                $this->version($copy),
-            );
-        });
+                return app(UpdatePage::class)->handle(
+                    $copy,
+                    $this->context->user,
+                    app(PageTranslationRules::class)->toInput($input),
+                    $this->activeLocales(),
+                    $this->version($copy),
+                );
+            },
+        );
 
-        $this->linkWorkingCopy($copy, $page, $original);
-
-        return $this->saved($copy, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.");
+        return $this->saved($copy, 'admin.pages.edit', "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.");
     }
 
     /**
-     * The inputs of every active language: the stored texts, with the texts
-     * of the message language laid over them. A language without a stored
-     * translation keeps none. Every input stays a draft.
+     * The panel payload of every active language: the stored texts, with the
+     * texts of the message language laid over them. A language without a
+     * stored translation keeps none. Every translation stays a draft.
      *
      * @param  array<string, mixed>  $arguments
-     * @return array<string, PageTranslationInputData>|null Null when the title is missing.
+     * @return array<string, mixed>|null Null when the title is missing.
      */
-    private function translations(Page $page, array $arguments): ?array
+    private function input(?Page $page, array $arguments): ?array
     {
-        $stored = $page->translations()->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)->get()->keyBy('locale');
-        $inputs = [];
+        $stored = $page === null
+            ? collect()
+            : $page->translations()->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)->get()->keyBy('locale');
+        $translations = [];
 
         foreach ($this->activeLocales() as $locale) {
             $translation = $stored->get($locale);
@@ -222,14 +223,20 @@ final class SavePageDraftTool implements Tool
             $title = trim((string) ($target['title'] ?? '')) ?: (string) $translation?->title;
 
             if ($title === '') {
-                if ($locale !== $this->context->locale) {
-                    continue;
+                if ($locale === $this->context->locale) {
+                    return null;
                 }
 
-                return null;
+                continue;
             }
 
-            $slug = $this->freeSlug($target, $title, $translation?->slug);
+            $slug = $this->freeSlug(
+                $target,
+                $title,
+                $translation?->slug,
+                fn (string $slug): bool => $this->slugIsFree($slug, $translation?->slug),
+                'strona',
+            );
 
             if ($slug === null) {
                 throw ValidationException::withMessages(['slug' => self::SLUG_TAKEN]);
@@ -239,53 +246,36 @@ final class SavePageDraftTool implements Tool
                 ? $this->text($target, 'body_markdown')
                 : $translation?->body_markdown;
 
-            $inputs[$locale] = new PageTranslationInputData(
-                title: $title,
-                slug: $slug,
-                metaDescription: array_key_exists('meta_description', $target)
+            $translations[$locale] = [
+                'title' => $title,
+                'slug' => $slug,
+                'meta_description' => array_key_exists('meta_description', $target)
                     ? $this->text($target, 'meta_description')
                     : $translation?->meta_description,
                 // A Markdown body replaces the rich text document.
-                body: $markdown === null ? $translation?->body : null,
-                bodyMarkdown: $markdown,
-                status: PublicationStatus::Draft,
-                seoTitle: $translation?->seo_title,
-                focusKeyword: $translation?->focus_keyword,
-                noindex: $translation?->noindex ?? false,
-                ogImageMediaId: $translation?->og_image_media_id,
-            );
+                'body' => $markdown === null ? $translation?->body : null,
+                'body_markdown' => $markdown,
+                'status' => PublicationStatus::Draft->value,
+                'seo_title' => $translation?->seo_title,
+                'focus_keyword' => $translation?->focus_keyword,
+                'noindex' => (bool) ($translation?->noindex ?? false),
+                'og_image_media_id' => $translation?->og_image_media_id,
+            ];
         }
 
-        return $inputs;
+        return ['translations' => $translations];
     }
 
     /**
-     * The slug to store: the requested one when it is free, otherwise one
-     * derived from the title, with a number added while it is taken.
+     * The rules of the page form, so the model can store nothing a human
+     * editor could not store.
      *
-     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $input
+     * @return array<string, list<mixed>>
      */
-    private function freeSlug(array $arguments, string $title, ?string $stored): ?string
+    private function rules(array $input, ?int $ignorePageId): array
     {
-        $requested = trim((string) ($arguments['slug'] ?? ''));
-
-        if ($requested !== '') {
-            return $this->slugIsFree($requested, $stored) ? $requested : null;
-        }
-
-        $base = $stored ?? (Str::slug($title) ?: 'strona');
-
-        if ($this->slugIsFree($base, $stored)) {
-            return $base;
-        }
-
-        foreach (range(2, 50) as $number) {
-            if ($this->slugIsFree("{$base}-{$number}", $stored)) {
-                return "{$base}-{$number}";
-            }
-        }
-
-        return null;
+        return app(PageTranslationRules::class)->rules($this->ruleRequest($input), $ignorePageId);
     }
 
     private function slugIsFree(string $slug, ?string $stored): bool
@@ -310,76 +300,10 @@ final class SavePageDraftTool implements Tool
     }
 
     /**
-     * Remember on the entry of the copy which page it was made from and what
-     * that page held, so publishing the set can move the copy onto it.
-     *
-     * @param  array<string, mixed>  $original
-     */
-    private function linkWorkingCopy(Page $copy, Page $page, array $original): void
-    {
-        $entry = $this->context->set->entries()
-            ->where('subject_type', $copy->getMorphClass())
-            ->where('subject_id', $copy->getKey())
-            ->orderByDesc('position')
-            ->first();
-
-        $entry?->forceFill([
-            'after' => [
-                ...($entry->after ?? []),
-                '_working_copy_of' => $page->id,
-                '_original' => $original,
-            ],
-        ])->save();
-    }
-
-    /**
      * @return list<string>
      */
     private function activeLocales(): array
     {
         return app(LocalizationConfig::class)->getPublicLocales();
-    }
-
-    private function version(Page $page): string
-    {
-        return $page->updated_at?->toDateTimeString() ?? now()->toDateTimeString();
-    }
-
-    /**
-     * @param  array<string, mixed>  $arguments
-     */
-    private function text(array $arguments, string $key): ?string
-    {
-        $value = $arguments[$key] ?? null;
-
-        return is_string($value) && trim($value) !== '' ? $value : null;
-    }
-
-    private function saved(Page $page, string $message): string
-    {
-        return $this->encode([
-            'status' => 'saved',
-            'id' => $page->id,
-            'editUrl' => route('admin.pages.edit', $page),
-            'message' => $message,
-        ]);
-    }
-
-    private function refused(string $message): string
-    {
-        return $this->encode([
-            'status' => 'refused',
-            'id' => null,
-            'editUrl' => null,
-            'message' => $message,
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function encode(array $payload): string
-    {
-        return (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Ai\Tools\Chat\ChatToolContext;
+use App\Ai\Tools\Chat\SaveArticleDraftTool;
 use App\Ai\Tools\Chat\SaveFaqDraftTool;
 use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
@@ -9,6 +10,8 @@ use App\Ai\Tools\Chat\SaveServiceDraftTool;
 use App\Enums\ChangeOperation;
 use App\Enums\HomeSectionType;
 use App\Enums\PublicationStatus;
+use App\Models\Article;
+use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\Faq;
@@ -232,4 +235,97 @@ test('reports a missing record without throwing', function () {
     expect($output['status'])->toBe('refused')
         ->and($output['message'])->toContain('Nie znaleziono')
         ->and($context->set->entries()->count())->toBe(0);
+});
+
+test('refuses a slug the panel rules forbid and writes nothing', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $reserved = saveDraft(new SavePageDraftTool($context), ['title' => 'Strona', 'slug' => 'api']);
+    $invalid = saveDraft(new SavePageDraftTool($context), ['title' => 'Strona', 'slug' => 'Foo Bar/..']);
+    $service = saveDraft(new SaveServiceDraftTool($context), ['name' => 'Usługa', 'description' => 'Opis', 'slug' => 'Foo Bar/..']);
+
+    expect($reserved['status'])->toBe('refused')
+        ->and($invalid['status'])->toBe('refused')
+        ->and($service['status'])->toBe('refused')
+        ->and(Page::query()->count())->toBe(0)
+        ->and(Service::query()->count())->toBe(0)
+        ->and($context->set->entries()->count())->toBe(0);
+});
+
+test('refuses a body with an external image and an over-long title', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $image = saveDraft(new SavePageDraftTool($context), [
+        'title' => 'Strona',
+        'body_markdown' => '![obraz](https://example.com/x.png)',
+    ]);
+    $long = saveDraft(new SavePageDraftTool($context), ['title' => str_repeat('a', 201)]);
+
+    expect($image['status'])->toBe('refused')
+        ->and($long['status'])->toBe('refused')
+        ->and(Page::query()->count())->toBe(0)
+        ->and($context->set->entries()->count())->toBe(0);
+});
+
+test('refuses a trashed page', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->draft()->create(['locale' => 'en', 'title' => 'W koszu']);
+    $page->delete();
+
+    $output = saveDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Nowy tytuł']);
+
+    expect($output['status'])->toBe('refused')
+        ->and($output['message'])->toContain('Nie znaleziono')
+        ->and($context->set->entries()->count())->toBe(0);
+});
+
+test('keeps the other language of a draft page unchanged', function () {
+    $context = writeToolsContext(User::factory()->editor()->create(), 'pl');
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->draft()->create(['locale' => 'en', 'title' => 'English title', 'slug' => 'english-title']);
+    PageTranslation::factory()->for($page)->draft()->create(['locale' => 'pl', 'title' => 'Polski tytuł', 'slug' => 'polski-tytul']);
+
+    $output = saveDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Nowy tytuł']);
+
+    expect($output['status'])->toBe('saved')
+        ->and(PageTranslation::query()->where('page_id', $page->id)->where('locale', 'pl')->firstOrFail()->title)->toBe('Nowy tytuł')
+        ->and(PageTranslation::query()->where('page_id', $page->id)->where('locale', 'en')->firstOrFail()->title)->toBe('English title');
+});
+
+test('creates an article as a draft and changes a published one through a working copy', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $created = saveDraft(new SaveArticleDraftTool($context), ['title' => 'Nowy artykuł', 'body_markdown' => 'Treść']);
+    $article = Article::query()->findOrFail($created['id']);
+
+    $published = Article::factory()->create();
+    ArticleTranslation::factory()->for($published)->published()->create(['locale' => 'en', 'title' => 'Live article', 'slug' => 'live-article']);
+    $copyOutput = saveDraft(new SaveArticleDraftTool($context), ['id' => $published->id, 'title' => 'New title']);
+    $entries = $context->set->entries()->orderBy('position')->get();
+
+    expect($created['status'])->toBe('saved')
+        ->and($article->translations()->firstOrFail()->status)->toBe(PublicationStatus::Draft)
+        ->and($copyOutput['status'])->toBe('saved')
+        ->and($copyOutput['id'])->not->toBe($published->id)
+        ->and(ArticleTranslation::query()->where('article_id', $published->id)->firstOrFail()->title)->toBe('Live article')
+        ->and($entries)->toHaveCount(2)
+        ->and($entries->last()->after['_working_copy_of'])->toBe($published->id);
+});
+
+test('refuses the fields of a home section that are not text', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+    $hero = HomeSection::factory()->ofType(HomeSectionType::Hero)->create(['locale' => 'en', 'enabled' => false]);
+    $contact = HomeSection::factory()->ofType(HomeSectionType::Contact)->create(['locale' => 'en', 'enabled' => false]);
+
+    $imageId = saveDraft(new SaveHomeSectionDraftTool($context), ['id' => $hero->id, 'content' => '{"imageId":"7"}']);
+    $variant = saveDraft(new SaveHomeSectionDraftTool($context), ['id' => $hero->id, 'content' => '{"variant":"split"}']);
+    $formKey = saveDraft(new SaveHomeSectionDraftTool($context), ['id' => $contact->id, 'content' => '{"formKey":"contact"}']);
+    $title = saveDraft(new SaveHomeSectionDraftTool($context), ['id' => $hero->id, 'content' => '{"title":"Nowy nagłówek"}']);
+
+    expect($imageId['status'])->toBe('refused')
+        ->and($variant['status'])->toBe('refused')
+        ->and($formKey['status'])->toBe('refused')
+        ->and($title['status'])->toBe('saved')
+        ->and(HomeSection::query()->findOrFail($hero->id)->content->title)->toBe('Nowy nagłówek');
 });

@@ -41,7 +41,7 @@ class ApplySnapshot
      *
      * @var list<string>
      */
-    private const array IGNORED_KEYS = ['updated_at', 'position', 'created_by', 'updated_by'];
+    private const array IGNORED_KEYS = ['updated_at', 'position', 'created_by', 'updated_by', '_working_copy_of', '_original'];
 
     public function __construct(
         private readonly GuardMenuItemParent $guard,
@@ -57,8 +57,10 @@ class ApplySnapshot
     public function handle(Page|Article|(Snapshotable&Model) $record, array $snapshot, User $actor): void
     {
         // The change log adds the visibility of a record to its snapshots;
-        // this action never changes it.
-        unset($snapshot['_visibility']);
+        // this action never changes it. The keys of a working copy (which
+        // page or article it was made from, and what that record held) are
+        // notes of the entry, not content.
+        unset($snapshot['_visibility'], $snapshot['_working_copy_of'], $snapshot['_original']);
 
         /** @var Page|Article|(Snapshotable&Model) $locked */
         $locked = $record::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();

@@ -1166,6 +1166,8 @@ return [
             ],
             'change_set' => [
                 'undone' => 'Change set undone',
+                'published' => 'Change set published',
+                'discarded' => 'Change set discarded',
             ],
             'home_section' => [
                 'updated' => 'Home page section updated',
@@ -2936,5 +2938,10 @@ return [
             'heading' => 'Page speed',
             'line' => 'Latest result for :strategy, :url: score :score, LCP :lcp s, CLS :cls.',
         ],
+    ],
+
+    'changeSets' => [
+        'notOpen' => 'This change set is no longer open.',
+        'failed' => 'The change set could not be processed. Nothing was saved.',
     ],
 ];

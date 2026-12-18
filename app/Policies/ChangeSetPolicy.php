@@ -26,4 +26,20 @@ class ChangeSetPolicy
     {
         return $user->id === $changeSet->user_id;
     }
+
+    /**
+     * Determine whether the user can publish the drafts of the set.
+     */
+    public function publish(User $user, ChangeSet $changeSet): bool
+    {
+        return $user->id === $changeSet->user_id;
+    }
+
+    /**
+     * Determine whether the user can discard the drafts of the set.
+     */
+    public function discard(User $user, ChangeSet $changeSet): bool
+    {
+        return $user->id === $changeSet->user_id;
+    }
 }

@@ -1166,6 +1166,8 @@ return [
             ],
             'change_set' => [
                 'undone' => 'Änderungssatz rückgängig gemacht',
+                'published' => 'Änderungssatz veröffentlicht',
+                'discarded' => 'Änderungssatz verworfen',
             ],
             'home_section' => [
                 'updated' => 'Startseitenabschnitt geändert',
@@ -2936,5 +2938,10 @@ return [
             'heading' => 'Seitengeschwindigkeit',
             'line' => 'Letztes Ergebnis für :strategy, :url: Wert :score, LCP :lcp s, CLS :cls.',
         ],
+    ],
+
+    'changeSets' => [
+        'notOpen' => 'Dieser Änderungssatz ist nicht mehr offen.',
+        'failed' => 'Der Änderungssatz konnte nicht verarbeitet werden. Es wurde nichts gespeichert.',
     ],
 ];

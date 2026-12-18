@@ -1166,6 +1166,8 @@ return [
             ],
             'change_set' => [
                 'undone' => 'Cofnięto zestaw zmian',
+                'published' => 'Opublikowano zestaw zmian',
+                'discarded' => 'Odrzucono zestaw zmian',
             ],
             'home_section' => [
                 'updated' => 'Zmieniono sekcję strony głównej',
@@ -2944,5 +2946,10 @@ return [
             'heading' => 'Szybkość strony',
             'line' => 'Ostatni wynik dla :strategy, :url: ocena :score, LCP :lcp s, CLS :cls.',
         ],
+    ],
+
+    'changeSets' => [
+        'notOpen' => 'Ten zestaw zmian nie jest już otwarty.',
+        'failed' => 'Nie udało się obsłużyć zestawu zmian. Nic nie zapisano.',
     ],
 ];

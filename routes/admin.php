@@ -226,6 +226,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('change-sets.show');
         Route::post('/change-sets/{changeSet}/undo', [ChangeSetController::class, 'undo'])
             ->name('change-sets.undo');
+        Route::post('/change-sets/{changeSet}/publish', [ChangeSetController::class, 'publish'])
+            ->name('change-sets.publish');
+        Route::post('/change-sets/{changeSet}/discard', [ChangeSetController::class, 'discard'])
+            ->name('change-sets.discard');
         Route::post('/change-entries/{changeEntry}/undo', [ChangeSetController::class, 'undoEntry'])
             ->name('change-entries.undo');
 

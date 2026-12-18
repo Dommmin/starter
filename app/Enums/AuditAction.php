@@ -86,6 +86,8 @@ enum AuditAction: string
     case ContentBlockDeleted = 'content_block.deleted';
     case RecordRevisionRestored = 'content.revision_restored';
     case ChangeSetUndone = 'change_set.undone';
+    case ChangeSetPublished = 'change_set.published';
+    case ChangeSetDiscarded = 'change_set.discarded';
 
     case CommentApproved = 'comment.approved';
     case CommentHidden = 'comment.hidden';

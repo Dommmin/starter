@@ -65,7 +65,12 @@ export function LeadMagnetOffer({
     };
 
     return (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <form
+            onSubmit={submit}
+            noValidate
+            aria-label={ctaLabel}
+            className="flex flex-col gap-4"
+        >
             <TextField
                 name="newsletter_email"
                 type="email"

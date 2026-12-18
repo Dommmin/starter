@@ -86,13 +86,16 @@ test.describe('lead magnets', () => {
             guest.getByRole('heading', { level: 1, name: title }),
         ).toBeVisible();
 
-        await guest.getByLabel('E-mail address').fill(email);
-        await guest.getByRole('checkbox').check();
-        await guest
+        // The footer holds the newsletter form too: stay inside the material's.
+        const offer = guest.getByRole('form', { name: 'Send me the material' });
+        await offer.getByLabel('E-mail address').fill(email);
+        await offer.getByRole('checkbox').check();
+        await offer
             .getByRole('button', { name: 'Send me the material' })
             .click();
         await expect(
-            guest.getByText('Check your inbox', { exact: false }),
+            // Said in place of the form and in the toast.
+            guest.getByText('Check your inbox', { exact: false }).first(),
         ).toBeVisible();
 
         // The address is new, so the material comes with the confirmation.
@@ -107,16 +110,17 @@ test.describe('lead magnets', () => {
         await guest.goto(
             linkTo(await mailHtml(request, confirmation?.ID ?? ''), '/confirm'),
         );
-        await expect(guest.getByRole('heading', { level: 1 })).toContainText(
-            /confirm|subscription/i,
-        );
+        await guest
+            .getByRole('button', { name: 'Confirm subscription' })
+            .click();
 
+        // The material comes in the mail that confirms the subscription.
         await expect
             .poll(
                 async () => (await latestMail(request, email))?.Subject ?? null,
-                { timeout: 20_000, message: 'material mail in Mailpit' },
+                { timeout: 20_000, message: 'confirmed mail in Mailpit' },
             )
-            .toContain(title);
+            .toBe('Your subscription is confirmed');
 
         const delivery = await latestMail(request, email);
         const download = await guest.request.get(

@@ -7,6 +7,7 @@ use App\Models\ArticleTranslation;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\HomeSection;
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\User;
@@ -104,6 +105,17 @@ test('the command creates the demo home sections on an empty database once', fun
     $this->artisan('app:e2e-prepare')->assertSuccessful();
 
     expect(HomeSection::query()->count())->toBe($count);
+});
+
+test('the command keeps one scanned PDF ready for the material journey', function () {
+    $this->artisan('app:e2e-prepare')->assertSuccessful();
+    $this->artisan('app:e2e-prepare')->assertSuccessful();
+
+    $file = MediaAsset::query()->where('mime', 'application/pdf')->sole();
+
+    expect($file->hasPassedScan())->toBeTrue()
+        ->and($file->mime)->toBe('application/pdf');
+    Storage::disk('media')->assertExists($file->path);
 });
 
 test('the command resets the contact rate limit of the browser host', function () {

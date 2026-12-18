@@ -8,6 +8,7 @@ use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
 use App\Data\Navigation\MenuItemInputData;
 use App\Enums\MenuItemType;
 use App\Enums\MenuLocation;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Http\Requests\Admin\Navigation\MenuItemInputRules;
 use App\Models\MenuItem;
@@ -58,6 +59,8 @@ final class SaveMenuItemDraftTool implements Tool
             return $this->create($arguments);
         } catch (ChangeSetFull) {
             return $this->refused(self::FULL);
+        } catch (ChangeSetClosed) {
+            return $this->refused(self::CLOSED);
         } catch (ValidationException $exception) {
             return $this->refused($exception->validator->errors()->first());
         }

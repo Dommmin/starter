@@ -7,6 +7,7 @@ use App\Contracts\Content\Snapshotable;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
@@ -66,6 +67,7 @@ class ChangeRecorder
     public function create(ChangeSet $set, callable $create): Model
     {
         return DB::transaction(function () use ($set, $create): Model {
+            $this->refuseClosedSet($set);
             $this->refuseFullSet($set);
 
             $created = $this->supported($create());
@@ -82,11 +84,16 @@ class ChangeRecorder
      * content gets no entry.
      *
      * @param  callable(): Model  $update  Returns the updated record.
+     * @param  bool  $bypassLimit  Records bookkeeping of a publish into a set the chat already filled. Only the publish and the discard of a set may use it.
      */
-    public function update(ChangeSet $set, Model $record, callable $update): Model
+    public function update(ChangeSet $set, Model $record, callable $update, bool $bypassLimit = false): Model
     {
-        return DB::transaction(function () use ($set, $record, $update): Model {
-            $this->refuseFullSet($set);
+        return DB::transaction(function () use ($set, $record, $update, $bypassLimit): Model {
+            $this->refuseClosedSet($set);
+
+            if (! $bypassLimit) {
+                $this->refuseFullSet($set);
+            }
 
             $before = $this->snapshot($this->fresh($this->supported($record)));
 
@@ -198,6 +205,22 @@ class ChangeRecorder
         $last = $set->entries()->max('position');
 
         return $last === null ? 0 : (int) $last + 1;
+    }
+
+    /**
+     * A published or discarded set is closed: a step of a chat message that
+     * is still running must not write into it.
+     */
+    private function refuseClosedSet(ChangeSet $set): void
+    {
+        $open = ChangeSet::query()
+            ->whereKey($set->getKey())
+            ->where('status', ChangeSetStatus::Open->value)
+            ->exists();
+
+        if (! $open) {
+            throw new ChangeSetClosed('The change set is no longer open.');
+        }
     }
 
     private function refuseFullSet(ChangeSet $set): void

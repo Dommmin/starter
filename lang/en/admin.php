@@ -2941,6 +2941,7 @@ return [
     ],
 
     'changeSets' => [
+        'busy' => 'The chat message of this change set is still being answered. Wait for it to finish.',
         'notOpen' => 'This change set is no longer open.',
         'failed' => 'The change set could not be processed. Nothing was saved.',
     ],

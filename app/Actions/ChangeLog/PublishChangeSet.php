@@ -16,11 +16,13 @@ use App\Data\Content\ArticleTranslationInputData;
 use App\Data\Content\PageTranslationInputData;
 use App\Enums\AuditAction;
 use App\Enums\ChangeSetStatus;
+use App\Enums\ChatRunStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
+use App\Models\ChatMessageRun;
 use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MenuItem;
@@ -49,6 +51,10 @@ use Illuminate\Validation\ValidationException;
  * changed after the copy was made is never overwritten in silence: its entry
  * is reported as a conflict and skipped. An entry the person may not publish
  * is refused; the other entries are still published.
+ *
+ * Every record is published once, however many entries the set holds for it:
+ * the later entries of a working copy belong to the copy and never become a
+ * second live page.
  */
 class PublishChangeSet
 {
@@ -78,8 +84,13 @@ class PublishChangeSet
             throw ValidationException::withMessages(['set' => __('admin.changeSets.notOpen')]);
         }
 
+        // The chat message that opened the set may still be writing into it.
+        if ($this->hasActiveRun($set)) {
+            throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
+        }
+
         return DB::transaction(function () use ($set, $actor): PublishOutcomeData {
-            $entries = $set->entries()->get();
+            $entries = $this->units($set->entries()->get());
 
             $published = [];
             $conflicts = [];
@@ -128,47 +139,91 @@ class PublishChangeSet
     }
 
     /**
-     * Entries of pages and articles, in the order they were recorded.
+     * A chat message that is still queued or running may write into the set.
+     */
+    private function hasActiveRun(ChangeSet $set): bool
+    {
+        return ChatMessageRun::query()
+            ->where('change_set_id', $set->id)
+            ->whereIn('status', [ChatRunStatus::Queued->value, ChatRunStatus::Running->value])
+            ->exists();
+    }
+
+    /**
+     * One entry per record, in the order the records were first touched. The
+     * later entries of a record belong to the first one: a working copy the
+     * chat changed again is published through the entry that made it, and a
+     * record is never published twice.
      *
      * @param  Collection<int, ChangeEntry>  $entries
      * @return list<ChangeEntry>
      */
-    private function content(Collection $entries): array
+    private function units(Collection $entries): array
+    {
+        $units = [];
+
+        foreach ($entries as $entry) {
+            $key = $entry->subject_type.':'.$entry->subject_id;
+
+            if (! isset($units[$key])) {
+                $units[$key] = $entry;
+
+                continue;
+            }
+
+            // The entry that made the working copy carries the original; a
+            // later entry of the copy never does.
+            if (is_numeric($entry->after['_working_copy_of'] ?? null)) {
+                $units[$key] = $entry;
+            }
+        }
+
+        return array_values($units);
+    }
+
+    /**
+     * Entries of pages and articles, in the order they were recorded.
+     *
+     * @param  list<ChangeEntry>  $entries
+     * @return list<ChangeEntry>
+     */
+    private function content(array $entries): array
     {
         $types = [(new Page)->getMorphClass(), (new Article)->getMorphClass()];
 
-        return $entries->filter(fn (ChangeEntry $entry): bool => in_array($entry->subject_type, $types, true))->values()->all();
+        return array_values(array_filter($entries, fn (ChangeEntry $entry): bool => in_array($entry->subject_type, $types, true)));
     }
 
     /**
      * Entries of services, FAQ questions and home sections.
      *
-     * @param  Collection<int, ChangeEntry>  $entries
+     * @param  list<ChangeEntry>  $entries
      * @return list<ChangeEntry>
      */
-    private function records(Collection $entries): array
+    private function records(array $entries): array
     {
         $types = [(new Service)->getMorphClass(), (new Faq)->getMorphClass(), (new HomeSection)->getMorphClass()];
 
-        return $entries->filter(fn (ChangeEntry $entry): bool => in_array($entry->subject_type, $types, true))->values()->all();
+        return array_values(array_filter($entries, fn (ChangeEntry $entry): bool => in_array($entry->subject_type, $types, true)));
     }
 
     /**
-     * @param  Collection<int, ChangeEntry>  $entries
+     * @param  list<ChangeEntry>  $entries
      * @return list<ChangeEntry>
      */
-    private function menuItems(Collection $entries): array
+    private function menuItems(array $entries): array
     {
         $type = (new MenuItem)->getMorphClass();
 
-        return $entries->filter(fn (ChangeEntry $entry): bool => $entry->subject_type === $type)->values()->all();
+        return array_values(array_filter($entries, fn (ChangeEntry $entry): bool => $entry->subject_type === $type));
     }
 
     /**
      * A page or an article whose entry was not published must not be pointed
-     * at by a menu item of the same set: the item stays hidden.
+     * at by a menu item of the same set: the item stays hidden. The ids are
+     * kept apart per type, so a page never blocks an article.
      *
-     * @param  list<int>  $blocked
+     * @param  array<string, list<int>>  $blocked
      */
     private function block(ChangeEntry $entry, array &$blocked): void
     {
@@ -178,37 +233,49 @@ class PublishChangeSet
             return;
         }
 
-        $blocked[] = $entry->subject_id;
+        $blocked[$entry->subject_type][] = $entry->subject_id;
         $original = $entry->after['_working_copy_of'] ?? null;
 
         if (is_numeric($original)) {
-            $blocked[] = (int) $original;
+            $blocked[$entry->subject_type][] = (int) $original;
         }
     }
 
     /**
-     * @param  list<int>  $blocked
+     * One entry per savepoint: an entry that is refused leaves none of its
+     * writes behind, whatever it had done before it failed.
+     *
+     * @param  array<string, list<int>>  $blocked
      * @return array{outcome: string, fields?: list<string>, reason?: string}
      */
     private function publishEntry(ChangeEntry $entry, ChangeSet $set, User $actor, array $blocked): array
     {
-        $class = Relation::getMorphedModel($entry->subject_type) ?? $entry->subject_type;
-
         try {
-            return match ($class) {
-                Page::class => $this->publishPage($entry, $set, $actor),
-                Article::class => $this->publishArticle($entry, $set, $actor),
-                Service::class => $this->publishService($entry, $actor),
-                Faq::class => $this->publishFaq($entry, $actor),
-                HomeSection::class => $this->publishHomeSection($entry, $actor),
-                MenuItem::class => $this->publishMenuItem($entry, $actor, $blocked),
-                default => $this->refused('unsupported'),
-            };
+            return DB::transaction(fn (): array => $this->publish($entry, $set, $actor, $blocked));
         } catch (ValidationException $exception) {
             return $this->refused($this->reason($exception));
         } catch (ModelNotFoundException) {
             return $this->refused('missing');
         }
+    }
+
+    /**
+     * @param  array<string, list<int>>  $blocked
+     * @return array{outcome: string, fields?: list<string>, reason?: string}
+     */
+    private function publish(ChangeEntry $entry, ChangeSet $set, User $actor, array $blocked): array
+    {
+        $class = Relation::getMorphedModel($entry->subject_type) ?? $entry->subject_type;
+
+        return match ($class) {
+            Page::class => $this->publishPage($entry, $set, $actor),
+            Article::class => $this->publishArticle($entry, $set, $actor),
+            Service::class => $this->publishService($entry, $actor),
+            Faq::class => $this->publishFaq($entry, $actor),
+            HomeSection::class => $this->publishHomeSection($entry, $actor),
+            MenuItem::class => $this->publishMenuItem($entry, $actor, $blocked),
+            default => $this->refused('unsupported'),
+        };
     }
 
     /**
@@ -317,13 +384,18 @@ class PublishChangeSet
             return $this->refused('missing');
         }
 
+        // A person saving the live record between the comparison and the
+        // apply must not be overwritten: the record stays locked until the
+        // transaction ends.
+        $original = $this->locked($original);
+
         $fields = array_values(array_diff(
             ApplySnapshot::changedFields($stored, $this->recorder->snapshot($original)),
             ['_visibility'],
         ));
 
         // The person changed the live record after the copy was made: the
-        // publish would overwrite what they wrote.
+        // publish would overwrite what they wrote. The copy stays a draft.
         if ($fields !== []) {
             return ['outcome' => 'conflict', 'fields' => $fields];
         }
@@ -340,13 +412,28 @@ class PublishChangeSet
             $this->apply->handle($current, $content, $actor);
 
             return $current;
-        });
+        }, bypassLimit: true);
 
         $copy instanceof Page
             ? $this->deletePage->handle($copy->fresh() ?? $copy, $actor)
             : $this->deleteArticle->handle($copy->fresh() ?? $copy, $actor);
 
         return ['outcome' => 'published'];
+    }
+
+    /**
+     * The live record and its translations, locked for the rest of the
+     * transaction.
+     */
+    private function locked(Page|Article $original): Page|Article
+    {
+        $locked = $original::withTrashed()->whereKey($original->getKey())->lockForUpdate()->first() ?? $original;
+
+        $scope = $locked instanceof Page ? PageTranslation::LIVE_PARENT_SCOPE : ArticleTranslation::LIVE_PARENT_SCOPE;
+
+        $locked->translations()->withoutGlobalScope($scope)->lockForUpdate()->get();
+
+        return $locked;
     }
 
     /**
@@ -410,7 +497,7 @@ class PublishChangeSet
     }
 
     /**
-     * @param  list<int>  $blocked
+     * @param  array<string, list<int>>  $blocked
      * @return array{outcome: string, reason?: string}
      */
     private function publishMenuItem(ChangeEntry $entry, User $actor, array $blocked): array
@@ -426,9 +513,10 @@ class PublishChangeSet
         }
 
         $target = $item->page_id ?? $item->article_id;
+        $type = $item->page_id !== null ? (new Page)->getMorphClass() : (new Article)->getMorphClass();
 
         // An item never points visitors at a record that is not visible.
-        if ($target !== null && (in_array($target, $blocked, true) || ! $this->targetIsVisible($item))) {
+        if ($target !== null && (in_array($target, $blocked[$type] ?? [], true) || ! $this->targetIsVisible($item))) {
             return $this->refused('target_unpublished');
         }
 

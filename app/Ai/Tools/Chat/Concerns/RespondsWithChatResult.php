@@ -15,6 +15,8 @@ trait RespondsWithChatResult
 
     public const string NOT_FOUND = 'Nie znaleziono rekordu o podanym id.';
 
+    public const string CLOSED = 'Zestaw został już opublikowany albo odrzucony.';
+
     protected function saved(Model $record, string $editRoute, string $message): string
     {
         return $this->encode([

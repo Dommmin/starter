@@ -4,18 +4,26 @@ use App\Actions\ChangeLog\DiscardChangeSet;
 use App\Actions\ChangeLog\PublishChangeSet;
 use App\Actions\ChangeLog\UndoChangeSet;
 use App\Actions\Content\UpdatePage;
+use App\Actions\Services\UpdateService;
 use App\Ai\Tools\Chat\ChatToolContext;
+use App\Ai\Tools\Chat\SaveArticleDraftTool;
 use App\Ai\Tools\Chat\SaveMenuItemDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
 use App\Data\Content\PageTranslationInputData;
 use App\Enums\AuditAction;
+use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
+use App\Enums\ChatRunStatus;
 use App\Enums\PublicationStatus;
 use App\Enums\UserRole;
+use App\Models\Article;
+use App\Models\ArticleTranslation;
 use App\Models\AuditLog;
+use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
+use App\Models\ChatMessageRun;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
@@ -23,6 +31,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use Laravel\Ai\Tools\Request;
+use Mockery\MockInterface;
 
 beforeEach(function (): void {
     config(['fortify.require_two_factor_for_admin' => false]);
@@ -291,4 +300,238 @@ test('the author publishes the set through the route and can neither publish nor
     $this->actingAs($actor)->postJson(route('admin.change-sets.discard', $context->set))->assertStatus(422);
 
     expect(ChangeSet::query()->count())->toBe(1);
+});
+
+/**
+ * An article visitors see, in the language of the tests.
+ */
+function publishLiveArticle(): Article
+{
+    $article = Article::factory()->create();
+
+    ArticleTranslation::factory()->for($article)->published()->create([
+        'locale' => 'en',
+        'title' => 'Live article',
+        'slug' => 'live-article',
+        'body' => null,
+        'body_markdown' => 'Old body',
+    ]);
+
+    return $article;
+}
+
+/**
+ * A person saves the live page in the form after the copy was made.
+ */
+function publishHumanEdit(Page $page, User $actor): void
+{
+    $fresh = $page->fresh();
+
+    app(UpdatePage::class)->handle(
+        $fresh,
+        $actor,
+        ['en' => new PageTranslationInputData(
+            title: 'Tytuł człowieka',
+            slug: 'live-page',
+            metaDescription: null,
+            body: null,
+            bodyMarkdown: 'Treść człowieka',
+            status: PublicationStatus::Published,
+        )],
+        ['en'],
+        $fresh->updated_at?->toIso8601String() ?? '',
+    );
+}
+
+test('a working copy edited by its own id stays a draft when the live page conflicts', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $page = publishLivePage();
+
+    $copy = publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Tytuł kopii']);
+    publishDraft(new SavePageDraftTool($context), ['id' => $copy['id'], 'title' => 'Tytuł kopii po zmianie']);
+    $create = $context->set->entries()->firstOrFail();
+
+    publishHumanEdit($page, $actor);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $original = PageTranslation::query()->where('page_id', $page->id)->firstOrFail();
+    $copies = PageTranslation::query()->where('page_id', $copy['id'])->get();
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->conflicts)->toHaveCount(1)
+        ->and($outcome->conflicts[0]['entryId'])->toBe($create->id)
+        ->and($outcome->refused)->toBe([])
+        ->and($original->title)->toBe('Tytuł człowieka')
+        ->and($original->body_markdown)->toBe('Treść człowieka')
+        ->and(Page::withTrashed()->findOrFail($copy['id'])->trashed())->toBeFalse()
+        ->and($copies)->not->toBeEmpty()
+        ->and($copies->every(fn (PageTranslation $translation): bool => $translation->status === PublicationStatus::Draft))->toBeTrue();
+});
+
+test('a working copy edited by its own id publishes its latest content in one result entry', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $page = publishLivePage();
+
+    $copy = publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Tytuł kopii']);
+    publishDraft(new SavePageDraftTool($context), [
+        'id' => $copy['id'],
+        'title' => 'Tytuł po zmianie',
+        'body_markdown' => 'Treść po zmianie',
+    ]);
+    $create = $context->set->entries()->firstOrFail();
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $original = PageTranslation::query()->where('page_id', $page->id)->firstOrFail();
+
+    expect($outcome->published)->toBe([$create->id])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($outcome->refused)->toBe([])
+        ->and($original->title)->toBe('Tytuł po zmianie')
+        ->and($original->body_markdown)->toBe('Treść po zmianie')
+        ->and($original->slug)->toBe('live-page')
+        ->and(Page::withTrashed()->findOrFail($copy['id'])->trashed())->toBeTrue();
+});
+
+test('a second edit of the same live page reuses the working copy of the set', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $page = publishLivePage();
+
+    $first = publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Pierwszy tytuł']);
+    $second = publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Drugi tytuł']);
+
+    $creates = $context->set->entries()->get()
+        ->filter(fn (ChangeEntry $entry): bool => $entry->operation === ChangeOperation::Create);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $original = PageTranslation::query()->where('page_id', $page->id)->firstOrFail();
+
+    expect($second['id'])->toBe($first['id'])
+        ->and($creates)->toHaveCount(1)
+        ->and($outcome->published)->toHaveCount(1)
+        ->and($outcome->refused)->toBe([])
+        ->and($original->title)->toBe('Drugi tytuł');
+});
+
+test('a set filled with 50 entries still publishes its working copy', function () {
+    $actor = User::factory()->admin()->create();
+    $context = publishContext($actor);
+    $page = publishLivePage();
+
+    publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Nowy tytuł']);
+
+    // The chat filled the set and told the person to publish it.
+    foreach (range(1, 49) as $position) {
+        ChangeEntry::factory()->for($context->set)->create([
+            'position' => $position,
+            'subject_type' => (new Page)->getMorphClass(),
+            'subject_id' => 9999,
+            'operation' => ChangeOperation::Update,
+        ]);
+    }
+
+    expect($context->set->entries()->count())->toBe(50);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $original = PageTranslation::query()->where('page_id', $page->id)->firstOrFail();
+
+    expect($outcome->published)->toHaveCount(1)
+        ->and($outcome->refused)->toHaveCount(1)
+        ->and($outcome->refused[0]['reason'])->toBe('missing')
+        ->and($original->title)->toBe('Nowy tytuł')
+        ->and($context->set->entries()->count())->toBe(51)
+        ->and($context->set->fresh()->status)->toBe(ChangeSetStatus::Published);
+});
+
+test('publishing a working copy of an article writes its content on the live article', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $article = publishLiveArticle();
+
+    $copy = publishDraft(new SaveArticleDraftTool($context), [
+        'id' => $article->id,
+        'title' => 'Nowy tytuł artykułu',
+        'body_markdown' => 'Nowa treść artykułu',
+    ]);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $original = ArticleTranslation::query()->where('article_id', $article->id)->firstOrFail();
+
+    expect($outcome->published)->toHaveCount(1)
+        ->and($outcome->conflicts)->toBe([])
+        ->and($original->title)->toBe('Nowy tytuł artykułu')
+        ->and($original->body_markdown)->toBe('Nowa treść artykułu')
+        ->and($original->slug)->toBe('live-article')
+        ->and($original->status)->toBe(PublicationStatus::Published)
+        ->and(Article::withTrashed()->findOrFail($copy['id'])->trashed())->toBeTrue();
+});
+
+test('an entry whose record is gone is refused as missing', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+
+    $page = publishDraft(new SavePageDraftTool($context), ['title' => 'Nowa strona', 'slug' => 'nowa-strona']);
+    $entry = $context->set->entries()->sole();
+
+    Page::query()->findOrFail($page['id'])->delete();
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->refused)->toBe([['entryId' => $entry->id, 'reason' => 'missing']])
+        ->and($context->set->fresh()->status)->toBe(ChangeSetStatus::Open);
+});
+
+test('an unexpected failure rolls the whole publish back', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+
+    $page = publishDraft(new SavePageDraftTool($context), ['title' => 'Nowa strona', 'slug' => 'nowa-strona']);
+    $service = publishDraft(new SaveServiceDraftTool($context), ['name' => 'Nowa usługa', 'description' => 'Opis usługi']);
+
+    $this->mock(UpdateService::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('handle')->andThrow(new RuntimeException('Zapis usługi się nie powiódł'));
+    });
+
+    $this->actingAs($actor)->postJson(route('admin.change-sets.publish', $context->set))->assertStatus(422);
+
+    expect(PageTranslation::query()->where('page_id', $page['id'])->firstOrFail()->status)->toBe(PublicationStatus::Draft)
+        ->and(Service::query()->findOrFail($service['id'])->published)->toBeFalse()
+        ->and($context->set->fresh()->status)->toBe(ChangeSetStatus::Open);
+});
+
+test('a set whose chat message is still queued or running cannot be published or discarded', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+
+    $page = publishDraft(new SavePageDraftTool($context), ['title' => 'Nowa strona', 'slug' => 'nowa-strona']);
+
+    $run = ChatMessageRun::factory()->create([
+        'user_id' => $actor->id,
+        'change_set_id' => $context->set->id,
+        'status' => ChatRunStatus::Queued,
+    ]);
+
+    foreach ([ChatRunStatus::Queued, ChatRunStatus::Running] as $status) {
+        $run->forceFill(['status' => $status])->save();
+
+        $this->actingAs($actor)->postJson(route('admin.change-sets.publish', $context->set))->assertStatus(422);
+        $this->actingAs($actor)->postJson(route('admin.change-sets.discard', $context->set))->assertStatus(422);
+    }
+
+    expect($context->set->fresh()->status)->toBe(ChangeSetStatus::Open)
+        ->and(PageTranslation::query()->where('page_id', $page['id'])->firstOrFail()->status)->toBe(PublicationStatus::Draft);
+
+    $run->forceFill(['status' => ChatRunStatus::Done])->save();
+
+    $this->actingAs($actor)->post(route('admin.change-sets.publish', $context->set))->assertRedirect();
+
+    expect($context->set->fresh()->status)->toBe(ChangeSetStatus::Published);
 });

@@ -6,7 +6,9 @@ use App\Actions\Services\UpdateService;
 use App\Data\Content\PageTranslationInputData;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
+use App\Enums\ChangeSetStatus;
 use App\Enums\PublicationStatus;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Models\ChangeEntry;
 use App\Models\Page;
@@ -227,4 +229,54 @@ test('refuses a record type the change log does not keep', function () {
         ->toThrow(InvalidArgumentException::class);
 
     expect(ChangeEntry::query()->count())->toBe(0);
+});
+
+test('refuses to record into a set that is no longer open', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = User::factory()->editor()->create();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = recorderService();
+
+    $set->forceFill(['status' => ChangeSetStatus::Published])->save();
+
+    expect(fn (): Service => $recorder->update(
+        $set,
+        $service,
+        fn (): Service => recorderUpdateService($service, ['name' => 'Nowa nazwa'], $actor),
+    ))->toThrow(ChangeSetClosed::class);
+
+    expect(fn (): Service => $recorder->create($set, fn (): Service => app(CreateService::class)->handle([
+        'name' => 'Druga',
+        'description' => 'Opis drugiej',
+        'slug' => 'druga',
+        'published' => true,
+    ], null, $actor)))->toThrow(ChangeSetClosed::class);
+
+    expect(ChangeEntry::query()->count())->toBe(0)
+        ->and($service->fresh()->name)->toBe('Stara nazwa');
+});
+
+test('the limit can be bypassed for the bookkeeping of a publish', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = User::factory()->editor()->create();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = recorderService();
+
+    foreach (range(0, 49) as $position) {
+        ChangeEntry::factory()->for($set)->create([
+            'position' => $position,
+            'subject_type' => $service->getMorphClass(),
+            'subject_id' => $service->id,
+        ]);
+    }
+
+    $recorder->update(
+        $set,
+        $service,
+        fn (): Service => recorderUpdateService($service, ['name' => 'Nowa nazwa'], $actor),
+        bypassLimit: true,
+    );
+
+    expect(ChangeEntry::query()->count())->toBe(51)
+        ->and($service->fresh()->name)->toBe('Nowa nazwa');
 });

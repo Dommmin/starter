@@ -6,6 +6,7 @@ use App\Actions\Services\CreateService;
 use App\Actions\Services\UpdateService;
 use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
 use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Http\Requests\Admin\Services\StoreServiceRequest;
 use App\Models\Service;
@@ -55,6 +56,8 @@ final class SaveServiceDraftTool implements Tool
             return $id === null ? $this->create($arguments) : $this->change($id, $arguments);
         } catch (ChangeSetFull) {
             return $this->refused(self::FULL);
+        } catch (ChangeSetClosed) {
+            return $this->refused(self::CLOSED);
         } catch (ValidationException $exception) {
             return $this->refused($exception->validator->errors()->first());
         }

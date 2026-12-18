@@ -8,6 +8,7 @@ use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
 use App\Enums\ChangeOperation;
+use App\Enums\ChangeSetStatus;
 use App\Enums\HomeSectionType;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
@@ -328,4 +329,16 @@ test('refuses the fields of a home section that are not text', function () {
         ->and($formKey['status'])->toBe('refused')
         ->and($title['status'])->toBe('saved')
         ->and(HomeSection::query()->findOrFail($hero->id)->content->title)->toBe('Nowy nagłówek');
+});
+
+test('a write tool refuses to change a set that is no longer open', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $context->set->forceFill(['status' => ChangeSetStatus::Published])->save();
+
+    $output = saveDraft(new SavePageDraftTool($context), ['title' => 'Nowa strona', 'body_markdown' => 'Treść']);
+
+    expect($output['status'])->toBe('refused')
+        ->and($output['message'])->toBe(SavePageDraftTool::CLOSED)
+        ->and(ChangeEntry::query()->count())->toBe(0);
 });

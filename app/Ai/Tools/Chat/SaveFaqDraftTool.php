@@ -6,6 +6,7 @@ use App\Actions\Faqs\CreateFaq;
 use App\Actions\Faqs\UpdateFaq;
 use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
 use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Http\Requests\Admin\Faqs\StoreFaqRequest;
 use App\Models\Faq;
@@ -54,6 +55,8 @@ final class SaveFaqDraftTool implements Tool
             return $id === null ? $this->create($arguments) : $this->change($id, $arguments);
         } catch (ChangeSetFull) {
             return $this->refused(self::FULL);
+        } catch (ChangeSetClosed) {
+            return $this->refused(self::CLOSED);
         } catch (ValidationException $exception) {
             return $this->refused($exception->validator->errors()->first());
         }

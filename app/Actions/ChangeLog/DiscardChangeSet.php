@@ -8,7 +8,9 @@ use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetStatus;
+use App\Enums\ChatRunStatus;
 use App\Models\ChangeSet;
+use App\Models\ChatMessageRun;
 use App\Models\MenuItem;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -43,6 +45,11 @@ class DiscardChangeSet
             throw ValidationException::withMessages(['set' => __('admin.changeSets.notOpen')]);
         }
 
+        // The chat message that opened the set may still be writing into it.
+        if ($this->hasActiveRun($set)) {
+            throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
+        }
+
         return DB::transaction(function () use ($set, $actor): UndoOutcomeData {
             $outcome = $this->undoSet->handle($set, $actor);
 
@@ -57,6 +64,17 @@ class DiscardChangeSet
 
             return $outcome;
         });
+    }
+
+    /**
+     * A chat message that is still queued or running may write into the set.
+     */
+    private function hasActiveRun(ChangeSet $set): bool
+    {
+        return ChatMessageRun::query()
+            ->where('change_set_id', $set->id)
+            ->whereIn('status', [ChatRunStatus::Queued->value, ChatRunStatus::Running->value])
+            ->exists();
     }
 
     private function deleteHiddenMenuItems(ChangeSet $set, User $actor): void

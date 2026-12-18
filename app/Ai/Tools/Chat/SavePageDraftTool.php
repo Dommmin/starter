@@ -9,6 +9,7 @@ use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
 use App\Ai\Tools\Chat\Concerns\SavesWorkingCopy;
 use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
 use App\Enums\PublicationStatus;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use App\Models\Page;
@@ -60,6 +61,8 @@ final class SavePageDraftTool implements Tool
             return $id === null ? $this->create($arguments) : $this->change($id, $arguments);
         } catch (ChangeSetFull) {
             return $this->refused(self::FULL);
+        } catch (ChangeSetClosed) {
+            return $this->refused(self::CLOSED);
         } catch (ValidationException $exception) {
             return $this->refused($exception->validator->errors()->first());
         }

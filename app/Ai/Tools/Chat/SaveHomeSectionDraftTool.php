@@ -5,6 +5,7 @@ namespace App\Ai\Tools\Chat;
 use App\Actions\Home\UpdateHomeSection;
 use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
 use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
+use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
 use App\Http\Requests\Admin\HomeSections\HomeSectionContentRules;
 use App\Models\HomeSection;
@@ -111,6 +112,8 @@ final class SaveHomeSectionDraftTool implements Tool
             ));
         } catch (ChangeSetFull) {
             return $this->refused(self::FULL);
+        } catch (ChangeSetClosed) {
+            return $this->refused(self::CLOSED);
         } catch (ValidationException $exception) {
             return $this->refused($exception->validator->errors()->first());
         } catch (Throwable) {

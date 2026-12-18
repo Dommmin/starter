@@ -3,6 +3,7 @@
 namespace App\Ai\Tools\Chat\Concerns;
 
 use App\Ai\Tools\Chat\ChatToolContext;
+use App\Enums\ChangeOperation;
 use App\Services\ChangeLog\ChangeRecorder;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -12,19 +13,30 @@ use Illuminate\Support\Facades\DB;
  * The working copy of a published page or article: a draft duplicate that
  * the tool changes instead of the live record. The entry of the set
  * remembers which record the copy was made from and what that record held.
+ *
+ * One live record has at most one working copy in a set: a second change of
+ * the same live record is written on the copy the set already holds, so the
+ * set never carries two copies whose publish would fight over the original.
  */
 trait SavesWorkingCopy
 {
     /**
-     * @template TModel of Model
+     * The working copy of the live record in the set of the message: made on
+     * the first call, changed on every later one.
      *
-     * @param  TModel  $original
-     * @param  Closure(TModel): TModel  $duplicate  Makes the draft copy of the live record.
-     * @param  Closure(TModel): TModel  $update  Changes the copy.
+     * @param  Model  $original  The live page or article.
+     * @param  Closure  $duplicate  Makes the draft copy of the live record.
+     * @param  Closure  $update  Changes the copy.
      */
     protected function createWorkingCopy(ChatToolContext $context, Model $original, Closure $duplicate, Closure $update): Model
     {
         $recorder = app(ChangeRecorder::class);
+        $existing = $this->existingCopy($context, $original);
+
+        if ($existing !== null) {
+            return $recorder->update($context->set, $existing, fn (): Model => $update($existing));
+        }
+
         $snapshot = $recorder->snapshot($original);
 
         return DB::transaction(function () use ($context, $recorder, $original, $snapshot, $duplicate, $update): Model {
@@ -46,5 +58,31 @@ trait SavesWorkingCopy
 
             return $copy;
         });
+    }
+
+    /**
+     * The working copy this set already holds for the live record, if any.
+     */
+    private function existingCopy(ChatToolContext $context, Model $original): ?Model
+    {
+        $entries = $context->set->entries()
+            ->where('subject_type', $original->getMorphClass())
+            ->where('operation', ChangeOperation::Create->value)
+            ->get();
+
+        foreach ($entries as $entry) {
+            if ((int) ($entry->after['_working_copy_of'] ?? 0) !== (int) $original->getKey()) {
+                continue;
+            }
+
+            // A copy in the trash is gone for the chat: a new one is made.
+            $copy = $original->newQuery()->whereKey($entry->subject_id)->first();
+
+            if ($copy !== null) {
+                return $copy;
+            }
+        }
+
+        return null;
     }
 }

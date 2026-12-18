@@ -26,6 +26,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
@@ -59,6 +60,14 @@ class UndoChangeEntry
      */
     public function handle(ChangeEntry $entry, User $actor, ?ChangeSet $undoSet = null, bool $force = false): UndoOutcomeData
     {
+        // The controller authorizes the request; the action never undoes a
+        // step of another user's set on its own.
+        $set = $entry->changeSet()->firstOrFail();
+
+        if ($actor->cannot('undo', $set)) {
+            throw new AuthorizationException;
+        }
+
         return DB::transaction(function () use ($entry, $actor, $undoSet, $force): UndoOutcomeData {
             $refusal = $this->refusal($entry, $actor);
 

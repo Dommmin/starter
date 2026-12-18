@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Assistant\SeoMetaSuggestionController;
 use App\Http\Controllers\Admin\Assistant\TextRewriteController;
 use App\Http\Controllers\Admin\Assistant\TranslationSuggestionController;
 use App\Http\Controllers\Admin\Audit\AuditLogController;
+use App\Http\Controllers\Admin\ChangeLog\ChangeSetController;
 use App\Http\Controllers\Admin\Comments\CommentModerationController;
 use App\Http\Controllers\Admin\Contact\ContactMessageController;
 use App\Http\Controllers\Admin\ContactForms\ContactFormController;
@@ -209,6 +210,13 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::get('/audit', [AuditLogController::class, 'index'])
             ->name('audit.index')
             ->can('viewAny', AuditLog::class);
+
+        Route::get('/change-sets/{changeSet}', [ChangeSetController::class, 'show'])
+            ->name('change-sets.show');
+        Route::post('/change-sets/{changeSet}/undo', [ChangeSetController::class, 'undo'])
+            ->name('change-sets.undo');
+        Route::post('/change-entries/{changeEntry}/undo', [ChangeSetController::class, 'undoEntry'])
+            ->name('change-entries.undo');
 
         Route::get('/quality', ContentQualityController::class)
             ->name('quality.index')

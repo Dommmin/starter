@@ -175,6 +175,8 @@ return [
         'verified' => 'potwierdzenie e-maila',
         'role' => 'rola',
         'action' => 'akcja',
+        'force' => 'wymuszenie cofnięcia',
+        'force.*' => 'wymuszony wpis',
         'alt' => 'tekst alternatywny',
         'anchor' => 'kotwica',
         'answer' => 'odpowiedź',

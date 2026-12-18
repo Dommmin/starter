@@ -1299,6 +1299,27 @@ declare namespace App {
             };
         }
         namespace ChangeLog {
+            export type ChangeEntryData = {
+                id: number;
+                position: number;
+                subjectType: string | null;
+                subjectId: number;
+                operation: App.Enums.ChangeOperation;
+                title: string;
+                changedFields: string[];
+                undoneAt: string | null;
+                pruned: boolean;
+                editUrl: string | null;
+            };
+            export type ChangeSetData = {
+                id: number;
+                source: App.Enums.ChangeSetSource;
+                status: App.Enums.ChangeSetStatus;
+                summary: string | null;
+                createdAt: string | null;
+                undoneAt: string | null;
+                entries: App.Data.ChangeLog.ChangeEntryData[];
+            };
             export type UndoOutcomeData = {
                 undone: number[];
                 conflicts: {

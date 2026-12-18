@@ -175,6 +175,8 @@ return [
         'verified' => 'email verification',
         'role' => 'role',
         'action' => 'action',
+        'force' => 'forced undo',
+        'force.*' => 'forced entry',
         'alt' => 'alternative text',
         'anchor' => 'anchor',
         'answer' => 'answer',

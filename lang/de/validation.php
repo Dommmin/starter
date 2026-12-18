@@ -175,6 +175,8 @@ return [
         'verified' => 'E-Mail-Bestätigung',
         'role' => 'Rolle',
         'action' => 'Aktion',
+        'force' => 'erzwungenes Rückgängigmachen',
+        'force.*' => 'erzwungener Eintrag',
         'alt' => 'Alternativtext',
         'anchor' => 'Anker',
         'answer' => 'Antwort',

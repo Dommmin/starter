@@ -14,6 +14,7 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
@@ -42,6 +43,12 @@ class UndoChangeSet
      */
     public function handle(ChangeSet $set, User $actor, array $forceEntryIds = []): UndoOutcomeData
     {
+        // The controller authorizes the request; the action never undoes a
+        // set of another user on its own.
+        if ($actor->cannot('undo', $set)) {
+            throw new AuthorizationException;
+        }
+
         return DB::transaction(function () use ($set, $actor, $forceEntryIds): UndoOutcomeData {
             $undoSet = $this->recorder->open($actor, ChangeSetSource::Undo, null, null, $set);
             $entries = $set->entries()->reorder('position', 'desc')->get();

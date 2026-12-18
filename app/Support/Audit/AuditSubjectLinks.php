@@ -65,6 +65,24 @@ final class AuditSubjectLinks
     }
 
     /**
+     * The edit URL of one record, or null when its type is not linked or the
+     * record no longer exists.
+     */
+    public static function urlFor(string $subjectClass, ?int $subjectId): ?string
+    {
+        $type = self::typeFor($subjectClass);
+
+        if ($type === null || $subjectId === null) {
+            return null;
+        }
+
+        $class = self::MAP[$type]['class'];
+        $record = $class::query()->find($subjectId);
+
+        return $record === null ? null : route(self::MAP[$type]['route'], $record);
+    }
+
+    /**
      * The edit URL of every entry's record, keyed by audit entry id; one query
      * per record type instead of one per entry.
      *

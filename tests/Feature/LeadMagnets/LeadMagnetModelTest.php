@@ -6,6 +6,7 @@ use App\Models\LeadMagnetRequest;
 use App\Models\MediaAsset;
 use App\Models\NewsletterSubscriber;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 test('lead magnets are off by default and need the newsletter module', function () {
     expect(Module::LeadMagnets->isEnabled())->toBeFalse();
@@ -54,7 +55,9 @@ test('one request per subscriber and magnet', function () {
 
     LeadMagnetRequest::query()->create($attributes);
 
-    expect(fn () => LeadMagnetRequest::query()->create($attributes))
+    // Inside its own savepoint: PostgreSQL aborts the whole test transaction
+    // after a failed statement, so the count below could not run otherwise.
+    expect(fn () => DB::transaction(fn () => LeadMagnetRequest::query()->create($attributes)))
         ->toThrow(UniqueConstraintViolationException::class);
 
     expect($magnet->requests()->count())->toBe(1);

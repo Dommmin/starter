@@ -342,3 +342,24 @@ test('a write tool refuses to change a set that is no longer open', function () 
         ->and($output['message'])->toBe(SavePageDraftTool::CLOSED)
         ->and(ChangeEntry::query()->count())->toBe(0);
 });
+
+test('never edits a working copy that a human published in the meantime', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create([
+        'locale' => 'en',
+        'title' => 'Live page',
+        'slug' => 'live-page',
+        'body_markdown' => 'Old body',
+    ]);
+
+    $first = saveDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Copy title']);
+
+    PageTranslation::query()->where('page_id', $first['id'])->update(['status' => PublicationStatus::Published->value]);
+
+    $second = saveDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Second title']);
+
+    expect($second['id'])->not->toBe($first['id'])
+        ->and(PageTranslation::query()->where('page_id', $first['id'])->value('title'))->toBe('Copy title')
+        ->and(PageTranslation::query()->where('page_id', $second['id'])->value('status'))->toBe(PublicationStatus::Draft);
+});

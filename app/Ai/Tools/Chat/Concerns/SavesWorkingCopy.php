@@ -4,8 +4,10 @@ namespace App\Ai\Tools\Chat\Concerns;
 
 use App\Ai\Tools\Chat\ChatToolContext;
 use App\Enums\ChangeOperation;
+use App\Enums\PublicationStatus;
 use App\Services\ChangeLog\ChangeRecorder;
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -34,6 +36,12 @@ trait SavesWorkingCopy
         $existing = $this->existingCopy($context, $original);
 
         if ($existing !== null) {
+            $refusal = $context->authorize('update', $existing);
+
+            if ($refusal !== null) {
+                throw new AuthorizationException($refusal);
+            }
+
             return $recorder->update($context->set, $existing, fn (): Model => $update($existing));
         }
 
@@ -78,11 +86,27 @@ trait SavesWorkingCopy
             // A copy in the trash is gone for the chat: a new one is made.
             $copy = $original->newQuery()->whereKey($entry->subject_id)->first();
 
-            if ($copy !== null) {
+            // A copy a human published in the meantime is live content: it is
+            // never edited here, a new draft copy is made instead.
+            if ($copy !== null && ! $this->hasNonDraftTranslation($copy)) {
                 return $copy;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Whether any translation of the copy left the draft state.
+     */
+    private function hasNonDraftTranslation(Model $copy): bool
+    {
+        if (! method_exists($copy, 'translations')) {
+            return false;
+        }
+
+        return $copy->translations()
+            ->where('status', '!=', PublicationStatus::Draft->value)
+            ->exists();
     }
 }

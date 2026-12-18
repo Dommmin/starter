@@ -16,6 +16,7 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Localization\LocalizationConfig;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Validation\ValidationException;
@@ -63,6 +64,8 @@ final class SavePageDraftTool implements Tool
             return $this->refused(self::FULL);
         } catch (ChangeSetClosed) {
             return $this->refused(self::CLOSED);
+        } catch (AuthorizationException $exception) {
+            return $this->refused($exception->getMessage());
         } catch (ValidationException $exception) {
             return $this->refused($exception->validator->errors()->first());
         }

@@ -33,6 +33,7 @@ use Illuminate\Support\Arr;
  * @property string|null $url
  * @property string|null $label
  * @property bool $open_in_new_tab
+ * @property bool $hidden
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property CarbonImmutable|null $created_at
@@ -46,7 +47,7 @@ use Illuminate\Support\Arr;
  */
 #[Fillable([
     'location', 'locale', 'parent_id', 'position', 'type', 'page_id', 'article_id',
-    'anchor', 'url', 'label', 'open_in_new_tab', 'created_by', 'updated_by',
+    'anchor', 'url', 'label', 'open_in_new_tab', 'hidden', 'created_by', 'updated_by',
 ])]
 class MenuItem extends Model implements Snapshotable
 {
@@ -83,6 +84,7 @@ class MenuItem extends Model implements Snapshotable
             'type' => MenuItemType::class,
             'position' => 'integer',
             'open_in_new_tab' => 'boolean',
+            'hidden' => 'boolean',
         ];
     }
 

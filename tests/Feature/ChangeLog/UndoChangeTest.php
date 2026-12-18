@@ -166,7 +166,7 @@ test('undoing created service, faq and home section hides them', function (Closu
     ],
 ]);
 
-test('undoing a created menu item deletes it', function () {
+test('undoing a created menu item hides it', function () {
     $recorder = app(ChangeRecorder::class);
     $actor = undoActor();
     $set = $recorder->open($actor, ChangeSetSource::Assistant);
@@ -178,10 +178,11 @@ test('undoing a created menu item deletes it', function () {
     $undoEntry = ChangeSet::query()->findOrFail($outcome->undoSetId)->entries()->sole();
 
     expect($outcome->undone)->toBe([$entry->id])
-        ->and(MenuItem::query()->whereKey($item->id)->exists())->toBeFalse()
+        ->and(MenuItem::query()->whereKey($item->id)->exists())->toBeTrue()
+        ->and($item->fresh()->hidden)->toBeTrue()
         ->and($undoEntry->operation)->toBe(ChangeOperation::Update)
         ->and($undoEntry->before)->toEqual($entry->after)
-        ->and($undoEntry->after)->toBe(['_visibility' => 'deleted']);
+        ->and($undoEntry->after['_visibility'])->toBe('hidden');
 });
 
 test('undoing an update restores before', function () {
@@ -239,7 +240,7 @@ test('a manual edit after the step blocks the undo until it is forced', function
         ->and($entry->fresh()->undone_at)->not->toBeNull();
 });
 
-test('undoing a set deletes the menu item before the page goes to the trash', function () {
+test('undoing a set hides the menu item before the page goes to the trash', function () {
     $recorder = app(ChangeRecorder::class);
     $actor = undoAdmin();
     $set = $recorder->open($actor, ChangeSetSource::Assistant);
@@ -252,7 +253,8 @@ test('undoing a set deletes the menu item before the page goes to the trash', fu
     expect($outcome->undone)->toBe([$menuEntry->id, $pageEntry->id])
         ->and($outcome->conflicts)->toBe([])
         ->and($outcome->refused)->toBe([])
-        ->and(MenuItem::query()->whereKey($item->id)->exists())->toBeFalse()
+        ->and(MenuItem::query()->whereKey($item->id)->exists())->toBeTrue()
+        ->and($item->fresh()->hidden)->toBeTrue()
         ->and($page->fresh()->trashed())->toBeTrue()
         ->and($set->fresh()->undone_at)->not->toBeNull()
         ->and($set->fresh()->undone_by)->toBe($actor->id);

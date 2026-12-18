@@ -248,6 +248,7 @@ class ChangeRecorder
             $record instanceof Page, $record instanceof Article => $record->trashed() ? 'trashed' : 'live',
             $record instanceof Service, $record instanceof Faq => $record->published ? 'visible' : 'hidden',
             $record instanceof HomeSection => $record->enabled ? 'visible' : 'hidden',
+            $record instanceof MenuItem => $record->hidden ? 'hidden' : 'visible',
             default => 'visible',
         };
     }

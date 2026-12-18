@@ -7,7 +7,6 @@ use App\Actions\Content\ApplySnapshot;
 use App\Actions\Content\DeleteArticle;
 use App\Actions\Content\DeletePage;
 use App\Actions\Content\ManageTrashedContent;
-use App\Actions\Navigation\DeleteMenuItem;
 use App\Contracts\Content\Snapshotable;
 use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
@@ -36,7 +35,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Bring one recorded step back: an update gets the state it had before the
  * step, a created record is hidden (a page or an article goes to the trash,
- * a menu item the program created is deleted).
+ * a menu item is hidden as well).
  *
  * A record a person changed after the step is never overwritten in silence:
  * the entry is reported as a conflict with the fields that differ, and only
@@ -51,7 +50,6 @@ class UndoChangeEntry
         private readonly ContentSnapshots $snapshots,
         private readonly DeletePage $deletePage,
         private readonly DeleteArticle $deleteArticle,
-        private readonly DeleteMenuItem $deleteMenuItem,
         private readonly ManageTrashedContent $trashed,
         private readonly RecordAuditEvent $audit,
     ) {}
@@ -109,11 +107,7 @@ class UndoChangeEntry
 
             $set = $undoSet ?? $this->recorder->open($actor, ChangeSetSource::Undo, null, null, $entry->changeSet);
 
-            if ($record instanceof MenuItem && $entry->operation === ChangeOperation::Create) {
-                $this->deleteCreatedMenuItem($entry, $record, $set, $actor);
-            } else {
-                $this->revert($record, $target, $set, $actor);
-            }
+            $this->revert($record, $target, $set, $actor);
 
             $entry->forceFill(['undone_at' => now()])->save();
 
@@ -141,10 +135,6 @@ class UndoChangeEntry
             return 'pruned';
         }
 
-        if (($entry->after['_visibility'] ?? null) === 'deleted') {
-            return 'deleted';
-        }
-
         $record = $this->record($entry);
 
         if ($record === null) {
@@ -164,9 +154,9 @@ class UndoChangeEntry
 
     /**
      * What the undo does to the record, as the abilities the person needs:
-     * `delete` for a page or an article that goes to the trash and for a
-     * menu item that is removed, `restore` for one that comes back from the
-     * trash, `update` for content and for a publication flag.
+     * `delete` for a page or an article that goes to the trash, `restore`
+     * for one that comes back from the trash, `update` for content and for
+     * a visibility flag.
      *
      * @param  array<string, mixed>  $current
      * @param  array<string, mixed>  $target
@@ -174,10 +164,6 @@ class UndoChangeEntry
      */
     private function abilities(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current, array $target): array
     {
-        if ($entry->operation === ChangeOperation::Create && $record instanceof MenuItem) {
-            return ['delete'];
-        }
-
         $abilities = [];
 
         if ($this->changesContent($record, $current, $target)) {
@@ -223,8 +209,8 @@ class UndoChangeEntry
      * Fields the step changed that differ from what the record holds now:
      * the step would overwrite a newer change. A created record counts as
      * changed when its content moved on; a menu item also when sub-items
-     * exist under it, whoever created them, because deleting the item would
-     * delete them for good.
+     * exist under it, whoever created them, because hiding the item would
+     * hide them as well.
      *
      * @param  array<string, mixed>  $current
      * @return list<string>
@@ -420,45 +406,19 @@ class UndoChangeEntry
         match (true) {
             $record instanceof Service, $record instanceof Faq => $this->setFlag($record, 'published', $visibility === 'visible'),
             $record instanceof HomeSection => $this->setFlag($record, 'enabled', $visibility === 'visible'),
+            $record instanceof MenuItem => $this->setFlag($record, 'hidden', $visibility === 'hidden'),
             default => null,
         };
     }
 
     /**
-     * @param  Service|Faq|HomeSection  $record
+     * @param  Service|Faq|HomeSection|MenuItem  $record
      */
     private function setFlag(Model $record, string $field, bool $value): void
     {
         if ($record->getAttribute($field) !== $value) {
             $record->forceFill([$field => $value])->save();
         }
-    }
-
-    /**
-     * A menu item has no hidden state: the item the program created is
-     * deleted, and the undo is recorded in the set by hand because the
-     * record is gone afterwards.
-     */
-    private function deleteCreatedMenuItem(ChangeEntry $entry, MenuItem $record, ChangeSet $set, User $actor): void
-    {
-        $this->deleteMenuItem->handle($record, $actor);
-
-        ChangeEntry::query()->create([
-            'change_set_id' => $set->id,
-            'position' => $this->nextPosition($set),
-            'subject_type' => $record->getMorphClass(),
-            'subject_id' => $record->getKey(),
-            'operation' => ChangeOperation::Update,
-            'before' => $entry->after,
-            'after' => ['_visibility' => 'deleted'],
-        ]);
-    }
-
-    private function nextPosition(ChangeSet $set): int
-    {
-        $last = $set->entries()->max('position');
-
-        return $last === null ? 0 : (int) $last + 1;
     }
 
     /**

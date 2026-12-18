@@ -244,7 +244,7 @@ final class ShowContentTool implements Tool
             'title' => (string) $item->label,
             'url' => $item->url,
             'anchor' => $item->anchor,
-            'status' => $item->isTargetMissing() ? 'hidden' : 'published',
+            'status' => $item->hidden || $item->isTargetMissing() ? 'hidden' : 'published',
         ];
     }
 

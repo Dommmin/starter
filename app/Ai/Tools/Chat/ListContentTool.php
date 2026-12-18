@@ -211,7 +211,7 @@ final class ListContentTool implements Tool
                 'label' => (string) $item->label,
                 'location' => $item->location->value,
                 'locale' => $item->locale,
-                'status' => $item->isTargetMissing() ? 'hidden' : 'published',
+                'status' => $item->hidden || $item->isTargetMissing() ? 'hidden' : 'published',
             ])
             ->values()
             ->all();

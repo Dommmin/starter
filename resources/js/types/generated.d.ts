@@ -707,6 +707,7 @@ declare namespace App {
                     openInNewTab: boolean;
                     targetMissing: boolean;
                     draftTarget: boolean;
+                    hidden: boolean;
                     children: App.Data.Admin.Navigation.MenuTreeItemData[];
                 };
             }
@@ -2037,7 +2038,8 @@ declare namespace App {
             | 'text_rewrite'
             | 'message_classification'
             | 'faq_generator'
-            | 'reply_draft';
+            | 'reply_draft'
+            | 'chat';
         export type AuditAction =
             | 'page.created'
             | 'page.updated'
@@ -2124,6 +2126,7 @@ declare namespace App {
         export type ChangeOperation = 'create' | 'update';
         export type ChangeSetSource = 'assistant' | 'undo';
         export type ChangeSetStatus = 'open' | 'published' | 'discarded';
+        export type ChatRunStatus = 'queued' | 'running' | 'done' | 'failed';
         export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =

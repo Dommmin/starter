@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Webhooks;
 
+use App\Actions\Newsletter\MarkUndeliverable;
 use App\Actions\Newsletter\Unsubscribe;
+use App\Enums\NewsletterStatus;
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSetting;
 use App\Models\NewsletterSubscriber;
@@ -16,9 +18,14 @@ use Illuminate\Support\Str;
  */
 class MailerLiteWebhookController extends Controller
 {
+    private const array UNDELIVERABLE = [
+        'subscriber.bounced' => NewsletterStatus::Bounced,
+        'subscriber.spam_reported' => NewsletterStatus::Complained,
+    ];
+
     private const array LEAVING = ['subscriber.unsubscribed', 'subscriber.bounced', 'subscriber.spam_reported'];
 
-    public function __invoke(Request $request, Unsubscribe $unsubscribe): JsonResponse
+    public function __invoke(Request $request, Unsubscribe $unsubscribe, MarkUndeliverable $undeliverable): JsonResponse
     {
         $secret = (string) NewsletterSetting::current()->mailerlite_webhook_secret;
 
@@ -30,7 +37,9 @@ class MailerLiteWebhookController extends Controller
         $payload = $request->json()->all();
 
         foreach (is_array($payload['events'] ?? null) ? $payload['events'] : [$payload] as $event) {
-            if (! is_array($event) || ! in_array($event['type'] ?? $event['event'] ?? null, self::LEAVING, true)) {
+            $type = is_array($event) ? ($event['type'] ?? $event['event'] ?? null) : null;
+
+            if (! is_string($type) || ! in_array($type, self::LEAVING, true)) {
                 continue;
             }
 
@@ -42,9 +51,16 @@ class MailerLiteWebhookController extends Controller
 
             $subscriber = NewsletterSubscriber::query()->where('email', Str::lower(trim($email)))->first();
 
-            if ($subscriber !== null) {
-                $unsubscribe->handle($subscriber, sync: false);
+            if ($subscriber === null) {
+                continue;
             }
+
+            $status = self::UNDELIVERABLE[$type] ?? null;
+
+            // The provider reported it: nothing is sent back to it.
+            $status === null
+                ? $unsubscribe->handle($subscriber, sync: false)
+                : $undeliverable->handle($subscriber, $status, sync: false);
         }
 
         return response()->json(['message' => 'ok']);

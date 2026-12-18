@@ -8,17 +8,15 @@ use App\Ai\Tools\Chat\ChatToolContext;
 use App\Enums\AssistantFeature;
 use App\Enums\AuditAction;
 use App\Enums\ChatRunStatus;
-use App\Enums\Permission;
-use App\Models\Article;
 use App\Models\ChangeSet;
 use App\Models\ChatMessageRun;
-use App\Models\Page;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Assistant\TokenBudget;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\TimeoutExceededException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Exceptions\AiException;
 use Throwable;
@@ -160,12 +158,11 @@ class RunChatMessage implements ShouldQueue
 
     /**
      * The rule the chat routes check: panel access and the right to create a
-     * page or an article.
+     * page or an article (Gate `use-assistant-chat`).
      */
     private function mayWrite(User $user): bool
     {
-        return $user->hasPermission(Permission::PanelAccess)
-            && ($user->can('create', Page::class) || $user->can('create', Article::class));
+        return Gate::forUser($user)->allows('use-assistant-chat');
     }
 
     /**

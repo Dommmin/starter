@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ArticleCtas\ArticleCtaController;
 use App\Http\Controllers\Admin\Articles\ArticleController;
 use App\Http\Controllers\Admin\ArticleSeries\ArticleSeriesController;
+use App\Http\Controllers\Admin\Assistant\ChatController;
 use App\Http\Controllers\Admin\Assistant\ContactReplySuggestionController;
 use App\Http\Controllers\Admin\Assistant\FaqSuggestionController;
 use App\Http\Controllers\Admin\Assistant\MediaAltTextSuggestionController;
@@ -121,6 +122,16 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->middleware(['module:faq', 'throttle:assistant']);
         Route::post('/assistant/contact-reply', ContactReplySuggestionController::class)
             ->name('assistant.contact-reply')
+            ->middleware('throttle:assistant');
+        // The chat screen stays reachable while the feature is unavailable:
+        // it explains why. The page itself checks the feature.
+        Route::get('/assistant/chat/{conversation?}', [ChatController::class, 'index'])
+            ->whereUuid('conversation')
+            ->name('assistant.chat')
+            ->can('use-assistant-chat');
+        Route::post('/assistant/chat', [ChatController::class, 'store'])
+            ->name('assistant.chat.send')
+            ->can('use-assistant-chat')
             ->middleware('throttle:assistant');
         Route::get('/system', [SystemStatusController::class, 'index'])
             ->name('system.index')

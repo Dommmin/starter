@@ -160,6 +160,8 @@ return [
     'attributes' => [
         'days' => 'number of days',
         'publish' => 'publishing',
+        'prompt' => 'message',
+        'conversation_id' => 'conversation',
         'pl' => 'Polish file',
         'en' => 'English file',
         'de' => 'German file',

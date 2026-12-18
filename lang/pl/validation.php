@@ -160,6 +160,8 @@ return [
     'attributes' => [
         'days' => 'liczba dni',
         'publish' => 'publikacja',
+        'prompt' => 'wiadomość',
+        'conversation_id' => 'rozmowa',
         'pl' => 'plik (polski)',
         'en' => 'plik (angielski)',
         'de' => 'plik (niemiecki)',

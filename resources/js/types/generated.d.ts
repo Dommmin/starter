@@ -137,6 +137,31 @@ declare namespace App {
                 };
             }
             namespace Assistant {
+                export type ChatConversationData = {
+                    id: string;
+                    title: string;
+                    updatedAt: string | null;
+                };
+                export type ChatMessageData = {
+                    role: string;
+                    content: string;
+                    createdAt: string | null;
+                };
+                export type ChatPageData = {
+                    conversations: App.Data.Admin.Assistant.ChatConversationData[];
+                    conversationId: string | null;
+                    messages: App.Data.Admin.Assistant.ChatMessageData[];
+                    run: App.Data.Admin.Assistant.ChatRunData | null;
+                    changeSet: App.Data.ChangeLog.ChangeSetData | null;
+                    available: boolean;
+                    reason: string | null;
+                };
+                export type ChatRunData = {
+                    id: number;
+                    status: App.Enums.ChatRunStatus;
+                    error: string | null;
+                    updatedAt: string | null;
+                };
                 export type FaqSuggestionData = {
                     items: App.Data.Admin.Assistant.FaqSuggestionItemData[];
                 };

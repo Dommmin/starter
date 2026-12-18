@@ -160,6 +160,8 @@ return [
     'attributes' => [
         'days' => 'Anzahl der Tage',
         'publish' => 'Veröffentlichung',
+        'prompt' => 'Nachricht',
+        'conversation_id' => 'Unterhaltung',
         'pl' => 'polnische Datei',
         'en' => 'englische Datei',
         'de' => 'deutsche Datei',

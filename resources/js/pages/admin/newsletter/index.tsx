@@ -40,6 +40,8 @@ const STATUS_TONE = {
     pending: 'primary',
     active: 'success',
     unsubscribed: 'neutral',
+    bounced: 'danger',
+    complained: 'danger',
 } as const;
 
 export default function AdminNewsletterIndex() {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Newsletter;
 
 use App\Actions\Newsletter\UpdateNewsletterSettings;
 use App\Enums\MediaStatus;
+use App\Enums\SesRegion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Newsletter\UpdateNewsletterSettingsRequest;
 use App\Models\MediaAsset;
@@ -36,6 +37,18 @@ class NewsletterSettingsController extends Controller
             'leadMagnetId' => $setting->lead_magnet_media_id,
             'files' => $files->map(fn (MediaAsset $file): array => ['id' => $file->id, 'name' => $file->original_name])->all(),
             'webhookUrl' => route('webhooks.mailerlite'),
+            'delivery' => $setting->delivery->value,
+            'sesRegion' => $setting->ses_region,
+            'hasSesUsername' => filled($setting->ses_smtp_username),
+            'hasSesPassword' => filled($setting->ses_smtp_password),
+            'sesConfigurationSet' => $setting->ses_configuration_set,
+            'sesSnsTopicArn' => $setting->ses_sns_topic_arn,
+            'sesRatePerSecond' => $setting->ses_rate_per_second,
+            'fromName' => $setting->from_name,
+            'fromAddress' => $setting->from_address,
+            'defaultFrom' => config('mail.from.address'),
+            'regions' => array_map(fn (SesRegion $region): string => $region->value, SesRegion::cases()),
+            'sesWebhookUrl' => route('webhooks.ses'),
         ]);
     }
 

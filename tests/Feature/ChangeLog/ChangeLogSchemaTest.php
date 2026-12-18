@@ -61,9 +61,11 @@ test('deleting a set deletes its entries', function () {
 });
 
 test('migration rolls back cleanly', function () {
+    // chat_message_runs references change_sets, so it rolls back with them.
     $this->artisan('migrate:rollback', ['--path' => [
         'database/migrations/2026_12_18_200000_create_change_sets_table.php',
         'database/migrations/2026_12_18_200001_create_change_entries_table.php',
+        'database/migrations/2026_12_19_100001_create_chat_message_runs_table.php',
     ]])->assertSuccessful();
 
     expect(Schema::hasTable('change_entries'))->toBeFalse()

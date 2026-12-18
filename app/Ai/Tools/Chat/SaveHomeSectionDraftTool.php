@@ -147,14 +147,14 @@ final class SaveHomeSectionDraftTool implements Tool
      */
     private function content(HomeSection $section, string $json): Data
     {
-        /** @var array<string, mixed>|null $given */
+        /** @var array<mixed>|null $given */
         $given = json_decode($json, true);
 
         if (! is_array($given) || $given === [] || array_is_list($given)) {
             throw ValidationException::withMessages(['content' => self::CONTENT_REQUIRED]);
         }
 
-        $writable = self::WRITABLE_FIELDS[$section->type->value] ?? [];
+        $writable = self::WRITABLE_FIELDS[$section->type->value];
         $stored = $section->content->toArray();
 
         foreach ($given as $field => $value) {

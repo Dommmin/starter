@@ -218,6 +218,7 @@ final class SavePageDraftTool implements Tool
         $translations = [];
 
         foreach ($this->activeLocales() as $locale) {
+            /** @var PageTranslation|null $translation */
             $translation = $stored->get($locale);
             $target = $locale === $this->context->locale ? $arguments : [];
             $title = trim((string) ($target['title'] ?? '')) ?: (string) $translation?->title;
@@ -258,7 +259,7 @@ final class SavePageDraftTool implements Tool
                 'status' => PublicationStatus::Draft->value,
                 'seo_title' => $translation?->seo_title,
                 'focus_keyword' => $translation?->focus_keyword,
-                'noindex' => (bool) ($translation?->noindex ?? false),
+                'noindex' => (bool) ($translation->noindex ?? false),
                 'og_image_media_id' => $translation?->og_image_media_id,
             ];
         }

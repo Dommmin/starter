@@ -16,8 +16,11 @@ use Illuminate\Support\Facades\DB;
 trait SavesWorkingCopy
 {
     /**
-     * @param  Closure(Model): Model  $duplicate  Makes the draft copy of the live record.
-     * @param  Closure(Model): Model  $update  Changes the copy.
+     * @template TModel of Model
+     *
+     * @param  TModel  $original
+     * @param  Closure(TModel): TModel  $duplicate  Makes the draft copy of the live record.
+     * @param  Closure(TModel): TModel  $update  Changes the copy.
      */
     protected function createWorkingCopy(ChatToolContext $context, Model $original, Closure $duplicate, Closure $update): Model
     {

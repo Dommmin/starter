@@ -50,3 +50,33 @@ test('password confirmation marks the current session as confirmed', function ()
 
     expect(session()->has('auth.password_confirmed_at'))->toBeTrue();
 });
+
+test('password confirmation from a dialog returns to the page that asked for it', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'Referer' => url('/admin/system'),
+        ])
+        ->post(route('password.confirm.store'), [
+            'password' => 'password',
+        ]);
+
+    $response->assertRedirect(url('/admin/system'));
+
+    expect(session()->has('auth.password_confirmed_at'))->toBeTrue();
+});
+
+test('password confirmation returns to the stored intended page of the confirmation screen', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->withSession(['url.intended' => url('/admin/system')])
+        ->withHeader('Referer', url('/user/confirm-password'))
+        ->post(route('password.confirm.store'), [
+            'password' => 'password',
+        ]);
+
+    $response->assertRedirect(url('/admin/system'));
+});

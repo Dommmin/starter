@@ -7,6 +7,7 @@ use App\Actions\Fortify\RedirectIfTwoFactorAuthenticatable;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Enums\SocialProvider;
 use App\Http\Responses\AuthenticatedResponse;
+use App\Http\Responses\PasswordConfirmedResponse;
 use App\Services\Localization\LocalizedUrlGenerator;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -20,6 +21,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\PasswordConfirmedResponse as PasswordConfirmedResponseContract;
 use Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
@@ -42,6 +44,8 @@ class FortifyServiceProvider extends ServiceProvider
         foreach ([LoginResponse::class, RegisterResponse::class, TwoFactorLoginResponse::class] as $contract) {
             $this->app->singleton($contract, AuthenticatedResponse::class);
         }
+
+        $this->app->singleton(PasswordConfirmedResponseContract::class, PasswordConfirmedResponse::class);
     }
 
     /**

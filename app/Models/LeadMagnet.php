@@ -89,9 +89,7 @@ class LeadMagnet extends Model
      */
     public function contentIn(string $locale): array
     {
-        $content = $this->content[$locale] ?? array_values($this->content ?? [])[0] ?? [];
-
-        return is_array($content) ? $content : [];
+        return $this->content[$locale] ?? array_values($this->content ?? [])[0] ?? [];
     }
 
     /**

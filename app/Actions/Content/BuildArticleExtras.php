@@ -110,6 +110,8 @@ class BuildArticleExtras
             return null;
         }
 
+        // A box that offers a material may have no address and no button label.
+        /** @var array<string, string> $content */
         $content = $chosen->content[$locale];
         $magnet = $chosen->leadMagnet;
 

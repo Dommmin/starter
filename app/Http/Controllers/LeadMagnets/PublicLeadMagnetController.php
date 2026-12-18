@@ -62,7 +62,7 @@ class PublicLeadMagnetController extends Controller
             locale: $locale,
             alternates: $alternates,
             cover: $cover,
-            coverAlt: $magnet->cover?->alt ?? '',
+            coverAlt: $magnet->cover === null ? '' : (string) $magnet->cover->alt,
             ogImage: $offer->coverUrl,
         ));
     }

@@ -89,3 +89,19 @@ test('a failing alert mail never breaks the caller', function () {
         'exception' => RuntimeException::class,
     ]);
 });
+
+test('the alert mail subject starts with the client id when one is set', function () {
+    config(['ops.client_id' => 'acme']);
+
+    $mail = new OpsAlertMail('ops.queue.job_failed', ['job' => 'X'], 'production', '20261218T101500Z');
+
+    expect($mail->envelope()->subject)->toBe('[acme][production] ops.queue.job_failed');
+});
+
+test('the alert mail subject falls back to the app name without a valid client id', function () {
+    config(['ops.client_id' => "bad]\nid", 'app.name' => 'Starter']);
+
+    $mail = new OpsAlertMail('ops.queue.job_failed', [], 'production', null);
+
+    expect($mail->envelope()->subject)->toBe('[Starter][production] ops.queue.job_failed');
+});

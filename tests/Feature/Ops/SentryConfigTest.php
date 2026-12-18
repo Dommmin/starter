@@ -132,3 +132,25 @@ test('database and HTTP client errors keep only their codes, whatever the messag
         'Database error, SQLSTATE HY000',
     ]);
 });
+
+test('a scrubbed event carries the client and starter version tags and keeps the tags it had', function () {
+    config(['ops.client_id' => 'acme']);
+    $version = trim((string) file_get_contents(base_path('STARTER_VERSION')));
+    $event = Event::createEvent();
+    $event->setTags(['queue' => 'default']);
+
+    $scrubbed = SentryEventScrubber::scrub($event);
+
+    expect($scrubbed->getTags())->toBe([
+        'queue' => 'default',
+        'client' => 'acme',
+        'starter_version' => $version,
+    ]);
+});
+
+test('the sentry config names no provider host, so a self-hosted DSN needs no code change', function () {
+    $config = (string) file_get_contents(config_path('sentry.php'));
+
+    expect($config)->not->toContain('sentry.io')
+        ->and($config)->not->toContain('ingest.');
+});

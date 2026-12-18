@@ -61,7 +61,10 @@ test('deleting a set deletes its entries', function () {
 });
 
 test('migration rolls back cleanly', function () {
-    $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+    $this->artisan('migrate:rollback', ['--path' => [
+        'database/migrations/2026_12_18_200000_create_change_sets_table.php',
+        'database/migrations/2026_12_18_200001_create_change_entries_table.php',
+    ]])->assertSuccessful();
 
     expect(Schema::hasTable('change_entries'))->toBeFalse()
         ->and(Schema::hasTable('change_sets'))->toBeFalse();

@@ -57,14 +57,33 @@ class ChangeEntryData extends Data
 
     /**
      * The title the record had after the step, from the default language of
-     * the site; the state before the step when nothing is stored after it.
+     * the site; the state before the step when nothing is stored after it
+     * (a deleted menu item keeps only its removal).
      */
     private static function title(ChangeEntry $entry, ?string $type): string
     {
-        $state = $entry->after ?? $entry->before ?? [];
+        foreach ([$entry->after, $entry->before] as $state) {
+            $title = is_array($state) ? self::titleOf($state) : null;
+
+            if ($title !== null) {
+                return $title;
+            }
+        }
+
+        return sprintf('%s #%d', $type ?? 'record', $entry->subject_id);
+    }
+
+    /**
+     * The title of the default language of the site first, then the title
+     * the record itself carries.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function titleOf(array $state): ?string
+    {
         $translations = is_array($state['translations'] ?? null) ? $state['translations'] : [];
         $default = app(LocalizationConfig::class)->getPublicDefault();
-        $fields = [...(is_array($translations[$default] ?? null) ? $translations[$default] : []), ...$state];
+        $fields = [...$state, ...(is_array($translations[$default] ?? null) ? $translations[$default] : [])];
 
         foreach (['title', 'name', 'question', 'label'] as $key) {
             $value = $fields[$key] ?? null;
@@ -74,6 +93,6 @@ class ChangeEntryData extends Data
             }
         }
 
-        return sprintf('%s #%d', $type ?? 'record', $entry->subject_id);
+        return null;
     }
 }

@@ -7,6 +7,7 @@ use App\Actions\ChangeLog\UndoChangeSet;
 use App\Data\ChangeLog\ChangeSetData;
 use App\Data\ChangeLog\UndoOutcomeData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ChangeLog\UndoChangeEntryRequest;
 use App\Http\Requests\Admin\ChangeLog\UndoChangeSetRequest;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
@@ -51,13 +52,11 @@ class ChangeSetController extends Controller
     /**
      * Undo one step of a set.
      */
-    public function undoEntry(Request $request, ChangeEntry $changeEntry): RedirectResponse
+    public function undoEntry(UndoChangeEntryRequest $request, ChangeEntry $changeEntry): RedirectResponse
     {
         $user = $this->authorized($request, 'undo', $changeEntry->changeSet()->firstOrFail());
 
-        $validated = $request->validate(['force' => ['sometimes', 'boolean']]);
-
-        return $this->respond($this->undoEntry->handle($changeEntry, $user, null, (bool) ($validated['force'] ?? false)));
+        return $this->respond($this->undoEntry->handle($changeEntry, $user, null, $request->force()));
     }
 
     private function authorized(Request $request, string $ability, ChangeSet $changeSet): User

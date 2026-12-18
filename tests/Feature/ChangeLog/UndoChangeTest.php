@@ -26,6 +26,7 @@ use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
@@ -37,6 +38,14 @@ use App\Services\Content\ContentSnapshots;
 function undoActor(): User
 {
     return User::factory()->editor()->create();
+}
+
+/**
+ * The author of the recorded changes, with every permission the panel knows.
+ */
+function undoAdmin(): User
+{
+    return User::factory()->admin()->create();
 }
 
 /**
@@ -100,7 +109,7 @@ function undoCreateMenuItem(ChangeRecorder $recorder, ChangeSet $set, User $acto
 
 test('undoing a created page moves it to the trash', function () {
     $recorder = app(ChangeRecorder::class);
-    $actor = undoActor();
+    $actor = undoAdmin();
     $set = $recorder->open($actor, ChangeSetSource::Assistant);
     $page = undoCreatePage($recorder, $set, $actor);
     $entry = $set->entries()->sole();
@@ -232,7 +241,7 @@ test('a manual edit after the step blocks the undo until it is forced', function
 
 test('undoing a set deletes the menu item before the page goes to the trash', function () {
     $recorder = app(ChangeRecorder::class);
-    $actor = undoActor();
+    $actor = undoAdmin();
     $set = $recorder->open($actor, ChangeSetSource::Assistant);
     $page = undoCreatePage($recorder, $set, $actor);
     $item = undoCreateMenuItem($recorder, $set, $actor, pageId: $page->id);
@@ -342,7 +351,7 @@ test('set undo writes one audit entry without content', function () {
 
 test('undoing the undo of a created page brings it back live', function () {
     $recorder = app(ChangeRecorder::class);
-    $actor = undoActor();
+    $actor = undoAdmin();
     $set = $recorder->open($actor, ChangeSetSource::Assistant);
     $page = undoCreatePage($recorder, $set, $actor);
 
@@ -439,4 +448,177 @@ test('a sub-item edited by a person keeps its parent menu item', function () {
         ])
         ->and(MenuItem::query()->whereKey($parent->id)->exists())->toBeTrue()
         ->and(MenuItem::query()->whereKey($child->id)->exists())->toBeTrue();
+});
+
+test('undo restores only the fields the step changed', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = undoService();
+
+    $recorder->update($set, $service, fn (): Service => undoUpdateService($service, ['name' => 'Nazwa programu'], $actor));
+    $entry = $set->entries()->sole();
+
+    // The person edits another field of the record afterwards.
+    undoUpdateService($service->fresh(), ['description' => 'Opis człowieka'], $actor);
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->undone)->toBe([$entry->id])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($service->fresh()->name)->toBe('Stara nazwa')
+        ->and($service->fresh()->description)->toBe('Opis człowieka');
+});
+
+test('a translation added after the step survives the undo', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = undoService();
+
+    $recorder->update($set, $service, fn (): Service => undoUpdateService($service, ['name' => 'Nazwa programu'], $actor));
+    $entry = $set->entries()->sole();
+
+    // The person adds another language of the record afterwards.
+    app(UpdateService::class)->handle(
+        $service->fresh(),
+        [],
+        $service->fresh()->updated_at?->toIso8601String() ?? '',
+        ['en' => ['name' => 'English name', 'description' => 'English description', 'slug' => 'english-name']],
+        $actor,
+    );
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->undone)->toBe([$entry->id])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($service->fresh()->name)->toBe('Stara nazwa')
+        ->and($service->fresh()->translations()->where('locale', 'en')->exists())->toBeTrue();
+});
+
+test('a record hidden after the step is not published again by the undo', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = undoService();
+
+    $recorder->update($set, $service, fn (): Service => undoUpdateService($service, ['name' => 'Nazwa programu'], $actor));
+    $entry = $set->entries()->sole();
+
+    // The person hides the record afterwards.
+    undoUpdateService($service->fresh(), ['published' => false], $actor);
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->undone)->toBe([$entry->id])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($service->fresh()->name)->toBe('Stara nazwa')
+        ->and($service->fresh()->published)->toBeFalse();
+});
+
+test('a created record a person published blocks the undo until it is forced', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = $recorder->create($set, fn (): Service => app(CreateService::class)->handle([
+        'name' => 'Nowa usluga',
+        'description' => 'Opis uslugi',
+        'slug' => 'nowa-usluga',
+        'published' => false,
+    ], null, $actor));
+    $entry = $set->entries()->sole();
+
+    // The person publishes the draft the program created.
+    undoUpdateService($service->fresh(), ['published' => true], $actor);
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->undone)->toBe([])
+        ->and($outcome->conflicts)->toBe([['entryId' => $entry->id, 'fields' => ['_visibility']]])
+        ->and($service->fresh()->published)->toBeTrue()
+        ->and($entry->fresh()->undone_at)->toBeNull();
+
+    $forced = app(UndoChangeEntry::class)->handle($entry, $actor, null, true);
+
+    expect($forced->undone)->toBe([$entry->id])
+        ->and($service->fresh()->published)->toBeFalse()
+        ->and($service->fresh()->name)->toBe('Nowa usluga');
+});
+
+test('a created page with a published translation conflicts on status', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoAdmin();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $page = undoCreatePage($recorder, $set, $actor);
+    $entry = $set->entries()->sole();
+
+    // The person publishes the translation of the page the program created.
+    $page->translations()
+        ->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)
+        ->update(['status' => PublicationStatus::Published->value]);
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->undone)->toBe([])
+        ->and($outcome->conflicts)->toBe([['entryId' => $entry->id, 'fields' => ['status']]])
+        ->and($page->fresh()->trashed())->toBeFalse()
+        ->and($entry->fresh()->undone_at)->toBeNull();
+});
+
+test('undo without the delete ability is refused and nothing is trashed', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $page = undoCreatePage($recorder, $set, $actor);
+    $entry = $set->entries()->sole();
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->refused)->toBe([['entryId' => $entry->id, 'reason' => 'forbidden']])
+        ->and($outcome->undone)->toBe([])
+        ->and($page->fresh()->trashed())->toBeFalse()
+        ->and($entry->fresh()->undone_at)->toBeNull()
+        ->and(ChangeEntry::query()->count())->toBe(1);
+});
+
+test('a set undo that undoes nothing leaves no undo set and no audit entry', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $service = undoService();
+
+    $recorder->update($set, $service, fn (): Service => undoUpdateService($service, ['name' => 'Nazwa programu'], $actor));
+    undoUpdateService($service->fresh(), ['name' => 'Nazwa człowieka'], $actor);
+
+    $outcome = app(UndoChangeSet::class)->handle($set, $actor);
+
+    expect($outcome->undone)->toBe([])
+        ->and($outcome->conflicts)->toHaveCount(1)
+        ->and($outcome->undoSetId)->toBeNull()
+        ->and($service->fresh()->name)->toBe('Nazwa człowieka')
+        ->and(ChangeSet::query()->count())->toBe(1)
+        ->and(AuditLog::query()->where('action', AuditAction::ChangeSetUndone)->count())->toBe(0);
+});
+
+test('an undo of a record already at its target writes the audit entry', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $page = undoCreatePage($recorder, $set, $actor);
+    $entry = $set->entries()->sole();
+
+    app(DeletePage::class)->handle($page->fresh(), $actor);
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    $logs = AuditLog::query()->where('action', AuditAction::ChangeSetUndone)->get();
+
+    expect($outcome->undone)->toBe([$entry->id])
+        ->and($outcome->undoSetId)->toBeNull()
+        ->and($entry->fresh()->undone_at)->not->toBeNull()
+        ->and($logs)->toHaveCount(1)
+        ->and($logs->sole()->changes)->toBe([
+            'undone' => ['old' => null, 'new' => 1],
+            'skipped' => ['old' => null, 'new' => 0],
+        ]);
 });

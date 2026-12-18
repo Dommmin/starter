@@ -38,9 +38,9 @@ class ChangeSetData extends Data
             summary: $set->summary,
             createdAt: $set->created_at?->toIso8601String(),
             undoneAt: $set->undone_at?->toIso8601String(),
-            entries: $set->entries()->get()
+            entries: array_values($set->entries()->get()
                 ->map(fn (ChangeEntry $entry): ChangeEntryData => ChangeEntryData::fromEntry($entry))
-                ->all(),
+                ->all()),
         );
     }
 }

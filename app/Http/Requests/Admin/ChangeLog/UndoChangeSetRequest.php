@@ -4,17 +4,21 @@ namespace App\Http\Requests\Admin\ChangeLog;
 
 use App\Models\ChangeSet;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class UndoChangeSetRequest extends FormRequest
 {
     /**
-     * Authorization is enforced in the controller (the `undo` ability of
-     * the set); this request only validates input.
+     * Only the author of the set may undo it; a foreign user is refused
+     * before the input is looked at.
      */
     public function authorize(): bool
     {
-        return true;
+        $set = $this->route('changeSet');
+        $user = $this->user();
+
+        return $set instanceof ChangeSet && $user !== null && Gate::forUser($user)->allows('undo', $set);
     }
 
     /**
@@ -41,6 +45,6 @@ class UndoChangeSetRequest extends FormRequest
      */
     public function forceEntryIds(): array
     {
-        return array_map(intval(...), $this->validated('force', []));
+        return array_values(array_map(intval(...), $this->validated('force', [])));
     }
 }

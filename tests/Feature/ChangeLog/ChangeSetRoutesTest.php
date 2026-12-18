@@ -164,6 +164,24 @@ test('forcing an entry of another set is rejected', function () {
         ->assertJsonValidationErrors('force.0');
 });
 
+test('another user gets a 403 before the force ids are validated', function () {
+    $author = routesAuthor();
+    [$set, , $entry] = routesSet($author);
+    [, , $foreign] = routesSet($author, 'Obca nazwa');
+    $other = routesAuthor();
+
+    $this->actingAs($other)
+        ->postJson(route('admin.change-sets.undo', $set), ['force' => [$foreign->id]])
+        ->assertForbidden();
+
+    $this->actingAs($other)
+        ->postJson(route('admin.change-entries.undo', $entry), ['force' => true])
+        ->assertForbidden();
+
+    expect($entry->fresh()->undone_at)->toBeNull()
+        ->and($set->fresh()->undone_at)->toBeNull();
+});
+
 test('undoing a set with a conflict reports the conflicting fields', function () {
     $author = routesAuthor();
     [$set, $service, $entry] = routesSet($author);

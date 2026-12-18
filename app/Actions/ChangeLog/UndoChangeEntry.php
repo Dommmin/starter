@@ -13,6 +13,7 @@ use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
+use App\Enums\PublicationStatus;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
@@ -76,14 +77,26 @@ class UndoChangeEntry
             }
 
             $record = $this->record($entry);
+
+            if ($record === null) {
+                return new UndoOutcomeData([], [], [['entryId' => $entry->id, 'reason' => 'missing']], null);
+            }
+
             $current = $this->recorder->snapshot($record);
-            $target = $this->target($entry, $record);
+            $target = $this->target($entry, $record, $current);
 
             // A created record a person already hid or trashed is in the
             // state the undo aims at: nothing to change, nothing to conflict
             // with. The step is done, and no entry is recorded for it.
             if ($entry->operation === ChangeOperation::Create && ($current['_visibility'] ?? null) === ($target['_visibility'] ?? null)) {
                 $entry->forceFill(['undone_at' => now()])->save();
+
+                if ($undoSet === null) {
+                    $this->audit->handle(AuditAction::ChangeSetUndone, $entry->changeSet, $actor, [
+                        'undone' => RecordAuditEvent::change(null, 1),
+                        'skipped' => RecordAuditEvent::change(null, 0),
+                    ]);
+                }
 
                 return new UndoOutcomeData([$entry->id], [], [], $undoSet?->id);
             }
@@ -138,7 +151,51 @@ class UndoChangeEntry
             return 'missing';
         }
 
-        return $actor->cannot('update', $record) ? 'forbidden' : null;
+        $current = $this->recorder->snapshot($record);
+
+        foreach ($this->abilities($entry, $record, $current, $this->target($entry, $record, $current)) as $ability) {
+            if ($actor->cannot($ability, $record)) {
+                return 'forbidden';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What the undo does to the record, as the abilities the person needs:
+     * `delete` for a page or an article that goes to the trash and for a
+     * menu item that is removed, `restore` for one that comes back from the
+     * trash, `update` for content and for a publication flag.
+     *
+     * @param  array<string, mixed>  $current
+     * @param  array<string, mixed>  $target
+     * @return list<string>
+     */
+    private function abilities(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current, array $target): array
+    {
+        if ($entry->operation === ChangeOperation::Create && $record instanceof MenuItem) {
+            return ['delete'];
+        }
+
+        $abilities = [];
+
+        if ($this->changesContent($record, $current, $target)) {
+            $abilities[] = 'update';
+        }
+
+        if ($record instanceof Page || $record instanceof Article) {
+            $now = $current['_visibility'] ?? null;
+            $aim = $target['_visibility'] ?? null;
+
+            if ($aim === 'trashed' && $now !== 'trashed') {
+                $abilities[] = 'delete';
+            } elseif ($aim === 'live' && $now === 'trashed') {
+                $abilities[] = 'restore';
+            }
+        }
+
+        return $abilities === [] ? ['update'] : $abilities;
     }
 
     /**
@@ -183,28 +240,109 @@ class UndoChangeEntry
             ));
         }
 
-        $fields = array_values(array_diff(ApplySnapshot::changedFields($after, $current), ['_visibility']));
+        // The record moved on since the step: the undo would hide what the
+        // person decided to show, or replace what they wrote.
+        $fields = ApplySnapshot::changedFields($after, $current);
 
         if ($record instanceof MenuItem && $record->children()->exists()) {
             $fields[] = 'children';
         }
 
-        return $fields;
+        if (($record instanceof Page || $record instanceof Article) && $this->hasPublishedTranslation($record)) {
+            $fields[] = 'status';
+        }
+
+        return array_values(array_unique($fields));
     }
 
     /**
-     * The state the record goes back to: the state before an update, or the
-     * state after a creation with the record hidden.
+     * A translation a person made public is not part of the snapshot, so a
+     * created page or article with one is never trashed in silence.
+     */
+    private function hasPublishedTranslation(Page|Article $record): bool
+    {
+        $scope = $record instanceof Page ? PageTranslation::LIVE_PARENT_SCOPE : ArticleTranslation::LIVE_PARENT_SCOPE;
+
+        return $record->translations()
+            ->withoutGlobalScope($scope)
+            ->where('status', PublicationStatus::Published->value)
+            ->exists();
+    }
+
+    /**
+     * The state the record goes back to: what it holds now with the fields
+     * the step changed laid over it, or the record as it is with a created
+     * record hidden. What the step never touched stays as the person left
+     * it, also a visibility change made after the step.
      *
+     * @param  array<string, mixed>  $current
      * @return array<string, mixed>
      */
-    private function target(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record): array
+    private function target(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current): array
     {
-        if ($entry->operation === ChangeOperation::Update) {
-            return $entry->before ?? [];
+        if ($entry->operation === ChangeOperation::Create) {
+            return [...$current, '_visibility' => $this->hiddenVisibility($record)];
         }
 
-        return [...($entry->after ?? []), '_visibility' => $this->hiddenVisibility($record)];
+        $before = $entry->before ?? [];
+
+        return $this->overlay($current, $before, ApplySnapshot::changedFields($before, $entry->after ?? []));
+    }
+
+    /**
+     * Lay the values the step started from over the current state, one
+     * flattened key at a time: `translations.<locale>.<field>` for the text
+     * of a language, `sections` as a whole, the name of the key for
+     * everything else. A language the step added is removed again.
+     *
+     * @param  array<string, mixed>  $current
+     * @param  array<string, mixed>  $before
+     * @param  list<string>  $fields
+     * @return array<string, mixed>
+     */
+    private function overlay(array $current, array $before, array $fields): array
+    {
+        $merged = $current;
+
+        foreach ($fields as $field) {
+            if (! str_starts_with($field, 'translations.')) {
+                $merged[$field] = $before[$field] ?? null;
+
+                continue;
+            }
+
+            [, $locale, $key] = explode('.', $field, 3);
+            $stored = $before['translations'][$locale] ?? null;
+
+            if (! is_array($stored)) {
+                unset($merged['translations'][$locale]);
+
+                continue;
+            }
+
+            $merged['translations'][$locale][$key] = $stored[$key] ?? null;
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Whether the undo writes content on the record. The content of a page or
+     * an article in the trash is left as the person left it, unless the undo
+     * brings the record back to the live state.
+     *
+     * @param  array<string, mixed>  $current
+     * @param  array<string, mixed>  $target
+     */
+    private function changesContent(Page|Article|(Snapshotable&Model) $record, array $current, array $target): bool
+    {
+        if (array_diff(ApplySnapshot::changedFields($current, $target), ['_visibility']) === []) {
+            return false;
+        }
+
+        return ! (($record instanceof Page || $record instanceof Article)
+            && $record->trashed()
+            && ($target['_visibility'] ?? null) !== 'live');
     }
 
     private function hiddenVisibility(Page|Article|(Snapshotable&Model) $record): string
@@ -244,15 +382,11 @@ class UndoChangeEntry
      */
     private function applyContent(Page|Article|(Snapshotable&Model) $record, array $target, User $actor): void
     {
-        if (array_diff(ApplySnapshot::changedFields($this->recorder->snapshot($record), $target), ['_visibility']) === []) {
+        if (! $this->changesContent($record, $this->recorder->snapshot($record), $target)) {
             return;
         }
 
         if (($record instanceof Page || $record instanceof Article) && $record->trashed()) {
-            if (($target['_visibility'] ?? null) !== 'live') {
-                return;
-            }
-
             $this->restoreFromTrash($record, $actor);
             $record = $this->fresh($record);
         }

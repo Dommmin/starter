@@ -201,6 +201,23 @@ test('positions follow the call order', function () {
         ->and($entries[1]->after['_visibility'])->toBe('hidden');
 });
 
+test('refuses a step that returns another record', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = User::factory()->editor()->create();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $first = recorderService('Pierwsza', 'pierwsza');
+    $second = recorderService('Druga', 'druga');
+
+    expect(fn (): Service => $recorder->update(
+        $set,
+        $first,
+        fn (): Service => recorderUpdateService($second, ['name' => 'Druga nowa'], $actor),
+    ))->toThrow(LogicException::class);
+
+    expect(ChangeEntry::query()->count())->toBe(0)
+        ->and($second->fresh()->name)->toBe('Druga');
+});
+
 test('refuses a record type the change log does not keep', function () {
     $recorder = app(ChangeRecorder::class);
     $actor = User::factory()->editor()->create();

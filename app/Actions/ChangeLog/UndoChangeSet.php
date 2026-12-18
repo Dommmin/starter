@@ -90,6 +90,14 @@ class UndoChangeSet
                 $refused = [...$refused, ...$outcome->refused];
             }
 
+            // Nothing was undone: the set the undo was recorded in must
+            // not stay behind as an empty one, and there is nothing to audit.
+            if ($undone === []) {
+                $undoSet->delete();
+
+                return new UndoOutcomeData($undone, $conflicts, $refused, null);
+            }
+
             $skipped = count($conflicts) + count($refused);
 
             if ($skipped === 0) {

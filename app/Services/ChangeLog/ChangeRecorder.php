@@ -23,6 +23,7 @@ use App\Services\Content\ContentSnapshots;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * Writes the change log: every record a programmatic step creates or updates
@@ -90,6 +91,20 @@ class ChangeRecorder
             $before = $this->snapshot($this->fresh($this->supported($record)));
 
             $updated = $this->supported($update());
+
+            // A step that hands back another record would store its states
+            // under the wrong key, and a later undo would write them on a
+            // record the step never touched.
+            if ($updated::class !== $record::class || ! $updated->is($record)) {
+                throw new LogicException(sprintf(
+                    'The step must return the record it was given (%s #%s), got %s #%s.',
+                    $record::class,
+                    (string) $record->getKey(),
+                    $updated::class,
+                    (string) $updated->getKey(),
+                ));
+            }
+
             $after = $this->snapshot($this->fresh($updated));
 
             if (ApplySnapshot::changedFields($before, $after) !== []) {

@@ -11,13 +11,19 @@ enum Module: string
     case Comments = 'comments';
     case Reactions = 'reactions';
     case Newsletter = 'newsletter';
+    case LeadMagnets = 'lead_magnets';
     case Search = 'search';
     case ArticleApi = 'article_api';
     case SocialLogin = 'social_login';
 
     public function isEnabled(): bool
     {
-        return config("modules.{$this->value}") === true;
+        if (config("modules.{$this->value}") !== true) {
+            return false;
+        }
+
+        // Materials are delivered by the local list and its double opt-in.
+        return $this !== self::LeadMagnets || self::Newsletter->isEnabled();
     }
 
     /**

@@ -7,9 +7,11 @@ use Carbon\CarbonImmutable;
 use Database\Factories\NewsletterSubscriberFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\Notifiable;
 
 /**
@@ -25,6 +27,7 @@ use Illuminate\Notifications\Notifiable;
  * @property CarbonImmutable|null $confirmed_at
  * @property CarbonImmutable|null $unsubscribed_at
  * @property CarbonImmutable|null $created_at
+ * @property-read Collection<int, LeadMagnetRequest> $leadMagnetRequests
  */
 #[Fillable(['email', 'locale', 'status', 'source', 'consented_at', 'confirmed_at', 'unsubscribed_at'])]
 class NewsletterSubscriber extends Model
@@ -50,6 +53,14 @@ class NewsletterSubscriber extends Model
             'unsubscribed_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * @return HasMany<LeadMagnetRequest, $this>
+     */
+    public function leadMagnetRequests(): HasMany
+    {
+        return $this->hasMany(LeadMagnetRequest::class);
     }
 
     /**

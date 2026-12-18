@@ -190,3 +190,27 @@ test('a service restore is refused when a translation slug is used by another se
         ->and($service->fresh()->name)->toBe('New name')
         ->and($snapshots->query($service)->count())->toBe(1);
 });
+
+test('a menu item restore is refused when it would move a parent with children to another menu', function () {
+    $editor = User::factory()->editor()->create();
+    $parent = MenuItem::factory()->create(['label' => 'Old label']);
+    MenuItem::factory()->childOf($parent)->create();
+    $snapshots = app(ContentSnapshots::class);
+
+    // This version puts the parent in another language; its children stay.
+    $revision = ContentRevision::query()->create([
+        'subject_type' => $parent->getMorphClass(),
+        'subject_id' => $parent->id,
+        'author_id' => null,
+        'snapshot' => [...$snapshots->capture($parent), 'locale' => 'pl'],
+    ]);
+
+    $parent->update(['label' => 'New label']);
+
+    $this->actingAs($editor)->post(route('admin.records.revisions.restore', ['menu-item', $parent->id, $revision->id]))
+        ->assertSessionHasErrors();
+
+    expect($parent->fresh()->locale)->toBe(config('localization.public_default', 'en'))
+        ->and($parent->fresh()->label)->toBe('New label')
+        ->and($snapshots->query($parent)->count())->toBe(1);
+});

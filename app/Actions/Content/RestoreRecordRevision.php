@@ -169,12 +169,19 @@ class RestoreRecordRevision
             throw ValidationException::withMessages(['type' => __('validation.revisions.missing_target')]);
         }
 
-        $this->guard->handle(
-            $item->parent_id,
-            $location,
-            (string) ($snapshot['locale'] ?? $item->locale),
-            $type,
-            $item,
-        );
+        $locale = (string) ($snapshot['locale'] ?? $item->locale);
+
+        $this->guard->handle($item->parent_id, $location, $locale, $type, $item);
+
+        // The guard returns early for a top-level item, so a parent with
+        // children could move to another menu or language and leave its
+        // children behind.
+        if (
+            $item->parent_id === null
+            && $item->children()->exists()
+            && ($location !== $item->location || $locale !== $item->locale)
+        ) {
+            throw ValidationException::withMessages(['locale' => __('validation.navigation.parent_scope')]);
+        }
     }
 }

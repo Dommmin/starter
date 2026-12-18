@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read MediaAsset|null $file
  * @property-read MediaAsset|null $cover
  * @property-read Collection<int, LeadMagnetRequest> $requests
+ * @property int $requests_count
+ * @property int $confirmed_count
+ * @property int $downloads_count
  */
 #[Fillable(['slug', 'content', 'media_asset_id', 'cover_media_id', 'enabled', 'updated_by'])]
 class LeadMagnet extends Model

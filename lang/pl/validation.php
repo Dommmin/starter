@@ -254,6 +254,7 @@ return [
         'from_name' => 'nazwa nadawcy',
         'from_address' => 'adres nadawcy',
         'mailerlite_webhook_secret' => 'sekret webhooka MailerLite',
+        'media_asset_id' => 'plik',
         'maintenance' => 'tryb konserwacji',
         'magnet' => 'materiał',
         'source' => 'źródło',

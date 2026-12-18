@@ -254,6 +254,7 @@ return [
         'from_name' => 'sender name',
         'from_address' => 'sender address',
         'mailerlite_webhook_secret' => 'MailerLite webhook secret',
+        'media_asset_id' => 'file',
         'maintenance' => 'maintenance mode',
         'magnet' => 'material',
         'source' => 'source',

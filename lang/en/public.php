@@ -82,6 +82,12 @@ return [
                 'line' => 'Thank you, you are on the list.',
                 'download' => 'Download your file',
             ],
+            'magnet' => [
+                'subject' => 'Your material: :title',
+                'line' => 'Here is the material you asked for: :title.',
+                'action' => 'Download the material',
+                'materials' => 'Here are the materials you asked for:',
+            ],
             'article' => [
                 'subject' => 'New article: :title',
                 'line' => 'We have published a new article: :title.',

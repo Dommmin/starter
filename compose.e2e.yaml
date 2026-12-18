@@ -19,6 +19,8 @@ services:
             APP_ENV: e2e
             MODULE_COMMENTS: 'true'
             MODULE_REACTIONS: 'true'
+            MODULE_NEWSLETTER: 'true'
+            MODULE_LEAD_MAGNETS: 'true'
             APP_URL: http://web
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
@@ -32,6 +34,8 @@ services:
         environment:
             MODULE_COMMENTS: 'true'
             MODULE_REACTIONS: 'true'
+            MODULE_NEWSLETTER: 'true'
+            MODULE_LEAD_MAGNETS: 'true'
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
             APP_PUBLIC_FALLBACK: en

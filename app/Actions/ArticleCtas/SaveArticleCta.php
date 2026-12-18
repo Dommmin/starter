@@ -20,7 +20,7 @@ class SaveArticleCta
     public function __construct(private readonly RecordAuditEvent $audit) {}
 
     /**
-     * @param  array{content: array<string, array<string, string>>, is_default: bool, enabled: bool, sort_order: int}  $attributes
+     * @param  array{content: array<string, array<string, string>>, is_default: bool, enabled: bool, sort_order: int, lead_magnet_id: int|null}  $attributes
      * @param  list<int>  $tagIds
      *
      * @throws ValidationException When the box changed in the meantime (`conflict`).

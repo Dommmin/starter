@@ -1414,7 +1414,7 @@ return [
         'entry' => 'Stan przed zmianą: :author',
         'restore' => 'Przywróć',
         'confirmTitle' => 'Przywrócić tę wersję?',
-        'confirmDescription' => 'Wrócą tytuły, opisy i treść (na stronach także układ i sekcje). Adresy i status publikacji się nie zmienią. Niezapisane zmiany w formularzu przepadną. Obecną treść można potem przywrócić z tej listy.',
+        'confirmDescription' => 'Wróci treść zapisana w tej wersji (na stronach także układ i sekcje). Status publikacji się nie zmieni. Niezapisane zmiany w formularzu przepadną. Obecną treść można potem przywrócić z tej listy.',
         'confirm' => 'Przywróć wersję',
         'restored' => 'Przywrócono wcześniejszą wersję.',
         'limit' => 'Przechowujemy :limit ostatnich wersji.',

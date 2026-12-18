@@ -8,34 +8,18 @@ import {
     Text,
 } from '@/design-system/primitives';
 import { useTranslation, type TranslationFunction } from '@/i18n';
+import { auditFieldLabel } from '@/lib/audit-field-label';
 import { index as auditIndex } from '@/routes/admin/audit';
 
 type HistoryProps = {
     recordHistory?: App.Data.Admin.Audit.RecordHistoryData;
 };
 
-/** Field names known to the catalog; other fields are shown as recorded. */
-const FIELD_LABELS = 'admin.revisions.diff.fields';
-
 /** Shown instead of a value that was empty before or after the change. */
 const EMPTY_VALUE = '—';
 
 /** Action of a restore; its `revision` change is shown as a sentence. */
 const RESTORED_ACTION = 'content.revision_restored';
-
-/**
- * Label of a recorded field: its catalog name without the language prefix
- * (`en.title` → “Title”), or the raw field name when the catalog has none.
- */
-function fieldLabel(t: TranslationFunction, field: string): string {
-    const name = field.includes('.')
-        ? field.slice(field.indexOf('.') + 1)
-        : field;
-    const key = `${FIELD_LABELS}.${name}`;
-    const label = t(key);
-
-    return label === key ? field : label;
-}
 
 /**
  * A recorded value as text: booleans as “yes”/“no” in the reader's
@@ -72,7 +56,7 @@ function changeLine(
         });
     }
 
-    const field = fieldLabel(t, change.field);
+    const field = auditFieldLabel(t, change.field);
 
     return change.redacted
         ? t('admin.history.changedOnly', { field })

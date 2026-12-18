@@ -1414,7 +1414,7 @@ return [
         'entry' => 'Inhalt vor der Änderung durch :author',
         'restore' => 'Wiederherstellen',
         'confirmTitle' => 'Diese Version wiederherstellen?',
-        'confirmDescription' => 'Titel, Beschreibungen und Inhalt kehren zurück (bei Seiten auch Layout und Abschnitte). Adressen und Veröffentlichungsstatus bleiben. Nicht gespeicherte Änderungen im Formular gehen verloren. Der aktuelle Inhalt lässt sich über diese Liste zurückholen.',
+        'confirmDescription' => 'Der in dieser Version gespeicherte Inhalt kehrt zurück (bei Seiten auch Layout und Abschnitte). Der Veröffentlichungsstatus bleibt. Nicht gespeicherte Änderungen im Formular gehen verloren. Der aktuelle Inhalt lässt sich über diese Liste zurückholen.',
         'confirm' => 'Version wiederherstellen',
         'restored' => 'Die frühere Version wurde wiederhergestellt.',
         'limit' => 'Die :limit neuesten Versionen werden aufbewahrt.',

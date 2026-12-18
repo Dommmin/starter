@@ -1414,7 +1414,7 @@ return [
         'entry' => 'Content before the change by :author',
         'restore' => 'Restore',
         'confirmTitle' => 'Restore this version?',
-        'confirmDescription' => 'Titles, descriptions and body come back (on pages also the layout and sections). Addresses and publication status stay. Unsaved changes in the form are lost. You can bring the current content back from this list.',
+        'confirmDescription' => 'The content saved in this version comes back (on pages also the layout and sections). Publication status stays. Unsaved changes in the form are lost. You can bring the current content back from this list.',
         'confirm' => 'Restore version',
         'restored' => 'The earlier version was restored.',
         'limit' => 'The :limit newest versions are kept.',

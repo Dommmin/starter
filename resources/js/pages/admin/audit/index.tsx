@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { SavedViewsMenu } from '@/components/admin/saved-views-menu';
 import { Link, ResourceTable, Text } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
+import { auditFieldLabel } from '@/lib/audit-field-label';
 import { tableSortLabels } from '@/lib/table-sort-labels';
 import { index as adminIndex } from '@/routes/admin';
 import { index as auditIndex } from '@/routes/admin/audit';
@@ -182,8 +183,12 @@ export default function AdminAuditIndex() {
                         label: t('admin.audit.columnChanges'),
                         render: (row) =>
                             row.changedFields.length > 0 ? (
-                                <Text variant="code" as="span">
-                                    {row.changedFields.join(', ')}
+                                <Text as="span">
+                                    {row.changedFields
+                                        .map((field) =>
+                                            auditFieldLabel(t, field),
+                                        )
+                                        .join(', ')}
                                 </Text>
                             ) : (
                                 t('admin.audit.noChanges')

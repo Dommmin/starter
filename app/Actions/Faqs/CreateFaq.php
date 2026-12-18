@@ -6,6 +6,7 @@ use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
 use App\Models\Faq;
 use App\Models\User;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,7 +32,7 @@ class CreateFaq
             $faq = Faq::query()->create($attributes);
 
             if ($actor !== null) {
-                $this->audit->handle(AuditAction::FaqCreated, $faq, $actor, UpdateFaq::createdChanges($faq));
+                $this->audit->handle(AuditAction::FaqCreated, $faq, $actor, AuditChanges::created($faq, UpdateFaq::AUDITED_FIELDS, UpdateFaq::REDACTED_FIELDS));
             }
 
             return $faq;

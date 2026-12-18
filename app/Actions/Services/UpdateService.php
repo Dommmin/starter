@@ -9,7 +9,7 @@ use App\Enums\AuditAction;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
-use BackedEnum;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,7 +62,7 @@ class UpdateService
             }
 
             $slugsBefore = $locked->published ? $this->slugs($locked) : [];
-            $old = self::values($locked);
+            $old = AuditChanges::values($locked, self::AUDITED_FIELDS, self::REDACTED_FIELDS);
 
             $locked->fill($attributes)
                 ->forceFill(['updated_at' => $locked->freshTimestamp()])
@@ -75,7 +75,7 @@ class UpdateService
             if ($actor !== null) {
                 $this->redirectRenamedSlugs->handle('services.show', $slugsBefore, $this->slugs($locked), $actor);
 
-                $changes = self::changes($old, $locked);
+                $changes = AuditChanges::updated($locked, $old, self::AUDITED_FIELDS, self::REDACTED_FIELDS);
                 if ($changes !== []) {
                     $this->audit->handle(AuditAction::ServiceUpdated, $locked, $actor, $changes);
                 }
@@ -83,98 +83,6 @@ class UpdateService
 
             return $locked;
         });
-    }
-
-    /**
-     * Changes of a created record: the values of the audited fields and the
-     * fact that the redacted ones were filled.
-     *
-     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
-     */
-    public static function createdChanges(Service $service): array
-    {
-        $changes = [];
-        foreach (self::AUDITED_FIELDS as $field) {
-            $changes[$field] = RecordAuditEvent::change(null, self::auditValue($service, $field));
-        }
-        foreach (self::REDACTED_FIELDS as $field) {
-            if (self::auditValue($service, $field) !== null) {
-                $changes[$field] = RecordAuditEvent::redacted();
-            }
-        }
-
-        return $changes;
-    }
-
-    /**
-     * Changes of a deleted record: the values the audited fields held and the
-     * fact that the redacted ones held content.
-     *
-     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
-     */
-    public static function deletedChanges(Service $service): array
-    {
-        $changes = [];
-        foreach (self::AUDITED_FIELDS as $field) {
-            $changes[$field] = RecordAuditEvent::change(self::auditValue($service, $field), null);
-        }
-        foreach (self::REDACTED_FIELDS as $field) {
-            if (self::auditValue($service, $field) !== null) {
-                $changes[$field] = RecordAuditEvent::redacted();
-            }
-        }
-
-        return $changes;
-    }
-
-    /**
-     * Scalar audit value of a field (enums as their value).
-     */
-    public static function auditValue(Service $service, string $field): mixed
-    {
-        $value = $service->getAttribute($field);
-
-        return $value instanceof BackedEnum ? $value->value : $value;
-    }
-
-    /**
-     * Audit values of every audited and redacted field, as stored.
-     *
-     * @return array<string, mixed>
-     */
-    private static function values(Service $service): array
-    {
-        $values = [];
-        foreach ([...self::AUDITED_FIELDS, ...self::REDACTED_FIELDS] as $field) {
-            $values[$field] = self::auditValue($service, $field);
-        }
-
-        return $values;
-    }
-
-    /**
-     * Changes between the stored values and the filled-in ones; the content
-     * of a redacted field is never part of it.
-     *
-     * @param  array<string, mixed>  $old
-     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
-     */
-    private static function changes(array $old, Service $service): array
-    {
-        $changes = [];
-        foreach (self::AUDITED_FIELDS as $field) {
-            $new = self::auditValue($service, $field);
-            if ($new !== $old[$field]) {
-                $changes[$field] = RecordAuditEvent::change($old[$field], $new);
-            }
-        }
-        foreach (self::REDACTED_FIELDS as $field) {
-            if (self::auditValue($service, $field) !== $old[$field]) {
-                $changes[$field] = RecordAuditEvent::redacted();
-            }
-        }
-
-        return $changes;
     }
 
     /**

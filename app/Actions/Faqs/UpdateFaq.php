@@ -6,7 +6,7 @@ use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
 use App\Models\Faq;
 use App\Models\User;
-use BackedEnum;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,14 +59,14 @@ class UpdateFaq
                 $attributes['position'] = CreateFaq::nextPosition();
             }
 
-            $old = self::values($locked);
+            $old = AuditChanges::values($locked, self::AUDITED_FIELDS, self::REDACTED_FIELDS);
 
             $locked->fill($attributes)
                 ->forceFill(['updated_at' => $locked->freshTimestamp()])
                 ->save();
 
             if ($actor !== null) {
-                $changes = self::changes($old, $locked);
+                $changes = AuditChanges::updated($locked, $old, self::AUDITED_FIELDS, self::REDACTED_FIELDS);
                 if ($changes !== []) {
                     $this->audit->handle(AuditAction::FaqUpdated, $locked, $actor, $changes);
                 }
@@ -74,97 +74,5 @@ class UpdateFaq
 
             return $locked;
         });
-    }
-
-    /**
-     * Changes of a created record: the values of the audited fields and the
-     * fact that the redacted ones were filled.
-     *
-     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
-     */
-    public static function createdChanges(Faq $faq): array
-    {
-        $changes = [];
-        foreach (self::AUDITED_FIELDS as $field) {
-            $changes[$field] = RecordAuditEvent::change(null, self::auditValue($faq, $field));
-        }
-        foreach (self::REDACTED_FIELDS as $field) {
-            if (self::auditValue($faq, $field) !== null) {
-                $changes[$field] = RecordAuditEvent::redacted();
-            }
-        }
-
-        return $changes;
-    }
-
-    /**
-     * Changes of a deleted record: the values the audited fields held and the
-     * fact that the redacted ones held content.
-     *
-     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
-     */
-    public static function deletedChanges(Faq $faq): array
-    {
-        $changes = [];
-        foreach (self::AUDITED_FIELDS as $field) {
-            $changes[$field] = RecordAuditEvent::change(self::auditValue($faq, $field), null);
-        }
-        foreach (self::REDACTED_FIELDS as $field) {
-            if (self::auditValue($faq, $field) !== null) {
-                $changes[$field] = RecordAuditEvent::redacted();
-            }
-        }
-
-        return $changes;
-    }
-
-    /**
-     * Scalar audit value of a field (enums as their value).
-     */
-    public static function auditValue(Faq $faq, string $field): mixed
-    {
-        $value = $faq->getAttribute($field);
-
-        return $value instanceof BackedEnum ? $value->value : $value;
-    }
-
-    /**
-     * Audit values of every audited and redacted field, as stored.
-     *
-     * @return array<string, mixed>
-     */
-    private static function values(Faq $faq): array
-    {
-        $values = [];
-        foreach ([...self::AUDITED_FIELDS, ...self::REDACTED_FIELDS] as $field) {
-            $values[$field] = self::auditValue($faq, $field);
-        }
-
-        return $values;
-    }
-
-    /**
-     * Changes between the stored values and the filled-in ones; the content
-     * of a redacted field is never part of it.
-     *
-     * @param  array<string, mixed>  $old
-     * @return array<string, array{old?: mixed, new?: mixed, redacted?: bool}>
-     */
-    private static function changes(array $old, Faq $faq): array
-    {
-        $changes = [];
-        foreach (self::AUDITED_FIELDS as $field) {
-            $new = self::auditValue($faq, $field);
-            if ($new !== $old[$field]) {
-                $changes[$field] = RecordAuditEvent::change($old[$field], $new);
-            }
-        }
-        foreach (self::REDACTED_FIELDS as $field) {
-            if (self::auditValue($faq, $field) !== $old[$field]) {
-                $changes[$field] = RecordAuditEvent::redacted();
-            }
-        }
-
-        return $changes;
     }
 }

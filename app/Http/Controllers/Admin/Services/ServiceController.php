@@ -27,6 +27,7 @@ use App\Http\Requests\Admin\Services\UpdateServiceRequest;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +142,7 @@ class ServiceController extends Controller
     public function destroy(Request $request, Service $service): RedirectResponse
     {
         DB::transaction(function () use ($request, $service): void {
-            $this->audit->handle(AuditAction::ServiceDeleted, $service, $request->user(), UpdateService::deletedChanges($service));
+            $this->audit->handle(AuditAction::ServiceDeleted, $service, $request->user(), AuditChanges::deleted($service, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
 
             $service->delete();
         });
@@ -166,7 +167,7 @@ class ServiceController extends Controller
             }
 
             foreach ($records as $record) {
-                $this->audit->handle(AuditAction::ServiceDeleted, $record, $request->user(), UpdateService::deletedChanges($record));
+                $this->audit->handle(AuditAction::ServiceDeleted, $record, $request->user(), AuditChanges::deleted($record, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
             }
 
             return Service::query()->whereKey($records->modelKeys())->delete();

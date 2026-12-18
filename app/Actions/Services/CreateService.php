@@ -7,6 +7,7 @@ use App\Actions\Content\SyncTranslations;
 use App\Enums\AuditAction;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,7 +31,7 @@ class CreateService
             $service = Service::query()->create($attributes);
             $this->syncTranslations->handle($service->translations(), $translations ?? []);
 
-            $this->audit->handle(AuditAction::ServiceCreated, $service, $actor, UpdateService::createdChanges($service));
+            $this->audit->handle(AuditAction::ServiceCreated, $service, $actor, AuditChanges::created($service, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
 
             return $service;
         });

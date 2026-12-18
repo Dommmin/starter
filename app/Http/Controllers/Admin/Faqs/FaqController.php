@@ -29,6 +29,7 @@ use App\Http\Requests\Admin\Faqs\UpdateFaqRequest;
 use App\Models\Faq;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -196,7 +197,7 @@ class FaqController extends Controller
     public function destroy(Request $request, Faq $faq): RedirectResponse
     {
         DB::transaction(function () use ($request, $faq): void {
-            $this->audit->handle(AuditAction::FaqDeleted, $faq, $request->user(), UpdateFaq::deletedChanges($faq));
+            $this->audit->handle(AuditAction::FaqDeleted, $faq, $request->user(), AuditChanges::deleted($faq, UpdateFaq::AUDITED_FIELDS, UpdateFaq::REDACTED_FIELDS));
 
             $faq->delete();
         });

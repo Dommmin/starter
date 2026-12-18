@@ -106,7 +106,7 @@ test('confirming and leaving are copied to MailerLite when a key is set', functi
     Http::assertSent(fn ($request) => $request['status'] === 'unsubscribed');
 });
 
-test('a signed webhook unsubscribes, an unsigned one changes nothing', function (array $payload) {
+test('a signed webhook unsubscribes, an unsigned one changes nothing', function (array $payload, NewsletterStatus $status) {
     NewsletterSetting::factory()->create(['mailerlite_webhook_secret' => 'hook-secret']);
     $subscriber = NewsletterSubscriber::factory()->active()->create(['email' => 'reader@example.com']);
 
@@ -115,8 +115,8 @@ test('a signed webhook unsubscribes, an unsigned one changes nothing', function 
     expect($subscriber->refresh()->status)->toBe(NewsletterStatus::Active);
 
     webhook($payload)->assertOk();
-    expect($subscriber->refresh()->status)->toBe(NewsletterStatus::Unsubscribed);
+    expect($subscriber->refresh()->status)->toBe($status);
 })->with([
-    'single' => [['event' => 'subscriber.unsubscribed', 'email' => 'Reader@Example.com']],
-    'batch' => [['events' => [['type' => 'subscriber.bounced', 'subscriber' => ['email' => 'reader@example.com']]]]],
+    'single' => [['event' => 'subscriber.unsubscribed', 'email' => 'Reader@Example.com'], NewsletterStatus::Unsubscribed],
+    'batch' => [['events' => [['type' => 'subscriber.bounced', 'subscriber' => ['email' => 'reader@example.com']]]], NewsletterStatus::Bounced],
 ]);

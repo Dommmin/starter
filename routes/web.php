@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Content\SharedPreviewController;
 use App\Http\Controllers\Webhooks\MailerLiteWebhookController;
+use App\Http\Controllers\Webhooks\SesWebhookController;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,12 @@ Route::get('/shared-preview/{token}', SharedPreviewController::class)
 Route::post('/webhooks/mailerlite', MailerLiteWebhookController::class)
     ->middleware(['module:newsletter', 'throttle:120,1'])
     ->name('webhooks.mailerlite');
+
+// Signed by the AWS certificate of the topic; the signature replaces the CSRF token.
+// A large send can bounce in bursts; SNS gives up after a few retries.
+Route::post('/webhooks/ses', SesWebhookController::class)
+    ->middleware(['module:newsletter', 'throttle:600,1'])
+    ->name('webhooks.ses');
 
 // Content catch-all routes must stay last: default locale without prefix,
 // extra public locales under /{locale}.

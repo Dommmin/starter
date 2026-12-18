@@ -44,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // MailerLite webhook and the signed one-click unsubscribe of mails.
         $middleware->preventRequestForgery(except: [
             'webhooks/mailerlite',
+            'webhooks/ses',
             'newsletter-subscriptions/*/unsubscribe',
             '*/newsletter-subscriptions/*/unsubscribe',
         ]);

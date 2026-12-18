@@ -13,7 +13,13 @@ class Unsubscribe
      */
     public function handle(NewsletterSubscriber $subscriber, bool $sync = true): void
     {
-        if ($subscriber->status === NewsletterStatus::Unsubscribed) {
+        // A blocked address stays blocked: an unsubscribe link or the provider
+        // must not turn a bounce or a complaint into a plain unsubscribe.
+        if (in_array($subscriber->status, [
+            NewsletterStatus::Unsubscribed,
+            NewsletterStatus::Bounced,
+            NewsletterStatus::Complained,
+        ], true)) {
             return;
         }
 

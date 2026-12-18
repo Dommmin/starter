@@ -1016,6 +1016,20 @@ return [
         'clearFilters' => 'Wyczyść filtry',
         'filterActionLabel' => 'Akcja',
         'filterAll' => 'Wszystkie akcje',
+        'filterSubjectTypeLabel' => 'Typ rekordu',
+        'filterSubjectIdLabel' => 'ID rekordu',
+        'filterActorLabel' => 'Osoba',
+        'filterFromLabel' => 'Od',
+        'filterToLabel' => 'Do',
+        'filterAny' => 'Wszystkie',
+        'subjectTypes' => [
+            'page' => 'Strona',
+            'article' => 'Artykuł',
+            'service' => 'Usługa',
+            'faq' => 'Pytanie FAQ',
+            'menu-item' => 'Pozycja menu',
+            'home-section' => 'Sekcja strony głównej',
+        ],
         'columnDate' => 'Data',
         'columnActor' => 'Wykonawca',
         'columnAction' => 'Akcja',
@@ -1157,6 +1171,7 @@ return [
             ],
         ],
         'subjects' => [
+            'service' => 'Usługa',
             'contactform' => 'Formularz kontaktowy',
             'article' => 'Artykuł',
             'page' => 'Strona',
@@ -1447,6 +1462,7 @@ return [
 
     'history' => [
         'title' => 'Historia zmian',
+        'allRecord' => 'Wszystkie zmiany tego rekordu',
         'empty' => 'Brak zapisanych zmian tego rekordu.',
         'entry' => ':actor · :action',
         'fields' => 'Zmienione pola: :fields',

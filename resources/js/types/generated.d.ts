@@ -162,6 +162,10 @@ declare namespace App {
                 };
             }
             namespace Audit {
+                export type AuditActorOptionData = {
+                    id: number;
+                    name: string;
+                };
                 export type AuditChangeData = {
                     field: string;
                     old: string | null;
@@ -173,12 +177,19 @@ declare namespace App {
                     pagination: App.Data.Listing.ListPaginationData;
                     filters: App.Data.Admin.Audit.AuditLogListFiltersData;
                     actions: App.Enums.AuditAction[];
+                    subjectTypes: string[];
+                    actors: App.Data.Admin.Audit.AuditActorOptionData[];
                 };
                 export type AuditLogListFiltersData = {
                     search: string;
                     sort: 'created_at';
                     direction: 'asc' | 'desc';
                     action: 'all' | App.Enums.AuditAction;
+                    subject_type: string;
+                    subject_id: string;
+                    actor: string;
+                    from: string;
+                    to: string;
                 };
                 export type AuditLogListItemData = {
                     id: number;
@@ -187,12 +198,15 @@ declare namespace App {
                     action: App.Enums.AuditAction;
                     subjectType: string;
                     subjectId: number | null;
+                    subjectUrl: string | null;
                     changedFields: string[];
                     changes: App.Data.Admin.Audit.AuditChangeData[];
                 };
                 export type RecordHistoryData = {
                     entries: App.Data.Admin.Audit.AuditLogListItemData[];
                     limit: number;
+                    subjectType: string | null;
+                    subjectId: number | null;
                 };
             }
             namespace Contact {

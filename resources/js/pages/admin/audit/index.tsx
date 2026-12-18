@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { SavedViewsMenu } from '@/components/admin/saved-views-menu';
-import { ResourceTable, Text } from '@/design-system/primitives';
+import { Link, ResourceTable, Text } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { tableSortLabels } from '@/lib/table-sort-labels';
 import { index as adminIndex } from '@/routes/admin';
@@ -8,8 +8,11 @@ import { index as auditIndex } from '@/routes/admin/audit';
 
 type AuditRow = App.Data.Admin.Audit.AuditLogListItemData;
 
+/** Value of a filter that is not set; the server treats it as no filter. */
+const NO_FILTER = 'all';
+
 export default function AdminAuditIndex() {
-    const { items, pagination, filters, actions } =
+    const { items, pagination, filters, actions, subjectTypes, actors } =
         usePage<App.Data.Admin.Audit.AuditLogIndexData>().props;
     const { t, formatDate } = useTranslation();
 
@@ -24,6 +27,28 @@ export default function AdminAuditIndex() {
         return row.subjectId === null
             ? type
             : t('admin.audit.subjectLabel', { type, id: row.subjectId });
+    };
+
+    const subjectTypeLabel = (type: string) =>
+        t(`admin.audit.subjectTypes.${type}`, { defaultValue: type });
+
+    /**
+     * A filter the list does not offer a picker for (record id, dates): it
+     * arrives with the link from a record's history, stays across list
+     * changes and is dropped by "clear filters".
+     */
+    const linkedFilter = (name: string, label: string) => {
+        const value = (filters as Record<string, string>)[name] ?? NO_FILTER;
+
+        return {
+            name,
+            label,
+            defaultValue: NO_FILTER,
+            options: [
+                { value: NO_FILTER, label: t('admin.audit.filterAny') },
+                ...(value === NO_FILTER ? [] : [{ value, label: value }]),
+            ],
+        };
     };
 
     return (
@@ -62,15 +87,54 @@ export default function AdminAuditIndex() {
                     {
                         name: 'action',
                         label: t('admin.audit.filterActionLabel'),
-                        defaultValue: 'all',
+                        defaultValue: NO_FILTER,
                         options: [
-                            { value: 'all', label: t('admin.audit.filterAll') },
+                            {
+                                value: NO_FILTER,
+                                label: t('admin.audit.filterAll'),
+                            },
                             ...actions.map((action) => ({
                                 value: action,
                                 label: actionLabel(action),
                             })),
                         ],
                     },
+                    {
+                        name: 'subject_type',
+                        label: t('admin.audit.filterSubjectTypeLabel'),
+                        defaultValue: NO_FILTER,
+                        options: [
+                            {
+                                value: NO_FILTER,
+                                label: t('admin.audit.filterAny'),
+                            },
+                            ...subjectTypes.map((type) => ({
+                                value: type,
+                                label: subjectTypeLabel(type),
+                            })),
+                        ],
+                    },
+                    {
+                        name: 'actor',
+                        label: t('admin.audit.filterActorLabel'),
+                        defaultValue: NO_FILTER,
+                        options: [
+                            {
+                                value: NO_FILTER,
+                                label: t('admin.audit.filterAny'),
+                            },
+                            ...actors.map((actor) => ({
+                                value: String(actor.id),
+                                label: actor.name,
+                            })),
+                        ],
+                    },
+                    linkedFilter(
+                        'subject_id',
+                        t('admin.audit.filterSubjectIdLabel'),
+                    ),
+                    linkedFilter('from', t('admin.audit.filterFromLabel')),
+                    linkedFilter('to', t('admin.audit.filterToLabel')),
                 ]}
                 columns={[
                     {
@@ -103,7 +167,14 @@ export default function AdminAuditIndex() {
                         key: 'subject',
                         priority: 'secondary',
                         label: t('admin.audit.columnSubject'),
-                        render: subjectLabel,
+                        render: (row) =>
+                            row.subjectUrl ? (
+                                <Link href={row.subjectUrl}>
+                                    {subjectLabel(row)}
+                                </Link>
+                            ) : (
+                                subjectLabel(row)
+                            ),
                     },
                     {
                         key: 'changes',

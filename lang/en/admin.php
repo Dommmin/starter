@@ -1016,6 +1016,20 @@ return [
         'clearFilters' => 'Clear filters',
         'filterActionLabel' => 'Action',
         'filterAll' => 'All actions',
+        'filterSubjectTypeLabel' => 'Record type',
+        'filterSubjectIdLabel' => 'Record ID',
+        'filterActorLabel' => 'Person',
+        'filterFromLabel' => 'From',
+        'filterToLabel' => 'To',
+        'filterAny' => 'All',
+        'subjectTypes' => [
+            'page' => 'Page',
+            'article' => 'Article',
+            'service' => 'Service',
+            'faq' => 'FAQ question',
+            'menu-item' => 'Menu item',
+            'home-section' => 'Home page section',
+        ],
         'columnDate' => 'Date',
         'columnActor' => 'Actor',
         'columnAction' => 'Action',
@@ -1157,6 +1171,7 @@ return [
             ],
         ],
         'subjects' => [
+            'service' => 'Service',
             'contactform' => 'Contact form',
             'article' => 'Article',
             'page' => 'Page',
@@ -1447,6 +1462,7 @@ return [
 
     'history' => [
         'title' => 'Change history',
+        'allRecord' => 'All changes of this record',
         'empty' => 'No changes recorded for this record yet.',
         'entry' => ':actor · :action',
         'fields' => 'Changed fields: :fields',

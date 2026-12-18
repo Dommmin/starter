@@ -1016,6 +1016,20 @@ return [
         'clearFilters' => 'Filter zurücksetzen',
         'filterActionLabel' => 'Aktion',
         'filterAll' => 'Alle Aktionen',
+        'filterSubjectTypeLabel' => 'Datensatztyp',
+        'filterSubjectIdLabel' => 'Datensatz-ID',
+        'filterActorLabel' => 'Person',
+        'filterFromLabel' => 'Von',
+        'filterToLabel' => 'Bis',
+        'filterAny' => 'Alle',
+        'subjectTypes' => [
+            'page' => 'Seite',
+            'article' => 'Artikel',
+            'service' => 'Leistung',
+            'faq' => 'FAQ-Frage',
+            'menu-item' => 'Menüeintrag',
+            'home-section' => 'Startseitenabschnitt',
+        ],
         'columnDate' => 'Datum',
         'columnActor' => 'Akteur',
         'columnAction' => 'Aktion',
@@ -1157,6 +1171,7 @@ return [
             ],
         ],
         'subjects' => [
+            'service' => 'Leistung',
             'contactform' => 'Kontaktformular',
             'article' => 'Artikel',
             'page' => 'Seite',
@@ -1447,6 +1462,7 @@ return [
 
     'history' => [
         'title' => 'Änderungsverlauf',
+        'allRecord' => 'Alle Änderungen dieses Datensatzes',
         'empty' => 'Für diesen Datensatz sind noch keine Änderungen erfasst.',
         'entry' => ':actor · :action',
         'fields' => 'Geänderte Felder: :fields',

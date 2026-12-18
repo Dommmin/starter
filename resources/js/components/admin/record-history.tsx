@@ -65,6 +65,17 @@ export function RecordHistory() {
         return null;
     }
 
+    // The audit list filtered to this record, when its type can be filtered.
+    const recordHref =
+        recordHistory.subjectType && recordHistory.subjectId
+            ? auditIndex({
+                  query: {
+                      subject_type: recordHistory.subjectType,
+                      subject_id: recordHistory.subjectId,
+                  },
+              })
+            : auditIndex();
+
     return (
         <DisclosureCard title={t('admin.history.title')} icon={History}>
             <Stack gap="default">
@@ -143,8 +154,10 @@ export function RecordHistory() {
                 <Text variant="caption" tone="muted">
                     {t('admin.history.limit', { limit: recordHistory.limit })}
                 </Text>
-                <Link href={auditIndex()} tone="muted">
-                    {t('admin.history.all')}
+                <Link href={recordHref} tone="muted">
+                    {recordHistory.subjectType && recordHistory.subjectId
+                        ? t('admin.history.allRecord')
+                        : t('admin.history.all')}
                 </Link>
             </Stack>
         </DisclosureCard>

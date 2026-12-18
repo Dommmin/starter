@@ -17,6 +17,7 @@ class AuditLogListItemData extends Data
     /**
      * @param  string|null  $actorName  Null for console/system entries or a deleted actor.
      * @param  string  $subjectType  Short subject name, e.g. `page` or `user`.
+     * @param  string|null  $subjectUrl  Edit URL of the record; null when it no longer exists or its type is not linked.
      * @param  list<string>  $changedFields
      * @param  list<AuditChangeData>  $changes  Same order as the changed fields.
      */
@@ -27,6 +28,7 @@ class AuditLogListItemData extends Data
         public AuditAction $action,
         public string $subjectType,
         public ?int $subjectId,
+        public ?string $subjectUrl,
         public array $changedFields,
         public array $changes,
     ) {}
@@ -34,7 +36,7 @@ class AuditLogListItemData extends Data
     /**
      * Requires the `actor` relation to be eager loaded.
      */
-    public static function fromAuditLog(AuditLog $log): self
+    public static function fromAuditLog(AuditLog $log, ?string $subjectUrl = null): self
     {
         return new self(
             id: $log->id,
@@ -43,6 +45,7 @@ class AuditLogListItemData extends Data
             action: $log->action,
             subjectType: strtolower(class_basename($log->subject_type)),
             subjectId: $log->subject_id,
+            subjectUrl: $subjectUrl,
             changedFields: array_map(strval(...), array_keys($log->changes ?? [])),
             changes: array_map(
                 fn (int|string $field, mixed $change): AuditChangeData => AuditChangeData::fromChange((string) $field, $change),

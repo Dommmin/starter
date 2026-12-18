@@ -7,6 +7,7 @@ use Database\Factories\LeadMagnetRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * What one subscriber asked for. The times of the request are the record, so
@@ -40,5 +41,13 @@ class LeadMagnetRequest extends Model
             'last_sent_at' => 'immutable_datetime',
             'first_downloaded_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<LeadMagnet, $this>
+     */
+    public function magnet(): BelongsTo
+    {
+        return $this->belongsTo(LeadMagnet::class, 'lead_magnet_id');
     }
 }

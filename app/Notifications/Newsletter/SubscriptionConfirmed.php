@@ -14,9 +14,13 @@ class SubscriptionConfirmed extends NewsletterMail
         return NewsletterSubscriber::query()->whereKey($notifiable->id)->where('status', NewsletterStatus::Active)->exists();
     }
 
+    /**
+     * @param  list<array{title: string, url: string}>  $materials  Replaces the welcome file.
+     */
     public function __construct(
         public readonly string $unsubscribeUrl,
         public readonly ?string $downloadUrl,
+        public readonly array $materials = [],
     ) {
         parent::__construct();
     }
@@ -25,7 +29,13 @@ class SubscriptionConfirmed extends NewsletterMail
     {
         $mail = $this->mail($notifiable, 'confirmed');
 
-        if ($this->downloadUrl !== null) {
+        if ($this->materials !== []) {
+            $mail->line(__('public.newsletter.mail.magnet.materials', [], $notifiable->locale));
+
+            foreach ($this->materials as $material) {
+                $mail->line("[{$material['title']}]({$material['url']})");
+            }
+        } elseif ($this->downloadUrl !== null) {
             $mail->action(__('public.newsletter.mail.confirmed.download', [], $notifiable->locale), $this->downloadUrl);
         }
 

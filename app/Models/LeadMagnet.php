@@ -80,6 +80,16 @@ class LeadMagnet extends Model
     }
 
     /**
+     * Title in the locale, then any other language of the material.
+     */
+    public function titleIn(string $locale): string
+    {
+        $content = $this->content[$locale] ?? array_values($this->content ?? [])[0] ?? [];
+
+        return (string) ($content['title'] ?? '');
+    }
+
+    /**
      * Only a switched-on material with a scanned file may be sent or downloaded.
      */
     public function isDeliverable(): bool

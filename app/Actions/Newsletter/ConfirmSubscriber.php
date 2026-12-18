@@ -4,6 +4,7 @@ namespace App\Actions\Newsletter;
 
 use App\Enums\NewsletterStatus;
 use App\Jobs\SyncNewsletterSubscriber;
+use App\Models\LeadMagnetRequest;
 use App\Models\NewsletterSetting;
 use App\Models\NewsletterSubscriber;
 use App\Notifications\Newsletter\SubscriptionConfirmed;
@@ -30,11 +31,58 @@ class ConfirmSubscriber
 
         SyncNewsletterSubscriber::dispatch($subscriber->email, true);
 
+        $subscriber->refresh();
+
+        [$materials, $requests] = $this->waitingMaterials($subscriber);
+
+        if ($materials !== []) {
+            LeadMagnetRequest::query()->whereKey($requests)->update(['delivered_at' => now(), 'last_sent_at' => now()]);
+
+            $subscriber->notify(new SubscriptionConfirmed($this->links->unsubscribe($subscriber), null, $materials));
+
+            return;
+        }
+
         $hasGift = NewsletterSetting::current()->leadMagnet?->hasPassedScan() === true;
 
-        $subscriber->refresh()->notify(new SubscriptionConfirmed(
+        $subscriber->notify(new SubscriptionConfirmed(
             $this->links->unsubscribe($subscriber),
             $hasGift ? $this->links->download($subscriber) : null,
         ));
+    }
+
+    /**
+     * Links to the materials the reader asked for and has not been sent yet,
+     * with the ids of the requests they belong to.
+     *
+     * @return array{list<array{title: string, url: string}>, list<int>}
+     */
+    private function waitingMaterials(NewsletterSubscriber $subscriber): array
+    {
+        $materials = [];
+        $requests = [];
+
+        $waiting = LeadMagnetRequest::query()
+            ->where('newsletter_subscriber_id', $subscriber->id)
+            ->whereNull('delivered_at')
+            ->with('magnet.file')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($waiting as $request) {
+            $magnet = $request->magnet;
+
+            if ($magnet?->isDeliverable() !== true) {
+                continue;
+            }
+
+            $materials[] = [
+                'title' => $magnet->titleIn($subscriber->locale),
+                'url' => $this->links->leadMagnet($subscriber, $magnet),
+            ];
+            $requests[] = $request->id;
+        }
+
+        return [$materials, $requests];
     }
 }

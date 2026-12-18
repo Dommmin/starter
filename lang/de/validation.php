@@ -399,6 +399,7 @@ return [
         'content.*.title' => 'Titel',
         'content.*.text' => 'Text',
         'content.*.button_label' => 'Schaltflächentext',
+        'content.*.cta_label' => 'Schaltflächentext',
         'content.*.url' => 'URL-Adresse',
         'content.*.description' => 'Beschreibung',
         'content.*.eyebrow' => 'Dachzeile',

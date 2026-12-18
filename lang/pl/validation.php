@@ -399,6 +399,7 @@ return [
         'content.*.title' => 'tytuł',
         'content.*.text' => 'tekst',
         'content.*.button_label' => 'tekst przycisku',
+        'content.*.cta_label' => 'tekst przycisku',
         'content.*.url' => 'adres URL',
         'content.*.description' => 'opis',
         'content.*.eyebrow' => 'nadtytuł',

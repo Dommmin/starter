@@ -399,6 +399,7 @@ return [
         'content.*.title' => 'title',
         'content.*.text' => 'text',
         'content.*.button_label' => 'button label',
+        'content.*.cta_label' => 'button label',
         'content.*.url' => 'URL',
         'content.*.description' => 'description',
         'content.*.eyebrow' => 'eyebrow',

@@ -15,7 +15,10 @@ use App\Models\Page;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Bring a whole set of recorded steps back, the last step first. An entry
@@ -56,7 +59,24 @@ class UndoChangeSet
                     continue;
                 }
 
-                $outcome = $this->undoEntry->handle($entry, $actor, $undoSet, in_array($entry->id, $forceEntryIds, true));
+                try {
+                    // One entry per savepoint: a record that cannot be
+                    // restored takes only its own changes back.
+                    $outcome = DB::transaction(fn (): UndoOutcomeData => $this->undoEntry->handle(
+                        $entry,
+                        $actor,
+                        $undoSet,
+                        in_array($entry->id, $forceEntryIds, true),
+                    ));
+                } catch (ValidationException $exception) {
+                    $refused[] = ['entryId' => $entry->id, 'reason' => $this->reason($exception)];
+
+                    continue;
+                } catch (ModelNotFoundException) {
+                    $refused[] = ['entryId' => $entry->id, 'reason' => 'missing'];
+
+                    continue;
+                }
 
                 $undone = [...$undone, ...$outcome->undone];
                 $conflicts = [...$conflicts, ...$outcome->conflicts];
@@ -110,5 +130,16 @@ class UndoChangeSet
         }
 
         return null;
+    }
+
+    /**
+     * The first message of a refused restore (a taken slug, a missing
+     * target, a broken menu structure).
+     */
+    private function reason(ValidationException $exception): string
+    {
+        $message = Arr::first(Arr::flatten($exception->errors()));
+
+        return is_string($message) && $message !== '' ? $message : 'invalid';
     }
 }

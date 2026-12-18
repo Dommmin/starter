@@ -3,8 +3,10 @@
 use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Actions\ChangeLog\UndoChangeSet;
 use App\Actions\Content\CreatePage;
+use App\Actions\Content\DeletePage;
 use App\Actions\Faqs\CreateFaq;
 use App\Actions\Navigation\CreateMenuItem;
+use App\Actions\Navigation\UpdateMenuItem;
 use App\Actions\Services\CreateService;
 use App\Actions\Services\UpdateService;
 use App\Data\Content\PageTranslationInputData;
@@ -336,4 +338,105 @@ test('set undo writes one audit entry without content', function () {
             'undone' => ['old' => null, 'new' => 1],
             'skipped' => ['old' => null, 'new' => 0],
         ]);
+});
+
+test('undoing the undo of a created page brings it back live', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $page = undoCreatePage($recorder, $set, $actor);
+
+    $first = app(UndoChangeSet::class)->handle($set, $actor);
+    $undoSet = ChangeSet::query()->findOrFail($first->undoSetId);
+    $undoEntry = $undoSet->entries()->sole();
+
+    expect($page->fresh()->trashed())->toBeTrue();
+
+    $second = app(UndoChangeSet::class)->handle($undoSet, $actor);
+    $entry = ChangeSet::query()->findOrFail($second->undoSetId)->entries()->sole();
+
+    expect($second->undone)->toBe([$undoEntry->id])
+        ->and($second->conflicts)->toBe([])
+        ->and($second->refused)->toBe([])
+        ->and($page->fresh()->trashed())->toBeFalse()
+        ->and($page->translations()->sole()->title)->toBe('Nowa strona')
+        ->and($entry->before['_visibility'])->toBe('trashed')
+        ->and($entry->after['_visibility'])->toBe('live');
+});
+
+test('an entry that cannot be restored is refused and the rest of the set is undone', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $first = undoService('Pierwsza', 'pierwsza');
+    $second = undoService('Druga', 'druga');
+
+    $recorder->update($set, $first, fn (): Service => undoUpdateService($first, ['slug' => 'pierwsza-nowa'], $actor));
+    $recorder->update($set, $second, fn (): Service => undoUpdateService($second, ['name' => 'Druga nowa'], $actor));
+    [$firstEntry, $secondEntry] = $set->entries()->get()->all();
+
+    // The person takes the slug the first step started from.
+    app(CreateService::class)->handle([
+        'name' => 'Zajeta',
+        'description' => 'Opis uslugi',
+        'slug' => 'pierwsza',
+        'published' => true,
+    ], null, $actor);
+
+    $outcome = app(UndoChangeSet::class)->handle($set, $actor);
+
+    expect($outcome->undone)->toBe([$secondEntry->id])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($outcome->refused)->toHaveCount(1)
+        ->and($outcome->refused[0]['entryId'])->toBe($firstEntry->id)
+        ->and($outcome->refused[0]['reason'])->not->toBe('')
+        ->and($first->fresh()->slug)->toBe('pierwsza-nowa')
+        ->and($second->fresh()->name)->toBe('Druga')
+        ->and($set->fresh()->undone_at)->toBeNull();
+});
+
+test('a created page a person trashed is undone without a conflict', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $page = undoCreatePage($recorder, $set, $actor);
+    $entry = $set->entries()->sole();
+
+    app(DeletePage::class)->handle($page->fresh(), $actor);
+
+    $outcome = app(UndoChangeSet::class)->handle($set, $actor);
+
+    expect($outcome->undone)->toBe([$entry->id])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($outcome->refused)->toBe([])
+        ->and($page->fresh()->trashed())->toBeTrue()
+        ->and($entry->fresh()->undone_at)->not->toBeNull()
+        ->and(ChangeSet::query()->findOrFail($outcome->undoSetId)->entries()->count())->toBe(0);
+});
+
+test('a sub-item edited by a person keeps its parent menu item', function () {
+    $recorder = app(ChangeRecorder::class);
+    $actor = undoActor();
+    $set = $recorder->open($actor, ChangeSetSource::Assistant);
+    $parent = undoCreateMenuItem($recorder, $set, $actor);
+    $child = undoCreateMenuItem($recorder, $set, $actor, parentId: $parent->id);
+    [$parentEntry, $childEntry] = $set->entries()->get()->all();
+
+    // The person edits the sub-item the program created.
+    app(UpdateMenuItem::class)->handle(
+        $child->fresh(),
+        $actor,
+        new MenuItemInputData($parent->id, MenuItemType::External, null, null, null, 'https://example.com', 'Nowa etykieta', false),
+        $child->fresh()->updated_at?->toIso8601String() ?? '',
+    );
+
+    $outcome = app(UndoChangeSet::class)->handle($set, $actor);
+
+    expect($outcome->undone)->toBe([])
+        ->and($outcome->conflicts)->toBe([
+            ['entryId' => $childEntry->id, 'fields' => ['label']],
+            ['entryId' => $parentEntry->id, 'fields' => ['children']],
+        ])
+        ->and(MenuItem::query()->whereKey($parent->id)->exists())->toBeTrue()
+        ->and(MenuItem::query()->whereKey($child->id)->exists())->toBeTrue();
 });

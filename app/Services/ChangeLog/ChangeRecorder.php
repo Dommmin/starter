@@ -9,12 +9,14 @@ use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
 use App\Exceptions\ChangeSetFull;
 use App\Models\Article;
+use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\Content\ContentSnapshots;
@@ -109,9 +111,50 @@ class ChangeRecorder
         $supported = $this->supported($record);
 
         return [
-            ...$this->snapshots->capture($supported),
+            ...$this->capture($supported),
             '_visibility' => $this->visibility($supported),
         ];
+    }
+
+    /**
+     * The content of a record as the change log stores it. A page or an
+     * article in the trash keeps its content in the change log, so its
+     * translations are read without the scope that hides the content of a
+     * trashed parent; the snapshots of P1 stay as they are.
+     *
+     * @return array<string, mixed>
+     */
+    private function capture(Page|Article|(Snapshotable&Model) $record): array
+    {
+        $snapshot = $this->snapshots->capture($record);
+
+        if (! ($record instanceof Page || $record instanceof Article) || ! $record->trashed()) {
+            return $snapshot;
+        }
+
+        return [...$snapshot, 'translations' => $this->trashedTranslations($record)];
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function trashedTranslations(Page|Article $record): array
+    {
+        $scope = $record instanceof Page ? PageTranslation::LIVE_PARENT_SCOPE : ArticleTranslation::LIVE_PARENT_SCOPE;
+
+        $translations = [];
+
+        foreach ($record->translations()->withoutGlobalScope($scope)->orderBy('locale')->get() as $translation) {
+            $translations[$translation->locale] = [
+                'title' => $translation->title,
+                'meta_description' => $translation->meta_description,
+                'body' => $translation->body,
+                'body_markdown' => $translation->body_markdown,
+                ...($record instanceof Article ? ['excerpt' => $translation->getAttribute('excerpt')] : []),
+            ];
+        }
+
+        return $translations;
     }
 
     /**

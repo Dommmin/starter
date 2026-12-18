@@ -28,6 +28,7 @@ use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -67,6 +68,17 @@ class UndoChangeEntry
 
             $record = $this->record($entry);
             $current = $this->recorder->snapshot($record);
+            $target = $this->target($entry, $record);
+
+            // A created record a person already hid or trashed is in the
+            // state the undo aims at: nothing to change, nothing to conflict
+            // with. The step is done, and no entry is recorded for it.
+            if ($entry->operation === ChangeOperation::Create && ($current['_visibility'] ?? null) === ($target['_visibility'] ?? null)) {
+                $entry->forceFill(['undone_at' => now()])->save();
+
+                return new UndoOutcomeData([$entry->id], [], [], $undoSet?->id);
+            }
+
             $fields = $this->conflicts($entry, $record, $current);
 
             if ($fields !== [] && ! $force) {
@@ -78,7 +90,7 @@ class UndoChangeEntry
             if ($record instanceof MenuItem && $entry->operation === ChangeOperation::Create) {
                 $this->deleteCreatedMenuItem($entry, $record, $set, $actor);
             } else {
-                $this->revert($record, $this->target($entry, $record), $set, $actor);
+                $this->revert($record, $target, $set, $actor);
             }
 
             $entry->forceFill(['undone_at' => now()])->save();
@@ -144,8 +156,9 @@ class UndoChangeEntry
     /**
      * Fields the step changed that differ from what the record holds now:
      * the step would overwrite a newer change. A created record counts as
-     * changed when its content moved on; a menu item also when a person
-     * added sub-items under it.
+     * changed when its content moved on; a menu item also when sub-items
+     * exist under it, whoever created them, because deleting the item would
+     * delete them for good.
      *
      * @param  array<string, mixed>  $current
      * @return list<string>
@@ -163,29 +176,11 @@ class UndoChangeEntry
 
         $fields = array_values(array_diff(ApplySnapshot::changedFields($after, $current), ['_visibility']));
 
-        if ($record instanceof MenuItem && $this->hasForeignChildren($entry, $record)) {
+        if ($record instanceof MenuItem && $record->children()->exists()) {
             $fields[] = 'children';
         }
 
         return $fields;
-    }
-
-    /**
-     * Sub-items a person added under the menu item the step created.
-     */
-    private function hasForeignChildren(ChangeEntry $entry, MenuItem $record): bool
-    {
-        $createdBySet = ChangeEntry::query()
-            ->where('change_set_id', $entry->change_set_id)
-            ->where('operation', ChangeOperation::Create)
-            ->where('subject_type', $record->getMorphClass())
-            ->pluck('subject_id')
-            ->all();
-
-        return MenuItem::query()
-            ->where('parent_id', $record->getKey())
-            ->whereNotIn('id', $createdBySet)
-            ->exists();
     }
 
     /**
@@ -209,33 +204,51 @@ class UndoChangeEntry
     }
 
     /**
-     * Put the target state on the record and record the undo in the set.
+     * Put the target state on the record and record the undo in the set. Every
+     * change happens inside the step of the recorder, so the set stores the
+     * state before and after it.
      *
      * @param  array<string, mixed>  $target
      */
     private function revert(Page|Article|(Snapshotable&Model) $record, array $target, ChangeSet $set, User $actor): void
     {
-        // A page or an article in the trash hides its own content from every
-        // snapshot, so it comes back first when the target is the live state.
-        if (($record instanceof Page || $record instanceof Article) && $record->trashed() && ($target['_visibility'] ?? null) === 'live') {
-            $this->restoreFromTrash($record, $actor);
-        }
-
         $this->recorder->update($set, $record, function () use ($record, $target, $actor): Page|Article|(Snapshotable&Model) {
             $current = $this->fresh($record);
 
             // The replaced content stays in the history of the record, as
             // when a version is restored.
-            $this->snapshots->record($current, $actor->id);
+            $this->snapshots->record($current, $actor->id, Arr::except($this->recorder->snapshot($current), ['_visibility']));
 
-            if (array_diff(ApplySnapshot::changedFields($this->recorder->snapshot($current), $target), ['_visibility']) !== []) {
-                $this->apply->handle($current, $target, $actor);
-            }
-
+            $this->applyContent($current, $target, $actor);
             $this->applyVisibility($this->fresh($record), $target['_visibility'] ?? null, $actor);
 
             return $this->fresh($record);
         });
+    }
+
+    /**
+     * The content of a record in the trash is invisible to ApplySnapshot, so
+     * the record comes back first, and only when the undo aims at the live
+     * state. Otherwise the content stays as the person left it.
+     *
+     * @param  array<string, mixed>  $target
+     */
+    private function applyContent(Page|Article|(Snapshotable&Model) $record, array $target, User $actor): void
+    {
+        if (array_diff(ApplySnapshot::changedFields($this->recorder->snapshot($record), $target), ['_visibility']) === []) {
+            return;
+        }
+
+        if (($record instanceof Page || $record instanceof Article) && $record->trashed()) {
+            if (($target['_visibility'] ?? null) !== 'live') {
+                return;
+            }
+
+            $this->restoreFromTrash($record, $actor);
+            $record = $this->fresh($record);
+        }
+
+        $this->apply->handle($record, $target, $actor);
     }
 
     private function restoreFromTrash(Page|Article $record, User $actor): void
@@ -249,9 +262,19 @@ class UndoChangeEntry
 
     private function applyVisibility(Page|Article|(Snapshotable&Model) $record, mixed $visibility, User $actor): void
     {
+        if ($record instanceof Page || $record instanceof Article) {
+            if ($visibility === 'trashed' && ! $record->trashed()) {
+                $record instanceof Page
+                    ? $this->deletePage->handle($record, $actor)
+                    : $this->deleteArticle->handle($record, $actor);
+            } elseif ($visibility === 'live' && $record->trashed()) {
+                $this->restoreFromTrash($record, $actor);
+            }
+
+            return;
+        }
+
         match (true) {
-            $record instanceof Page => $visibility === 'trashed' && ! $record->trashed() ? $this->deletePage->handle($record, $actor) : null,
-            $record instanceof Article => $visibility === 'trashed' && ! $record->trashed() ? $this->deleteArticle->handle($record, $actor) : null,
             $record instanceof Service, $record instanceof Faq => $this->setFlag($record, 'published', $visibility === 'visible'),
             $record instanceof HomeSection => $this->setFlag($record, 'enabled', $visibility === 'visible'),
             default => null,

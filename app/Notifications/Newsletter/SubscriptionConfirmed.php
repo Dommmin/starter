@@ -29,11 +29,15 @@ class SubscriptionConfirmed extends NewsletterMail
     {
         $mail = $this->mail($notifiable, 'confirmed');
 
-        if ($this->materials !== []) {
+        if (count($this->materials) === 1) {
+            $mail->action(__('public.newsletter.mail.magnet.action', [], $notifiable->locale), $this->materials[0]['url']);
+        } elseif ($this->materials !== []) {
             $mail->line(__('public.newsletter.mail.magnet.materials', [], $notifiable->locale));
 
             foreach ($this->materials as $material) {
-                $mail->line("[{$material['title']}]({$material['url']})");
+                // An editor's title must not break out of the link text.
+                $title = str_replace(['[', ']'], ['(', ')'], $material['title']);
+                $mail->line("[{$title}]({$material['url']})");
             }
         } elseif ($this->downloadUrl !== null) {
             $mail->action(__('public.newsletter.mail.confirmed.download', [], $notifiable->locale), $this->downloadUrl);

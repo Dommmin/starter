@@ -12,7 +12,6 @@ use App\Notifications\Newsletter\ConfirmSubscription;
 use App\Notifications\Newsletter\LeadMagnetDelivery;
 use App\Notifications\Newsletter\SubscriptionConfirmed;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     config([
@@ -21,15 +20,6 @@ beforeEach(function () {
         'newsletter.mailerlite.api_key' => null,
     ]);
     Notification::fake();
-
-    // The signed download link is served by its own route, which comes with
-    // the public form. Until then the action can only build the address
-    // against a stand-in, in the plain and the localized variant.
-    Route::get('/newsletter-subscriptions/{subscriber}/materials/{magnet}', fn () => null)
-        ->name('lead-magnets.download');
-    Route::get('/{locale}/newsletter-subscriptions/{subscriber}/materials/{magnet}', fn () => null)
-        ->name('localized.lead-magnets.download');
-    app('router')->getRoutes()->refreshNameLookups();
 
     $this->magnet = LeadMagnet::factory()->create([
         'slug' => 'checklist',
@@ -202,4 +192,30 @@ test('a queued material mail is dropped for a reader who left or a material take
     $subscriber->update(['status' => NewsletterStatus::Active]);
     $this->magnet->update(['enabled' => false]);
     expect($mail->shouldSend($subscriber, 'mail'))->toBeFalse();
+});
+
+test('with the module switched off, confirming keeps the welcome file', function () {
+    $file = MediaAsset::factory()->pdf()->clean()->create();
+    NewsletterSetting::factory()->create(['lead_magnet_media_id' => $file->id]);
+    requestMagnet($this->magnet);
+    config(['modules.lead_magnets' => false]);
+    $subscriber = NewsletterSubscriber::query()->sole();
+
+    app(ConfirmSubscriber::class)->handle($subscriber);
+
+    Notification::assertSentTo($subscriber, SubscriptionConfirmed::class, fn (SubscriptionConfirmed $mail): bool => $mail->materials === [] && $mail->downloadUrl !== null);
+    expect(LeadMagnetRequest::query()->sole()->delivered_at)->toBeNull();
+});
+
+test('one material is a button in the confirmation mail, several are links with safe titles', function () {
+    $subscriber = NewsletterSubscriber::factory()->active()->create(['locale' => 'en']);
+
+    $one = (new SubscriptionConfirmed('https://example.test/leave', null, [['title' => 'Checklist', 'url' => 'https://example.test/a']]))->toMail($subscriber);
+    $two = (new SubscriptionConfirmed('https://example.test/leave', null, [
+        ['title' => 'Check]list', 'url' => 'https://example.test/a'],
+        ['title' => 'Template', 'url' => 'https://example.test/b'],
+    ]))->toMail($subscriber);
+
+    expect($one->actionUrl)->toBe('https://example.test/a')
+        ->and(implode("\n", $two->introLines))->toContain('[Check)list](https://example.test/a)', '[Template](https://example.test/b)');
 });

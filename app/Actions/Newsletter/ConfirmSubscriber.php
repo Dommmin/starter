@@ -2,6 +2,7 @@
 
 namespace App\Actions\Newsletter;
 
+use App\Enums\Module;
 use App\Enums\NewsletterStatus;
 use App\Jobs\SyncNewsletterSubscriber;
 use App\Models\LeadMagnetRequest;
@@ -33,7 +34,7 @@ class ConfirmSubscriber
 
         $subscriber->refresh();
 
-        [$materials, $requests] = $this->waitingMaterials($subscriber);
+        [$materials, $requests] = Module::LeadMagnets->isEnabled() ? $this->waitingMaterials($subscriber) : [[], []];
 
         if ($materials !== []) {
             LeadMagnetRequest::query()->whereKey($requests)->update(['delivered_at' => now(), 'last_sent_at' => now()]);

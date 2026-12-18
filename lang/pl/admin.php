@@ -740,6 +740,8 @@ return [
         'active' => 'Potwierdzone',
         'pending' => 'Czekają na potwierdzenie',
         'unsubscribed' => 'Wypisane',
+        'bounced' => 'Adres odbity',
+        'complained' => 'Zgłoszony jako spam',
         'colEmail' => 'E-mail',
         'colLocale' => 'Język',
         'colStatus' => 'Status',

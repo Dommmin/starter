@@ -10,4 +10,6 @@ enum NewsletterStatus: string
     case Pending = 'pending';
     case Active = 'active';
     case Unsubscribed = 'unsubscribed';
+    case Bounced = 'bounced';
+    case Complained = 'complained';
 }

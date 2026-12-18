@@ -2179,7 +2179,13 @@ declare namespace App {
             | 'search'
             | 'article_api'
             | 'social_login';
-        export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
+        export type NewsletterDelivery = 'app' | 'ses';
+        export type NewsletterStatus =
+            | 'pending'
+            | 'active'
+            | 'unsubscribed'
+            | 'bounced'
+            | 'complained';
         export type PanelNotificationKind =
             | 'contactReceived'
             | 'contactFailed'

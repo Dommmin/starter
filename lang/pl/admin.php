@@ -1450,6 +1450,8 @@ return [
         'empty' => 'Brak zapisanych zmian tego rekordu.',
         'entry' => ':actor · :action',
         'fields' => 'Zmienione pola: :fields',
+        'change' => ':field: :old → :new',
+        'changedOnly' => ':field: zmieniono',
         'limit' => 'Ostatnie :limit zmian.',
         'all' => 'Cały dziennik audytu',
     ],

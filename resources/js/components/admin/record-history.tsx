@@ -7,17 +7,55 @@ import {
     Stack,
     Text,
 } from '@/design-system/primitives';
-import { useTranslation } from '@/i18n';
+import { useTranslation, type TranslationFunction } from '@/i18n';
 import { index as auditIndex } from '@/routes/admin/audit';
 
 type HistoryProps = {
     recordHistory?: App.Data.Admin.Audit.RecordHistoryData;
 };
 
+/** Field names known to the catalog; other fields are shown as recorded. */
+const FIELD_LABELS = 'admin.revisions.diff.fields';
+
+/** Shown instead of a value that was empty before or after the change. */
+const EMPTY_VALUE = '—';
+
+/**
+ * Label of a recorded field: its catalog name without the language prefix
+ * (`en.title` → “Title”), or the raw field name when the catalog has none.
+ */
+function fieldLabel(t: TranslationFunction, field: string): string {
+    const name = field.includes('.')
+        ? field.slice(field.indexOf('.') + 1)
+        : field;
+    const key = `${FIELD_LABELS}.${name}`;
+    const label = t(key);
+
+    return label === key ? field : label;
+}
+
+/**
+ * A recorded value as text: booleans as “yes”/“no” in the reader's
+ * language, an empty value as a dash.
+ */
+function changeValue(t: TranslationFunction, value: string | null): string {
+    if (value === null) {
+        return EMPTY_VALUE;
+    }
+
+    if (value === 'true' || value === 'false') {
+        return t(`answers.${value === 'true' ? 'yes' : 'no'}`);
+    }
+
+    return value;
+}
+
 /**
  * Change timeline of the edited record: who did what and which fields
- * changed (never the values), newest first. Rendered only when the server
- * shares `recordHistory`, i.e. for users who may read the audit log.
+ * changed, with the old and the new value where the content may be shown
+ * (only the fact of the change otherwise), newest first. Rendered only when
+ * the server shares `recordHistory`, i.e. for users who may read the audit
+ * log.
  */
 export function RecordHistory() {
     const { recordHistory } = usePage<HistoryProps>().props;
@@ -59,6 +97,38 @@ export function RecordHistory() {
                                             })}
                                         </Text>
                                     )}
+                                    {entry.changes.map((change) => (
+                                        <Text
+                                            key={change.field}
+                                            variant="caption"
+                                            tone="muted"
+                                        >
+                                            {change.redacted
+                                                ? t(
+                                                      'admin.history.changedOnly',
+                                                      {
+                                                          field: fieldLabel(
+                                                              t,
+                                                              change.field,
+                                                          ),
+                                                      },
+                                                  )
+                                                : t('admin.history.change', {
+                                                      field: fieldLabel(
+                                                          t,
+                                                          change.field,
+                                                      ),
+                                                      old: changeValue(
+                                                          t,
+                                                          change.old,
+                                                      ),
+                                                      new: changeValue(
+                                                          t,
+                                                          change.new,
+                                                      ),
+                                                  })}
+                                        </Text>
+                                    ))}
                                 </Stack>
                             ),
                             end: entry.createdAt

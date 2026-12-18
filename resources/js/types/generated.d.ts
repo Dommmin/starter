@@ -162,6 +162,12 @@ declare namespace App {
                 };
             }
             namespace Audit {
+                export type AuditChangeData = {
+                    field: string;
+                    old: string | null;
+                    new: string | null;
+                    redacted: boolean;
+                };
                 export type AuditLogIndexData = {
                     items: App.Data.Admin.Audit.AuditLogListItemData[];
                     pagination: App.Data.Listing.ListPaginationData;
@@ -182,6 +188,7 @@ declare namespace App {
                     subjectType: string;
                     subjectId: number | null;
                     changedFields: string[];
+                    changes: App.Data.Admin.Audit.AuditChangeData[];
                 };
                 export type RecordHistoryData = {
                     entries: App.Data.Admin.Audit.AuditLogListItemData[];

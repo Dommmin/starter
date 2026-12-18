@@ -1450,6 +1450,8 @@ return [
         'empty' => 'No changes recorded for this record yet.',
         'entry' => ':actor · :action',
         'fields' => 'Changed fields: :fields',
+        'change' => ':field: :old → :new',
+        'changedOnly' => ':field: changed',
         'limit' => 'The last :limit changes.',
         'all' => 'Full audit log',
     ],

@@ -1450,6 +1450,8 @@ return [
         'empty' => 'Für diesen Datensatz sind noch keine Änderungen erfasst.',
         'entry' => ':actor · :action',
         'fields' => 'Geänderte Felder: :fields',
+        'change' => ':field: :old → :new',
+        'changedOnly' => ':field: geändert',
         'limit' => 'Die letzten :limit Änderungen.',
         'all' => 'Gesamtes Audit-Log',
     ],

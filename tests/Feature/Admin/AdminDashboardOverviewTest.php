@@ -64,7 +64,7 @@ test('the dashboard summarises content, contact messages, media and recent activ
                 ->whereNot('nextScheduledAt', null))
             ->has('overview.recentActivity', 6)
             ->has('overview.recentActivity.0', fn (Assert $entry) => $entry
-                ->hasAll(['id', 'createdAt', 'actorName', 'action', 'subjectType', 'subjectId', 'changedFields']))
+                ->hasAll(['id', 'createdAt', 'actorName', 'action', 'subjectType', 'subjectId', 'changedFields', 'changes']))
             ->missing('system'),
         );
 });

@@ -64,7 +64,7 @@ test('faq update audits only changed fields', function () {
     expect($entry->actor_id)->toBe($admin->id)
         ->and($entry->subject_id)->toBe($faq->id)
         ->and(array_keys($entry->changes))->toBe(['question'])
-        ->and($entry->changes['question'])->toBe(['old' => 'Stare pytanie?', 'new' => 'Ile trwa dostawa?']);
+        ->and($entry->changes['question'])->toEqual(['old' => 'Stare pytanie?', 'new' => 'Ile trwa dostawa?']);
 });
 
 test('a changed faq answer is audited as redacted without its content', function () {
@@ -100,7 +100,7 @@ test('faq destroy audits faq.deleted', function () {
 
     expect($entry->actor_id)->toBe($admin->id)
         ->and($entry->subject_id)->toBe($faq->id)
-        ->and($entry->changes['question'])->toBe(['old' => 'Ile trwa dostawa?', 'new' => null]);
+        ->and($entry->changes['question'])->toEqual(['old' => 'Ile trwa dostawa?', 'new' => null]);
 });
 
 test('failed optimistic lock writes no audit entry', function () {

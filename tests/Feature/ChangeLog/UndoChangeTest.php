@@ -343,7 +343,7 @@ test('set undo writes one audit entry without content', function () {
         ->and($logs->sole()->subject_type)->toBe($set->getMorphClass())
         ->and($logs->sole()->subject_id)->toBe($set->id)
         ->and($logs->sole()->actor_id)->toBe($actor->id)
-        ->and($logs->sole()->changes)->toBe([
+        ->and($logs->sole()->changes)->toEqual([
             'undone' => ['old' => null, 'new' => 1],
             'skipped' => ['old' => null, 'new' => 0],
         ]);
@@ -617,7 +617,7 @@ test('an undo of a record already at its target writes the audit entry', functio
         ->and($outcome->undoSetId)->toBeNull()
         ->and($entry->fresh()->undone_at)->not->toBeNull()
         ->and($logs)->toHaveCount(1)
-        ->and($logs->sole()->changes)->toBe([
+        ->and($logs->sole()->changes)->toEqual([
             'undone' => ['old' => null, 'new' => 1],
             'skipped' => ['old' => null, 'new' => 0],
         ]);

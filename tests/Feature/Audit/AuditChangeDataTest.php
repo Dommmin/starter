@@ -86,19 +86,18 @@ test('the history props carry old and new values but never redacted content', fu
 
     $response = $this->actingAs($admin)->get(route('admin.articles.edit', $article))->assertOk();
 
-    $response->assertInertia(fn (Assert $page) => $page
-        ->where('recordHistory.entries.0.changedFields', ['en.title', 'en.body', 'en.sections'])
-        ->where('recordHistory.entries.0.changes.0.field', 'en.title')
-        ->where('recordHistory.entries.0.changes.0.old', 'Stara')
-        ->where('recordHistory.entries.0.changes.0.new', 'Nowa')
-        ->where('recordHistory.entries.0.changes.0.redacted', false)
-        ->where('recordHistory.entries.0.changes.1.field', 'en.body')
-        ->where('recordHistory.entries.0.changes.1.old', null)
-        ->where('recordHistory.entries.0.changes.1.new', null)
-        ->where('recordHistory.entries.0.changes.1.redacted', true)
-        ->where('recordHistory.entries.0.changes.2.field', 'en.sections')
-        ->where('recordHistory.entries.0.changes.2.redacted', true)
-    );
+    $response->assertInertia(fn (Assert $page) => $page->has('recordHistory.entries.0.changes', 3));
 
-    expect(json_encode($response->viewData('page')['props']))->not->toContain('Secret body text');
+    // The database may normalise the key order of the stored JSON, so the
+    // changes are looked up by field instead of by position.
+    $props = json_decode(json_encode($response->viewData('page')['props']), true);
+    $entry = $props['recordHistory']['entries'][0];
+    $changes = collect($entry['changes'])->keyBy('field');
+
+    expect($entry['changedFields'])->toEqualCanonicalizing(['en.title', 'en.body', 'en.sections'])
+        ->and($changes->keys()->all())->toEqualCanonicalizing(['en.title', 'en.body', 'en.sections'])
+        ->and($changes['en.title'])->toEqual(['field' => 'en.title', 'old' => 'Stara', 'new' => 'Nowa', 'redacted' => false])
+        ->and($changes['en.body'])->toEqual(['field' => 'en.body', 'old' => null, 'new' => null, 'redacted' => true])
+        ->and($changes['en.sections'])->toEqual(['field' => 'en.sections', 'old' => null, 'new' => null, 'redacted' => true])
+        ->and(json_encode($props))->not->toContain('Secret body text');
 });

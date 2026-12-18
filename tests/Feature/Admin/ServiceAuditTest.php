@@ -80,7 +80,7 @@ test('service update audits only changed fields', function () {
     expect($entry->actor_id)->toBe($admin->id)
         ->and($entry->subject_id)->toBe($service->id)
         ->and(array_keys($entry->changes))->toBe(['name'])
-        ->and($entry->changes['name'])->toBe(['old' => 'Stara nazwa', 'new' => 'Warsztaty']);
+        ->and($entry->changes['name'])->toEqual(['old' => 'Stara nazwa', 'new' => 'Warsztaty']);
 });
 
 test('a changed service body is audited as redacted without its content', function () {
@@ -136,7 +136,7 @@ test('a changed translation is audited as locale.field', function () {
     $entry = AuditLog::query()->where('action', 'service.updated')->sole();
 
     expect(array_keys($entry->changes))->toBe(['pl.name'])
-        ->and($entry->changes['pl.name'])->toBe(['old' => 'Stara nazwa', 'new' => 'Nowa nazwa']);
+        ->and($entry->changes['pl.name'])->toEqual(['old' => 'Stara nazwa', 'new' => 'Nowa nazwa']);
 });
 
 test('a changed translation body is audited as redacted without its content', function () {
@@ -210,7 +210,7 @@ test('service destroy audits service.deleted', function () {
 
     expect($entry->actor_id)->toBe($admin->id)
         ->and($entry->subject_id)->toBe($service->id)
-        ->and($entry->changes['name'])->toBe(['old' => 'Warsztaty', 'new' => null]);
+        ->and($entry->changes['name'])->toEqual(['old' => 'Warsztaty', 'new' => null]);
 });
 
 test('service destroyMany audits service.deleted per record', function () {

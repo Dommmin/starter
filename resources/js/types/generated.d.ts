@@ -2294,6 +2294,16 @@ declare namespace App {
             | 'project'
             | 'service';
         export type SeoAuditStatus = 'running' | 'finished' | 'failed';
+        export type SesRegion =
+            | 'eu-central-1'
+            | 'eu-west-1'
+            | 'eu-west-2'
+            | 'eu-west-3'
+            | 'eu-north-1'
+            | 'eu-south-1'
+            | 'us-east-1'
+            | 'us-east-2'
+            | 'us-west-2';
         export type SocialLoginOutcome =
             | 'logged_in'
             | 'linked'

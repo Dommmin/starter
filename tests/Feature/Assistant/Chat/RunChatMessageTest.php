@@ -23,15 +23,20 @@ use App\Models\AuditLog;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\ChatMessageRun;
+use App\Models\Page;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Gateway\TextGenerationOptions;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Responses\TextResponse;
 
 beforeEach(function () {
@@ -39,6 +44,7 @@ beforeEach(function () {
         'assistant.enabled' => true,
         'assistant.features.chat' => true,
         'assistant.monthly_token_budget' => 10_000,
+        'assistant.chat.reserve_tokens' => 6_000,
         'queue.default' => 'redis',
         'ai.default' => 'anthropic',
         'ai.providers.anthropic.key' => 'synthetic-test-key',
@@ -248,4 +254,135 @@ test('the agent offers only the chat tools of the allowlist', function () {
         SaveHomeSectionDraftTool::class,
         SaveMenuItemDraftTool::class,
     ])->sort()->values()->all());
+});
+
+test('the chat job runs on its own connection and queue, below the retry window', function () {
+    $job = new RunChatMessage(1, 'Wiadomość');
+
+    expect($job->connection)->toBe('redis-assistant')
+        ->and($job->queue)->toBe('assistant')
+        ->and($job->tries)->toBe(1)
+        ->and($job->timeout)->toBe(600)
+        ->and($job->failOnTimeout)->toBeTrue()
+        ->and(config('queue.connections.redis-assistant.queue'))->toBe('assistant')
+        ->and($job->timeout)->toBeLessThan((int) config('queue.connections.redis-assistant.retry_after'));
+
+    expect(config('horizon.defaults.supervisor-assistant'))->toMatchArray([
+        'connection' => 'redis-assistant',
+        'queue' => ['assistant'],
+        'maxProcesses' => 2,
+        'tries' => 1,
+        'timeout' => 630,
+    ]);
+
+    foreach (['production', 'staging', 'local'] as $environment) {
+        expect(config('horizon.environments.'.$environment))->toHaveKey('supervisor-assistant');
+    }
+});
+
+test('the step budget of the agent comes from the config only', function () {
+    config(['assistant.chat.max_steps' => 7]);
+    $user = User::factory()->editor()->create();
+    $agent = new SiteBuilderAgent(new ChatToolContext($user, ChangeSet::factory()->create(['user_id' => $user->id]), 'en'));
+
+    expect(TextGenerationOptions::forAgent($agent)->maxSteps)->toBe(7);
+});
+
+test('a tool call of the message writes its draft into the set of the message', function () {
+    SiteBuilderAgent::fake([
+        new ToolCall('call_1', 'SavePageDraftTool', ['title' => 'Kontakt', 'slug' => 'kontakt']),
+        chatAnswer('Zapisano szkic strony.'),
+    ])->preventStrayPrompts();
+    $user = User::factory()->editor()->create();
+    $run = sendChatMessage($user, 'Dodaj stronę z kontaktem');
+
+    runChatMessageJob($run, 'Dodaj stronę z kontaktem');
+
+    $set = ChangeSet::query()->sole();
+
+    expect($run->refresh()->status)->toBe(ChatRunStatus::Done)
+        ->and($run->change_set_id)->toBe($set->id)
+        ->and($set->entries()->count())->toBe(1)
+        ->and(ChangeEntry::query()->count())->toBe(1)
+        ->and(Page::query()->count())->toBe(1);
+});
+
+test('the reservation of a failed run stays and stops the next run before the model', function () {
+    SiteBuilderAgent::fake(fn () => throw new ProviderOverloadedException('Overloaded.'));
+    $user = User::factory()->editor()->create();
+    $first = sendChatMessage($user, 'Pierwsza wiadomość');
+
+    runChatMessageJob($first, 'Pierwsza wiadomość');
+
+    expect($first->refresh()->error)->toBe('provider')
+        // The run used no tokens, so the whole reservation stays counted.
+        ->and(Cache::get('assistant:tokens:'.now()->format('Y-m')))->toBe(6_000);
+
+    SiteBuilderAgent::fake()->preventStrayPrompts();
+    $second = sendChatMessage($user, 'Druga wiadomość');
+
+    runChatMessageJob($second, 'Druga wiadomość');
+
+    // Only the first run reached the model.
+    SiteBuilderAgent::assertPromptedTimes(1);
+    expect($second->refresh()->status)->toBe(ChatRunStatus::Failed)
+        ->and($second->error)->toBe('budget')
+        ->and(Cache::get('assistant:tokens:'.now()->format('Y-m')))->toBe(6_000);
+});
+
+test('an unexpected failure is logged with the exception class only', function () {
+    SiteBuilderAgent::fake(fn () => throw new RuntimeException('Treść wiadomości użytkownika'));
+    Log::spy();
+    $user = User::factory()->editor()->create();
+    $run = sendChatMessage($user, 'Wiadomość');
+
+    runChatMessageJob($run, 'Wiadomość');
+
+    expect($run->refresh()->status)->toBe(ChatRunStatus::Failed)
+        ->and($run->error)->toBe('unknown');
+
+    Log::shouldHaveReceived('warning')
+        ->once()
+        ->withArgs(fn (string $message, array $context): bool => $message === 'Chat message run failed.'
+            && ($context['exception'] ?? null) === RuntimeException::class
+            && ($context['run'] ?? null) === $run->id
+            && ! str_contains(json_encode($context), 'Treść wiadomości'));
+});
+
+test('a run killed by the worker ends as failed and frees the conversation', function (Throwable $exception, string $error) {
+    Log::spy();
+    $user = User::factory()->editor()->create();
+    $run = sendChatMessage($user, 'Wiadomość');
+    $run->forceFill(['status' => ChatRunStatus::Running])->save();
+
+    (new RunChatMessage($run->id, 'Wiadomość'))->failed($exception);
+
+    expect($run->refresh()->status)->toBe(ChatRunStatus::Failed)
+        ->and($run->error)->toBe($error)
+        ->and($run->change_set_id)->toBeNull()
+        ->and(ChangeSet::query()->count())->toBe(0);
+
+    Log::shouldHaveReceived('warning')
+        ->once()
+        ->withArgs(fn (string $message, array $context): bool => $message === 'Chat message run failed.'
+            && ($context['exception'] ?? null) === $exception::class
+            && ! str_contains(json_encode($context), 'Treść wiadomości'));
+
+    // The conversation accepts a message again.
+    expect(fn () => sendChatMessage($user, 'Kolejna wiadomość', $run->conversation_id))->not->toThrow(ValidationException::class);
+})->with([
+    'worker error' => [fn (): Throwable => new RuntimeException('Treść wiadomości użytkownika'), 'unknown'],
+    'worker timeout' => [fn (): Throwable => new TimeoutExceededException('Treść wiadomości użytkownika'), 'timeout'],
+]);
+
+test('a finished run is not changed by the worker failure handler', function () {
+    $user = User::factory()->editor()->create();
+    $run = sendChatMessage($user, 'Wiadomość');
+    $run->forceFill(['status' => ChatRunStatus::Done])->save();
+
+    (new RunChatMessage($run->id, 'Wiadomość'))->failed(new RuntimeException('Treść wiadomości użytkownika'));
+
+    expect($run->refresh()->status)->toBe(ChatRunStatus::Done)
+        ->and($run->error)->toBeNull()
+        ->and(ChangeSet::query()->count())->toBe(1);
 });

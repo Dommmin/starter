@@ -11,7 +11,6 @@ use App\Ai\Tools\Chat\SaveMenuItemDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
 use App\Ai\Tools\Chat\ShowContentTool;
-use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Attributes\UseCheapestModel;
 use Laravel\Ai\Concerns\RemembersConversations;
@@ -30,7 +29,6 @@ use Stringable;
  */
 #[UseCheapestModel]
 #[RepairToolCalls]
-#[MaxSteps(25)]
 class SiteBuilderAgent implements Agent, Conversational, HasTools
 {
     use Promptable, RemembersConversations;
@@ -79,7 +77,10 @@ class SiteBuilderAgent implements Agent, Conversational, HasTools
     }
 
     /**
-     * The tool calls one message may take; `assistant.chat.max_steps`.
+     * The tool calls one message may take. The package reads this method
+     * (TextGenerationOptions::forAgent), so assistant.chat.max_steps is the
+     * only source of the value; there is no MaxSteps attribute to drift away
+     * from it.
      */
     public function maxSteps(): int
     {

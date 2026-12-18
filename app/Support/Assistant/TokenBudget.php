@@ -45,4 +45,38 @@ class TokenBudget
         Cache::add($this->key(), 0, self::TTL_SECONDS);
         Cache::increment($this->key(), $tokens);
     }
+
+    /**
+     * Take the tokens of a run that is about to start out of the budget of
+     * the current month. The counter is raised first and lowered again when
+     * the reservation does not fit, so runs that start at the same moment
+     * cannot together spend more than the budget.
+     *
+     * @return bool False when the reservation does not fit in the budget.
+     */
+    public function reserve(int $tokens): bool
+    {
+        $key = $this->key();
+
+        Cache::add($key, 0, self::TTL_SECONDS);
+
+        if ((int) Cache::increment($key, $tokens) > (int) config('assistant.monthly_token_budget')) {
+            Cache::decrement($key, $tokens);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Replace a reservation with the tokens the run really used.
+     */
+    public function settle(int $reserved, int $actual): void
+    {
+        $key = $this->key();
+
+        Cache::add($key, 0, self::TTL_SECONDS);
+        Cache::increment($key, $actual - $reserved);
+    }
 }

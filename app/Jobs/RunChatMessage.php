@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Actions\Assistant\Exceptions\AssistantBudgetExceeded;
 use App\Actions\Audit\RecordAuditEvent;
 use App\Ai\Agents\SiteBuilderAgent;
 use App\Ai\Tools\Chat\ChatToolContext;
@@ -19,6 +18,7 @@ use App\Services\Localization\LocalizationConfig;
 use App\Support\Assistant\TokenBudget;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Exceptions\AiException;
 use Throwable;
@@ -27,7 +27,7 @@ use Throwable;
  * Answer one chat message with the site builder agent and record the state
  * of the run. The author and their permissions are checked again when the
  * job runs: a message whose author lost the panel access or the right to
- * create content ends with `forbidden` and writes nothing. Only the error
+ * create content ends with forbidden and writes nothing. Only the error
  * code is stored, never the prompt or the answer; a set without entries is
  * removed.
  */
@@ -41,13 +41,22 @@ class RunChatMessage implements ShouldQueue
     public int $tries = 1;
 
     /**
-     * Above `assistant.timeout`, the agent request has its own timeout.
+     * A message may take up to assistant.chat.max_steps provider requests
+     * of assistant.timeout seconds each, so the job needs far more than one
+     * request timeout. Below the supervisor timeout (630 s) and the Redis
+     * retry_after (ASSISTANT_QUEUE_RETRY_AFTER, 660 s) of the assistant
+     * connection; see config/horizon.php.
      */
-    public int $timeout;
+    public int $timeout = 600;
+
+    public bool $failOnTimeout = true;
 
     public function __construct(public readonly int $runId, public readonly string $prompt)
     {
-        $this->timeout = (int) config('assistant.timeout') + 30;
+        // Its own connection and queue: a long chat run must not change the
+        // retry window of the application jobs (Ruling T1).
+        $this->connection = 'redis-assistant';
+        $this->queue = 'assistant';
     }
 
     public function handle(TokenBudget $budget, RecordAuditEvent $audit): void
@@ -77,16 +86,25 @@ class RunChatMessage implements ShouldQueue
 
         $run->forceFill(['status' => ChatRunStatus::Running])->save();
 
-        try {
-            $budget->ensureAvailable();
+        // The tokens of the run are reserved before the model is called, so
+        // messages answered at the same moment cannot spend more than the
+        // monthly budget together.
+        $reserved = (int) config('assistant.chat.reserve_tokens');
 
+        if (! $budget->reserve($reserved)) {
+            $this->finish($run, $set, ChatRunStatus::Failed, 'budget');
+
+            return;
+        }
+
+        $tokens = null;
+
+        try {
             $response = SiteBuilderAgent::make(context: new ChatToolContext($user, $set, app(LocalizationConfig::class)->getPublicDefault()))
                 ->continue($run->conversation_id, as: $user)
                 ->prompt($this->prompt);
 
             $tokens = $response->usage->inputTokens + $response->usage->outputTokens;
-
-            $budget->record($tokens);
 
             $audit->handle(AuditAction::AssistantSuggested, $run, $user, [
                 'feature' => RecordAuditEvent::change(null, AssistantFeature::Chat->value),
@@ -95,8 +113,6 @@ class RunChatMessage implements ShouldQueue
             ]);
 
             $this->finish($run, $set, ChatRunStatus::Done);
-        } catch (AssistantBudgetExceeded) {
-            $this->finish($run, $set, ChatRunStatus::Failed, 'budget');
         } catch (AiException $exception) {
             Log::warning('Assistant chat request failed.', [
                 'feature' => AssistantFeature::Chat->value,
@@ -104,9 +120,42 @@ class RunChatMessage implements ShouldQueue
             ]);
 
             $this->finish($run, $set, ChatRunStatus::Failed, 'provider');
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            // The class only: the message of the exception may echo content.
+            Log::warning('Chat message run failed.', [
+                'exception' => $exception::class,
+                'run' => $this->runId,
+            ]);
+
             $this->finish($run, $set, ChatRunStatus::Failed, 'unknown');
+        } finally {
+            // A run that ends without an answer keeps its reservation: the
+            // attempt may have cost tokens the response never reported.
+            $budget->settle($reserved, $tokens ?? $reserved);
         }
+    }
+
+    /**
+     * The worker gave up on the job (timeout, memory, restart): the run must
+     * not stay queued or running, or the conversation would refuse every
+     * later message.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $run = ChatMessageRun::query()->find($this->runId);
+
+        if ($run === null || ! in_array($run->status, [ChatRunStatus::Queued, ChatRunStatus::Running], true)) {
+            return;
+        }
+
+        $set = $run->change_set_id === null ? null : ChangeSet::query()->find($run->change_set_id);
+
+        Log::warning('Chat message run failed.', [
+            'exception' => $exception === null ? null : $exception::class,
+            'run' => $this->runId,
+        ]);
+
+        $this->finish($run, $set, ChatRunStatus::Failed, $exception instanceof TimeoutExceededException ? 'timeout' : 'unknown');
     }
 
     /**

@@ -51,6 +51,14 @@ return [
     'chat' => [
         'max_steps' => 25,
         'retention_days' => (int) env('AI_CHAT_RETENTION_DAYS', 30),
+        /*
+         * Tokens reserved in the monthly budget before a message is answered
+         * (App\Support\Assistant\TokenBudget::reserve) and settled with the
+         * tokens the run really used. The reservation is what keeps messages
+         * sent at the same moment from spending more than the budget; a run
+         * that ends without an answer keeps its reservation.
+         */
+        'reserve_tokens' => 30_000,
     ],
 
     /*

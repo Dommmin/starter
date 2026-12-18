@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ContactForms\ContactFormController;
 use App\Http\Controllers\Admin\Content\ContentPreviewController;
 use App\Http\Controllers\Admin\Content\ContentPreviewLinkController;
 use App\Http\Controllers\Admin\Content\ContentRevisionController;
+use App\Http\Controllers\Admin\Content\RecordRevisionController;
 use App\Http\Controllers\Admin\ContentExportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardLayoutController;
@@ -343,6 +344,15 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/articles/{article}/duplicate', [ArticleController::class, 'duplicate'])
             ->name('articles.duplicate')
             ->can('duplicate', 'article');
+
+        Route::get('/records/{type}/{id}/revisions/{revision}', [RecordRevisionController::class, 'show'])
+            ->whereNumber('id')
+            ->whereNumber('revision')
+            ->name('records.revisions.show');
+        Route::post('/records/{type}/{id}/revisions/{revision}/restore', [RecordRevisionController::class, 'restore'])
+            ->whereNumber('id')
+            ->whereNumber('revision')
+            ->name('records.revisions.restore');
 
         Route::get('/saved-views', [SavedListViewController::class, 'index'])
             ->name('saved-views.index');

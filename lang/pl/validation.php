@@ -452,4 +452,9 @@ return [
         'new_tab_external' => 'W nowej karcie mogą otwierać się tylko linki zewnętrzne.',
         'url_scheme' => 'Podaj pełny adres zaczynający się od http:// lub https://.',
     ],
+
+    'revisions' => [
+        'missing_target' => 'Ta wersja wskazuje na rekord, który już nie istnieje, więc nie można jej przywrócić.',
+        'slug_taken' => 'Ta wersja używa adresu, który zajmuje już inny rekord, więc nie można jej przywrócić.',
+    ],
 ];

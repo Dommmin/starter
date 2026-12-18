@@ -452,4 +452,9 @@ return [
         'new_tab_external' => 'Nur externe Links können in einem neuen Tab geöffnet werden.',
         'url_scheme' => 'Geben Sie eine vollständige Adresse ein, die mit http:// oder https:// beginnt.',
     ],
+
+    'revisions' => [
+        'missing_target' => 'Diese Version verweist auf einen Datensatz, der nicht mehr existiert, und kann daher nicht wiederhergestellt werden.',
+        'slug_taken' => 'Diese Version verwendet eine Adresse, die jetzt ein anderer Datensatz nutzt, und kann daher nicht wiederhergestellt werden.',
+    ],
 ];

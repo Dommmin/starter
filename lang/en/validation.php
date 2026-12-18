@@ -452,4 +452,9 @@ return [
         'new_tab_external' => 'Only external links can open in a new tab.',
         'url_scheme' => 'Enter a full address starting with http:// or https://.',
     ],
+
+    'revisions' => [
+        'missing_target' => 'This version points to a record that no longer exists, so it cannot be restored.',
+        'slug_taken' => 'This version uses an address that another record uses now, so it cannot be restored.',
+    ],
 ];

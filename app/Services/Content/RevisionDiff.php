@@ -2,6 +2,7 @@
 
 namespace App\Services\Content;
 
+use App\Contracts\Content\Snapshotable;
 use App\Data\Admin\Revisions\RevisionDiffData;
 use App\Data\Admin\Revisions\RevisionDiffFieldData;
 use App\Data\Admin\Revisions\RevisionDiffLineData;
@@ -53,6 +54,75 @@ class RevisionDiff
         $fields[] = $this->field(null, 'layout_mode', $old['layout_mode'] ?? null, $new['layout_mode'] ?? null);
 
         return new RevisionDiffData(array_values(array_filter($fields)));
+    }
+
+    /**
+     * Flat comparison of the snapshot keys of a record versioned through
+     * {@see Snapshotable}: the fields of the record itself without a locale,
+     * the fields of its translations under their language.
+     */
+    public function handleRecord(Snapshotable $record, ContentRevision $revision): RevisionDiffData
+    {
+        $old = $revision->snapshot;
+        $new = $this->snapshots->capture($record);
+        $fields = [];
+
+        foreach (array_keys($old + $new) as $key) {
+            if ($key === 'translations') {
+                continue;
+            }
+
+            $fields[] = $this->field(null, $key, $this->readable($old[$key] ?? null), $this->readable($new[$key] ?? null));
+        }
+
+        /** @var array<string, array<string, mixed>> $before */
+        $before = $old['translations'] ?? [];
+        /** @var array<string, array<string, mixed>> $after */
+        $after = $new['translations'] ?? [];
+
+        $locales = array_keys($before + $after);
+        sort($locales);
+
+        foreach ($locales as $locale) {
+            $was = $before[$locale] ?? [];
+            $is = $after[$locale] ?? [];
+
+            foreach (array_keys($was + $is) as $key) {
+                $fields[] = $this->field($locale, $key, $this->readable($was[$key] ?? null), $this->readable($is[$key] ?? null));
+            }
+        }
+
+        return new RevisionDiffData(array_values(array_filter($fields)));
+    }
+
+    /**
+     * Values of a record snapshot as comparable text: flags and numbers as
+     * their own text, a plain map (section content) as one "key: value" line
+     * per leaf. A rich text document stays as it is.
+     */
+    private function readable(mixed $value): mixed
+    {
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
+        if (is_array($value) && ! isset($value['type'], $value['content'])) {
+            $lines = [];
+
+            foreach (Arr::dot($this->normalize($value)) as $key => $leaf) {
+                if (is_scalar($leaf) && (string) $leaf !== '') {
+                    $lines[] = "{$key}: {$leaf}";
+                }
+            }
+
+            return implode("\n", $lines);
+        }
+
+        return $value;
     }
 
     private function field(?string $locale, string $field, mixed $old, mixed $new): ?RevisionDiffFieldData

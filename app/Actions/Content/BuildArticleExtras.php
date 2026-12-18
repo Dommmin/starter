@@ -98,7 +98,7 @@ class BuildArticleExtras
     private function cta(ArticleTranslation $translation): ?ArticleCtaData
     {
         $locale = $translation->locale;
-        $boxes = ArticleCta::query()->where('enabled', true)->with(['tags', 'leadMagnet'])->orderBy('sort_order')->orderBy('id')->get()
+        $boxes = ArticleCta::query()->where('enabled', true)->with(['tags', 'leadMagnet.file'])->orderBy('sort_order')->orderBy('id')->get()
             ->filter(fn (ArticleCta $cta): bool => isset($cta->content[$locale]))
             ->filter(fn (ArticleCta $cta): bool => $this->offersMaterial($cta));
         $tagIds = $translation->article->tags->modelKeys();
@@ -126,7 +126,7 @@ class BuildArticleExtras
 
     /**
      * A box with a material is shown only while the module is on and the
-     * material itself is switched on.
+     * material can be delivered (switched on, scanned file).
      */
     private function offersMaterial(ArticleCta $cta): bool
     {
@@ -134,7 +134,7 @@ class BuildArticleExtras
             return true;
         }
 
-        return Module::LeadMagnets->isEnabled() && $cta->leadMagnet?->enabled === true;
+        return Module::LeadMagnets->isEnabled() && $cta->leadMagnet?->isDeliverable() === true;
     }
 
     private function series(ArticleTranslation $translation): ?ArticleSeriesData

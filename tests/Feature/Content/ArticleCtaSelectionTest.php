@@ -2,6 +2,7 @@
 
 use App\Actions\Content\BuildArticleExtras;
 use App\Data\Content\ArticleCtaData;
+use App\Enums\MediaStatus;
 use App\Models\Article;
 use App\Models\ArticleCta;
 use App\Models\ArticleTranslation;
@@ -109,6 +110,11 @@ test('a box whose material is off, or whose module is off, is skipped in the cho
     expect(ctaTitle(ctaArticle(tag: $tag)))->toBe('Default en');
 
     $magnet->update(['enabled' => true]);
+    $magnet->file->forceFill(['status' => MediaStatus::Quarantine])->save();
+
+    expect(ctaTitle(ctaArticle(tag: $tag)))->toBe('Default en');
+
+    $magnet->file->forceFill(['status' => MediaStatus::Clean])->save();
     config(['modules.lead_magnets' => false]);
 
     expect(ctaTitle(ctaArticle(tag: $tag)))->toBe('Default en');

@@ -82,8 +82,10 @@ test('honeypot and failed turnstile record nothing', function () {
 
 test('a disabled or unknown magnet is a validation error', function () {
     LeadMagnet::factory()->disabled()->create(['slug' => 'old']);
+    LeadMagnet::factory()->withoutFile()->create(['slug' => 'no-file']);
 
     askForMagnet(['magnet' => 'old'])->assertSessionHasErrors('magnet');
+    askForMagnet(['magnet' => 'no-file'])->assertSessionHasErrors('magnet');
     askForMagnet(['magnet' => 'missing'])->assertSessionHasErrors('magnet');
     askForMagnet(['source' => 'footer'])->assertSessionHasErrors('source');
 

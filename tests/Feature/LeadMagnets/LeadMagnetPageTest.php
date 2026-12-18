@@ -56,8 +56,12 @@ test('the page answers in the language of the address', function () {
 
 test('an unknown, switched off or untranslated material is not found', function () {
     LeadMagnet::factory()->disabled()->create(['slug' => 'old']);
+    LeadMagnet::factory()->withoutFile()->create(['slug' => 'no-file']);
+    LeadMagnet::factory()->create(['slug' => 'unscanned', 'media_asset_id' => MediaAsset::factory()->pdf()->create()->id]);
 
     $this->get('/materials/old')->assertNotFound();
+    $this->get('/materials/no-file')->assertNotFound();
+    $this->get('/materials/unscanned')->assertNotFound();
     $this->get('/materials/missing')->assertNotFound();
     $this->get('/materials/Checklist')->assertNotFound();
     $this->get('/de/materials/checklist')->assertNotFound();

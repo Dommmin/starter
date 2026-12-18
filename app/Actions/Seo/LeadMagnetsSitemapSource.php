@@ -33,7 +33,7 @@ class LeadMagnetsSitemapSource implements SitemapSource
         $default = $this->config->getPublicDefault();
         $locales = $this->config->getPublicLocales();
 
-        foreach (LeadMagnet::query()->where('enabled', true)->orderBy('id')->get() as $magnet) {
+        foreach (LeadMagnet::query()->offered()->orderBy('id')->get() as $magnet) {
             $available = array_values(array_filter(
                 $locales,
                 fn (string $locale): bool => isset($magnet->content[$locale]),

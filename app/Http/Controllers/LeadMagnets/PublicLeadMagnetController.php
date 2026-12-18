@@ -33,7 +33,7 @@ class PublicLeadMagnetController extends Controller
         $slug = (string) $request->route('slug');
 
         $magnet = LeadMagnet::query()
-            ->where('enabled', true)
+            ->offered()
             ->where('slug', $slug)
             ->with('cover')
             ->firstOrFail();

@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Casts\JsonArray;
+use App\Enums\MediaStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\LeadMagnetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -106,5 +108,16 @@ class LeadMagnet extends Model
     public function isDeliverable(): bool
     {
         return $this->enabled && $this->file?->hasPassedScan() === true;
+    }
+
+    /**
+     * Materials a reader can be offered: the ones that can be delivered.
+     *
+     * @param  Builder<LeadMagnet>  $query
+     */
+    public function scopeOffered(Builder $query): void
+    {
+        $query->where('enabled', true)
+            ->whereHas('file', fn (Builder $file): Builder => $file->where('status', MediaStatus::Clean));
     }
 }

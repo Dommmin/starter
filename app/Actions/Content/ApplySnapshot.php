@@ -16,6 +16,7 @@ use App\Models\Page;
 use App\Models\Service;
 use App\Models\ServiceTranslation;
 use App\Models\User;
+use App\Support\Audit\AuditChanges;
 use App\Support\Services\ServiceSlugs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
@@ -79,7 +80,7 @@ class ApplySnapshot
 
         $stamped = ['updated_at' => $locked->freshTimestamp()];
 
-        if ($locked->getConnection()->getSchemaBuilder()->hasColumn($locked->getTable(), 'updated_by')) {
+        if (array_key_exists('updated_by', $locked->getAttributes())) {
             $stamped['updated_by'] = $actor->id;
         }
 
@@ -111,7 +112,7 @@ class ApplySnapshot
             }
 
             if ($key !== 'translations') {
-                if (self::differs($before[$key] ?? null, $after[$key] ?? null)) {
+                if (AuditChanges::differs($before[$key] ?? null, $after[$key] ?? null)) {
                     $changed[] = $key;
                 }
 
@@ -122,7 +123,7 @@ class ApplySnapshot
             $flatAfter = self::flattenTranslations($after[$key] ?? null);
 
             if ($flatBefore === null && $flatAfter === null) {
-                if (self::differs($before[$key] ?? null, $after[$key] ?? null)) {
+                if (AuditChanges::differs($before[$key] ?? null, $after[$key] ?? null)) {
                     $changed[] = $key;
                 }
 
@@ -130,7 +131,7 @@ class ApplySnapshot
             }
 
             foreach (array_unique([...array_keys($flatBefore ?? []), ...array_keys($flatAfter ?? [])]) as $flatKey) {
-                if (self::differs($flatBefore[$flatKey] ?? null, $flatAfter[$flatKey] ?? null)) {
+                if (AuditChanges::differs($flatBefore[$flatKey] ?? null, $flatAfter[$flatKey] ?? null)) {
                     $changed[] = (string) $flatKey;
                 }
             }
@@ -164,39 +165,6 @@ class ApplySnapshot
         }
 
         return $flat;
-    }
-
-    /**
-     * Whether two snapshot values differ. A JSON column comes back from the
-     * database and from the form with the keys in another order, so arrays are
-     * compared after their keys are sorted; everything else strictly.
-     */
-    private static function differs(mixed $before, mixed $after): bool
-    {
-        if (is_array($before) || is_array($after)) {
-            return self::canonical($before) !== self::canonical($after);
-        }
-
-        return $before !== $after;
-    }
-
-    private static function canonical(mixed $value): mixed
-    {
-        if (! is_array($value)) {
-            return $value;
-        }
-
-        $canonical = [];
-
-        foreach ($value as $key => $item) {
-            $canonical[$key] = self::canonical($item);
-        }
-
-        if (! array_is_list($canonical)) {
-            ksort($canonical, SORT_STRING);
-        }
-
-        return $canonical;
     }
 
     /**

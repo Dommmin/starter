@@ -187,11 +187,13 @@ final class AuditChanges
     }
 
     /**
-     * Whether two audit values differ. A JSON column comes back from the
-     * database and from the form with the keys in another order, so arrays are
-     * compared after their keys are sorted; everything else strictly.
+     * Whether two values differ: the one rule for "what counts as a change",
+     * shared by the audit log and by the change log. A JSON column comes back
+     * from the database and from the form with the keys in another order, so
+     * arrays are compared after their keys are sorted; everything else
+     * strictly.
      */
-    private static function differs(mixed $before, mixed $after): bool
+    public static function differs(mixed $before, mixed $after): bool
     {
         if (is_array($before) || is_array($after)) {
             return self::canonical($before) !== self::canonical($after);
@@ -200,7 +202,7 @@ final class AuditChanges
         return $before !== $after;
     }
 
-    private static function canonical(mixed $value): mixed
+    public static function canonical(mixed $value): mixed
     {
         if (! is_array($value)) {
             return $value;

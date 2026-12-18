@@ -15,6 +15,11 @@ Schedule::command('audit:prune')
     ->onOneServer()
     ->withoutOverlapping();
 
+Schedule::command('change-log:prune')
+    ->daily()
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Schedule::command('contact:retry-failed')
     ->everyFifteenMinutes()
     ->onOneServer()

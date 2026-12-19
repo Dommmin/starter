@@ -86,13 +86,16 @@ return [
     |
     | `ops:heartbeat` runs every minute and stores a timestamp in the cache.
     | The readiness probe reports the scheduler as failed when it is older
-    | than max_age_seconds.
+    | than max_age_seconds. With OPS_HEARTBEAT_PING_URL (a secret, e.g. a
+    | Healthchecks.io or Better Stack heartbeat) every run also pings that
+    | URL, so an external monitor alerts when the whole server goes silent.
     |
     */
 
     'heartbeat' => [
         'cache_key' => 'ops:heartbeat:scheduler',
         'max_age_seconds' => (int) env('OPS_HEARTBEAT_MAX_AGE', 180),
+        'ping_url' => env('OPS_HEARTBEAT_PING_URL'),
     ],
 
     /*

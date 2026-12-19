@@ -9,7 +9,6 @@ import { index as adminIndex } from '@/routes/admin';
 import { index as articlesIndex } from '@/routes/admin/articles';
 import { store as send } from '@/routes/admin/articles/newsletter';
 import { destroy, store } from '@/routes/admin/articles/preview-links';
-import { restore, show } from '@/routes/admin/articles/revisions';
 import { ArticleForm } from './article-form';
 
 export default function AdminArticlesEdit() {
@@ -38,20 +37,7 @@ export default function AdminArticlesEdit() {
                         article: Number(editor.article.id),
                     })}
                 />
-                <ContentRevisions
-                    changesUrl={(revision) =>
-                        show.url({
-                            article: Number(editor.article.id),
-                            revision,
-                        })
-                    }
-                    restoreUrl={(revision) =>
-                        restore.url({
-                            article: Number(editor.article.id),
-                            revision,
-                        })
-                    }
-                />
+                <ContentRevisions />
                 <RecordHistory />
             </Stack>
         </>

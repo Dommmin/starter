@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Ai\Tools\Chat;
+
+use App\Actions\Home\UpdateHomeSection;
+use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
+use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
+use App\Exceptions\ChangeSetClosed;
+use App\Exceptions\ChangeSetFull;
+use App\Http\Requests\Admin\HomeSections\HomeSectionContentRules;
+use App\Models\HomeSection;
+use App\Services\ChangeLog\ChangeRecorder;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Tools\Request;
+use Spatie\LaravelData\Data;
+use Throwable;
+
+/**
+ * Saves the texts of one home page section in the change set of the message.
+ * A section is only changed while it is switched off, so nothing a visitor
+ * sees changes before the person publishes the set. Sections are never
+ * created or removed.
+ */
+final class SaveHomeSectionDraftTool implements Tool
+{
+    use RespondsWithChatResult, ValidatesChatInput;
+
+    public const string ENABLED = 'Odmowa: sekcja strony głównej jest włączona. Ukryj ją albo zmień ją ręcznie.';
+
+    public const string CONTENT_REQUIRED = 'Podaj obiekt JSON z polami tekstowymi sekcji.';
+
+    public const string FIELD_UNSUPPORTED = 'Pole sekcji nie istnieje albo nie jest polem tekstowym.';
+
+    public const string FAILED = 'Nie udało się zapisać sekcji: treść nie pasuje do schematu sekcji.';
+
+    /**
+     * The text fields the model may write, per section type. Ids, images,
+     * variants, links, form keys, booleans and numbers are never writable.
+     * A star stands for the position of an item.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array WRITABLE_FIELDS = [
+        'hero' => ['eyebrow', 'title', 'description', 'primaryAction.label', 'secondaryAction.label', 'stats.*.value', 'stats.*.label'],
+        'cta' => ['title', 'description', 'primaryAction.label', 'secondaryAction.label'],
+        'features' => ['title', 'description', 'items.*.title', 'items.*.description'],
+        'testimonials' => ['title', 'items.*.author', 'items.*.role', 'items.*.quote', 'stats.*.value', 'stats.*.label'],
+        'faq' => ['title', 'description'],
+        'latest_articles' => ['title'],
+        'portfolio' => ['title', 'description', 'items.*.title', 'items.*.category', 'items.*.description'],
+        'team' => ['title', 'description', 'items.*.name', 'items.*.role', 'items.*.bio'],
+        'pricing' => ['title', 'description', 'note', 'items.*.name', 'items.*.period', 'items.*.description'],
+        'services' => ['title', 'description'],
+        'contact' => ['title', 'description'],
+    ];
+
+    public function __construct(private readonly ChatToolContext $context) {}
+
+    /**
+     * Get the description of the tool's purpose.
+     */
+    public function description(): string
+    {
+        return 'Saves the text fields of one home page section, given its id and the new texts as a JSON object. '
+            .'A section that is switched on is refused: hide it first or edit it by hand.';
+    }
+
+    /**
+     * Execute the tool.
+     */
+    public function handle(Request $request): string
+    {
+        $arguments = $request->all();
+        $id = (int) ($arguments['id'] ?? 0);
+
+        if ($id === 0) {
+            return $this->refused(self::NOT_FOUND);
+        }
+
+        $section = HomeSection::query()->find($id);
+
+        if ($section === null) {
+            return $this->refused(self::NOT_FOUND);
+        }
+
+        if (($denied = $this->context->authorize('update', $section)) !== null) {
+            return $this->refused($denied);
+        }
+
+        if ($section->enabled) {
+            return $this->refused(self::ENABLED);
+        }
+
+        try {
+            $content = $this->content($section, (string) ($arguments['content'] ?? ''));
+        } catch (ValidationException $exception) {
+            return $this->refused($exception->validator->errors()->first());
+        } catch (Throwable) {
+            return $this->refused(self::FAILED);
+        }
+
+        try {
+            app(ChangeRecorder::class)->update($this->context->set, $section, fn (): HomeSection => app(UpdateHomeSection::class)->handle(
+                $section,
+                $this->context->user,
+                $content,
+                $this->version($section),
+            ));
+        } catch (ChangeSetFull) {
+            return $this->refused(self::FULL);
+        } catch (ChangeSetClosed) {
+            return $this->refused(self::CLOSED);
+        } catch (ValidationException $exception) {
+            return $this->refused($exception->validator->errors()->first());
+        } catch (Throwable) {
+            return $this->refused(self::FAILED);
+        }
+
+        return $this->saved($section, 'admin.home-sections.edit', 'Zapisano zmiany wyłączonej sekcji strony głównej.');
+    }
+
+    /**
+     * Get the tool's schema definition.
+     *
+     * @return array<string, Type>
+     */
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'id' => $schema->integer()
+                ->description('Id of the home page section, as returned by list_content.')
+                ->required(),
+            'content' => $schema->string()
+                ->description('JSON object with the new values of the text fields of the section, for example {"title":"New title"}.')
+                ->required(),
+        ];
+    }
+
+    /**
+     * The stored content with the given text fields laid over it. Only the
+     * text fields listed for the section type are accepted, so the model
+     * cannot add keys or change images, links, ids and switches. The merged
+     * content is validated with the rules of the panel form.
+     *
+     * @throws ValidationException When a field is not writable or the content breaks a rule.
+     */
+    private function content(HomeSection $section, string $json): Data
+    {
+        /** @var array<mixed>|null $given */
+        $given = json_decode($json, true);
+
+        if (! is_array($given) || $given === [] || array_is_list($given)) {
+            throw ValidationException::withMessages(['content' => self::CONTENT_REQUIRED]);
+        }
+
+        $writable = self::WRITABLE_FIELDS[$section->type->value];
+        $stored = $section->content->toArray();
+
+        foreach ($given as $field => $value) {
+            if (! is_string($field) || ! is_string($value) || ! $this->isWritable($writable, $field) || ! Arr::has($stored, $field)) {
+                throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
+            }
+
+            data_set($stored, $field, $value);
+        }
+
+        $validator = $this->validator(
+            ['content' => $stored],
+            app(HomeSectionContentRules::class)->rules($section->type, $section->locale),
+        );
+
+        if ($validator->fails()) {
+            throw ValidationException::withMessages(['content' => (string) $validator->errors()->first()]);
+        }
+
+        /** @var array<string, mixed> $validated */
+        $validated = $validator->validated()['content'];
+
+        try {
+            return $section->type->contentClass()::from([...$stored, ...$validated]);
+        } catch (Throwable) {
+            throw ValidationException::withMessages(['content' => self::FAILED]);
+        }
+    }
+
+    /**
+     * @param  list<string>  $writable
+     */
+    private function isWritable(array $writable, string $field): bool
+    {
+        foreach ($writable as $pattern) {
+            $regex = '/^'.str_replace('\\*', '\\d+', preg_quote($pattern, '/')).'$/';
+
+            if (preg_match($regex, $field) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

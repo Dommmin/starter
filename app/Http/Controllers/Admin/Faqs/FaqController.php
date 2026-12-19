@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin\Faqs;
 
+use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Audit\ShareRecordHistory;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Faqs\CreateFaq;
 use App\Actions\Faqs\DuplicateFaq;
 use App\Actions\Faqs\ReorderFaqs;
@@ -17,6 +20,7 @@ use App\Data\Admin\Faqs\FaqOrderItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
 use App\Enums\AssistantFeature;
+use App\Enums\AuditAction;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Faqs\ListFaqsRequest;
@@ -26,7 +30,9 @@ use App\Http\Requests\Admin\Faqs\StoreManyFaqsRequest;
 use App\Http\Requests\Admin\Faqs\UpdateFaqRequest;
 use App\Models\Faq;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +47,8 @@ class FaqController extends Controller
 {
     public function __construct(
         private readonly LocalizationConfig $localization,
+        private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
     ) {}
 
     /**
@@ -86,7 +94,9 @@ class FaqController extends Controller
     {
         /** @var array{question: string, answer: string, locale?: string|null, position?: int|null, published: bool} $attributes */
         $attributes = $request->validated();
-        $faq = $createFaq->handle($attributes);
+        /** @var User $user */
+        $user = $request->user();
+        $faq = $createFaq->handle($attributes, $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.faqs.created')]);
 
@@ -100,10 +110,12 @@ class FaqController extends Controller
     public function storeMany(StoreManyFaqsRequest $request, CreateFaq $createFaq): RedirectResponse
     {
         $faqs = $request->faqs();
+        /** @var User $user */
+        $user = $request->user();
 
-        DB::transaction(function () use ($faqs, $createFaq): void {
+        DB::transaction(function () use ($faqs, $createFaq, $user): void {
             foreach ($faqs as $attributes) {
-                $createFaq->handle($attributes);
+                $createFaq->handle($attributes, $user);
             }
         });
 
@@ -115,8 +127,11 @@ class FaqController extends Controller
     /**
      * Show the form for editing the faq.
      */
-    public function edit(Request $request, Faq $faq): Response
+    public function edit(Request $request, Faq $faq, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions): Response
     {
+        $recordHistory->handle($request->user(), $faq);
+        $revisions->handle($request->user(), $faq);
+
         return Inertia::render('admin/faqs/edit', new FaqEditorData(
             faq: FaqFormData::fromModel($faq),
             can: $this->abilities($request, $faq),
@@ -129,7 +144,7 @@ class FaqController extends Controller
      */
     public function update(UpdateFaqRequest $request, Faq $faq, UpdateFaq $updateFaq): RedirectResponse
     {
-        $updateFaq->handle($faq, $request->fieldValues(), $request->expectedUpdatedAt());
+        $updateFaq->handle($faq, $request->fieldValues(), $request->expectedUpdatedAt(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.faqs.updated')]);
 
@@ -186,9 +201,15 @@ class FaqController extends Controller
     /**
      * Permanently delete the faq (administrators only).
      */
-    public function destroy(Faq $faq): RedirectResponse
+    public function destroy(Request $request, Faq $faq): RedirectResponse
     {
-        $faq->delete();
+        DB::transaction(function () use ($request, $faq): void {
+            $this->audit->handle(AuditAction::FaqDeleted, $faq, $request->user(), AuditChanges::deleted($faq, UpdateFaq::AUDITED_FIELDS, UpdateFaq::REDACTED_FIELDS));
+
+            $this->snapshots->forget($faq);
+
+            $faq->delete();
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.faqs.deleted')]);
 

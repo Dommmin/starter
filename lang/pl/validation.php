@@ -160,6 +160,8 @@ return [
     'attributes' => [
         'days' => 'liczba dni',
         'publish' => 'publikacja',
+        'prompt' => 'wiadomość',
+        'conversation_id' => 'rozmowa',
         'pl' => 'plik (polski)',
         'en' => 'plik (angielski)',
         'de' => 'plik (niemiecki)',
@@ -175,6 +177,8 @@ return [
         'verified' => 'potwierdzenie e-maila',
         'role' => 'rola',
         'action' => 'akcja',
+        'force' => 'wymuszenie cofnięcia',
+        'force.*' => 'wymuszony wpis',
         'alt' => 'tekst alternatywny',
         'anchor' => 'kotwica',
         'answer' => 'odpowiedź',
@@ -314,6 +318,11 @@ return [
         'status' => 'stan',
         'status_code' => 'kod przekierowania',
         'subject' => 'temat',
+        'subject_id' => 'identyfikator rekordu',
+        'subject_type' => 'typ rekordu',
+        'actor' => 'osoba',
+        'from' => 'data od',
+        'to' => 'data do',
         'tag_ids' => 'tagi',
         'tag_ids.*' => 'tag',
         'target' => 'cel',
@@ -460,5 +469,10 @@ return [
         'group_top_level' => 'Nagłówek grupy może być tylko pozycją pierwszego poziomu.',
         'new_tab_external' => 'W nowej karcie mogą otwierać się tylko linki zewnętrzne.',
         'url_scheme' => 'Podaj pełny adres zaczynający się od http:// lub https://.',
+    ],
+
+    'revisions' => [
+        'missing_target' => 'Ta wersja wskazuje na rekord, który już nie istnieje, więc nie można jej przywrócić.',
+        'slug_taken' => 'Ta wersja używa adresu, który zajmuje już inny rekord, więc nie można jej przywrócić.',
     ],
 ];

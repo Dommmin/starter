@@ -137,6 +137,31 @@ declare namespace App {
                 };
             }
             namespace Assistant {
+                export type ChatConversationData = {
+                    id: string;
+                    title: string;
+                    updatedAt: string | null;
+                };
+                export type ChatMessageData = {
+                    role: string;
+                    content: string;
+                    createdAt: string | null;
+                };
+                export type ChatPageData = {
+                    conversations: App.Data.Admin.Assistant.ChatConversationData[];
+                    conversationId: string | null;
+                    messages: App.Data.Admin.Assistant.ChatMessageData[];
+                    run: App.Data.Admin.Assistant.ChatRunData | null;
+                    changeSets: App.Data.ChangeLog.ChangeSetData[];
+                    available: boolean;
+                    reason: string | null;
+                };
+                export type ChatRunData = {
+                    id: number;
+                    status: App.Enums.ChatRunStatus;
+                    error: string | null;
+                    updatedAt: string | null;
+                };
                 export type FaqSuggestionData = {
                     items: App.Data.Admin.Assistant.FaqSuggestionItemData[];
                 };
@@ -162,17 +187,34 @@ declare namespace App {
                 };
             }
             namespace Audit {
+                export type AuditActorOptionData = {
+                    id: number;
+                    name: string;
+                };
+                export type AuditChangeData = {
+                    field: string;
+                    old: string | null;
+                    new: string | null;
+                    redacted: boolean;
+                };
                 export type AuditLogIndexData = {
                     items: App.Data.Admin.Audit.AuditLogListItemData[];
                     pagination: App.Data.Listing.ListPaginationData;
                     filters: App.Data.Admin.Audit.AuditLogListFiltersData;
                     actions: App.Enums.AuditAction[];
+                    subjectTypes: string[];
+                    actors: App.Data.Admin.Audit.AuditActorOptionData[];
                 };
                 export type AuditLogListFiltersData = {
                     search: string;
                     sort: 'created_at';
                     direction: 'asc' | 'desc';
                     action: 'all' | App.Enums.AuditAction;
+                    subject_type: string;
+                    subject_id: string;
+                    actor: string;
+                    from: string;
+                    to: string;
                 };
                 export type AuditLogListItemData = {
                     id: number;
@@ -181,11 +223,15 @@ declare namespace App {
                     action: App.Enums.AuditAction;
                     subjectType: string;
                     subjectId: number | null;
+                    subjectUrl: string | null;
                     changedFields: string[];
+                    changes: App.Data.Admin.Audit.AuditChangeData[];
                 };
                 export type RecordHistoryData = {
                     entries: App.Data.Admin.Audit.AuditLogListItemData[];
                     limit: number;
+                    subjectType: string | null;
+                    subjectId: number | null;
                 };
             }
             namespace Contact {
@@ -686,6 +732,7 @@ declare namespace App {
                     openInNewTab: boolean;
                     targetMissing: boolean;
                     draftTarget: boolean;
+                    hidden: boolean;
                     children: App.Data.Admin.Navigation.MenuTreeItemData[];
                 };
             }
@@ -961,6 +1008,8 @@ declare namespace App {
                     createdAt: string;
                     authorName: string | null;
                     titles: string[];
+                    showUrl: string;
+                    restoreUrl: string;
                 };
             }
             namespace SavedViews {
@@ -1273,6 +1322,53 @@ declare namespace App {
             export type BookingPageData = {
                 bookingUrl: string;
                 providerHost: string;
+            };
+        }
+        namespace ChangeLog {
+            export type ChangeEntryData = {
+                id: number;
+                position: number;
+                subjectType: string | null;
+                subjectId: number;
+                operation: App.Enums.ChangeOperation;
+                title: string;
+                changedFields: string[];
+                undoneAt: string | null;
+                pruned: boolean;
+                editUrl: string | null;
+            };
+            export type ChangeSetData = {
+                id: number;
+                source: App.Enums.ChangeSetSource;
+                status: App.Enums.ChangeSetStatus;
+                summary: string | null;
+                createdAt: string | null;
+                undoneAt: string | null;
+                entries: App.Data.ChangeLog.ChangeEntryData[];
+            };
+            export type PublishOutcomeData = {
+                published: number[];
+                conflicts: {
+                    entryId: number;
+                    fields: string[];
+                }[];
+                refused: {
+                    entryId: number;
+                    reason: string;
+                }[];
+                kept: number[];
+            };
+            export type UndoOutcomeData = {
+                undone: number[];
+                conflicts: {
+                    entryId: number;
+                    fields: string[];
+                }[];
+                refused: {
+                    entryId: number;
+                    reason: string;
+                }[];
+                undoSetId: number | null;
             };
         }
         namespace Comments {
@@ -1979,7 +2075,8 @@ declare namespace App {
             | 'text_rewrite'
             | 'message_classification'
             | 'faq_generator'
-            | 'reply_draft';
+            | 'reply_draft'
+            | 'chat';
         export type AuditAction =
             | 'page.created'
             | 'page.updated'
@@ -2038,6 +2135,12 @@ declare namespace App {
             | 'redirect.created'
             | 'redirect.updated'
             | 'redirect.deleted'
+            | 'service.created'
+            | 'service.updated'
+            | 'service.deleted'
+            | 'faq.created'
+            | 'faq.updated'
+            | 'faq.deleted'
             | 'faq.duplicated'
             | 'faq.reordered'
             | 'assistant.suggested'
@@ -2052,9 +2155,17 @@ declare namespace App {
             | 'content_block.created'
             | 'content_block.updated'
             | 'content_block.deleted'
+            | 'content.revision_restored'
+            | 'change_set.undone'
+            | 'change_set.published'
+            | 'change_set.discarded'
             | 'comment.approved'
             | 'comment.hidden'
             | 'comment.deleted';
+        export type ChangeOperation = 'create' | 'update';
+        export type ChangeSetSource = 'assistant' | 'undo';
+        export type ChangeSetStatus = 'open' | 'published' | 'discarded';
+        export type ChatRunStatus = 'queued' | 'running' | 'done' | 'failed';
         export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =

@@ -160,6 +160,8 @@ return [
     'attributes' => [
         'days' => 'Anzahl der Tage',
         'publish' => 'Veröffentlichung',
+        'prompt' => 'Nachricht',
+        'conversation_id' => 'Unterhaltung',
         'pl' => 'polnische Datei',
         'en' => 'englische Datei',
         'de' => 'deutsche Datei',
@@ -175,6 +177,8 @@ return [
         'verified' => 'E-Mail-Bestätigung',
         'role' => 'Rolle',
         'action' => 'Aktion',
+        'force' => 'erzwungenes Rückgängigmachen',
+        'force.*' => 'erzwungener Eintrag',
         'alt' => 'Alternativtext',
         'anchor' => 'Anker',
         'answer' => 'Antwort',
@@ -314,6 +318,11 @@ return [
         'status' => 'Status',
         'status_code' => 'Weiterleitungscode',
         'subject' => 'Betreff',
+        'subject_id' => 'Datensatz-ID',
+        'subject_type' => 'Datensatztyp',
+        'actor' => 'Person',
+        'from' => 'Datum von',
+        'to' => 'Datum bis',
         'tag_ids' => 'Schlagwörter',
         'tag_ids.*' => 'Schlagwort',
         'target' => 'Ziel',
@@ -460,5 +469,10 @@ return [
         'group_top_level' => 'Eine Gruppenüberschrift kann nur auf der ersten Ebene stehen.',
         'new_tab_external' => 'Nur externe Links können in einem neuen Tab geöffnet werden.',
         'url_scheme' => 'Geben Sie eine vollständige Adresse ein, die mit http:// oder https:// beginnt.',
+    ],
+
+    'revisions' => [
+        'missing_target' => 'Diese Version verweist auf einen Datensatz, der nicht mehr existiert, und kann daher nicht wiederhergestellt werden.',
+        'slug_taken' => 'Diese Version verwendet eine Adresse, die jetzt ein anderer Datensatz nutzt, und kann daher nicht wiederhergestellt werden.',
     ],
 ];

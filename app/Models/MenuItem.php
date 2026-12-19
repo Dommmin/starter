@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Contracts\Content\Snapshotable;
 use App\Enums\MenuItemType;
 use App\Enums\MenuLocation;
+use App\Enums\PublicationStatus;
+use BackedEnum;
 use Carbon\CarbonImmutable;
 use Database\Factories\MenuItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 
 /**
  * One entry of a public navigation menu (header or footer) in one locale.
@@ -30,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $url
  * @property string|null $label
  * @property bool $open_in_new_tab
+ * @property bool $hidden
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property CarbonImmutable|null $created_at
@@ -43,12 +48,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'location', 'locale', 'parent_id', 'position', 'type', 'page_id', 'article_id',
-    'anchor', 'url', 'label', 'open_in_new_tab', 'created_by', 'updated_by',
+    'anchor', 'url', 'label', 'open_in_new_tab', 'hidden', 'created_by', 'updated_by',
 ])]
-class MenuItem extends Model
+class MenuItem extends Model implements Snapshotable
 {
     /** @use HasFactory<MenuItemFactory> */
     use HasFactory;
+
+    /**
+     * Content fields of the record; the parent, the position and the
+     * authors are not versioned.
+     *
+     * @var list<string>
+     */
+    private const array SNAPSHOT_FIELDS = [
+        'location', 'locale', 'type', 'page_id', 'article_id',
+        'anchor', 'url', 'label', 'open_in_new_tab',
+    ];
 
     /**
      * @var array<string, mixed>
@@ -69,6 +85,7 @@ class MenuItem extends Model
             'type' => MenuItemType::class,
             'position' => 'integer',
             'open_in_new_tab' => 'boolean',
+            'hidden' => 'boolean',
         ];
     }
 
@@ -136,5 +153,51 @@ class MenuItem extends Model
             MenuItemType::Article => $this->article_id === null,
             default => false,
         };
+    }
+
+    /**
+     * Whether visitors can see the page or article this item points to: at
+     * least one translation is published. An item without such a target is
+     * always visible as far as its target goes.
+     */
+    public function hasVisibleTarget(): bool
+    {
+        if ($this->page_id !== null) {
+            return PageTranslation::query()
+                ->where('page_id', $this->page_id)
+                ->where('status', PublicationStatus::Published->value)
+                ->exists();
+        }
+
+        if ($this->article_id !== null) {
+            return ArticleTranslation::query()
+                ->where('article_id', $this->article_id)
+                ->where('status', PublicationStatus::Published->value)
+                ->exists();
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toContentSnapshot(): array
+    {
+        $snapshot = [];
+        foreach (self::SNAPSHOT_FIELDS as $field) {
+            $value = $this->getAttribute($field);
+            $snapshot[$field] = $value instanceof BackedEnum ? $value->value : $value;
+        }
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function applyContentSnapshot(array $snapshot): void
+    {
+        $this->fill(Arr::only($snapshot, self::SNAPSHOT_FIELDS));
     }
 }

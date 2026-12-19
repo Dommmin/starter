@@ -16,7 +16,9 @@ const props: App.Data.Admin.Audit.AuditLogIndexData = {
             action: 'page.updated',
             subjectType: 'page',
             subjectId: 7,
+            subjectUrl: '/admin/pages/7/edit',
             changedFields: ['en.title', 'en.body'],
+            changes: [],
         },
         {
             id: 1,
@@ -25,7 +27,9 @@ const props: App.Data.Admin.Audit.AuditLogIndexData = {
             action: 'user.role_changed',
             subjectType: 'user',
             subjectId: 3,
+            subjectUrl: null,
             changedFields: [],
+            changes: [],
         },
     ],
     pagination: { page: 1, totalPages: 1, total: 2, perPage: 25 },
@@ -34,8 +38,15 @@ const props: App.Data.Admin.Audit.AuditLogIndexData = {
         sort: 'created_at',
         direction: 'desc',
         action: 'page.updated',
+        subject_type: 'all',
+        subject_id: 'all',
+        actor: 'all',
+        from: 'all',
+        to: 'all',
     },
     actions: ['page.created', 'page.updated', 'user.role_changed'],
+    subjectTypes: ['page', 'service'],
+    actors: [{ id: 4, name: 'Ed Editor' }],
 };
 
 vi.mock('@inertiajs/react', () => ({
@@ -124,6 +135,16 @@ describe('AdminAuditIndex', () => {
         ).toBeNull();
     });
 
+    it('links the object to the record only when the record still exists', async () => {
+        const container = await render(<AdminAuditIndex />);
+        const rows = Array.from(container.querySelectorAll('tbody tr'));
+
+        expect(rows[0].querySelector('a')?.getAttribute('href')).toBe(
+            '/admin/pages/7/edit',
+        );
+        expect(rows[1].querySelector('a')).toBeNull();
+    });
+
     it('clears the action filter back to all actions', async () => {
         const container = await render(<AdminAuditIndex />);
 
@@ -142,6 +163,11 @@ describe('AdminAuditIndex', () => {
         ];
         expect(params).toMatchObject({
             action: 'all',
+            subject_type: 'all',
+            subject_id: 'all',
+            actor: 'all',
+            from: 'all',
+            to: 'all',
             sort: 'created_at',
             direction: 'desc',
             page: 1,

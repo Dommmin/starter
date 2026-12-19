@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin\Navigation;
 
 use App\Actions\Audit\ShareRecordHistory;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Navigation\CreateMenuItem;
 use App\Actions\Navigation\DeleteMenuItem;
 use App\Actions\Navigation\ReorderMenuItems;
+use App\Actions\Navigation\ShowMenuItem;
 use App\Actions\Navigation\UpdateMenuItem;
 use App\Data\Admin\Navigation\MenuAbilitiesData;
 use App\Data\Admin\Navigation\MenuAnchorOptionData;
@@ -100,9 +102,10 @@ class MenuItemController extends Controller
     /**
      * Show the form for editing the item.
      */
-    public function edit(Request $request, MenuItem $menuItem, ShareRecordHistory $recordHistory): Response
+    public function edit(Request $request, MenuItem $menuItem, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions): Response
     {
         $recordHistory->handle($request->user(), $menuItem);
+        $revisions->handle($request->user(), $menuItem);
 
         $menuItem = $this->items->forEditor($menuItem);
 
@@ -126,6 +129,22 @@ class MenuItemController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.navigation.updated')]);
 
         return to_route('admin.navigation.edit', $menuItem);
+    }
+
+    /**
+     * Show a hidden item to visitors; an item whose page or article is not
+     * visible yields a `hidden` error and stays hidden.
+     */
+    public function showItem(Request $request, MenuItem $menuItem, ShowMenuItem $showMenuItem): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $showMenuItem->handle($menuItem, $user);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.navigation.items.shown')]);
+
+        return back();
     }
 
     /**

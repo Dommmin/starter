@@ -160,6 +160,8 @@ return [
     'attributes' => [
         'days' => 'number of days',
         'publish' => 'publishing',
+        'prompt' => 'message',
+        'conversation_id' => 'conversation',
         'pl' => 'Polish file',
         'en' => 'English file',
         'de' => 'German file',
@@ -175,6 +177,8 @@ return [
         'verified' => 'email verification',
         'role' => 'role',
         'action' => 'action',
+        'force' => 'forced undo',
+        'force.*' => 'forced entry',
         'alt' => 'alternative text',
         'anchor' => 'anchor',
         'answer' => 'answer',
@@ -314,6 +318,11 @@ return [
         'status' => 'status',
         'status_code' => 'redirect code',
         'subject' => 'subject',
+        'subject_id' => 'record id',
+        'subject_type' => 'record type',
+        'actor' => 'person',
+        'from' => 'start date',
+        'to' => 'end date',
         'tag_ids' => 'tags',
         'tag_ids.*' => 'tag',
         'target' => 'target',
@@ -460,5 +469,10 @@ return [
         'group_top_level' => 'A group heading can only be a first-level item.',
         'new_tab_external' => 'Only external links can open in a new tab.',
         'url_scheme' => 'Enter a full address starting with http:// or https://.',
+    ],
+
+    'revisions' => [
+        'missing_target' => 'This version points to a record that no longer exists, so it cannot be restored.',
+        'slug_taken' => 'This version uses an address that another record uses now, so it cannot be restored.',
     ],
 ];

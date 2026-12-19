@@ -180,14 +180,14 @@ class AiConfigurationTest(unittest.TestCase):
         self.assertNotIn("toJSON(secrets)", deploy)
         template = (ROOT / "deploy/env/production.env.example").read_text()
         optional = (ROOT / "deploy/env/optional.keys").read_text()
-        secret_suffix = r"(?:_KEY|_PASSWORD|_SECRET|_TOKEN)"
+        secret_suffix = r"(?:_KEY|_PASSWORD|_SECRET|_TOKEN|_WEBHOOK_URL|_PING_URL)"
         template_keys = re.findall(rf"^([A-Z][A-Z0-9_]*{secret_suffix})=", template, re.M)
         optional_keys = re.findall(rf"^([A-Z][A-Z0-9_]*{secret_suffix})$", optional, re.M)
         for key in sorted(set(template_keys + optional_keys)):
             self.assertIn(f"MANAGED_ENV_SECRET_{key}: ${{{{ secrets.{key} }}}}", render)
 
         script = (ROOT / "scripts/deploy/managed-env.php").read_text()
-        self.assertIn("(_KEY|_PASSWORD|_SECRET|_TOKEN)", script)
+        self.assertIn("(_KEY|_PASSWORD|_SECRET|_TOKEN|_WEBHOOK_URL|_PING_URL)", script)
         self.assertIn("Dotenv::parse", script)
 
     def test_production_templates_keep_limits_headers_and_timeout_chain(self):

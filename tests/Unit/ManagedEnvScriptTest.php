@@ -148,3 +148,28 @@ test('the comparison reports key names only', function () {
     array_map(unlink(...), glob($directory.'/*') ?: []);
     rmdir($directory);
 });
+
+test('webhook and ping URLs carry a token, so they must be secrets', function (string $key) {
+    $input = managedEnvInput();
+    $input['vars'][$key] = 'https://hooks.example.test/synthetic-token';
+
+    $process = renderManagedEnv($input);
+
+    expect($process->getExitCode())->toBe(1)
+        ->and($process->getErrorOutput())->toContain($key.' must be an Environment secret')
+        ->not->toContain('synthetic');
+})->with(['OPS_ALERT_WEBHOOK_URL', 'CONTACT_WEBHOOK_URL']);
+
+test('the alert webhook URL and format are accepted from a secret and a variable', function () {
+    $input = managedEnvInput();
+    $input['secrets']['OPS_ALERT_WEBHOOK_URL'] = 'https://hooks.example.test/synthetic-token';
+    $input['vars']['OPS_ALERT_WEBHOOK_FORMAT'] = 'slack';
+
+    $process = renderManagedEnv($input);
+
+    expect($process->getExitCode())->toBe(0, $process->getErrorOutput());
+    expect(Dotenv::parse($process->getOutput()))->toMatchArray([
+        'OPS_ALERT_WEBHOOK_URL' => 'https://hooks.example.test/synthetic-token',
+        'OPS_ALERT_WEBHOOK_FORMAT' => 'slack',
+    ]);
+});

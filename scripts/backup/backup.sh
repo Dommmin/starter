@@ -25,6 +25,8 @@
 #   BACKUP_AGE_RECIPIENT  age public key (BACKUP_ENCRYPT=age)
 #   BACKUP_GPG_RECIPIENT  gpg key id/e-mail (BACKUP_ENCRYPT=gpg)
 #   BACKUP_STATUS_FILE    UTC time of the last success (default: BACKUP_DIR/last-success)
+#   BACKUP_PING_URL       optional dead-man monitor URL (a secret) pinged after a
+#                         complete backup; a failed ping only logs a warning
 #
 # Exit code 0 only after a complete backup. Any failure logs a critical JSON
 # line to stderr (journal) and, when available, to syslog via logger(1);
@@ -219,6 +221,13 @@ find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name 'starter-*.partial' -mm
 
 date -u +%Y-%m-%dT%H:%M:%SZ > "$BACKUP_STATUS_FILE.tmp"
 mv -- "$BACKUP_STATUS_FILE.tmp" "$BACKUP_STATUS_FILE"
+
+# Dead-man ping: the monitor alerts when no backup reports in. Never fails the
+# backup and never prints the URL, which carries a token.
+if [[ -n "${BACKUP_PING_URL:-}" ]]; then
+    curl -fsS -m 10 --retry 2 -o /dev/null -- "$BACKUP_PING_URL" 2>/dev/null \
+        || log warn ops.backup.ping_failed "backup ping failed"
+fi
 
 log info ops.backup.completed "backup $name completed in $((finished_epoch - started_epoch)) s"
 printf '%s\n' "$final_dir"

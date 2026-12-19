@@ -49,3 +49,33 @@ test('a malformed request id is not written to the log', function () {
         @unlink($path);
     }
 });
+
+test('log records carry the client id when one is set and omit it otherwise', function () {
+    $path = storage_path('framework/testing/json-log-'.uniqid().'.log');
+    config(['logging.channels.json.path' => $path, 'ops.client_id' => 'acme']);
+
+    try {
+        Log::channel('json')->info('ops.test_event');
+
+        $record = json_decode(trim((string) file_get_contents($path)), true, flags: JSON_THROW_ON_ERROR);
+
+        expect($record['extra'])->toMatchArray(['client' => 'acme']);
+    } finally {
+        @unlink($path);
+    }
+});
+
+test('a log record has no client key without a client id', function () {
+    $path = storage_path('framework/testing/json-log-'.uniqid().'.log');
+    config(['logging.channels.json.path' => $path, 'ops.client_id' => null]);
+
+    try {
+        Log::channel('json')->info('ops.test_event');
+
+        $record = json_decode(trim((string) file_get_contents($path)), true, flags: JSON_THROW_ON_ERROR);
+
+        expect($record['extra'])->not->toHaveKey('client');
+    } finally {
+        @unlink($path);
+    }
+});

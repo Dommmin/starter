@@ -8,11 +8,13 @@ use App\Actions\Home\EnsureHomeSections;
 use App\Actions\Users\AssignUserRole;
 use App\Actions\Users\DeleteUser;
 use App\Enums\HomeSectionType;
+use App\Enums\MediaStatus;
 use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\HomeSection;
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\User;
 use Database\Seeders\HomeSectionSeeder;
@@ -21,6 +23,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 
 #[Signature('app:e2e-prepare {--client-host= : Host name of the E2E browser container whose contact rate limit is reset}')]
 #[Description('Prepare synthetic accounts and clean data of previous browser E2E runs (local/testing only)')]
@@ -71,6 +74,7 @@ class PrepareE2eCommand extends Command
             ->delete();
 
         $this->prepareCatalog();
+        $this->prepareMaterialFile();
 
         $createdSections = $this->ensureHomeSections($ensureHomeSections);
 
@@ -88,6 +92,30 @@ class PrepareE2eCommand extends Command
         ));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The material journey attaches a scanned PDF from the media library; an
+     * empty E2E database has none, so one synthetic file is kept ready.
+     */
+    private function prepareMaterialFile(): void
+    {
+        $uuid = '00000000-0000-4000-8000-00000000e2e1';
+        $path = "{$uuid}/original.pdf";
+        $content = "%PDF-1.4\n% E2E material\n%%EOF\n";
+
+        Storage::disk('media')->put($path, $content);
+
+        (MediaAsset::query()->where('uuid', $uuid)->first() ?? new MediaAsset)->forceFill([
+            'uuid' => $uuid,
+            'disk' => 'media',
+            'path' => $path,
+            'original_name' => 'e2e-material.pdf',
+            'mime' => 'application/pdf',
+            'size' => strlen($content),
+            'checksum' => hash('sha256', $content),
+            'status' => MediaStatus::Clean,
+        ])->save();
     }
 
     private function prepareUser(string $email, string $name, string $password): User

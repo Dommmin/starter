@@ -54,6 +54,8 @@ function layoutGroup(name: string): LayoutGroup {
         case name.startsWith('articles/'):
         // Pages behind the links of newsletter mails.
         case name.startsWith('newsletter/'):
+        // Public pages of the materials offered for a sign-up.
+        case name.startsWith('lead-magnets/'):
         // Public pages of generated modules (`app:make-resource --public`).
         case name.startsWith('public/'):
         case name.startsWith('errors/'):

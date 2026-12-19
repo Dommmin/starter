@@ -2,6 +2,7 @@
 
 use App\Models\ArticleCta;
 use App\Models\AuditLog;
+use App\Models\LeadMagnet;
 use App\Models\Tag;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -134,4 +135,38 @@ test('a switched off box does not take the default from the one readers see', fu
         ->assertSessionHasNoErrors();
 
     expect($shown->fresh()->is_default)->toBeTrue();
+});
+
+test('a box may offer a material instead of a link', function () {
+    config(['modules.newsletter' => true, 'modules.lead_magnets' => true]);
+    $magnet = LeadMagnet::factory()->create();
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->post(route('admin.article-ctas.store'), ctaPayload([
+            'content' => ['en' => ['title' => 'Get the checklist', 'text' => 'Sign up and download it.']],
+            'lead_magnet_id' => $magnet->id,
+        ]))->assertSessionHasNoErrors();
+
+    $cta = ArticleCta::query()->sole();
+    expect($cta->lead_magnet_id)->toBe($magnet->id)
+        ->and($cta->content['en']['url'] ?? '')->toBe('');
+
+    $this->put(route('admin.article-ctas.update', $cta), ctaPayload([
+        'updated_at' => $cta->updated_at->toIso8601String(),
+        'content' => ['en' => ['title' => 'Get the checklist', 'text' => 'Sign up and download it.']],
+        'lead_magnet_id' => null,
+    ]))->assertSessionHasErrors(['content.en.button_label', 'content.en.url']);
+});
+
+test('a material box needs an enabled material', function () {
+    config(['modules.newsletter' => true, 'modules.lead_magnets' => true]);
+    $magnet = LeadMagnet::factory()->disabled()->create();
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->post(route('admin.article-ctas.store'), ctaPayload([
+            'content' => ['en' => ['title' => 'T', 'text' => 'X']],
+            'lead_magnet_id' => $magnet->id,
+        ]))->assertSessionHasErrors('lead_magnet_id');
+
+    expect(ArticleCta::query()->count())->toBe(0);
 });

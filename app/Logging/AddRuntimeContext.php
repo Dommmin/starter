@@ -2,6 +2,7 @@
 
 namespace App\Logging;
 
+use App\Services\Ops\ClientIdentity;
 use Illuminate\Log\Logger;
 use Monolog\Logger as Monolog;
 use Monolog\LogRecord;
@@ -25,6 +26,7 @@ class AddRuntimeContext
         $service = getenv('LOG_SERVICE') ?: (PHP_SAPI === 'cli' ? 'cli' : 'web');
         $environment = (string) config('app.env');
         $release = config('ops.release');
+        $client = ClientIdentity::id();
 
         $monolog = $logger->getLogger();
 
@@ -32,12 +34,16 @@ class AddRuntimeContext
             return;
         }
 
-        $monolog->pushProcessor(function (LogRecord $record) use ($service, $environment, $release): LogRecord {
+        $monolog->pushProcessor(function (LogRecord $record) use ($service, $environment, $release, $client): LogRecord {
             $extra = [
                 'service' => $service,
                 'environment' => $environment,
                 'release' => is_string($release) && $release !== '' ? $release : null,
             ];
+
+            if ($client !== null) {
+                $extra['client'] = $client;
+            }
 
             $requestId = $_SERVER['REQUEST_ID'] ?? null;
 

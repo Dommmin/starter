@@ -1,6 +1,6 @@
 <?php
 
-$releaseFile = base_path('RELEASE');
+use App\Services\Ops\ClientIdentity;
 
 return [
 
@@ -15,7 +15,21 @@ return [
     |
     */
 
-    'release' => env('APP_RELEASE') ?: (is_file($releaseFile) ? trim((string) file_get_contents($releaseFile)) : null),
+    'release' => ClientIdentity::release(env('APP_RELEASE'), base_path('RELEASE')),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Client identifier
+    |--------------------------------------------------------------------------
+    |
+    | A short slug (lowercase letters, digits, dashes; max 40) that names this
+    | deployment in alert mails, JSON logs and Sentry tags, so alerts of many
+    | clients can share one inbox or one Sentry organisation. Anything else is
+    | ignored (see ClientIdentity).
+    |
+    */
+
+    'client_id' => env('OPS_CLIENT_ID'),
 
     /*
     |--------------------------------------------------------------------------

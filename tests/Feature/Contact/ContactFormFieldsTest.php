@@ -79,6 +79,27 @@ test('a required checkbox must be ticked', function () {
     $this->post(route('contact.store'), quotePayload(['fields' => ['budget' => '5k_15k', 'terms' => '1']]))->assertSessionHasNoErrors();
 });
 
+test('a date field accepts a day from today on and nothing else', function (string $value, bool $valid) {
+    $form = ContactForm::query()->where('key', 'quote')->sole();
+    ContactFormField::factory()->date()->required()->for($form, 'form')->create(['key' => 'visit_on', 'position' => 9]);
+
+    $response = $this->post(route('contact.store'), quotePayload(['fields' => ['budget' => '5k_15k', 'visit_on' => $value]]));
+
+    if ($valid) {
+        $response->assertSessionHasNoErrors();
+        expect(ContactMessage::query()->sole()->fields['visit_on'])->toBe($value);
+    } else {
+        $response->assertSessionHasErrors('fields.visit_on');
+        expect(ContactMessage::query()->exists())->toBeFalse();
+    }
+})->with([
+    'today' => [fn () => now()->toDateString(), true],
+    'in a month' => [fn () => now()->addMonth()->toDateString(), true],
+    'yesterday' => [fn () => now()->subDay()->toDateString(), false],
+    'free text' => ['next Tuesday', false],
+    'wrong format' => ['24.12.2030', false],
+]);
+
 test('the owner mail and the webhook carry the extra values with their labels', function () {
     config(['contact.webhook.url' => 'https://hooks.example.test/x', 'contact.webhook.secret' => 's']);
     $this->post(route('contact.store'), quotePayload())->assertSessionHasNoErrors();

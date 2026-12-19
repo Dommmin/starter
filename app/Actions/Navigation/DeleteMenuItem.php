@@ -6,6 +6,7 @@ use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
 use App\Models\MenuItem;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\DB;
  */
 class DeleteMenuItem
 {
-    public function __construct(private readonly RecordAuditEvent $audit) {}
+    public function __construct(
+        private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
+    ) {}
 
     public function handle(MenuItem $item, User $actor): void
     {
@@ -36,6 +40,12 @@ class DeleteMenuItem
             }
 
             $this->audit->handle(AuditAction::NavigationItemDeleted, $locked, $actor, $changes);
+
+            $this->snapshots->forget($locked);
+
+            foreach ($locked->children()->get() as $child) {
+                $this->snapshots->forget($child);
+            }
 
             $locked->delete();
         });

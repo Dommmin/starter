@@ -87,7 +87,7 @@ class BuildDashboardOverview
                 : null,
             recentActivity: $user->can('viewAny', AuditLog::class)
                 ? array_values($this->auditLogs->latest(self::RECENT_ACTIVITY_LIMIT)
-                    ->map(AuditLogListItemData::fromAuditLog(...))
+                    ->map(fn (AuditLog $log): AuditLogListItemData => AuditLogListItemData::fromAuditLog($log))
                     ->all())
                 : null,
             publishing: $user->can('viewAny', Article::class)

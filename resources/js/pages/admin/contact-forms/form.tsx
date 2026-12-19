@@ -29,6 +29,7 @@ const FIELD_TYPES: App.Enums.ContactFieldType[] = [
     'textarea',
     'select',
     'checkbox',
+    'date',
 ];
 const FIELD_ORDER = ['name', 'email', 'questions', 'message'] as const;
 const RULE_FIELDS = ['source', 'value', 'target', 'selection'] as const;

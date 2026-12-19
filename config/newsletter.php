@@ -16,6 +16,11 @@ return [
     'mailerlite' => [
         'api_key' => env('MAILERLITE_API_KEY'),
         'group_id' => env('MAILERLITE_GROUP_ID'),
+        'locale_groups' => [
+            'pl' => env('MAILERLITE_GROUP_ID_PL'),
+            'en' => env('MAILERLITE_GROUP_ID_EN'),
+            'de' => env('MAILERLITE_GROUP_ID_DE'),
+        ],
         'url' => 'https://connect.mailerlite.com/api/subscribers',
     ],
 

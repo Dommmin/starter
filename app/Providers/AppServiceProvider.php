@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\Permission;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\Comment;
@@ -10,6 +11,7 @@ use App\Models\MenuItem;
 use App\Models\NewsletterSetting;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Models\User;
 use App\Observers\ArticleOgImageObserver;
 use App\Observers\NavigationCacheObserver;
 use App\Observers\PageMenuAnchorObserver;
@@ -30,6 +32,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -77,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->configureGates();
         Http::globalMiddleware(new GuardAiEndpointRequests);
 
         Event::listen(Logout::class, function (): void {
@@ -88,6 +92,17 @@ class AppServiceProvider extends ServiceProvider
         $this->forgetSiteSettingsWhenMediaChanges();
         $this->configureNavigationCache();
         $this->clearPageCacheWhenContentChanges();
+    }
+
+    /**
+     * The rule of the assistant chat: panel access and the right to create a
+     * page or an article. One definition for the routes, the queued job and
+     * the navigation item.
+     */
+    protected function configureGates(): void
+    {
+        Gate::define('use-assistant-chat', fn (User $user): bool => $user->hasPermission(Permission::PanelAccess)
+            && ($user->can('create', Page::class) || $user->can('create', Article::class)));
     }
 
     /**

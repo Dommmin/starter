@@ -7,6 +7,7 @@ use App\Data\Admin\Audit\RecordHistoryData;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Repositories\Audit\AuditLogRepository;
+use App\Support\Audit\AuditSubjectLinks;
 use Illuminate\Database\Eloquent\Model;
 use Inertia\Inertia;
 
@@ -27,11 +28,16 @@ class ShareRecordHistory
             return;
         }
 
+        $subjectType = AuditSubjectLinks::typeFor($subject->getMorphClass());
+        $subjectKey = $subject->getKey();
+
         Inertia::share('recordHistory', new RecordHistoryData(
             entries: array_values($this->auditLogs->forSubject($subject, self::LIMIT)
-                ->map(AuditLogListItemData::fromAuditLog(...))
+                ->map(fn (AuditLog $log): AuditLogListItemData => AuditLogListItemData::fromAuditLog($log))
                 ->all()),
             limit: self::LIMIT,
+            subjectType: $subjectType,
+            subjectId: $subjectType !== null && is_int($subjectKey) ? $subjectKey : null,
         ));
     }
 }

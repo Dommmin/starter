@@ -1,4 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
+import { ContentRevisions } from '@/components/admin/content-revisions';
 import { RecordHistory } from '@/components/admin/record-history';
 import { Stack } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
@@ -22,6 +23,7 @@ export default function AdminHomeSectionsEdit() {
             />
             <Stack gap="relaxed">
                 <SectionForm key={editor.section.id} editor={editor} />
+                <ContentRevisions />
                 <RecordHistory />
             </Stack>
         </>

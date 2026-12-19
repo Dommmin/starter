@@ -2,6 +2,7 @@
 
 namespace App\Services\Newsletter;
 
+use App\Models\LeadMagnet;
 use App\Models\NewsletterSubscriber;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Facades\URL;
@@ -33,9 +34,17 @@ class NewsletterLinks
         return $this->signed('newsletter.download', $subscriber, self::VALID_DAYS);
     }
 
-    private function signed(string $route, NewsletterSubscriber $subscriber, ?int $days): string
+    public function leadMagnet(NewsletterSubscriber $subscriber, LeadMagnet $magnet): string
     {
-        $parameters = ['subscriber' => $subscriber->id];
+        return $this->signed('lead-magnets.download', $subscriber, self::VALID_DAYS, ['magnet' => $magnet->slug]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private function signed(string $route, NewsletterSubscriber $subscriber, ?int $days, array $parameters = []): string
+    {
+        $parameters = ['subscriber' => $subscriber->id, ...$parameters];
         $locale = $subscriber->locale;
 
         if ($locale !== $this->config->getPublicDefault() && $this->config->isPublicLocale($locale)) {

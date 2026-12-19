@@ -9,6 +9,7 @@ import {
     EmptyState,
     FilterBar,
     FormSection,
+    Inline,
     OrderableList,
     PageHeader,
     SelectField,
@@ -18,6 +19,7 @@ import {
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { create, edit, index, reorder } from '@/routes/admin/navigation';
+import { showItem } from '@/routes/admin/navigation/items';
 
 type IndexProps = App.Data.Admin.Navigation.MenuIndexData;
 type TreeItem = App.Data.Admin.Navigation.MenuTreeItemData;
@@ -35,6 +37,8 @@ export default function AdminNavigationIndex() {
     const { t } = useTranslation();
     const [isReordering, setIsReordering] = useState(false);
     const [reorderError, setReorderError] = useState<string | null>(null);
+    const [showingId, setShowingId] = useState<number | null>(null);
+    const [showErrors, setShowErrors] = useState<Record<number, string>>({});
 
     const itemLabel = (item: TreeItem): string =>
         item.label ??
@@ -65,6 +69,25 @@ export default function AdminNavigationIndex() {
                 onStart: () => setIsReordering(true),
                 onFinish: () => setIsReordering(false),
                 onError: (errors) => setReorderError(errors.conflict ?? null),
+            },
+        );
+    }
+
+    function show(item: TreeItem) {
+        setShowErrors(({ [item.id]: _previous, ...rest }) => rest);
+        router.patch(
+            showItem.url(item.id),
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setShowingId(item.id),
+                onFinish: () => setShowingId(null),
+                onError: (errors) =>
+                    setShowErrors((current) => ({
+                        ...current,
+                        [item.id]:
+                            errors.hidden ?? Object.values(errors)[0] ?? '',
+                    })),
             },
         );
     }
@@ -183,20 +206,49 @@ export default function AdminNavigationIndex() {
                             key: 'status',
                             priority: 'status',
                             header: t('admin.navigation.columns.status'),
-                            render: (row) =>
-                                row.item.targetMissing ? (
-                                    <Badge tone="danger">
-                                        {t('admin.navigation.targetMissing')}
-                                    </Badge>
-                                ) : row.item.draftTarget ? (
-                                    <Badge tone="outline">
-                                        {t('admin.navigation.draftTarget')}
-                                    </Badge>
-                                ) : (
-                                    <Badge tone="success">
-                                        {t('admin.navigation.visible')}
-                                    </Badge>
-                                ),
+                            render: (row) => (
+                                <Inline gap="tight" align="center" wrap>
+                                    {row.item.hidden && (
+                                        <Badge tone="neutral">
+                                            {t('admin.navigation.hidden')}
+                                        </Badge>
+                                    )}
+                                    {row.item.hidden && can.update && (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            disabled={showingId !== null}
+                                            ariaLabel={t(
+                                                'admin.navigation.items.showNamed',
+                                                { label: itemLabel(row.item) },
+                                            )}
+                                            onClick={() => show(row.item)}
+                                        >
+                                            {t('admin.navigation.items.show')}
+                                        </Button>
+                                    )}
+                                    {row.item.targetMissing ? (
+                                        <Badge tone="danger">
+                                            {t(
+                                                'admin.navigation.targetMissing',
+                                            )}
+                                        </Badge>
+                                    ) : row.item.draftTarget ? (
+                                        <Badge tone="outline">
+                                            {t('admin.navigation.draftTarget')}
+                                        </Badge>
+                                    ) : row.item.hidden ? null : (
+                                        <Badge tone="success">
+                                            {t('admin.navigation.visible')}
+                                        </Badge>
+                                    )}
+                                    {showErrors[row.item.id] && (
+                                        <Text variant="caption" tone="danger">
+                                            {showErrors[row.item.id]}
+                                        </Text>
+                                    )}
+                                </Inline>
+                            ),
                         },
                         {
                             key: 'actions',

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ArticleCtas\ArticleCtaController;
 use App\Http\Controllers\Admin\Articles\ArticleController;
 use App\Http\Controllers\Admin\ArticleSeries\ArticleSeriesController;
+use App\Http\Controllers\Admin\Assistant\ChatController;
 use App\Http\Controllers\Admin\Assistant\ContactReplySuggestionController;
 use App\Http\Controllers\Admin\Assistant\FaqSuggestionController;
 use App\Http\Controllers\Admin\Assistant\MediaAltTextSuggestionController;
@@ -10,18 +11,21 @@ use App\Http\Controllers\Admin\Assistant\SeoMetaSuggestionController;
 use App\Http\Controllers\Admin\Assistant\TextRewriteController;
 use App\Http\Controllers\Admin\Assistant\TranslationSuggestionController;
 use App\Http\Controllers\Admin\Audit\AuditLogController;
+use App\Http\Controllers\Admin\ChangeLog\ChangeSetController;
 use App\Http\Controllers\Admin\Comments\CommentModerationController;
 use App\Http\Controllers\Admin\Contact\ContactMessageController;
 use App\Http\Controllers\Admin\ContactForms\ContactFormController;
 use App\Http\Controllers\Admin\Content\ContentPreviewController;
 use App\Http\Controllers\Admin\Content\ContentPreviewLinkController;
 use App\Http\Controllers\Admin\Content\ContentRevisionController;
+use App\Http\Controllers\Admin\Content\RecordRevisionController;
 use App\Http\Controllers\Admin\ContentExportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\Faqs\FaqController;
 use App\Http\Controllers\Admin\HomeSections\HomeSectionController;
 use App\Http\Controllers\Admin\Import\ImportController;
+use App\Http\Controllers\Admin\LeadMagnets\LeadMagnetController;
 use App\Http\Controllers\Admin\Media\MediaAssetController;
 use App\Http\Controllers\Admin\Navigation\MenuItemController;
 use App\Http\Controllers\Admin\Newsletter\ArticleNewsletterController;
@@ -64,6 +68,7 @@ use App\Models\ContactForm;
 use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\HomeSection;
+use App\Models\LeadMagnet;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
 use App\Models\NewsletterSubscriber;
@@ -119,6 +124,16 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->middleware(['module:faq', 'throttle:assistant']);
         Route::post('/assistant/contact-reply', ContactReplySuggestionController::class)
             ->name('assistant.contact-reply')
+            ->middleware('throttle:assistant');
+        // The chat screen stays reachable while the feature is unavailable:
+        // it explains why. The page itself checks the feature.
+        Route::get('/assistant/chat/{conversation?}', [ChatController::class, 'index'])
+            ->whereUuid('conversation')
+            ->name('assistant.chat')
+            ->can('use-assistant-chat');
+        Route::post('/assistant/chat', [ChatController::class, 'store'])
+            ->name('assistant.chat.send')
+            ->can('use-assistant-chat')
             ->middleware('throttle:assistant');
         Route::get('/system', [SystemStatusController::class, 'index'])
             ->name('system.index')
@@ -208,6 +223,17 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::get('/audit', [AuditLogController::class, 'index'])
             ->name('audit.index')
             ->can('viewAny', AuditLog::class);
+
+        Route::get('/change-sets/{changeSet}', [ChangeSetController::class, 'show'])
+            ->name('change-sets.show');
+        Route::post('/change-sets/{changeSet}/undo', [ChangeSetController::class, 'undo'])
+            ->name('change-sets.undo');
+        Route::post('/change-sets/{changeSet}/publish', [ChangeSetController::class, 'publish'])
+            ->name('change-sets.publish');
+        Route::post('/change-sets/{changeSet}/discard', [ChangeSetController::class, 'discard'])
+            ->name('change-sets.discard');
+        Route::post('/change-entries/{changeEntry}/undo', [ChangeSetController::class, 'undoEntry'])
+            ->name('change-entries.undo');
 
         Route::get('/quality', ContentQualityController::class)
             ->name('quality.index')
@@ -344,6 +370,15 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('articles.duplicate')
             ->can('duplicate', 'article');
 
+        Route::get('/records/{type}/{id}/revisions/{revision}', [RecordRevisionController::class, 'show'])
+            ->whereNumber('id')
+            ->whereNumber('revision')
+            ->name('records.revisions.show');
+        Route::post('/records/{type}/{id}/revisions/{revision}/restore', [RecordRevisionController::class, 'restore'])
+            ->whereNumber('id')
+            ->whereNumber('revision')
+            ->name('records.revisions.restore');
+
         Route::get('/saved-views', [SavedListViewController::class, 'index'])
             ->name('saved-views.index');
         Route::post('/saved-views', [SavedListViewController::class, 'store'])
@@ -457,6 +492,27 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             Route::post('/articles/{article}/newsletter', [ArticleNewsletterController::class, 'store'])
                 ->name('articles.newsletter.store')
                 ->can('send', NewsletterSubscriber::class);
+        });
+
+        Route::middleware('module:lead_magnets')->group(function () {
+            Route::get('/lead-magnets', [LeadMagnetController::class, 'index'])
+                ->name('lead-magnets.index')
+                ->can('viewAny', LeadMagnet::class);
+            Route::get('/lead-magnets/create', [LeadMagnetController::class, 'create'])
+                ->name('lead-magnets.create')
+                ->can('create', LeadMagnet::class);
+            Route::post('/lead-magnets', [LeadMagnetController::class, 'store'])
+                ->name('lead-magnets.store')
+                ->can('create', LeadMagnet::class);
+            Route::get('/lead-magnets/{leadMagnet}/edit', [LeadMagnetController::class, 'edit'])
+                ->name('lead-magnets.edit')
+                ->can('view', 'leadMagnet');
+            Route::put('/lead-magnets/{leadMagnet}', [LeadMagnetController::class, 'update'])
+                ->name('lead-magnets.update')
+                ->can('update', 'leadMagnet');
+            Route::delete('/lead-magnets/{leadMagnet}', [LeadMagnetController::class, 'destroy'])
+                ->name('lead-magnets.destroy')
+                ->can('delete', 'leadMagnet');
         });
 
         Route::middleware('module:comments')->group(function () {
@@ -605,6 +661,9 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->can('view', 'menuItem');
         Route::put('/navigation/{menuItem}', [MenuItemController::class, 'update'])
             ->name('navigation.update')
+            ->can('update', 'menuItem');
+        Route::patch('/navigation/{menuItem}/show', [MenuItemController::class, 'showItem'])
+            ->name('navigation.items.show-item')
             ->can('update', 'menuItem');
         Route::delete('/navigation/{menuItem}', [MenuItemController::class, 'destroy'])
             ->name('navigation.destroy')

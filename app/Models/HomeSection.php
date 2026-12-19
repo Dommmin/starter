@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\HomeSectionContent;
+use App\Contracts\Content\Snapshotable;
 use App\Enums\HomeSectionType;
 use Carbon\CarbonImmutable;
 use Database\Factories\HomeSectionFactory;
@@ -29,7 +30,7 @@ use Spatie\LaravelData\Data;
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['locale', 'type', 'position', 'enabled', 'content'])]
-class HomeSection extends Model
+class HomeSection extends Model implements Snapshotable
 {
     /** @use HasFactory<HomeSectionFactory> */
     use HasFactory;
@@ -47,5 +48,35 @@ class HomeSection extends Model
             'enabled' => 'boolean',
             'content' => HomeSectionContent::class,
         ];
+    }
+
+    /**
+     * The section content with the locale and type it belongs to; the
+     * visibility and the position are not versioned.
+     *
+     * @return array<string, mixed>
+     */
+    public function toContentSnapshot(): array
+    {
+        return [
+            'locale' => $this->locale,
+            'type' => $this->type->value,
+            'content' => $this->content->toArray(),
+        ];
+    }
+
+    /**
+     * Only the content is put back: the locale and the type identify the
+     * section and its content schema.
+     *
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function applyContentSnapshot(array $snapshot): void
+    {
+        $content = $snapshot['content'] ?? null;
+
+        if (is_array($content)) {
+            $this->content = $this->type->contentClass()::from($content);
+        }
     }
 }

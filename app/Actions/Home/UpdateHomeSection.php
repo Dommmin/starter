@@ -6,6 +6,7 @@ use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
 use App\Models\HomeSection;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,7 @@ class UpdateHomeSection
 {
     public function __construct(
         private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
     ) {}
 
     /**
@@ -47,6 +49,8 @@ class UpdateHomeSection
                 ]);
             }
 
+            $previous = $this->snapshots->capture($locked);
+
             $before = $locked->content->toArray();
             $after = $content->toArray();
 
@@ -59,6 +63,10 @@ class UpdateHomeSection
 
             $locked->content = $content;
             $locked->forceFill(['updated_at' => $locked->freshTimestamp()])->save();
+
+            if ($this->snapshots->capture($locked) != $previous) {
+                $this->snapshots->record($locked, $actor->id, $previous);
+            }
 
             $this->audit->handle(AuditAction::HomeSectionUpdated, $locked, $actor, $changes);
 

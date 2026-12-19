@@ -3,6 +3,7 @@
 namespace App\Repositories\Audit;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -48,5 +49,19 @@ class AuditLogRepository
             ->latest('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * The users that appear in the audit log, by name: the options of the
+     * actor filter.
+     *
+     * @return Collection<int, User>
+     */
+    public function actors(): Collection
+    {
+        return User::query()
+            ->whereIn('id', AuditLog::query()->whereNotNull('actor_id')->distinct()->select('actor_id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 }

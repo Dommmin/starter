@@ -19,6 +19,8 @@ services:
             APP_ENV: e2e
             MODULE_COMMENTS: 'true'
             MODULE_REACTIONS: 'true'
+            MODULE_NEWSLETTER: 'true'
+            MODULE_LEAD_MAGNETS: 'true'
             APP_URL: http://web
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
@@ -27,11 +29,29 @@ services:
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-
             HORIZON_PREFIX: 'e2e-horizon:'
+            # The assistant chat journey: a faked model answers (never a real
+            # provider call), the chat feature on, and the redis queue the
+            # chat needs to be available.
+            QUEUE_CONNECTION: redis
+            AI_CHAT_E2E_FAKE: 'true'
+            AI_FEATURES_ENABLED: 'true'
+            AI_FEATURE_CHAT: 'true'
+            # Every other AI feature stays off: only the faked chat model
+            # may answer, nothing reaches a provider with the placeholder key.
+            AI_FEATURE_SEO_META: 'false'
+            AI_FEATURE_MEDIA_ALT_TEXT: 'false'
+            AI_FEATURE_TRANSLATION: 'false'
+            AI_FEATURE_TEXT_REWRITE: 'false'
+            AI_FEATURE_FAQ_GENERATOR: 'false'
+            AI_FEATURE_REPLY_DRAFT: 'false'
+            AI_FEATURE_MESSAGE_CLASSIFICATION: 'false'
 
     queue:
         environment:
             MODULE_COMMENTS: 'true'
             MODULE_REACTIONS: 'true'
+            MODULE_NEWSLETTER: 'true'
+            MODULE_LEAD_MAGNETS: 'true'
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
             APP_PUBLIC_FALLBACK: en
@@ -39,3 +59,18 @@ services:
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-
             HORIZON_PREFIX: 'e2e-horizon:'
+            # Same chat journey settings as the app: the faked model answers
+            # in the worker that runs the chat job.
+            QUEUE_CONNECTION: redis
+            AI_CHAT_E2E_FAKE: 'true'
+            AI_FEATURES_ENABLED: 'true'
+            AI_FEATURE_CHAT: 'true'
+            # Every other AI feature stays off: only the faked chat model
+            # may answer, nothing reaches a provider with the placeholder key.
+            AI_FEATURE_SEO_META: 'false'
+            AI_FEATURE_MEDIA_ALT_TEXT: 'false'
+            AI_FEATURE_TRANSLATION: 'false'
+            AI_FEATURE_TEXT_REWRITE: 'false'
+            AI_FEATURE_FAQ_GENERATOR: 'false'
+            AI_FEATURE_REPLY_DRAFT: 'false'
+            AI_FEATURE_MESSAGE_CLASSIFICATION: 'false'

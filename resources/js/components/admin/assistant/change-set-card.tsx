@@ -1,0 +1,321 @@
+import { useState } from 'react';
+import type { RequestPayload } from '@inertiajs/core';
+import { router } from '@inertiajs/react';
+import {
+    Alert,
+    Badge,
+    Button,
+    ConfirmDialog,
+    FormActions,
+    Heading,
+    Inline,
+    ItemList,
+    Link,
+    Stack,
+    Surface,
+    Text,
+} from '@/design-system/primitives';
+import type { ItemListItem } from '@/design-system/primitives';
+import { useTranslation } from '@/i18n';
+import { undo as undoEntry } from '@/routes/admin/change-entries';
+import { discard, publish } from '@/routes/admin/change-sets';
+
+type ChangeSet = App.Data.ChangeLog.ChangeSetData;
+type Entry = App.Data.ChangeLog.ChangeEntryData;
+
+type Conflict = { entryId: number; fields: string[] };
+
+type PublishOutcome = {
+    published: number[];
+    conflicts: Conflict[];
+    refused: { entryId: number; reason: string }[];
+};
+
+type Flash = {
+    undoOutcome?: { conflicts?: Conflict[] };
+    publishOutcome?: PublishOutcome;
+};
+
+type Dialog =
+    | { kind: 'publish' }
+    | { kind: 'discard' }
+    | { kind: 'force'; entryId: number; title: string };
+
+/**
+ * The steps the last message wrote, with the two decisions of the author:
+ * make the drafts visible or throw them away. Nothing goes live without
+ * the click on "publish".
+ */
+export function ChangeSetCard({
+    changeSet,
+    isRunActive,
+}: {
+    changeSet: ChangeSet;
+    isRunActive: boolean;
+}) {
+    const { t } = useTranslation();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [conflicts, setConflicts] = useState<Conflict[]>([]);
+    const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
+    const [serverError, setServerError] = useState<string | null>(null);
+    const [dialog, setDialog] = useState<Dialog | null>(null);
+
+    const isOpen = changeSet.status === 'open' && outcome === null;
+    const actionsDisabled = isRunActive || isSubmitting;
+
+    function post(
+        url: string,
+        data: RequestPayload,
+        onSuccess?: (flash: Flash) => void,
+    ) {
+        setIsSubmitting(true);
+        setServerError(null);
+        setDialog(null);
+
+        router.post(url, data, {
+            preserveScroll: true,
+            onSuccess: (page) => onSuccess?.((page.flash ?? {}) as Flash),
+            onError: (errors) =>
+                setServerError(
+                    Object.values(errors)[0] ??
+                        t('admin.assistant.chat.set.failed'),
+                ),
+            onFinish: () => setIsSubmitting(false),
+        });
+    }
+
+    function undoStep(entry: Entry, force = false) {
+        post(undoEntry.url(entry.id), force ? { force: true } : {}, (flash) =>
+            setConflicts(flash.undoOutcome?.conflicts ?? []),
+        );
+    }
+
+    const conflictIds = new Set(conflicts.map((conflict) => conflict.entryId));
+
+    const items: ItemListItem[] = changeSet.entries.map((entry) => {
+        const isSettled = entry.undoneAt !== null || entry.pruned;
+
+        return {
+            id: String(entry.id),
+            lead: (
+                <Badge
+                    tone={entry.operation === 'create' ? 'primary' : 'neutral'}
+                >
+                    {t(
+                        entry.operation === 'create'
+                            ? 'admin.assistant.chat.set.added'
+                            : 'admin.assistant.chat.set.changed',
+                    )}
+                </Badge>
+            ),
+            content: (
+                <>
+                    <Text as="span" tone={isSettled ? 'muted' : 'default'}>
+                        {entry.title}
+                    </Text>
+                    {entry.changedFields.length > 0 && (
+                        <Text as="span" variant="caption" tone="muted">
+                            {t('admin.assistant.chat.set.fields', {
+                                fields: entry.changedFields.join(', '),
+                            })}
+                        </Text>
+                    )}
+                    {entry.undoneAt !== null && (
+                        <Badge tone="outline">
+                            {t('admin.assistant.chat.set.undone')}
+                        </Badge>
+                    )}
+                    {entry.pruned && (
+                        <Badge tone="outline">
+                            {t('admin.assistant.chat.set.pruned')}
+                        </Badge>
+                    )}
+                </>
+            ),
+            end: isSettled ? undefined : (
+                <Inline gap="tight" align="center">
+                    {entry.editUrl && (
+                        <Link href={entry.editUrl}>
+                            {t('admin.assistant.chat.set.open')}
+                        </Link>
+                    )}
+                    {conflictIds.has(entry.id) ? (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={actionsDisabled}
+                            onClick={() =>
+                                setDialog({
+                                    kind: 'force',
+                                    entryId: entry.id,
+                                    title: entry.title,
+                                })
+                            }
+                        >
+                            {t('admin.assistant.chat.set.force')}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={actionsDisabled}
+                            ariaLabel={t('admin.assistant.chat.set.undoNamed', {
+                                title: entry.title,
+                            })}
+                            onClick={() => undoStep(entry)}
+                        >
+                            {t('admin.assistant.chat.set.undo')}
+                        </Button>
+                    )}
+                </Inline>
+            ),
+        };
+    });
+
+    return (
+        <Surface border padding="compact" as="section">
+            <Stack gap="default">
+                <Stack gap="tight">
+                    <Inline gap="tight" align="center" wrap>
+                        <Heading level={2} variant="group">
+                            {t('admin.assistant.chat.set.title')}
+                        </Heading>
+                        <Badge
+                            tone={
+                                changeSet.status === 'published' || outcome
+                                    ? 'success'
+                                    : 'neutral'
+                            }
+                        >
+                            {t(
+                                `admin.assistant.chat.set.status.${
+                                    outcome === null
+                                        ? changeSet.status
+                                        : 'published'
+                                }`,
+                            )}
+                        </Badge>
+                    </Inline>
+                    {changeSet.summary && (
+                        <Text tone="muted">{changeSet.summary}</Text>
+                    )}
+                </Stack>
+
+                {outcome && (
+                    <Alert
+                        tone="success"
+                        title={t('admin.assistant.chat.set.published', {
+                            count: outcome.published.length,
+                        })}
+                        description={
+                            outcome.conflicts.length > 0 ||
+                            outcome.refused.length > 0
+                                ? t(
+                                      'admin.assistant.chat.set.publishedSkipped',
+                                      {
+                                          count:
+                                              outcome.conflicts.length +
+                                              outcome.refused.length,
+                                      },
+                                  )
+                                : undefined
+                        }
+                    />
+                )}
+
+                {conflicts.length > 0 && (
+                    <Alert
+                        tone="danger"
+                        title={t('admin.assistant.chat.set.conflicts')}
+                        description={t(
+                            'admin.assistant.chat.set.conflictsHint',
+                        )}
+                    />
+                )}
+
+                {serverError && <Alert tone="danger" title={serverError} />}
+
+                <ItemList items={items} />
+
+                {isOpen && (
+                    <FormActions align="between">
+                        <Button
+                            variant="outline"
+                            disabled={actionsDisabled}
+                            onClick={() => setDialog({ kind: 'discard' })}
+                        >
+                            {t('admin.assistant.chat.set.discard')}
+                        </Button>
+                        <Button
+                            disabled={actionsDisabled}
+                            onClick={() => setDialog({ kind: 'publish' })}
+                        >
+                            {t('admin.assistant.chat.set.publish')}
+                        </Button>
+                    </FormActions>
+                )}
+            </Stack>
+
+            <ConfirmDialog
+                open={dialog !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setDialog(null);
+                    }
+                }}
+                title={t(
+                    dialog?.kind === 'publish'
+                        ? 'admin.assistant.chat.set.publishConfirmTitle'
+                        : dialog?.kind === 'discard'
+                          ? 'admin.assistant.chat.set.discardConfirmTitle'
+                          : 'admin.assistant.chat.set.forceConfirmTitle',
+                )}
+                description={t(
+                    dialog?.kind === 'publish'
+                        ? 'admin.assistant.chat.set.publishConfirmDescription'
+                        : dialog?.kind === 'discard'
+                          ? 'admin.assistant.chat.set.discardConfirmDescription'
+                          : 'admin.assistant.chat.set.forceConfirmDescription',
+                    dialog?.kind === 'force' ? { title: dialog.title } : {},
+                )}
+                confirmLabel={t(
+                    dialog?.kind === 'publish'
+                        ? 'admin.assistant.chat.set.publishConfirm'
+                        : dialog?.kind === 'discard'
+                          ? 'admin.assistant.chat.set.discardConfirm'
+                          : 'admin.assistant.chat.set.forceConfirm',
+                )}
+                cancelLabel={t('admin.assistant.chat.set.cancel')}
+                closeLabel={t('admin.assistant.chat.set.close')}
+                tone={dialog?.kind === 'publish' ? 'default' : 'destructive'}
+                isPending={isSubmitting}
+                onConfirm={() => {
+                    if (dialog?.kind === 'publish') {
+                        post(publish.url(changeSet.id), {}, (flash) => {
+                            setOutcome(
+                                flash.publishOutcome ?? {
+                                    published: [],
+                                    conflicts: [],
+                                    refused: [],
+                                },
+                            );
+                            setConflicts([]);
+                        });
+                    } else if (dialog?.kind === 'discard') {
+                        post(discard.url(changeSet.id), {}, (flash) =>
+                            setConflicts(flash.undoOutcome?.conflicts ?? []),
+                        );
+                    } else if (dialog?.kind === 'force') {
+                        const entry = changeSet.entries.find(
+                            (candidate) => candidate.id === dialog.entryId,
+                        );
+
+                        if (entry) {
+                            undoStep(entry, true);
+                        }
+                    }
+                }}
+            />
+        </Surface>
+    );
+}

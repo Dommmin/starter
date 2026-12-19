@@ -122,6 +122,7 @@ class HandleInertiaRequests extends Middleware
                     'viewContactMessages' => $request->user()?->can('viewAny', ContactMessage::class) ?? false,
                     'manageRedirects' => $request->user()?->can('viewAny', Redirect::class) ?? false,
                     'manageNewsletter' => $request->user()?->can('viewAny', NewsletterSubscriber::class) ?? false,
+                    'useAssistantChat' => $request->user()?->can('use-assistant-chat') ?? false,
                     'manageApiTokens' => Module::ArticleApi->isEnabled() && ($request->user()?->can('create', Article::class) ?? false),
                 ],
             ],

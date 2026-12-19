@@ -83,6 +83,7 @@ function treeItem(overrides: Partial<TreeItem> & { id: number }): TreeItem {
         openInNewTab: false,
         targetMissing: false,
         draftTarget: false,
+        hidden: false,
         children: [],
         ...overrides,
     };

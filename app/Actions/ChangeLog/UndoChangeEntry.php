@@ -12,6 +12,7 @@ use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
+use App\Enums\ChangeSetStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
@@ -61,13 +62,13 @@ class UndoChangeEntry
     {
         // The controller authorizes the request; the action never undoes a
         // step of another user's set on its own.
-        $set = $entry->changeSet()->firstOrFail();
+        $entrySet = $entry->changeSet()->firstOrFail();
 
-        if ($actor->cannot('undo', $set)) {
+        if ($actor->cannot('undo', $entrySet)) {
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($entry, $actor, $undoSet, $force): UndoOutcomeData {
+        return DB::transaction(function () use ($entry, $actor, $undoSet, $force, $entrySet): UndoOutcomeData {
             $refusal = $this->refusal($entry, $actor);
 
             if ($refusal !== null) {
@@ -99,7 +100,7 @@ class UndoChangeEntry
                 return new UndoOutcomeData([$entry->id], [], [], $undoSet?->id);
             }
 
-            $fields = $this->conflicts($entry, $record, $current);
+            $fields = $this->conflicts($entry, $record, $current, $entrySet->status === ChangeSetStatus::Published);
 
             if ($fields !== [] && ! $force) {
                 return new UndoOutcomeData([], [['entryId' => $entry->id, 'fields' => $fields]], [], null);
@@ -215,7 +216,7 @@ class UndoChangeEntry
      * @param  array<string, mixed>  $current
      * @return list<string>
      */
-    private function conflicts(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current): array
+    private function conflicts(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current, bool $publishedSet): array
     {
         $after = $entry->after ?? [];
 
@@ -234,7 +235,11 @@ class UndoChangeEntry
             $fields[] = 'children';
         }
 
-        if (($record instanceof Page || $record instanceof Article) && $this->hasPublishedTranslation($record)) {
+        // A set that was published made its own pages public: that is the
+        // state the step led to, not a later change of a person.
+        if (($record instanceof Page || $record instanceof Article)
+            && ! $publishedSet
+            && $this->hasPublishedTranslation($record)) {
             $fields[] = 'status';
         }
 

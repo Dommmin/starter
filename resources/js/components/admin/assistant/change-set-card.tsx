@@ -82,12 +82,22 @@ export function ChangeSetCard({
         // is done; closing it earlier would swap its question for another.
         router.post(url, data, {
             preserveScroll: true,
-            onSuccess: (page) => onSuccess?.((page.flash ?? {}) as Flash),
-            onError: (errors) =>
+            // The outcome comes as flash data also when the server answers
+            // with a conflict (an error response), so it is read here and
+            // not in `onSuccess`.
+            onFlash: (flash) => onSuccess?.((flash ?? {}) as Flash),
+            onError: (errors) => {
+                // A conflict is shown by the conflicts alert with its own
+                // "undo anyway" action, not as a failure.
+                if (errors.conflicts !== undefined) {
+                    return;
+                }
+
                 setServerError(
                     Object.values(errors)[0] ??
                         t('admin.assistant.chat.set.failed'),
-                ),
+                );
+            },
             onFinish: () => {
                 setIsSubmitting(false);
                 setDialog(null);

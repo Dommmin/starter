@@ -2,6 +2,7 @@
 
 use App\Actions\ChangeLog\DiscardChangeSet;
 use App\Actions\ChangeLog\PublishChangeSet;
+use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Actions\ChangeLog\UndoChangeSet;
 use App\Actions\Content\UpdatePage;
 use App\Actions\Services\UpdateService;
@@ -534,4 +535,42 @@ test('a set whose chat message is still queued or running cannot be published or
     $this->actingAs($actor)->post(route('admin.change-sets.publish', $context->set))->assertRedirect();
 
     expect($context->set->fresh()->status)->toBe(ChangeSetStatus::Published);
+});
+
+test('undoing the new page of a published set takes it offline without a conflict', function () {
+    $actor = User::factory()->admin()->create();
+    $context = publishContext($actor);
+    $page = publishDraft(new SavePageDraftTool($context), [
+        'title' => 'Nowa strona',
+        'slug' => 'nowa-strona',
+        'body_markdown' => 'Treść strony',
+    ]);
+    $set = $context->set;
+
+    app(PublishChangeSet::class)->handle($set, $actor);
+
+    $entry = $set->entries()->where('subject_id', $page['id'])->where('operation', ChangeOperation::Create->value)->firstOrFail();
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->conflicts)->toBe([])
+        ->and($outcome->undone)->toBe([$entry->id])
+        ->and(Page::query()->find($page['id']))->toBeNull()
+        ->and(Page::onlyTrashed()->find($page['id']))->not->toBeNull();
+});
+
+test('a new page a person published while the set is still open is a conflict on undo', function () {
+    $actor = User::factory()->admin()->create();
+    $context = publishContext($actor);
+    $page = publishDraft(new SavePageDraftTool($context), [
+        'title' => 'Nowa strona',
+        'slug' => 'nowa-strona',
+        'body_markdown' => 'Treść strony',
+    ]);
+    PageTranslation::query()->where('page_id', $page['id'])->update(['status' => PublicationStatus::Published->value]);
+
+    $entry = $context->set->entries()->where('subject_id', $page['id'])->firstOrFail();
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect($outcome->conflicts)->toBe([['entryId' => $entry->id, 'fields' => ['status']]])
+        ->and(Page::query()->find($page['id']))->not->toBeNull();
 });

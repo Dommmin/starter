@@ -8,6 +8,7 @@ import AdminAssistantChat from './chat';
 
 type VisitOptions = {
     onSuccess?: (page: { flash?: Record<string, unknown> }) => void;
+    onFlash?: (flash: Record<string, unknown>) => void;
     onError?: (errors: Record<string, string>) => void;
     onFinish?: () => void;
 };
@@ -436,17 +437,19 @@ describe('assistant chat screen', () => {
         expect(posts[0]?.url).toBe('/admin/change-entries/1/undo');
 
         await act(async () => {
-            posts[0]?.options.onSuccess?.({
-                flash: {
-                    undoOutcome: {
-                        conflicts: [{ entryId: 1, fields: ['title'] }],
-                    },
+            // The server answers a conflict with flash data and an error
+            // under `conflicts`: Inertia calls onFlash, then onError.
+            posts[0]?.options.onFlash?.({
+                undoOutcome: {
+                    conflicts: [{ entryId: 1, fields: ['title'] }],
                 },
             });
+            posts[0]?.options.onError?.({ conflicts: '#1: title' });
             posts[0]?.options.onFinish?.();
         });
 
         expect(text(container)).toContain('admin.assistant.chat.set.conflicts');
+        expect(text(container)).not.toContain('#1: title');
         const force = Array.from(container.querySelectorAll('button')).find(
             (button) => button.textContent === 'admin.assistant.chat.set.force',
         );
@@ -505,13 +508,11 @@ describe('assistant chat screen', () => {
         );
 
         await act(async () => {
-            posts[0]?.options.onSuccess?.({
-                flash: {
-                    publishOutcome: {
-                        published: [1],
-                        conflicts: [],
-                        refused: [],
-                    },
+            posts[0]?.options.onFlash?.({
+                publishOutcome: {
+                    published: [1],
+                    conflicts: [],
+                    refused: [],
                 },
             });
             posts[0]?.options.onFinish?.();
@@ -562,13 +563,11 @@ describe('assistant chat screen', () => {
             confirm?.click();
         });
         await act(async () => {
-            posts[0]?.options.onSuccess?.({
-                flash: {
-                    publishOutcome: {
-                        published: [1],
-                        conflicts: [],
-                        refused: [],
-                    },
+            posts[0]?.options.onFlash?.({
+                publishOutcome: {
+                    published: [1],
+                    conflicts: [],
+                    refused: [],
                 },
             });
             posts[0]?.options.onFinish?.();

@@ -2231,7 +2231,8 @@ declare namespace App {
             | 'text'
             | 'textarea'
             | 'select'
-            | 'checkbox';
+            | 'checkbox'
+            | 'date';
         export type ContactMessageCategory =
             | 'lead'
             | 'question'

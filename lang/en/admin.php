@@ -2598,7 +2598,7 @@ return [
             'privacy' => 'Do not enter personal data. Conversations are deleted after 30 days.',
             'conversations' => 'Conversations (:count)',
             'noConversations' => 'You have no conversation yet.',
-            'active' => 'Open',
+            'active' => 'Current',
             'threadLabel' => 'Conversation with the assistant',
             'authorUser' => 'You',
             'authorAssistant' => 'Assistant',

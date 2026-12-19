@@ -187,9 +187,11 @@ export default function AdminAssistantChat({
                     density="compact"
                     title={t('admin.assistant.chat.title')}
                     actions={
-                        <Button variant="secondary" href={chat.url()}>
-                            {t('admin.assistant.chat.newConversation')}
-                        </Button>
+                        available ? (
+                            <Button variant="secondary" href={chat.url()}>
+                                {t('admin.assistant.chat.newConversation')}
+                            </Button>
+                        ) : undefined
                     }
                 />
 

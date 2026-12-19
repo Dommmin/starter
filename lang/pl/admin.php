@@ -2602,7 +2602,7 @@ return [
             'privacy' => 'Nie wpisuj danych osobowych. Rozmowy usuwamy po 30 dniach.',
             'conversations' => 'Rozmowy (:count)',
             'noConversations' => 'Nie masz jeszcze żadnej rozmowy.',
-            'active' => 'Otwarta',
+            'active' => 'Bieżąca',
             'threadLabel' => 'Rozmowa z asystentem',
             'authorUser' => 'Ty',
             'authorAssistant' => 'Asystent',

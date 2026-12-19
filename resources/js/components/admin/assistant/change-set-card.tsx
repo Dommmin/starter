@@ -10,13 +10,14 @@ import {
     Heading,
     Inline,
     ItemList,
-    Link,
     Stack,
     Surface,
     Text,
 } from '@/design-system/primitives';
 import type { ItemListItem } from '@/design-system/primitives';
+import type { TranslationFunction } from '@/i18n';
 import { useTranslation } from '@/i18n';
+import { auditFieldLabel } from '@/lib/audit-field-label';
 import { undo as undoEntry } from '@/routes/admin/change-entries';
 import { discard, publish } from '@/routes/admin/change-sets';
 
@@ -46,6 +47,21 @@ type Dialog =
  * make the drafts visible or throw them away. Nothing goes live without
  * the click on "publish".
  */
+/**
+ * The fields a step changed, as the person reads them: `translations.en.title`
+ * → “Title (EN)”; technical keys (visibility, copy bookkeeping) are left out
+ * and a label shared by several keys is shown once.
+ */
+export function fieldLabels(t: TranslationFunction, fields: string[]): string {
+    const labels = fields
+        .filter((field) => !field.startsWith('_'))
+        .map((field) =>
+            auditFieldLabel(t, field.replace(/^translations\./, '')),
+        );
+
+    return [...new Set(labels)].join(', ');
+}
+
 export function ChangeSetCard({
     changeSet,
     isRunActive,
@@ -134,10 +150,10 @@ export function ChangeSetCard({
                     <Text as="span" tone={isSettled ? 'muted' : 'default'}>
                         {entry.title}
                     </Text>
-                    {entry.changedFields.length > 0 && (
+                    {fieldLabels(t, entry.changedFields) !== '' && (
                         <Text as="span" variant="caption" tone="muted">
                             {t('admin.assistant.chat.set.fields', {
-                                fields: entry.changedFields.join(', '),
+                                fields: fieldLabels(t, entry.changedFields),
                             })}
                         </Text>
                     )}
@@ -156,14 +172,16 @@ export function ChangeSetCard({
             end: isSettled ? undefined : (
                 <Inline gap="tight" align="center">
                     {entry.editUrl && (
-                        <Link
+                        <Button
+                            variant="ghost"
+                            size="sm"
                             href={entry.editUrl}
                             ariaLabel={t('admin.assistant.chat.set.openNamed', {
                                 title: entry.title,
                             })}
                         >
                             {t('admin.assistant.chat.set.open')}
-                        </Link>
+                        </Button>
                     )}
                     {conflictIds.has(entry.id) ? (
                         <Button

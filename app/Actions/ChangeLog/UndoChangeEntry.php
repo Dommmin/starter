@@ -100,7 +100,7 @@ class UndoChangeEntry
                 return new UndoOutcomeData([$entry->id], [], [], $undoSet?->id);
             }
 
-            $fields = $this->conflicts($entry, $record, $current, $entrySet->status === ChangeSetStatus::Published);
+            $fields = $this->conflicts($entry, $record, $current, $entrySet->status === ChangeSetStatus::Published && ($entry->after['_published_by_set'] ?? false) === true);
 
             if ($fields !== [] && ! $force) {
                 return new UndoOutcomeData([], [['entryId' => $entry->id, 'fields' => $fields]], [], null);
@@ -216,7 +216,7 @@ class UndoChangeEntry
      * @param  array<string, mixed>  $current
      * @return list<string>
      */
-    private function conflicts(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current, bool $publishedSet): array
+    private function conflicts(ChangeEntry $entry, Page|Article|(Snapshotable&Model) $record, array $current, bool $publishedBySet): array
     {
         $after = $entry->after ?? [];
 
@@ -235,10 +235,10 @@ class UndoChangeEntry
             $fields[] = 'children';
         }
 
-        // A set that was published made its own pages public: that is the
-        // state the step led to, not a later change of a person.
+        // A page this set published itself is public because of the step,
+        // not because of a later change of a person.
         if (($record instanceof Page || $record instanceof Article)
-            && ! $publishedSet
+            && ! $publishedBySet
             && $this->hasPublishedTranslation($record)) {
             $fields[] = 'status';
         }

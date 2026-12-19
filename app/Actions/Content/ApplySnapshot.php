@@ -41,7 +41,7 @@ class ApplySnapshot
      *
      * @var list<string>
      */
-    private const array IGNORED_KEYS = ['updated_at', 'position', 'created_by', 'updated_by', '_working_copy_of', '_original'];
+    private const array IGNORED_KEYS = ['updated_at', 'position', 'created_by', 'updated_by', '_working_copy_of', '_original', '_published_by_set'];
 
     public function __construct(
         private readonly GuardMenuItemParent $guard,
@@ -60,7 +60,7 @@ class ApplySnapshot
         // this action never changes it. The keys of a working copy (which
         // page or article it was made from, and what that record held) are
         // notes of the entry, not content.
-        unset($snapshot['_visibility'], $snapshot['_working_copy_of'], $snapshot['_original']);
+        unset($snapshot['_visibility'], $snapshot['_working_copy_of'], $snapshot['_original'], $snapshot['_published_by_set']);
 
         /** @var Page|Article|(Snapshotable&Model) $locked */
         $locked = $record::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();

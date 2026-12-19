@@ -574,3 +574,30 @@ test('a new page a person published while the set is still open is a conflict on
     expect($outcome->conflicts)->toBe([['entryId' => $entry->id, 'fields' => ['status']]])
         ->and(Page::query()->find($page['id']))->not->toBeNull();
 });
+
+test('a page the publish did not make public and a person published later is still a conflict on undo', function () {
+    $actor = User::factory()->admin()->create();
+    $context = publishContext($actor);
+    $published = publishDraft(new SavePageDraftTool($context), ['title' => 'Strona A', 'slug' => 'strona-a', 'body_markdown' => 'Treść A']);
+    $live = publishLivePage();
+    $copy = publishDraft(new SavePageDraftTool($context), ['id' => $live->id, 'title' => 'Nowy tytuł']);
+    $set = $context->set;
+
+    // A person edits the live page, so its working copy conflicts and stays a draft.
+    PageTranslation::query()->where('page_id', $live->id)->update(['title' => 'Tytuł człowieka']);
+
+    $outcome = app(PublishChangeSet::class)->handle($set, $actor);
+
+    expect($outcome->conflicts)->toHaveCount(1)
+        ->and($set->fresh()->status)->toBe(ChangeSetStatus::Published);
+
+    // Later the person publishes the copy by hand.
+    PageTranslation::query()->where('page_id', $copy['id'])->update(['status' => PublicationStatus::Published->value]);
+
+    $copyEntry = $set->entries()->where('subject_id', $copy['id'])->where('operation', ChangeOperation::Create->value)->firstOrFail();
+    $newEntry = $set->entries()->where('subject_id', $published['id'])->where('operation', ChangeOperation::Create->value)->firstOrFail();
+
+    expect(app(UndoChangeEntry::class)->handle($copyEntry, $actor)->conflicts)->toBe([['entryId' => $copyEntry->id, 'fields' => ['status']]])
+        ->and(Page::query()->find($copy['id']))->not->toBeNull()
+        ->and(app(UndoChangeEntry::class)->handle($newEntry, $actor)->conflicts)->toBe([]);
+});

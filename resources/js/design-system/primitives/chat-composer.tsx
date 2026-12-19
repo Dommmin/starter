@@ -119,8 +119,10 @@ export function ChatComposer({
             ref={formRef}
             onSubmit={onFormSubmit}
             className={cn(
-                'flex flex-col gap-2 bg-background',
-                sticky && 'sticky bottom-0 z-10 pt-3',
+                // The composer sits inside the thread's Surface: it takes the
+                // same card background, and a line marks it off when pinned.
+                'flex flex-col gap-2 bg-card',
+                sticky && 'sticky bottom-0 z-10 border-t border-border pt-3',
             )}
         >
             <label

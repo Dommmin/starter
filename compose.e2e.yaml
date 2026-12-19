@@ -34,6 +34,15 @@ services:
             AI_CHAT_E2E_FAKE: 'true'
             AI_FEATURES_ENABLED: 'true'
             AI_FEATURE_CHAT: 'true'
+            # Every other AI feature stays off: only the faked chat model
+            # may answer, nothing reaches a provider with the placeholder key.
+            AI_FEATURE_SEO_META: 'false'
+            AI_FEATURE_MEDIA_ALT_TEXT: 'false'
+            AI_FEATURE_TRANSLATION: 'false'
+            AI_FEATURE_TEXT_REWRITE: 'false'
+            AI_FEATURE_FAQ_GENERATOR: 'false'
+            AI_FEATURE_REPLY_DRAFT: 'false'
+            AI_FEATURE_MESSAGE_CLASSIFICATION: 'false'
 
     queue:
         environment:
@@ -52,3 +61,12 @@ services:
             AI_CHAT_E2E_FAKE: 'true'
             AI_FEATURES_ENABLED: 'true'
             AI_FEATURE_CHAT: 'true'
+            # Every other AI feature stays off: only the faked chat model
+            # may answer, nothing reaches a provider with the placeholder key.
+            AI_FEATURE_SEO_META: 'false'
+            AI_FEATURE_MEDIA_ALT_TEXT: 'false'
+            AI_FEATURE_TRANSLATION: 'false'
+            AI_FEATURE_TEXT_REWRITE: 'false'
+            AI_FEATURE_FAQ_GENERATOR: 'false'
+            AI_FEATURE_REPLY_DRAFT: 'false'
+            AI_FEATURE_MESSAGE_CLASSIFICATION: 'false'

@@ -107,6 +107,11 @@ class PublishChangeSet
                     if ($result['outcome'] === 'published') {
                         $published[] = $entry->id;
 
+                        // Undo needs to know the set itself made this record
+                        // public: a later publication by a person stays a
+                        // conflict.
+                        $entry->forceFill(['after' => [...($entry->after ?? []), '_published_by_set' => true]])->save();
+
                         continue;
                     }
 

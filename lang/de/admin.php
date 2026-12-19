@@ -2598,7 +2598,7 @@ return [
             'privacy' => 'Gib keine personenbezogenen Daten ein. Unterhaltungen werden nach 30 Tagen gelöscht.',
             'conversations' => 'Unterhaltungen (:count)',
             'noConversations' => 'Du hast noch keine Unterhaltung.',
-            'active' => 'Offen',
+            'active' => 'Aktuell',
             'threadLabel' => 'Unterhaltung mit dem Assistenten',
             'authorUser' => 'Du',
             'authorAssistant' => 'Assistent',

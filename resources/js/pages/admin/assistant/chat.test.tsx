@@ -79,6 +79,9 @@ const initialPage = {
                             set: { fields: 'Fields: :fields' },
                         },
                     },
+                    revisions: {
+                        diff: { fields: { title: 'Title', slug: 'Address' } },
+                    },
                 },
             },
         },
@@ -97,7 +100,12 @@ function entry(overrides: Partial<App.Data.ChangeLog.ChangeEntryData> = {}) {
         subjectId: 5,
         operation: 'create' as const,
         title: 'About us',
-        changedFields: ['title', 'slug'],
+        changedFields: [
+            '_visibility',
+            'translations.en.title',
+            'translations.pl.title',
+            'slug',
+        ],
         undoneAt: null,
         pruned: false,
         editUrl: '/admin/pages/5/edit',
@@ -395,7 +403,10 @@ describe('assistant chat screen', () => {
 
         expect(text(container)).toContain('admin.assistant.chat.set.title');
         expect(text(container)).toContain('About us');
-        expect(text(container)).toContain('Fields: title, slug');
+        // Technical keys are left out, translated fields read as labels.
+        expect(text(container)).toContain(
+            'Fields: Title (EN), Title (PL), Address',
+        );
         expect(text(container)).toContain('admin.assistant.chat.set.added');
         expect(labels(container)).toEqual(
             expect.arrayContaining([

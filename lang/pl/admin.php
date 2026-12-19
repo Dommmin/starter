@@ -3110,6 +3110,13 @@ return [
             'missing' => 'Brak zapisu udanej kopii zapasowej. Trzeba to sprawdzić.',
             'unknown' => 'Kopie zapasowe nie są monitorowane na tym serwerze.',
         ],
+        'operations' => [
+            'heading' => 'Operacje',
+            'release' => 'Wydanie: :release.',
+            'starter_version' => 'Wersja startera: :version.',
+            'failed_jobs' => 'Nieudane zadania w tym tygodniu: :count.',
+            'no_data' => 'brak danych',
+        ],
         'seo' => [
             'heading' => 'Kontrola pod kątem wyszukiwarek',
             'summary' => 'Sprawdzone strony: :pages, problemy do poprawy: :blockers, ostrzeżenia: :warnings.',

@@ -3111,6 +3111,13 @@ return [
             'missing' => 'Es ist kein erfolgreiches Backup verzeichnet. Bitte prüfen.',
             'unknown' => 'Der Backup-Status wird auf diesem Server nicht überwacht.',
         ],
+        'operations' => [
+            'heading' => 'Betrieb',
+            'release' => 'Release: :release.',
+            'starter_version' => 'Starter-Version: :version.',
+            'failed_jobs' => 'Fehlgeschlagene Jobs diese Woche: :count.',
+            'no_data' => 'keine Daten',
+        ],
         'seo' => [
             'heading' => 'Suchmaschinen-Check',
             'summary' => ':pages Seite(n) geprüft: :blockers Problem(e) zu beheben, :warnings Warnung(en).',

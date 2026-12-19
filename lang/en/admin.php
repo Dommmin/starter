@@ -3111,6 +3111,13 @@ return [
             'missing' => 'No successful backup is recorded. Please check it.',
             'unknown' => 'Backup status is not monitored on this server.',
         ],
+        'operations' => [
+            'heading' => 'Operations',
+            'release' => 'Release: :release.',
+            'starter_version' => 'Starter version: :version.',
+            'failed_jobs' => 'Failed jobs this week: :count.',
+            'no_data' => 'no data',
+        ],
         'seo' => [
             'heading' => 'Search engine check',
             'summary' => ':pages page(s) checked: :blockers problem(s) to fix, :warnings warning(s).',

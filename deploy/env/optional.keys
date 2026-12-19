@@ -1,11 +1,15 @@
 # Keys the deploy workflow may add to shared/.env on top of
 # production.env.example (doc 10). A GitHub Environment variable or secret
-# with another name is ignored. Names ending in _KEY, _PASSWORD, _SECRET or
-# _TOKEN must be Environment secrets. Adding a key here goes through review.
+# with another name is ignored. Names ending in _KEY, _PASSWORD, _SECRET,
+# _TOKEN, _WEBHOOK_URL or _PING_URL must be Environment secrets. Adding a key here goes through review.
 
 # Mail providers (config/services.php)
 POSTMARK_API_KEY
 RESEND_API_KEY
+
+# Operator alerts (config/ops.php); OPS_ALERT_EMAIL is in production.env.example
+OPS_ALERT_WEBHOOK_URL
+OPS_ALERT_WEBHOOK_FORMAT
 
 # Public demo (config/demo.php); APP_DEMO itself is in production.env.example
 DEMO_SEEDER

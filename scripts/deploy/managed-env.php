@@ -23,7 +23,7 @@ use Dotenv\Dotenv;
 
 require __DIR__.'/../../vendor/autoload.php';
 
-const SECRET_KEY_PATTERN = '/(_KEY|_PASSWORD|_SECRET|_TOKEN)\z/';
+const SECRET_KEY_PATTERN = '/(_KEY|_PASSWORD|_SECRET|_TOKEN|_WEBHOOK_URL|_PING_URL)\z/';
 const SECRET_ENV_PREFIX = 'MANAGED_ENV_SECRET_';
 const PLACEHOLDER_PATTERN = '/__[A-Z0-9_]+__/';
 const KEY_PATTERN = '/\A[A-Z][A-Z0-9_]*\z/';

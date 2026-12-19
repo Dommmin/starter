@@ -39,12 +39,17 @@ return [
     | Critical operational events are always written to the log as `ops.*`
     | entries at level critical. When OPS_ALERT_EMAIL is set, a deduplicated
     | plain-text mail is also sent synchronously (never through the queue that
-    | may be the failing component). No SaaS is wired here (open question Q7).
+    | may be the failing component). OPS_ALERT_WEBHOOK_URL adds a Slack (or
+    | generic JSON) webhook post for the same alerts, under the same dedupe.
     |
     */
 
     'alerts' => [
         'mail_to' => env('OPS_ALERT_EMAIL'),
+        // Incoming webhook for the same alerts; the URL carries a token, so it is a secret.
+        'webhook_url' => env('OPS_ALERT_WEBHOOK_URL'),
+        // `slack` (one mrkdwn text) or `json` (event, client, environment, release, context).
+        'webhook_format' => env('OPS_ALERT_WEBHOOK_FORMAT', 'slack'),
         'dedupe_minutes' => (int) env('OPS_ALERT_DEDUPE_MINUTES', 15),
     ],
 

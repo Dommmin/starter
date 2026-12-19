@@ -67,6 +67,12 @@ enum AuditAction: string
     case RedirectCreated = 'redirect.created';
     case RedirectUpdated = 'redirect.updated';
     case RedirectDeleted = 'redirect.deleted';
+    case ServiceCreated = 'service.created';
+    case ServiceUpdated = 'service.updated';
+    case ServiceDeleted = 'service.deleted';
+    case FaqCreated = 'faq.created';
+    case FaqUpdated = 'faq.updated';
+    case FaqDeleted = 'faq.deleted';
     case FaqDuplicated = 'faq.duplicated';
     case FaqsReordered = 'faq.reordered';
     case AssistantSuggested = 'assistant.suggested';
@@ -81,6 +87,10 @@ enum AuditAction: string
     case ContentBlockCreated = 'content_block.created';
     case ContentBlockUpdated = 'content_block.updated';
     case ContentBlockDeleted = 'content_block.deleted';
+    case RecordRevisionRestored = 'content.revision_restored';
+    case ChangeSetUndone = 'change_set.undone';
+    case ChangeSetPublished = 'change_set.published';
+    case ChangeSetDiscarded = 'change_set.discarded';
 
     case CommentApproved = 'comment.approved';
     case CommentHidden = 'comment.hidden';

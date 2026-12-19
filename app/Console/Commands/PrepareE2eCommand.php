@@ -7,9 +7,11 @@ use App\Actions\Content\DeletePage;
 use App\Actions\Home\EnsureHomeSections;
 use App\Actions\Users\AssignUserRole;
 use App\Actions\Users\DeleteUser;
+use App\Enums\AiProvider;
 use App\Enums\HomeSectionType;
 use App\Enums\MediaStatus;
 use App\Enums\UserRole;
+use App\Models\AiSetting;
 use App\Models\Article;
 use App\Models\Comment;
 use App\Models\ContactMessage;
@@ -76,6 +78,8 @@ class PrepareE2eCommand extends Command
         $this->prepareCatalog();
         $this->prepareMaterialFile();
 
+        $this->prepareAssistantChat();
+
         $createdSections = $this->ensureHomeSections($ensureHomeSections);
 
         $this->resetContactRateLimit();
@@ -115,6 +119,31 @@ class PrepareE2eCommand extends Command
             'size' => strlen($content),
             'checksum' => hash('sha256', $content),
             'status' => MediaStatus::Clean,
+        ])->save();
+    }
+
+    /**
+     * The assistant chat journey answers with a faked model
+     * (assistant.chat.e2e_fake), so it needs a configured provider to get
+     * past the availability check; the key is a placeholder that is never
+     * sent anywhere. Nothing is stored while the flag is off.
+     */
+    private function prepareAssistantChat(): void
+    {
+        if (config('assistant.chat.e2e_fake') !== true) {
+            return;
+        }
+
+        $setting = AiSetting::query()->find(AiSetting::SINGLETON_ID) ?? new AiSetting;
+
+        $setting->forceFill([
+            'id' => AiSetting::SINGLETON_ID,
+            'provider' => AiProvider::Anthropic,
+            'model' => 'claude-haiku-4-5',
+            'url' => null,
+            'region' => null,
+            'api_key' => 'e2e-fake-key',
+            'updated_by' => null,
         ])->save();
     }
 

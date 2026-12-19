@@ -465,3 +465,49 @@ test('an editor adds links to the service and project lists', function (string $
         'location' => 'header', 'locale' => 'en', 'type' => $type, 'label' => 'Catalog', 'url' => 'https://example.com', 'open_in_new_tab' => false,
     ])->assertSessionHasErrors('url');
 })->with(['service_index', 'project_index']);
+
+test('an editor shows a hidden item with an audit of the flag', function () {
+    $editor = User::factory()->editor()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create(['locale' => 'en']);
+    $item = MenuItem::factory()->page($page)->create(['hidden' => true]);
+
+    $this->actingAs($editor)
+        ->patch(route('admin.navigation.items.show-item', $item))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $item->refresh();
+    $log = AuditLog::query()->sole();
+
+    expect($item->hidden)->toBeFalse()
+        ->and($item->updated_by)->toBe($editor->id)
+        ->and($log->action)->toBe(AuditAction::NavigationItemUpdated)
+        ->and($log->changes)->toEqual(['hidden' => ['old' => true, 'new' => false]]);
+});
+
+test('a hidden item pointing at a draft page cannot be shown', function () {
+    $editor = User::factory()->editor()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->create(['locale' => 'en', 'status' => 'draft', 'published_at' => null]);
+    $item = MenuItem::factory()->page($page)->create(['hidden' => true]);
+
+    $this->actingAs($editor)
+        ->patch(route('admin.navigation.items.show-item', $item))
+        ->assertSessionHasErrors('hidden');
+
+    expect($item->fresh()->hidden)->toBeTrue()
+        ->and(AuditLog::query()->count())->toBe(0);
+});
+
+test('a user without the menu update permission cannot show a hidden item', function () {
+    $viewer = User::factory()->viewer()->create();
+    $item = MenuItem::factory()->create(['hidden' => true]);
+
+    $this->actingAs($viewer)
+        ->patch(route('admin.navigation.items.show-item', $item))
+        ->assertForbidden();
+
+    expect($item->fresh()->hidden)->toBeTrue()
+        ->and(AuditLog::query()->count())->toBe(0);
+});

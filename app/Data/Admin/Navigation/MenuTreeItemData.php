@@ -11,7 +11,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * One item of the admin menu tree. `label` is the explicit label or the
  * target title in the menu locale (null when neither exists);
  * `targetMissing` marks a deleted page/article, `draftTarget` a target that
- * visitors cannot see in this locale (draft, scheduled or untranslated).
+ * visitors cannot see in this locale (draft, scheduled or untranslated),
+ * `hidden` an item visitors do not see at all.
  */
 #[TypeScript]
 class MenuTreeItemData extends Data
@@ -28,6 +29,7 @@ class MenuTreeItemData extends Data
         public bool $openInNewTab,
         public bool $targetMissing,
         public bool $draftTarget,
+        public bool $hidden,
         public array $children,
     ) {}
 
@@ -55,6 +57,7 @@ class MenuTreeItemData extends Data
             openInNewTab: $item->open_in_new_tab,
             targetMissing: $target->missing,
             draftTarget: $target->hidden,
+            hidden: $item->hidden,
             children: $children,
         );
     }

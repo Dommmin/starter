@@ -38,6 +38,33 @@ return [
         // provider when an admin asks for a draft, so it is opt-in.
         'reply_draft' => (bool) env('AI_FEATURE_REPLY_DRAFT', false),
         'message_classification' => (bool) env('AI_FEATURE_MESSAGE_CLASSIFICATION', false),
+        // Chat in the panel: writes only drafts, needs the redis queue.
+        'chat' => (bool) env('AI_FEATURE_CHAT', true),
+    ],
+
+    /*
+    | Chat in the panel (docs/superpowers/plans/2026-12-18-p3-assistant-chat-plan.md).
+    | `max_steps` caps the tool calls of one message; `retention_days` is the
+    | period after which a conversation with its messages is deleted by
+    | assistant:prune-conversations. Only the author sees their conversations.
+    */
+    'chat' => [
+        'max_steps' => 25,
+        'retention_days' => (int) env('AI_CHAT_RETENTION_DAYS', 30),
+        /*
+         * Tokens reserved in the monthly budget before a message is answered
+         * (App\Support\Assistant\TokenBudget::reserve) and settled with the
+         * tokens the run really used. The reservation is what keeps messages
+         * sent at the same moment from spending more than the budget; a run
+         * that ends without an answer keeps its reservation.
+         */
+        'reserve_tokens' => 30_000,
+        /*
+         * Browser E2E only (AI_CHAT_E2E_FAKE): answers chat messages with a
+         * faked model instead of calling a provider. Ignored in production;
+         * see App\Providers\AssistantChatE2eFakeProvider.
+         */
+        'e2e_fake' => (bool) env('AI_CHAT_E2E_FAKE', false),
     ],
 
     /*

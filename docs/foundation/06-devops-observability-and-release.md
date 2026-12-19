@@ -77,11 +77,11 @@ Liveness: proces żyje; readiness: minimalne zależności gotowe z krótkim time
 | Backup/dysk | Backup starszy niż 26 h; dysk >80%               | Napraw backup/retencję i uniknij utraty zapisów |
 | TLS         | Wygaśnięcie za <14 dni                           | Sprawdź automatyczne odnowienie                 |
 
-Trasowanie według ważności (docelowe; konkretny kanał dla S1 zależy od decyzji D3 i D4 z planu floty):
+Trasowanie według ważności (D3 i D4 rozstrzygnięte 2026-12-18: usługa uptime i heartbeat to Better Stack w darmowym planie, powiadomienia tylko Slack i mail, bez SMS i telefonu; S1 obsługuje operator w godzinach pracy, bez gwarancji reakcji w nocy i w weekendy; klientowi nie obiecujemy czasu reakcji poza godzinami pracy; SMS lub telefon można dodać jednemu klientowi, który tego wymaga, bo monitor i webhook są per klient):
 
 | Poziom           | Przykłady sygnałów                                                                                                   | Do operatora                                   | Do klienta                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------- |
-| S1 — nie działa  | Uptime pada 2 próby z rzędu; `/health/ready` 503 (baza, Redis, dysk); brak heartbeatu schedulera 5 min              | Natychmiast: kanał alertów, eskalacja z D4     | Mail „wiemy, pracujemy” z monitora |
+| S1 — nie działa  | Uptime pada 2 próby z rzędu; `/health/ready` 503 (baza, Redis, dysk); brak heartbeatu schedulera 5 min              | Slack i mail natychmiast; reakcja w godz. pracy| Mail „wiemy, pracujemy” z monitora |
 | S2 — zdegradowane | Horizon lub scheduler `degraded`; nieudany job; backup starszy niż 26 h; dysk >80%; TLS <14 dni                    | Kanał, reakcja w następny dzień roboczy        | W raporcie tygodniowym            |
 | S3 — informacja  | Nowy rzadki błąd w Sentry; spadek PageSpeed; dostępna aktualizacja startera                                          | Dzienny przegląd                               | W raporcie tygodniowym, jeśli dotyczy |
 

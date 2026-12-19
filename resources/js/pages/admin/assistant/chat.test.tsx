@@ -119,7 +119,7 @@ function props(overrides: Partial<ChatProps> = {}): ChatProps {
         conversationId: null,
         messages: [],
         run: null,
-        changeSet: null,
+        changeSets: [],
         available: true,
         reason: null,
         ...overrides,
@@ -249,7 +249,7 @@ describe('assistant chat screen', () => {
                     { role: 'user', content: 'Add a page', createdAt: null },
                 ],
                 run: { id: 3, status: 'running', error: null, updatedAt: null },
-                changeSet: null,
+                changeSets: [],
             }),
         );
         const field = container.querySelector('textarea');
@@ -285,7 +285,7 @@ describe('assistant chat screen', () => {
         await fireStart({
             method: 'get',
             url: '/admin/assistant/chat/c1',
-            only: ['messages', 'run', 'changeSet'],
+            only: ['messages', 'run', 'changeSets'],
         });
 
         expect(text(container)).toContain('admin.assistant.chat.working');
@@ -381,23 +381,25 @@ describe('assistant chat screen', () => {
         const container = await render(
             props({
                 conversationId: 'c1',
-                changeSet: {
-                    id: 9,
-                    source: 'assistant' as const,
-                    status: 'open' as const,
-                    summary: 'Added a page',
-                    createdAt: null,
-                    undoneAt: null,
-                    entries: [
-                        entry(),
-                        entry({
-                            id: 2,
-                            operation: 'update',
-                            title: 'Contact',
-                            undoneAt: '2026-12-19T10:00:00+00:00',
-                        }),
-                    ],
-                },
+                changeSets: [
+                    {
+                        id: 9,
+                        source: 'assistant' as const,
+                        status: 'open' as const,
+                        summary: 'Added a page',
+                        createdAt: null,
+                        undoneAt: null,
+                        entries: [
+                            entry(),
+                            entry({
+                                id: 2,
+                                operation: 'update',
+                                title: 'Contact',
+                                undoneAt: '2026-12-19T10:00:00+00:00',
+                            }),
+                        ],
+                    },
+                ],
             }),
         );
 
@@ -427,15 +429,17 @@ describe('assistant chat screen', () => {
         const container = await render(
             props({
                 conversationId: 'c1',
-                changeSet: {
-                    id: 9,
-                    source: 'assistant' as const,
-                    status: 'open' as const,
-                    summary: null,
-                    createdAt: null,
-                    undoneAt: null,
-                    entries: [entry()],
-                },
+                changeSets: [
+                    {
+                        id: 9,
+                        source: 'assistant' as const,
+                        status: 'open' as const,
+                        summary: null,
+                        createdAt: null,
+                        undoneAt: null,
+                        entries: [entry()],
+                    },
+                ],
             }),
         );
         const undo = Array.from(container.querySelectorAll('button')).find(
@@ -488,7 +492,7 @@ describe('assistant chat screen', () => {
 
     it('reports what publishing did and keeps every step undoable', async () => {
         const container = await render(
-            props({ conversationId: 'c1', changeSet: changeSet() }),
+            props({ conversationId: 'c1', changeSets: [changeSet()] }),
         );
         const publish = Array.from(container.querySelectorAll('button')).find(
             (button) =>
@@ -553,7 +557,7 @@ describe('assistant chat screen', () => {
 
     it('never shows the outcome of one set on the set of another conversation', async () => {
         const container = await render(
-            props({ conversationId: 'c1', changeSet: changeSet() }),
+            props({ conversationId: 'c1', changeSets: [changeSet()] }),
         );
         const publish = Array.from(container.querySelectorAll('button')).find(
             (button) =>
@@ -589,10 +593,12 @@ describe('assistant chat screen', () => {
         await rerender(
             props({
                 conversationId: 'c2',
-                changeSet: changeSet({
-                    id: 10,
-                    entries: [entry({ id: 2, title: 'Contact' })],
-                }),
+                changeSets: [
+                    changeSet({
+                        id: 10,
+                        entries: [entry({ id: 2, title: 'Contact' })],
+                    }),
+                ],
             }),
         );
 
@@ -610,12 +616,104 @@ describe('assistant chat screen', () => {
         );
     });
 
+    it('shows a card for every open set of the conversation', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                changeSets: [
+                    changeSet({ id: 9, summary: 'Earlier message' }),
+                    changeSet({
+                        id: 10,
+                        summary: 'Later message',
+                        entries: [entry({ id: 2, title: 'Contact' })],
+                    }),
+                ],
+            }),
+        );
+
+        expect(text(container)).toContain('Earlier message');
+        expect(text(container)).toContain('Later message');
+        expect(
+            labels(container).filter(
+                (label) => label === 'admin.assistant.chat.set.publish',
+            ),
+        ).toHaveLength(2);
+    });
+
+    it('keeps the set open when publishing published nothing', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                changeSets: [
+                    changeSet({
+                        entries: [entry(), entry({ id: 2, title: 'Contact' })],
+                    }),
+                ],
+            }),
+        );
+        const publish = Array.from(container.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent === 'admin.assistant.chat.set.publish',
+        );
+
+        await act(async () => {
+            publish?.click();
+        });
+
+        const confirm = Array.from(document.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent ===
+                'admin.assistant.chat.set.publishConfirm',
+        );
+
+        await act(async () => {
+            confirm?.click();
+        });
+        await act(async () => {
+            posts[0]?.options.onFlash?.({
+                publishOutcome: {
+                    published: [],
+                    conflicts: [{ entryId: 1, fields: ['title'] }],
+                    refused: [{ entryId: 2, reason: 'forbidden' }],
+                },
+            });
+            posts[0]?.options.onError?.({ conflicts: '#1: title' });
+            posts[0]?.options.onFinish?.();
+        });
+
+        expect(text(container)).not.toContain(
+            'admin.assistant.chat.set.status.published',
+        );
+        // No success alert ("published :count"), only the skipped entries.
+        expect(text(container)).not.toMatch(
+            /admin\.assistant\.chat\.set\.published(?!Skipped)/,
+        );
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.status.open',
+        );
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.nothingPublished',
+        );
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.publishConflict',
+        );
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.publishRefused',
+        );
+        expect(labels(container)).toEqual(
+            expect.arrayContaining([
+                'admin.assistant.chat.set.publish',
+                'admin.assistant.chat.set.discard',
+            ]),
+        );
+    });
+
     it('blocks publish, discard and undo while the answer is being written', async () => {
         const container = await render(
             props({
                 conversationId: 'c1',
                 run: { id: 3, status: 'queued', error: null, updatedAt: null },
-                changeSet: changeSet(),
+                changeSets: [changeSet()],
             }),
         );
 

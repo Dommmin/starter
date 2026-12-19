@@ -363,3 +363,53 @@ test('never edits a working copy that a human published in the meantime', functi
         ->and(PageTranslation::query()->where('page_id', $first['id'])->value('title'))->toBe('Copy title')
         ->and(PageTranslation::query()->where('page_id', $second['id'])->value('status'))->toBe(PublicationStatus::Draft);
 });
+
+test('refuses to edit a working copy that an earlier open set holds', function () {
+    $user = User::factory()->editor()->create();
+    $first = writeToolsContext($user);
+    $second = writeToolsContext($user);
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create(['locale' => 'en', 'title' => 'Live page', 'slug' => 'live-page']);
+
+    $copy = saveDraft(new SavePageDraftTool($first), ['id' => $page->id, 'title' => 'Copy title']);
+    $output = saveDraft(new SavePageDraftTool($second), ['id' => $copy['id'], 'title' => 'Shorter intro']);
+
+    expect($output['status'])->toBe('refused')
+        ->and($output['message'])->toBe(SavePageDraftTool::workingCopyElsewhereMessage($first->set->id))
+        ->and($second->set->entries()->count())->toBe(0)
+        ->and(PageTranslation::query()->where('page_id', $copy['id'])->value('title'))->toBe('Copy title');
+});
+
+test('refuses to edit a live page whose working copy an earlier open set holds', function () {
+    $user = User::factory()->editor()->create();
+    $first = writeToolsContext($user);
+    $second = writeToolsContext($user);
+    $article = Article::factory()->create();
+    ArticleTranslation::factory()->for($article)->published()->create(['locale' => 'en', 'title' => 'Live article', 'slug' => 'live-article']);
+
+    saveDraft(new SaveArticleDraftTool($first), ['id' => $article->id, 'title' => 'Copy title']);
+    $articles = Article::query()->count();
+
+    $output = saveDraft(new SaveArticleDraftTool($second), ['id' => $article->id, 'title' => 'Second copy']);
+
+    expect($output['status'])->toBe('refused')
+        ->and($output['message'])->toBe(SaveArticleDraftTool::originalHasCopyElsewhereMessage($first->set->id))
+        ->and($second->set->entries()->count())->toBe(0)
+        ->and(Article::query()->count())->toBe($articles);
+});
+
+test('edits a live page again once the set holding its working copy is closed', function () {
+    $user = User::factory()->editor()->create();
+    $first = writeToolsContext($user);
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create(['locale' => 'en', 'title' => 'Live page', 'slug' => 'live-page']);
+
+    saveDraft(new SavePageDraftTool($first), ['id' => $page->id, 'title' => 'Copy title']);
+    $first->set->forceFill(['status' => ChangeSetStatus::Discarded])->save();
+
+    $second = writeToolsContext($user);
+    $output = saveDraft(new SavePageDraftTool($second), ['id' => $page->id, 'title' => 'New copy']);
+
+    expect($output['status'])->toBe('saved')
+        ->and($second->set->entries()->sole()->after['_working_copy_of'])->toBe($page->id);
+});

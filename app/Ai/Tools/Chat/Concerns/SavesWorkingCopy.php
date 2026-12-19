@@ -4,7 +4,9 @@ namespace App\Ai\Tools\Chat\Concerns;
 
 use App\Ai\Tools\Chat\ChatToolContext;
 use App\Enums\ChangeOperation;
+use App\Enums\ChangeSetStatus;
 use App\Enums\PublicationStatus;
+use App\Models\ChangeEntry;
 use App\Services\ChangeLog\ChangeRecorder;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -22,6 +24,51 @@ use Illuminate\Support\Facades\DB;
  */
 trait SavesWorkingCopy
 {
+    public static function workingCopyElsewhereMessage(int $setId): string
+    {
+        return "To kopia robocza z wcześniejszego zestawu #{$setId}: opublikuj albo odrzuć tamten zestaw przed dalszymi zmianami.";
+    }
+
+    public static function originalHasCopyElsewhereMessage(int $setId): string
+    {
+        return "Ta treść ma kopię roboczą w otwartym zestawie #{$setId}: opublikuj albo odrzuć tamten zestaw przed dalszymi zmianami.";
+    }
+
+    /**
+     * A record another open set already works on through a working copy is
+     * never changed from this set: neither the copy (it would be published
+     * as a second live page) nor its original (a second copy would fight
+     * over it). Null when the record is free.
+     */
+    protected function refusalForOtherSets(ChatToolContext $context, Model $record): ?string
+    {
+        $entries = ChangeEntry::query()
+            ->where('change_set_id', '!=', $context->set->id)
+            ->where('subject_type', $record->getMorphClass())
+            ->where('operation', ChangeOperation::Create->value)
+            ->whereHas('changeSet', fn ($query) => $query->where('status', ChangeSetStatus::Open->value))
+            ->orderBy('id')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $original = $entry->after['_working_copy_of'] ?? null;
+
+            if (! is_numeric($original)) {
+                continue;
+            }
+
+            if ((int) $entry->subject_id === (int) $record->getKey()) {
+                return self::workingCopyElsewhereMessage($entry->change_set_id);
+            }
+
+            if ((int) $original === (int) $record->getKey()) {
+                return self::originalHasCopyElsewhereMessage($entry->change_set_id);
+            }
+        }
+
+        return null;
+    }
+
     /**
      * The working copy of the live record in the set of the message: made on
      * the first call, changed on every later one.

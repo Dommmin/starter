@@ -152,7 +152,7 @@ declare namespace App {
                     conversationId: string | null;
                     messages: App.Data.Admin.Assistant.ChatMessageData[];
                     run: App.Data.Admin.Assistant.ChatRunData | null;
-                    changeSet: App.Data.ChangeLog.ChangeSetData | null;
+                    changeSets: App.Data.ChangeLog.ChangeSetData[];
                     available: boolean;
                     reason: string | null;
                 };
@@ -1346,6 +1346,17 @@ declare namespace App {
                 undoneAt: string | null;
                 entries: App.Data.ChangeLog.ChangeEntryData[];
             };
+            export type PublishOutcomeData = {
+                published: number[];
+                conflicts: {
+                    entryId: number;
+                    fields: string[];
+                }[];
+                refused: {
+                    entryId: number;
+                    reason: string;
+                }[];
+            };
             export type UndoOutcomeData = {
                 undone: number[];
                 conflicts: {
@@ -2145,6 +2156,8 @@ declare namespace App {
             | 'content_block.deleted'
             | 'content.revision_restored'
             | 'change_set.undone'
+            | 'change_set.published'
+            | 'change_set.discarded'
             | 'comment.approved'
             | 'comment.hidden'
             | 'comment.deleted';

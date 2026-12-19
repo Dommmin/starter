@@ -21,6 +21,18 @@ Schedule::command('assistant:prune-conversations')
     ->onOneServer()
     ->withoutOverlapping();
 
+// A chat run whose job was lost would keep its conversation busy for good.
+Schedule::command('assistant:expire-chat-runs')
+    ->everyFiveMinutes()
+    ->onOneServer()
+    ->withoutOverlapping();
+
+// A failed chat job keeps its (encrypted) prompt; it goes with the chat
+// retention period, like the conversation itself.
+Schedule::command('queue:prune-failed', ['--hours' => (int) config('assistant.chat.retention_days') * 24])
+    ->daily()
+    ->onOneServer();
+
 Schedule::command('change-log:prune')
     ->daily()
     ->onOneServer()

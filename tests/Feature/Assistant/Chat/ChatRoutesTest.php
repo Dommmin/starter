@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Agents\SiteBuilderAgent;
+use App\Enums\ChangeSetStatus;
 use App\Enums\ChatRunStatus;
 use App\Jobs\RunChatMessage;
 use App\Models\ChangeEntry;
@@ -105,7 +106,7 @@ test('the author sees their own conversations with the messages of the chosen on
             ->where('available', true)
             ->where('reason', null)
             ->where('run', null)
-            ->where('changeSet', null)
+            ->has('changeSets', 0)
             ->has('conversations', 2)
             ->has('messages', 2));
 
@@ -160,7 +161,7 @@ test('the screen without a conversation lists the conversations and no messages'
             ->has('conversations', 1)
             ->has('messages', 0)
             ->where('run', null)
-            ->where('changeSet', null));
+            ->has('changeSets', 0));
 });
 
 test('the last run of the conversation and its change set are exposed', function () {
@@ -181,8 +182,9 @@ test('the last run of the conversation and its change set are exposed', function
         ->assertInertia(fn (Assert $page) => $page
             ->where('run.status', ChatRunStatus::Running->value)
             ->where('run.error', null)
-            ->where('changeSet.id', $set->id)
-            ->has('changeSet.entries', 1));
+            ->has('changeSets', 1)
+            ->where('changeSets.0.id', $set->id)
+            ->has('changeSets.0.entries', 1));
 
     $failed = ChatMessageRun::factory()->failed('provider')->create([
         'conversation_id' => $conversation,
@@ -198,7 +200,54 @@ test('the last run of the conversation and its change set are exposed', function
             ->where('run.id', $failed->id)
             ->where('run.status', ChatRunStatus::Failed->value)
             ->where('run.error', 'provider')
-            ->where('changeSet', null));
+            // The open set of the earlier message stays on the screen.
+            ->has('changeSets', 1)
+            ->where('changeSets.0.id', $set->id));
+});
+
+test('every open set of the conversation stays visible, with the closed set of the last run', function () {
+    $author = User::factory()->editor()->create();
+    $conversation = chatRouteConversation($author, now());
+    $other = chatRouteConversation($author, now());
+
+    $first = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'created_at' => now()->subMinutes(5)]);
+    ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Discarded, 'created_at' => now()->subMinutes(4)]);
+    $second = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'created_at' => now()->subMinutes(3)]);
+    ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $other]);
+    ChangeSet::factory()->create(['conversation_id' => $conversation]);
+
+    // A later message wrote nothing: its own empty set was removed.
+    ChatMessageRun::factory()->create([
+        'conversation_id' => $conversation,
+        'user_id' => $author->id,
+        'change_set_id' => null,
+        'status' => ChatRunStatus::Done,
+    ]);
+
+    $this->actingAs($author)
+        ->get(route('admin.assistant.chat', $conversation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('changeSets', 2)
+            ->where('changeSets.0.id', $first->id)
+            ->where('changeSets.1.id', $second->id));
+
+    $published = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Published]);
+    ChatMessageRun::factory()->create([
+        'conversation_id' => $conversation,
+        'user_id' => $author->id,
+        'change_set_id' => $published->id,
+        'status' => ChatRunStatus::Done,
+        'created_at' => now()->addMinute(),
+    ]);
+
+    $this->actingAs($author)
+        ->get(route('admin.assistant.chat', $conversation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('changeSets', 3)
+            ->where('changeSets.2.id', $published->id)
+            ->where('changeSets.2.status', ChangeSetStatus::Published->value));
 });
 
 test('a conversation of another user is refused and the model is never called', function () {

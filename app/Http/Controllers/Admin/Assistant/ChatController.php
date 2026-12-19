@@ -9,6 +9,7 @@ use App\Data\Admin\Assistant\ChatPageData;
 use App\Data\Admin\Assistant\ChatRunData;
 use App\Data\ChangeLog\ChangeSetData;
 use App\Enums\AssistantFeature;
+use App\Enums\ChangeSetStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Assistant\SendChatMessageRequest;
 use App\Models\ChangeSet;
@@ -55,7 +56,6 @@ class ChatController extends Controller
 
         $conversationId = $conversation === null ? null : $this->ownedConversation($user, $conversation);
         $run = $conversationId === null ? null : $this->lastRun($user, $conversationId);
-        $set = $run?->change_set_id === null ? null : ChangeSet::query()->find($run->change_set_id);
         $reason = AssistantFeature::Chat->unavailableReason();
 
         return Inertia::render('admin/assistant/chat', new ChatPageData(
@@ -63,7 +63,7 @@ class ChatController extends Controller
             conversationId: $conversationId,
             messages: $conversationId === null ? [] : $this->messages($conversationId),
             run: $run === null ? null : ChatRunData::fromRun($run),
-            changeSet: $set === null ? null : ChangeSetData::fromSet($set),
+            changeSets: $conversationId === null ? [] : $this->changeSets($user, $conversationId, $run),
             available: $reason === null,
             reason: $reason,
         ));
@@ -150,6 +150,36 @@ class ChatController extends Controller
             content: (string) $row->content,
             createdAt: $this->timestamp($row->created_at),
         ))->all());
+    }
+
+    /**
+     * Every open set of the conversation the author may see, oldest first,
+     * so a set of an earlier message can still be published or discarded;
+     * plus the set of the last message once it is closed, so its outcome
+     * stays on the screen.
+     *
+     * @return list<ChangeSetData>
+     */
+    private function changeSets(User $user, string $conversationId, ?ChatMessageRun $run): array
+    {
+        $sets = ChangeSet::query()
+            ->where('conversation_id', $conversationId)
+            ->where('user_id', $user->id)
+            ->where(function ($query) use ($run): void {
+                $query->where('status', ChangeSetStatus::Open->value);
+
+                if ($run?->change_set_id !== null) {
+                    $query->orWhere('id', $run->change_set_id);
+                }
+            })
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        return array_values($sets
+            ->filter(fn (ChangeSet $set): bool => $user->can('view', $set))
+            ->map(fn (ChangeSet $set): ChangeSetData => ChangeSetData::fromSet($set))
+            ->all());
     }
 
     private function lastRun(User $user, string $conversationId): ?ChatMessageRun

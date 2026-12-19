@@ -9,6 +9,7 @@ import {
     EmptyState,
     FilterBar,
     FormSection,
+    Inline,
     OrderableList,
     PageHeader,
     SelectField,
@@ -183,20 +184,30 @@ export default function AdminNavigationIndex() {
                             key: 'status',
                             priority: 'status',
                             header: t('admin.navigation.columns.status'),
-                            render: (row) =>
-                                row.item.targetMissing ? (
-                                    <Badge tone="danger">
-                                        {t('admin.navigation.targetMissing')}
-                                    </Badge>
-                                ) : row.item.draftTarget ? (
-                                    <Badge tone="outline">
-                                        {t('admin.navigation.draftTarget')}
-                                    </Badge>
-                                ) : (
-                                    <Badge tone="success">
-                                        {t('admin.navigation.visible')}
-                                    </Badge>
-                                ),
+                            render: (row) => (
+                                <Inline gap="tight" align="center" wrap>
+                                    {row.item.hidden && (
+                                        <Badge tone="neutral">
+                                            {t('admin.navigation.hidden')}
+                                        </Badge>
+                                    )}
+                                    {row.item.targetMissing ? (
+                                        <Badge tone="danger">
+                                            {t(
+                                                'admin.navigation.targetMissing',
+                                            )}
+                                        </Badge>
+                                    ) : row.item.draftTarget ? (
+                                        <Badge tone="outline">
+                                            {t('admin.navigation.draftTarget')}
+                                        </Badge>
+                                    ) : row.item.hidden ? null : (
+                                        <Badge tone="success">
+                                            {t('admin.navigation.visible')}
+                                        </Badge>
+                                    )}
+                                </Inline>
+                            ),
                         },
                         {
                             key: 'actions',

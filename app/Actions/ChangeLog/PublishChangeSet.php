@@ -15,6 +15,7 @@ use App\Data\ChangeLog\PublishOutcomeData;
 use App\Data\Content\ArticleTranslationInputData;
 use App\Data\Content\PageTranslationInputData;
 use App\Enums\AuditAction;
+use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetStatus;
 use App\Enums\ChatRunStatus;
 use App\Enums\PublicationStatus;
@@ -80,16 +81,20 @@ class PublishChangeSet
             throw new AuthorizationException;
         }
 
-        if ($set->status !== ChangeSetStatus::Open) {
-            throw ValidationException::withMessages(['set' => __('admin.changeSets.notOpen')]);
-        }
-
-        // The chat message that opened the set may still be writing into it.
-        if ($this->hasActiveRun($set)) {
-            throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
-        }
-
         return DB::transaction(function () use ($set, $actor): PublishOutcomeData {
+            // A double submit waits here for the first one and then sees the
+            // set closed: the status is read from the locked row.
+            $set = ChangeSet::query()->lockForUpdate()->findOrFail($set->id);
+
+            if ($set->status !== ChangeSetStatus::Open) {
+                throw ValidationException::withMessages(['set' => __('admin.changeSets.notOpen')]);
+            }
+
+            // The chat message that opened the set may still be writing into it.
+            if ($this->hasActiveRun($set)) {
+                throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
+            }
+
             $entries = $this->units($set->entries()->get());
 
             $published = [];
@@ -305,6 +310,12 @@ class PublishChangeSet
             return $this->refused('missing');
         }
 
+        // The working copy of another set is published only through that
+        // set, onto its original: never as a second live record.
+        if ($this->isWorkingCopyOfAnotherSet($entry)) {
+            return $this->refused('working_copy_elsewhere');
+        }
+
         if ($actor->cannot('publish', Page::class) || $actor->cannot('update', $page)) {
             return $this->refused('forbidden');
         }
@@ -342,6 +353,12 @@ class PublishChangeSet
             return $this->refused('missing');
         }
 
+        // The working copy of another set is published only through that
+        // set, onto its original: never as a second live record.
+        if ($this->isWorkingCopyOfAnotherSet($entry)) {
+            return $this->refused('working_copy_elsewhere');
+        }
+
         if ($actor->cannot('publish', Article::class) || $actor->cannot('update', $article)) {
             return $this->refused('forbidden');
         }
@@ -362,6 +379,20 @@ class PublishChangeSet
         );
 
         return ['outcome' => 'published'];
+    }
+
+    /**
+     * Whether another set recorded the subject of the entry as a working copy.
+     */
+    private function isWorkingCopyOfAnotherSet(ChangeEntry $entry): bool
+    {
+        return ChangeEntry::query()
+            ->where('change_set_id', '!=', $entry->change_set_id)
+            ->where('subject_type', $entry->subject_type)
+            ->where('subject_id', $entry->subject_id)
+            ->where('operation', ChangeOperation::Create->value)
+            ->get()
+            ->contains(fn (ChangeEntry $other): bool => is_numeric($other->after['_working_copy_of'] ?? null));
     }
 
     /**

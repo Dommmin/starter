@@ -43,11 +43,6 @@ type Dialog =
     | { kind: 'force'; entryId: number; title: string };
 
 /**
- * The steps the last message wrote, with the two decisions of the author:
- * make the drafts visible or throw them away. Nothing goes live without
- * the click on "publish".
- */
-/**
  * The fields a step changed, as the person reads them: `translations.en.title`
  * → “Title (EN)”; technical keys (visibility, copy bookkeeping) are left out
  * and a label shared by several keys is shown once.
@@ -62,6 +57,11 @@ export function fieldLabels(t: TranslationFunction, fields: string[]): string {
     return [...new Set(labels)].join(', ');
 }
 
+/**
+ * The steps one message wrote, with the two decisions of the author: make
+ * the drafts visible or throw them away. Nothing goes live without the
+ * click on "publish".
+ */
 export function ChangeSetCard({
     changeSet,
     isRunActive,
@@ -76,10 +76,21 @@ export function ChangeSetCard({
     const [serverError, setServerError] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
 
-    const isOpen = changeSet.status === 'open' && outcome === null;
+    // A publish that published nothing leaves the set open on the server:
+    // the card keeps its status and its actions and lists what was skipped.
+    const isPublished = outcome !== null && outcome.published.length > 0;
+    const isOpen = changeSet.status === 'open' && !isPublished;
     const actionsDisabled = isRunActive || isSubmitting;
 
-    const statusKey = outcome === null ? changeSet.status : 'published';
+    const statusKey = isPublished ? 'published' : changeSet.status;
+    const publishConflictIds = new Set(
+        (outcome?.conflicts ?? []).map((conflict) => conflict.entryId),
+    );
+    const publishRefusedIds = new Set(
+        (outcome?.refused ?? []).map((refusal) => refusal.entryId),
+    );
+    const skippedCount =
+        (outcome?.conflicts.length ?? 0) + (outcome?.refused.length ?? 0);
     const statusLabels: Record<ChangeSet['status'], string> = {
         open: t('admin.assistant.chat.set.status.open'),
         published: t('admin.assistant.chat.set.status.published'),
@@ -167,6 +178,16 @@ export function ChangeSetCard({
                             {t('admin.assistant.chat.set.pruned')}
                         </Badge>
                     )}
+                    {publishConflictIds.has(entry.id) && (
+                        <Badge tone="danger">
+                            {t('admin.assistant.chat.set.publishConflict')}
+                        </Badge>
+                    )}
+                    {publishRefusedIds.has(entry.id) && (
+                        <Badge tone="danger">
+                            {t('admin.assistant.chat.set.publishRefused')}
+                        </Badge>
+                    )}
                 </>
             ),
             end: isSettled ? undefined : (
@@ -226,7 +247,7 @@ export function ChangeSetCard({
                         </Heading>
                         <Badge
                             tone={
-                                changeSet.status === 'published' || outcome
+                                changeSet.status === 'published' || isPublished
                                     ? 'success'
                                     : 'neutral'
                             }
@@ -239,22 +260,28 @@ export function ChangeSetCard({
                     )}
                 </Stack>
 
-                {outcome && (
+                {outcome && !isPublished && (
+                    <Alert
+                        tone="danger"
+                        title={t('admin.assistant.chat.set.nothingPublished')}
+                        description={t(
+                            'admin.assistant.chat.set.publishedSkipped',
+                            { count: skippedCount },
+                        )}
+                    />
+                )}
+
+                {outcome && isPublished && (
                     <Alert
                         tone="success"
                         title={t('admin.assistant.chat.set.published', {
                             count: outcome.published.length,
                         })}
                         description={
-                            outcome.conflicts.length > 0 ||
-                            outcome.refused.length > 0
+                            skippedCount > 0
                                 ? t(
                                       'admin.assistant.chat.set.publishedSkipped',
-                                      {
-                                          count:
-                                              outcome.conflicts.length +
-                                              outcome.refused.length,
-                                      },
+                                      { count: skippedCount },
                                   )
                                 : undefined
                         }

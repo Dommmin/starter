@@ -25,7 +25,7 @@ const POLLED_PROPS = [
     'conversationId',
     'messages',
     'run',
-    'changeSet',
+    'changeSets',
 ];
 
 const UNAVAILABLE_REASONS = [
@@ -57,7 +57,7 @@ function conversationOf(url: string | URL | undefined): string | null {
 
 /**
  * The assistant screen: the conversations of the author, the thread of the
- * chosen one and the change set its last message wrote into. The answer is
+ * chosen one and every change set of it still waiting for a decision. The answer is
  * written by a queued job, so the screen polls only while one is running.
  */
 export default function AdminAssistantChat({
@@ -65,7 +65,7 @@ export default function AdminAssistantChat({
     conversationId,
     messages,
     run,
-    changeSet,
+    changeSets,
     available,
     reason,
 }: App.Data.Admin.Assistant.ChatPageData) {
@@ -231,13 +231,13 @@ export default function AdminAssistantChat({
                                         }
                                         onPickExample={setPrompt}
                                     />
-                                    {changeSet && (
+                                    {changeSets.map((changeSet) => (
                                         <ChangeSetCard
                                             key={changeSet.id}
                                             changeSet={changeSet}
                                             isRunActive={isRunActive}
                                         />
-                                    )}
+                                    ))}
                                     <MessageComposer
                                         value={prompt}
                                         onChange={setPrompt}

@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Testing\Fakes\QueueFake;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Gateway\TextGenerationOptions;
@@ -116,6 +117,32 @@ test('a second message in the same conversation waits for the answer', function 
 
     expect(ChatMessageRun::query()->count())->toBe(1)
         ->and(ChangeSet::query()->count())->toBe(1);
+});
+
+test('a message whose job cannot be queued ends as failed and frees the conversation', function () {
+    $user = User::factory()->editor()->create();
+
+    // Redis is down: pushing the job throws.
+    Queue::swap(new class(app()) extends QueueFake
+    {
+        public function push($job, $data = '', $queue = null)
+        {
+            throw new RuntimeException('Connection refused');
+        }
+    });
+
+    $run = sendChatMessage($user, 'Pierwsza wiadomość');
+
+    expect($run->fresh()->status)->toBe(ChatRunStatus::Failed)
+        ->and($run->fresh()->error)->toBe('unknown')
+        ->and(ChangeSet::query()->find($run->change_set_id))->toBeNull();
+
+    Queue::fake();
+
+    $next = sendChatMessage($user, 'Druga wiadomość', $run->conversation_id);
+
+    expect($next->status)->toBe(ChatRunStatus::Queued);
+    Queue::assertPushed(RunChatMessage::class, 1);
 });
 
 test('the conversation of another user is refused before anything is created', function () {

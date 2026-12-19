@@ -142,6 +142,11 @@ describe('AdminNavigationIndex', () => {
                     url: null,
                     targetMissing: true,
                 }),
+                treeItem({
+                    id: 4,
+                    label: 'Hidden link',
+                    hidden: true,
+                }),
             ],
         };
 
@@ -151,10 +156,14 @@ describe('AdminNavigationIndex', () => {
         expect(container.querySelector('table caption')?.textContent).toBe(
             'admin.navigation.tableCaption',
         );
-        expect(rows).toHaveLength(3);
+        expect(rows).toHaveLength(4);
         expect(rows[1].textContent).toContain('admin.navigation.childMarker');
         expect(rows[1].textContent).toContain('admin.navigation.draftTarget');
         expect(rows[2].textContent).toContain('admin.navigation.targetMissing');
+        // An item the chat created stays hidden until its set is published.
+        expect(rows[3].textContent).toContain('admin.navigation.hidden');
+        expect(rows[3].textContent).not.toContain('admin.navigation.visible');
+        expect(rows[0].textContent).not.toContain('admin.navigation.hidden');
         expect(
             container.querySelector('a[href="/admin/navigation/2/edit"]'),
         ).not.toBeNull();

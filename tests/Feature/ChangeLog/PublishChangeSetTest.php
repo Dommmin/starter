@@ -31,6 +31,7 @@ use App\Models\PageTranslation;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
+use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
 use Mockery\MockInterface;
 
@@ -600,4 +601,42 @@ test('a page the publish did not make public and a person published later is sti
     expect(app(UndoChangeEntry::class)->handle($copyEntry, $actor)->conflicts)->toBe([['entryId' => $copyEntry->id, 'fields' => ['status']]])
         ->and(Page::query()->find($copy['id']))->not->toBeNull()
         ->and(app(UndoChangeEntry::class)->handle($newEntry, $actor)->conflicts)->toBe([]);
+});
+
+test('a set never publishes a working copy of another set as a page of its own', function () {
+    $actor = User::factory()->editor()->create();
+    $first = publishContext($actor);
+    $second = publishContext($actor);
+    $page = publishLivePage();
+
+    $copy = publishDraft(new SavePageDraftTool($first), ['id' => $page->id, 'title' => 'Tytuł kopii']);
+
+    // An entry recorded before the tools refused such edits.
+    $entry = ChangeEntry::factory()->for($second->set)->create([
+        'position' => 1,
+        'subject_type' => (new Page)->getMorphClass(),
+        'subject_id' => $copy['id'],
+        'operation' => ChangeOperation::Update,
+    ]);
+
+    $outcome = app(PublishChangeSet::class)->handle($second->set, $actor);
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->refused)->toBe([['entryId' => $entry->id, 'reason' => 'working_copy_elsewhere']])
+        ->and(PageTranslation::query()->where('page_id', $copy['id'])->value('status'))->toBe(PublicationStatus::Draft)
+        ->and($second->set->fresh()->status)->toBe(ChangeSetStatus::Open);
+});
+
+test('publish and discard read the status of the set again inside their transaction', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    publishDraft(new SavePageDraftTool($context), ['title' => 'Nowa strona', 'slug' => 'nowa-strona']);
+
+    // A second request already closed the set; this one still holds the old row.
+    $stale = ChangeSet::query()->findOrFail($context->set->id);
+    ChangeSet::query()->whereKey($stale->id)->update(['status' => ChangeSetStatus::Published->value]);
+
+    expect(fn () => app(PublishChangeSet::class)->handle($stale, $actor))->toThrow(ValidationException::class)
+        ->and(fn () => app(DiscardChangeSet::class)->handle($stale, $actor))->toThrow(ValidationException::class)
+        ->and(AuditLog::query()->whereIn('action', [AuditAction::ChangeSetPublished->value, AuditAction::ChangeSetDiscarded->value])->count())->toBe(0);
 });

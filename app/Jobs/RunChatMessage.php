@@ -13,6 +13,7 @@ use App\Models\ChatMessageRun;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Assistant\TokenBudget;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\TimeoutExceededException;
@@ -27,9 +28,10 @@ use Throwable;
  * job runs: a message whose author lost the panel access or the right to
  * create content ends with forbidden and writes nothing. Only the error
  * code is stored, never the prompt or the answer; a set without entries is
- * removed.
+ * removed. The payload is encrypted: the prompt it carries is unreadable in
+ * Redis, Horizon and failed_jobs.
  */
-class RunChatMessage implements ShouldQueue
+class RunChatMessage implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
@@ -49,6 +51,12 @@ class RunChatMessage implements ShouldQueue
 
     public bool $failOnTimeout = true;
 
+    /**
+     * Seconds added to the retry window before a run that never ended is
+     * treated as lost: one interval of assistant:expire-chat-runs.
+     */
+    public const int STALE_MARGIN_SECONDS = 300;
+
     public function __construct(public readonly int $runId, public readonly string $prompt)
     {
         // Its own connection and queue: a long chat run must not change the
@@ -61,7 +69,9 @@ class RunChatMessage implements ShouldQueue
     {
         $run = ChatMessageRun::query()->find($this->runId);
 
-        if ($run === null) {
+        // A run that is no longer queued was expired as lost
+        // (assistant:expire-chat-runs): its job must not write any more.
+        if ($run === null || $run->status !== ChatRunStatus::Queued) {
             return;
         }
 
@@ -154,6 +164,19 @@ class RunChatMessage implements ShouldQueue
         ]);
 
         $this->finish($run, $set, ChatRunStatus::Failed, $exception instanceof TimeoutExceededException ? 'timeout' : 'unknown');
+    }
+
+    /**
+     * After how many seconds without a change a queued or running run is
+     * lost: no worker can still hold its job once the job timeout and the
+     * retry window of the assistant connection have passed.
+     */
+    public static function staleAfterSeconds(): int
+    {
+        $timeout = (new self(0, ''))->timeout;
+        $retryAfter = (int) config('queue.connections.redis-assistant.retry_after');
+
+        return max($timeout, $retryAfter) + self::STALE_MARGIN_SECONDS;
     }
 
     /**

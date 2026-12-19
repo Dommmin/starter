@@ -41,16 +41,20 @@ class DiscardChangeSet
             throw new AuthorizationException;
         }
 
-        if ($set->status !== ChangeSetStatus::Open) {
-            throw ValidationException::withMessages(['set' => __('admin.changeSets.notOpen')]);
-        }
-
-        // The chat message that opened the set may still be writing into it.
-        if ($this->hasActiveRun($set)) {
-            throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
-        }
-
         return DB::transaction(function () use ($set, $actor): UndoOutcomeData {
+            // A double submit waits here for the first one and then sees the
+            // set closed: the status is read from the locked row.
+            $set = ChangeSet::query()->lockForUpdate()->findOrFail($set->id);
+
+            if ($set->status !== ChangeSetStatus::Open) {
+                throw ValidationException::withMessages(['set' => __('admin.changeSets.notOpen')]);
+            }
+
+            // The chat message that opened the set may still be writing into it.
+            if ($this->hasActiveRun($set)) {
+                throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
+            }
+
             $outcome = $this->undoSet->handle($set, $actor);
 
             $this->deleteHiddenMenuItems($set, $actor);

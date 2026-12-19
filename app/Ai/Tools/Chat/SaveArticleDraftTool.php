@@ -141,6 +141,10 @@ final class SaveArticleDraftTool implements Tool
             return $this->refused($denied);
         }
 
+        if (($elsewhere = $this->refusalForOtherSets($this->context, $article)) !== null) {
+            return $this->refused($elsewhere);
+        }
+
         return $this->isPublished($article)
             ? $this->changeWorkingCopy($article, $arguments)
             : $this->changeDraft($article, $arguments);

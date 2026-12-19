@@ -170,3 +170,26 @@ test('reports an unknown content type without throwing', function () {
     expect(readToolsList(readToolsContext($user), 'user'))
         ->toContain('Nieobsługiwany typ');
 });
+
+test('lists at most the newest records of a type and says when there are more', function () {
+    $user = User::factory()->editor()->create();
+    $pages = Page::factory()->count(ListContentTool::LIMIT + 2)->create();
+
+    foreach ($pages as $page) {
+        PageTranslation::factory()->for($page)->draft()->create(['locale' => 'en', 'title' => 'Page '.$page->id, 'body_markdown' => 'Body '.$page->id]);
+    }
+
+    $output = json_decode(readToolsList(readToolsContext($user), 'page'), true, flags: JSON_THROW_ON_ERROR);
+    $ids = array_column($output['items'], 'id');
+
+    expect($output['items'])->toHaveCount(ListContentTool::LIMIT)
+        ->and($output['more'])->toBeTrue()
+        ->and($ids[0])->toBe($pages->last()->id)
+        ->and($ids)->not->toContain($pages->first()->id)
+        ->and(array_keys($output['items'][0]))->toBe(['id', 'title', 'status'])
+        ->and(json_encode($output))->not->toContain('Body ');
+
+    $faqs = json_decode(readToolsList(readToolsContext($user), 'faq'), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($faqs['more'])->toBeFalse();
+});

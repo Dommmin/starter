@@ -8,17 +8,21 @@ use App\Enums\AssistantFeature;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChatRunStatus;
 use App\Jobs\RunChatMessage;
+use App\Models\ChangeSet;
 use App\Models\ChatMessageRun;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Support\Assistant\TokenBudget;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Contracts\VerifiesConversationOwnership;
 use Laravel\Ai\Models\Conversation;
+use Throwable;
 
 /**
  * Accept one chat message of the panel: check that the chat is available, that
@@ -79,9 +83,37 @@ class SendChatMessage
             ]);
         });
 
-        RunChatMessage::dispatch($run->id, $prompt)->afterCommit();
+        try {
+            Bus::dispatch((new RunChatMessage($run->id, $prompt))->afterCommit());
+        } catch (Throwable $exception) {
+            // The queue is down: the run would stay queued and keep the
+            // conversation and its set busy for good. The class only: the
+            // message of the exception may echo the job.
+            Log::warning('Chat message run could not be queued.', [
+                'exception' => $exception::class,
+                'run' => $run->id,
+            ]);
+
+            $this->failUnqueued($run);
+        }
 
         return $run;
+    }
+
+    /**
+     * End a run whose job never reached the queue; its set holds nothing yet.
+     */
+    private function failUnqueued(ChatMessageRun $run): void
+    {
+        DB::transaction(function () use ($run): void {
+            $set = $run->change_set_id === null ? null : ChangeSet::query()->find($run->change_set_id);
+
+            if ($set !== null && ! $set->entries()->exists()) {
+                $set->delete();
+            }
+
+            $run->forceFill(['status' => ChatRunStatus::Failed, 'error' => 'unknown'])->save();
+        });
     }
 
     /**

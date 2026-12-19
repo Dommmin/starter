@@ -135,6 +135,10 @@ final class SavePageDraftTool implements Tool
             return $this->refused($denied);
         }
 
+        if (($elsewhere = $this->refusalForOtherSets($this->context, $page)) !== null) {
+            return $this->refused($elsewhere);
+        }
+
         return $this->isPublished($page)
             ? $this->changeWorkingCopy($page, $arguments)
             : $this->changeDraft($page, $arguments);

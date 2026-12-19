@@ -27,6 +27,13 @@ services:
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-
             HORIZON_PREFIX: 'e2e-horizon:'
+            # The assistant chat journey: a faked model answers (never a real
+            # provider call), the chat feature on, and the redis queue the
+            # chat needs to be available.
+            QUEUE_CONNECTION: redis
+            AI_CHAT_E2E_FAKE: 'true'
+            AI_FEATURES_ENABLED: 'true'
+            AI_FEATURE_CHAT: 'true'
 
     queue:
         environment:
@@ -39,3 +46,9 @@ services:
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-
             HORIZON_PREFIX: 'e2e-horizon:'
+            # Same chat journey settings as the app: the faked model answers
+            # in the worker that runs the chat job.
+            QUEUE_CONNECTION: redis
+            AI_CHAT_E2E_FAKE: 'true'
+            AI_FEATURES_ENABLED: 'true'
+            AI_FEATURE_CHAT: 'true'

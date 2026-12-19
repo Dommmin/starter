@@ -59,6 +59,12 @@ return [
          * that ends without an answer keeps its reservation.
          */
         'reserve_tokens' => 30_000,
+        /*
+         * Browser E2E only (AI_CHAT_E2E_FAKE): answers chat messages with a
+         * faked model instead of calling a provider. Ignored in production;
+         * see App\Providers\AssistantChatE2eFakeProvider.
+         */
+        'e2e_fake' => (bool) env('AI_CHAT_E2E_FAKE', false),
     ],
 
     /*

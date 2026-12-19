@@ -2,8 +2,11 @@
 
 namespace App\Services\Newsletter;
 
+use App\Enums\NewsletterStatus;
 use App\Models\NewsletterSetting;
+use App\Models\NewsletterSubscriber;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use SensitiveParameter;
 
 /**
@@ -22,30 +25,56 @@ class MailerLiteSync
         return filled($this->apiKey());
     }
 
-    public function push(#[SensitiveParameter] string $email, bool $subscribed): void
+    /**
+     * Return a provider-side suppression so the local list can respect it too.
+     * A bulk sync must never reactivate an address suppressed by MailerLite.
+     */
+    public function push(#[SensitiveParameter] string $email, ?NewsletterSubscriber $subscriber, bool $resubscribe): ?NewsletterStatus
     {
         $setting = NewsletterSetting::current();
-        $key = $this->apiKey();
+        $key = $setting->mailerlite_api_key ?: config('newsletter.mailerlite.api_key');
 
         if (blank($key)) {
-            return;
+            return null;
         }
 
-        $group = $setting->mailerlite_group_id ?: config('newsletter.mailerlite.group_id');
+        $status = match ($subscriber?->status) {
+            NewsletterStatus::Active => 'active',
+            NewsletterStatus::Bounced => 'bounced',
+            NewsletterStatus::Complained => 'junk',
+            default => 'unsubscribed',
+        };
 
-        Http::withToken((string) $key)
+        $groups = array_values(array_unique(array_filter([
+            (string) ($setting->mailerlite_group_id ?: config('newsletter.mailerlite.group_id')),
+            (string) config('newsletter.mailerlite.locale_groups.'.($subscriber->locale ?? '')),
+        ])));
+
+        $response = Http::withToken((string) $key)
             ->acceptJson()
             ->timeout(10)
             ->connectTimeout(3)
-            ->post((string) config('newsletter.mailerlite.url'), $subscribed
-                ? [
-                    'email' => $email,
-                    'status' => 'active',
-                    // The reader has just confirmed from their own mailbox.
-                    'resubscribe' => true,
-                    ...(filled($group) ? ['groups' => [(string) $group]] : []),
-                ]
-                : ['email' => $email, 'status' => 'unsubscribed'])
-            ->throw();
+            ->post((string) config('newsletter.mailerlite.url'), [
+                'email' => $email,
+                'status' => $status,
+                ...($status === 'active' ? [
+                    'resubscribe' => $resubscribe,
+                    ...($groups !== [] ? ['groups' => $groups] : []),
+                    ...($subscriber->confirmed_at !== null ? [
+                        'opted_in_at' => $subscriber->confirmed_at->toDateTimeString(),
+                    ] : []),
+                ] : []),
+            ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('MailerLite synchronisation failed (HTTP '.$response->status().').');
+        }
+
+        return match ($response->json('data.status')) {
+            'unsubscribed' => NewsletterStatus::Unsubscribed,
+            'bounced' => NewsletterStatus::Bounced,
+            'junk' => NewsletterStatus::Complained,
+            default => null,
+        };
     }
 }

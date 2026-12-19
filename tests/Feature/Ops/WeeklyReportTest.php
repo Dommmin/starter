@@ -11,9 +11,12 @@ use App\Models\NewsletterSubscriber;
 use App\Models\NotFoundLog;
 use App\Models\PagespeedResult;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     config([
@@ -23,6 +26,24 @@ beforeEach(function () {
         'modules.comments' => true,
     ]);
 });
+
+/**
+ * Runs the callback with STARTER_VERSION set to the value (or removed when
+ * null) and puts the tracked file back afterwards.
+ */
+function withStarterVersion(?string $version, Closure $callback): void
+{
+    $file = base_path('STARTER_VERSION');
+    $original = File::exists($file) ? File::get($file) : null;
+
+    $version === null ? File::delete($file) : File::put($file, $version);
+
+    try {
+        $callback();
+    } finally {
+        $original === null ? File::delete($file) : File::put($file, $original);
+    }
+}
 
 test('the report counts only the last seven days and leaves out visitor data', function () {
     $this->freezeSecond();
@@ -167,4 +188,51 @@ test('the mail lists the PageSpeed results when there are any', function () {
     $rendered = (new WeeklyReportMail($report))->render();
 
     expect($rendered)->toContain('mobile')->toContain('95')->toContain('1.8');
+});
+
+test('the report lists the release, starter version, backup age and failed jobs of the week and no hostnames', function () {
+    $this->freezeSecond();
+
+    config(['ops.release' => 'abc1234', 'ops.client_id' => 'acme', 'app.url' => 'https://secret-host.example']);
+    foreach ([2, 3, 20] as $daysAgo) {
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default',
+            'payload' => '{"secret":"payload-token"}', 'exception' => 'Boom at /srv/secret-host.example/app.php',
+            'failed_at' => now()->subDays($daysAgo),
+        ]);
+    }
+
+    $report = null;
+    withStarterVersion("1.4.0\n", function () use (&$report): void {
+        $report = app(BuildWeeklyReport::class)->handle();
+    });
+
+    expect($report['operations'])->toBe([
+        'release' => 'abc1234',
+        'starter_version' => '1.4.0',
+        'failed_jobs' => 2,
+    ]);
+
+    $text = (new WeeklyReportMail($report))->render();
+
+    expect($text)->toContain('abc1234')->toContain('1.4.0')
+        ->and($text)->not->toContain('secret-host.example')
+        ->and($text)->not->toContain('payload-token');
+});
+
+test('the operations section shows missing data instead of failing', function () {
+    config(['ops.release' => null]);
+    Schema::drop('failed_jobs');
+
+    $report = null;
+    withStarterVersion(null, function () use (&$report): void {
+        $report = app(BuildWeeklyReport::class)->handle();
+    });
+
+    expect($report['operations'])->toBe(['release' => null, 'starter_version' => null, 'failed_jobs' => null]);
+
+    $text = (new WeeklyReportMail($report))->render();
+
+    expect($text)->toContain(__('admin.weekly_report.operations.heading'))
+        ->and($text)->toContain(__('admin.weekly_report.operations.no_data'));
 });

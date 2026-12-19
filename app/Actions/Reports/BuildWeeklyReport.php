@@ -13,7 +13,10 @@ use App\Models\NewsletterSubscriber;
 use App\Models\NotFoundLog;
 use App\Models\PagespeedResult;
 use App\Services\Ops\BackupStatus;
+use App\Services\Ops\ClientIdentity;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -47,6 +50,7 @@ class BuildWeeklyReport
      *     comments: array{pending: int}|null,
      *     not_found: array{paths: int, top: list<array{path: string, hits: int}>},
      *     backup: array{state: string, age_hours: int|null},
+     *     operations: array{release: string|null, starter_version: string|null, failed_jobs: int|null},
      *     seo: array{pages: int, blockers: int, warnings: int, top: list<array{url: string, detail: string}>}|null,
      *     pagespeed: list<array{url: string, strategy: string, score: int|null, lcp: float|null, cls: float|null}>,
      * }
@@ -76,6 +80,7 @@ class BuildWeeklyReport
             ] : null,
             'not_found' => $this->notFound($since),
             'backup' => $this->backupState($until),
+            'operations' => $this->operations($since),
             'seo' => $this->seo(),
             'pagespeed' => $this->pageSpeed($since),
         ];
@@ -165,6 +170,25 @@ class BuildWeeklyReport
         return [
             'state' => $completedAt->lessThan($now->subHours($maxAgeHours)) ? 'stale' : 'ok',
             'age_hours' => (int) floor($completedAt->diffInMinutes($now, absolute: true) / 60),
+        ];
+    }
+
+    /**
+     * What is running and how the week went: the release name, the starter
+     * version and the failed jobs of the week. Only values that passed the
+     * ClientIdentity patterns, and a count; never a payload, exception text
+     * or hostname. A value that is not known is null, not an error.
+     *
+     * @return array{release: string|null, starter_version: string|null, failed_jobs: int|null}
+     */
+    private function operations(CarbonImmutable $since): array
+    {
+        return [
+            'release' => ClientIdentity::release(config('ops.release'), base_path('RELEASE')),
+            'starter_version' => ClientIdentity::starterVersion(),
+            'failed_jobs' => Schema::hasTable('failed_jobs')
+                ? DB::table('failed_jobs')->where('failed_at', '>=', $since)->count()
+                : null,
         ];
     }
 

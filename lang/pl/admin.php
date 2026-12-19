@@ -2009,6 +2009,11 @@ return [
                 'description' => 'Widoczne w stopce i dla wyszukiwarek. W dni zamknięte zostaw oba pola puste; godziny w formacie 24-godzinnym GG:MM.',
             ],
         ],
+        'errors' => [
+            'opsEmailsInvalid' => 'Podaj poprawne adresy e-mail oddzielone przecinkami.',
+            'opsEmailsTooMany' => 'Podaj najwyżej :max adresów.',
+            'opsEmailsDuplicate' => 'Każdy adres może wystąpić tylko raz.',
+        ],
         'fields' => [
             'articleReadingTime' => 'Czas czytania',
             'articleToc' => 'Spis treści',
@@ -2090,6 +2095,10 @@ return [
             'autoReplyHelp' => 'Wysyła tekst z sekcji „Teksty” w języku nadawcy. Odpowiedź nigdy nie powtarza treści wysłanej wiadomości.',
             'leadReminder' => 'Przypomnienie o wiadomościach bez odpowiedzi',
             'leadReminderHelp' => 'Wysyłane raz, w dni robocze, gdy wiadomość nadal ma status „Nowa”.',
+            'opsAlertEmails' => 'Odbiorcy alertów',
+            'opsAlertEmailsHelp' => 'Kto dostaje alerty operacyjne (nieudane zadania, kopie zapasowe, wdrożenia). Do pięciu adresów oddzielonych przecinkami. Puste: adres ustawiony na serwerze.',
+            'opsReportEmails' => 'Odbiorcy raportu tygodniowego',
+            'opsReportEmailsHelp' => 'Kto dostaje podsumowanie w poniedziałek. Do pięciu adresów oddzielonych przecinkami. Puste: adres ustawiony na serwerze.',
             'defaultContentFormat' => 'Domyślny edytor treści',
             'defaultContentFormatHelp' => 'Edytor, z którym otwierają się nowe strony i artykuły. Zapisane treści zostają w swoim formacie.',
             'autoReplyText' => 'Treść automatycznej odpowiedzi',

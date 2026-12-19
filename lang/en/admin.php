@@ -2007,6 +2007,11 @@ return [
                 'description' => 'Shown in the footer and to search engines. Leave both times empty on closed days; times in 24-hour HH:MM format.',
             ],
         ],
+        'errors' => [
+            'opsEmailsInvalid' => 'Enter valid email addresses separated by commas.',
+            'opsEmailsTooMany' => 'Enter at most :max addresses.',
+            'opsEmailsDuplicate' => 'Each address may appear only once.',
+        ],
         'fields' => [
             'articleReadingTime' => 'Reading time',
             'articleToc' => 'Table of contents',
@@ -2088,6 +2093,10 @@ return [
             'autoReplyHelp' => 'Sends the text from the “Texts” section in the sender’s language. The reply never repeats the submitted message.',
             'leadReminder' => 'Reminder about unanswered messages',
             'leadReminderHelp' => 'Sent once, on working days, while the message still has the status “New”.',
+            'opsAlertEmails' => 'Alert recipients',
+            'opsAlertEmailsHelp' => 'Who gets operator alerts (failed jobs, backups, deploys). Up to five addresses separated by commas. Empty: the address set on the server.',
+            'opsReportEmails' => 'Weekly report recipients',
+            'opsReportEmailsHelp' => 'Who gets the weekly summary on Monday. Up to five addresses separated by commas. Empty: the address set on the server.',
             'defaultContentFormat' => 'Default content editor',
             'defaultContentFormatHelp' => 'The editor new pages and articles open with. Saved content keeps its format.',
             'autoReplyText' => 'Automatic reply text',

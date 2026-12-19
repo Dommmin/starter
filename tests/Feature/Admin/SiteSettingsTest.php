@@ -579,3 +579,77 @@ test('an invalid sticky header switch is rejected and nothing is saved', functio
 
     expect(SiteSetting::query()->exists())->toBeFalse();
 });
+
+test('the alert and report recipients are saved, audited without their addresses and shown in the form', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->put(route('admin.site-settings.update'), siteSettingsPayload([
+            'ops_alert_emails' => ' ops@acme.test ,second@acme.test',
+            'ops_report_emails' => 'owner@acme.test',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $settings = SiteSetting::query()->sole();
+    expect($settings->ops_alert_emails)->toBe('ops@acme.test, second@acme.test')
+        ->and($settings->ops_report_emails)->toBe('owner@acme.test');
+
+    $changes = AuditLog::query()->sole()->changes;
+    expect($changes['ops_alert_emails'])->toBe(['redacted' => true])
+        ->and($changes['ops_report_emails'])->toBe(['redacted' => true])
+        ->and(json_encode($changes))->not->toContain('owner@acme.test');
+
+    $this->actingAs($admin)->get(route('admin.site-settings.edit'))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('settings.opsAlertEmails', 'ops@acme.test, second@acme.test')
+            ->where('settings.opsReportEmails', 'owner@acme.test')
+        );
+});
+
+test('the alert and report recipients are kept when the form omits them and cleared when sent empty', function () {
+    $admin = User::factory()->admin()->create();
+    $settings = SiteSetting::factory()->create(['ops_alert_emails' => 'ops@acme.test', 'ops_report_emails' => 'owner@acme.test']);
+    $settings->forceFill(['updated_at' => Carbon::parse('2026-09-01 10:00:00')])->save();
+    $version = '2026-09-01T10:00:00+00:00';
+
+    $this->actingAs($admin)->put(route('admin.site-settings.update'), siteSettingsPayload(['updated_at' => $version]))
+        ->assertSessionHasNoErrors();
+
+    expect($settings->refresh()->ops_alert_emails)->toBe('ops@acme.test')
+        ->and($settings->ops_report_emails)->toBe('owner@acme.test');
+
+    $this->actingAs($admin)->put(route('admin.site-settings.update'), siteSettingsPayload([
+        'updated_at' => $settings->updated_at?->toIso8601String(),
+        'ops_alert_emails' => '',
+        'ops_report_emails' => '',
+    ]))->assertSessionHasNoErrors();
+
+    expect($settings->refresh()->ops_alert_emails)->toBeNull()
+        ->and($settings->ops_report_emails)->toBeNull();
+});
+
+test('invalid alert and report recipients are rejected without saving anything', function (array $override, string $errorKey) {
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.site-settings.update'), siteSettingsPayload($override))
+        ->assertSessionHasErrors($errorKey);
+
+    expect(SiteSetting::query()->exists())->toBeFalse();
+})->with([
+    'not an address' => [['ops_alert_emails' => 'not-an-email'], 'ops_alert_emails'],
+    'one bad address in a list' => [['ops_report_emails' => 'ok@acme.test, nope'], 'ops_report_emails'],
+    'six addresses' => [['ops_alert_emails' => 'a@acme.test,b@acme.test,c@acme.test,d@acme.test,e@acme.test,f@acme.test'], 'ops_alert_emails'],
+    'duplicate address' => [['ops_alert_emails' => 'a@acme.test, A@acme.test'], 'ops_alert_emails'],
+    'header injection' => [['ops_alert_emails' => "a@acme.test\r\nBcc: x@evil.test"], 'ops_alert_emails'],
+    'too long' => [['ops_report_emails' => str_repeat('a', 495).'@b.test'], 'ops_report_emails'],
+]);
+
+test('an editor cannot change the alert and report recipients', function () {
+    SiteSetting::factory()->create(['ops_alert_emails' => 'ops@acme.test']);
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->put(route('admin.site-settings.update'), siteSettingsPayload(['ops_alert_emails' => 'evil@evil.test']))
+        ->assertForbidden();
+
+    expect(SiteSetting::query()->sole()->ops_alert_emails)->toBe('ops@acme.test')
+        ->and(AuditLog::query()->exists())->toBeFalse();
+});

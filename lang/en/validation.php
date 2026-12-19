@@ -242,6 +242,8 @@ return [
         'lead_magnet_id' => 'material',
         'lead_magnet_media_id' => 'lead magnet',
         'lead_reminder_hours' => 'reminder delay',
+        'ops_alert_emails' => 'alert recipients',
+        'ops_report_emails' => 'weekly report recipients',
         'lead_status' => 'lead status',
         'list' => 'list',
         'locale' => 'language',

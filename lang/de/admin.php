@@ -2007,6 +2007,11 @@ return [
                 'description' => 'Im Footer und für Suchmaschinen sichtbar. An Ruhetagen beide Felder leer lassen; Zeiten im 24-Stunden-Format HH:MM.',
             ],
         ],
+        'errors' => [
+            'opsEmailsInvalid' => 'Gib gültige E-Mail-Adressen durch Kommas getrennt an.',
+            'opsEmailsTooMany' => 'Gib höchstens :max Adressen an.',
+            'opsEmailsDuplicate' => 'Jede Adresse darf nur einmal vorkommen.',
+        ],
         'fields' => [
             'articleReadingTime' => 'Lesezeit',
             'articleToc' => 'Inhaltsverzeichnis',
@@ -2088,6 +2093,10 @@ return [
             'autoReplyHelp' => 'Sendet den Text aus dem Abschnitt „Texte“ in der Sprache des Absenders. Die Antwort wiederholt nie die gesendete Nachricht.',
             'leadReminder' => 'Erinnerung an unbeantwortete Nachrichten',
             'leadReminderHelp' => 'Wird einmal an Werktagen gesendet, solange die Nachricht den Status „Neu“ hat.',
+            'opsAlertEmails' => 'Empfänger der Warnungen',
+            'opsAlertEmailsHelp' => 'Wer Betriebswarnungen erhält (fehlgeschlagene Jobs, Backups, Deployments). Bis zu fünf Adressen, durch Kommas getrennt. Leer: die auf dem Server gesetzte Adresse.',
+            'opsReportEmails' => 'Empfänger des Wochenberichts',
+            'opsReportEmailsHelp' => 'Wer die Wochenübersicht am Montag erhält. Bis zu fünf Adressen, durch Kommas getrennt. Leer: die auf dem Server gesetzte Adresse.',
             'defaultContentFormat' => 'Standard-Inhaltseditor',
             'defaultContentFormatHelp' => 'Der Editor, mit dem neue Seiten und Artikel geöffnet werden. Gespeicherte Inhalte behalten ihr Format.',
             'autoReplyText' => 'Text der automatischen Antwort',

@@ -57,6 +57,8 @@ Przed produkcją odtworzyć kopię do izolowanej bazy/storage: sprawdzić liczby
 
 ## Obserwowalność i reakcja
 
+Stan 2026-12-18 (flota klientów, plan `docs/superpowers/plans/2026-12-18-fleet-observability-plan.md`): alert krytyczny trafia też na webhook (`OPS_ALERT_WEBHOOK_URL`, format Slack lub JSON, ta sama deduplikacja co mail), logi, alerty i zdarzenia Sentry niosą etykietę klienta (`OPS_CLIENT_ID`) i wersję (`RELEASE`), a `ops:heartbeat` i skrypt backupu pingują zewnętrzny monitor (`OPS_HEARTBEAT_PING_URL`, `BACKUP_PING_URL`), więc cisza serwera też daje alarm. Dostawca błędów jest wymienny: aplikacja zna tylko DSN (`SENTRY_LARAVEL_DSN`), więc Sentry w chmurze UE, self-hosted Sentry i GlitchTip różnią się wyłącznie sekretem. Zakładanie kont, kanału Slack, usługi uptime i wybór dyżuru pozostają po stronie operatora (dokument 10, „Wymaga operatora”).
+
 Stan 2026-09-27: w repo są logi JSON z service/environment/release/request ID, `/health/ready` (krytyczne DB/Redis/storage, tła Horizon/heartbeat schedulera/clamd), alerty `ops.*` (failed job, long wait, backup, deploy, awaria unitu) z opcjonalnym mailem `OPS_ALERT_EMAIL` oraz readiness z jednorazowym rollbackiem w recepcie. Zewnętrzny uptime, kanał powiadomień (Q7), monitor journal i dead-man heartbeat wymagają operatora — szczegóły w [10](10-local-environment-deployment-and-logs.md#stan-p0-c-co-jest-w-repo-a-co-wymaga-operatora).
 
 Szczegółowy kontrakt zbierania, redakcji, rotacji, archiwizacji poza hostem i widoku administratora: [ADR-023](10-local-environment-deployment-and-logs.md). P0: pliki JSON + journal, osobny audit i ograniczona projekcja zdarzeń w panelu. Operator ma pełną diagnostykę; administrator bez surowych plików i stack trace. Archiwizacja co godzinę nie zastępuje natychmiastowych alarmów i zewnętrznego uptime.
@@ -74,6 +76,14 @@ Liveness: proces żyje; readiness: minimalne zależności gotowe z krótkim time
 | Scheduler   | Brak oczekiwanego heartbeat przez 5 min          | Sprawdź jedną aktywną instancję i blokady       |
 | Backup/dysk | Backup starszy niż 26 h; dysk >80%               | Napraw backup/retencję i uniknij utraty zapisów |
 | TLS         | Wygaśnięcie za <14 dni                           | Sprawdź automatyczne odnowienie                 |
+
+Trasowanie według ważności (docelowe; konkretny kanał dla S1 zależy od decyzji D3 i D4 z planu floty):
+
+| Poziom           | Przykłady sygnałów                                                                                                   | Do operatora                                   | Do klienta                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------- |
+| S1 — nie działa  | Uptime pada 2 próby z rzędu; `/health/ready` 503 (baza, Redis, dysk); brak heartbeatu schedulera 5 min              | Natychmiast: kanał alertów, eskalacja z D4     | Mail „wiemy, pracujemy” z monitora |
+| S2 — zdegradowane | Horizon lub scheduler `degraded`; nieudany job; backup starszy niż 26 h; dysk >80%; TLS <14 dni                    | Kanał, reakcja w następny dzień roboczy        | W raporcie tygodniowym            |
+| S3 — informacja  | Nowy rzadki błąd w Sentry; spadek PageSpeed; dostępna aktualizacja startera                                          | Dzienny przegląd                               | W raporcie tygodniowym, jeśli dotyczy |
 
 Wszystkie progi wymagają pomiaru i uzgodnienia godzin dyżuru. Alert musi mieć odbiorcę, link do runbooka, środowisko i release; brak alarmu bez właściciela. Test P0: kontrolowany błąd, zatrzymanie testowego workera i potwierdzenie dostarczenia alertu. APM dodatkowy dopiero gdy logi/metryki nie wyjaśniają problemu.
 

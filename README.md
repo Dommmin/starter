@@ -73,6 +73,41 @@ make init-project ARGS='--name="Acme" --locales=pl,en --default-locale=pl --admi
 
 Nie uruchamiaj równolegle starego `composer dev`, Herda ani hostowego Vite dla tego checkoutu. Zwykłe zmiany PHP/React są widoczne przez bind mount i HMR. Worker (Horizon) wymaga `make restart` lub `make artisan ARGS='horizon:terminate'` po zmianie kodu. Po zmianie Dockerfile: `make build`, następnie `make restart`. Po zmianie lockfile: `make deps` i `make up`; instalacja zatrzymuje usługi aplikacji, aby nie pracowały na częściowo wymienionych zależnościach. `make assets` buduje SSR, ale nie uruchamia osobnego serwera SSR ze zbudowanego bundle; development SSR zapewnia Vite.
 
+## Newsletter i email marketing
+
+Włącz `MODULE_NEWSLETTER=true`, aby starter przechowywał własną listę subskrybentów,
+zgody i obsługiwał double opt-in. W panelu **Newsletter → Ustawienia** wybierz pocztę
+aplikacji lub Amazon SES do potwierdzeń, materiałów i opcjonalnych powiadomień o artykułach.
+Wiele materiałów dostępnych jest po włączeniu `MODULE_LEAD_MAGNETS=true`.
+
+Dla kampanii, segmentacji i automatyzacji skonfiguruj MailerLite w tym samym panelu.
+Podaj klucz API, grupę odbiorców i sekret webhooka; w MailerLite zarejestruj podany URL
+dla `subscriber.unsubscribed`, `subscriber.bounced` i `subscriber.spam_reported`.
+Potwierdzone adresy trafiają automatycznie do grupy głównej. Opcjonalne
+`MAILERLITE_GROUP_ID_PL`, `MAILERLITE_GROUP_ID_EN` i `MAILERLITE_GROUP_ID_DE` dodają grupy językowe.
+Pozostałymi członkostwami i segmentami można zarządzać w MailerLite. Prowadź nowe zapisy przez starter,
+aby lokalna lista zawierała komplet zgód i subskrybentów.
+
+Przy lokalnym double opt-in konto MailerLite przeznaczone dla startera może mieć wyłączone
+dodatkowe double opt-in dla API i integracji, ponieważ aplikacja synchronizuje po potwierdzeniu.
+Jeśli `MODULE_NEWSLETTER=false` i formularz przekazuje zapisy bezpośrednio do MailerLite,
+włącz double opt-in dla API w MailerLite.
+Wiadomości o artykułach wysyłaj jednym wybranym kanałem.
+
+Po podłączeniu MailerLite do istniejącej listy sprawdź liczbę odbiorców i zleć jednorazową synchronizację:
+
+```bash
+make artisan ARGS='newsletter:sync-mailerlite --dry-run'
+make artisan ARGS='newsletter:sync-mailerlite'
+```
+
+Drugie polecenie przekazuje potwierdzone adresy do MailerLite przez kolejkę.
+Nie reaktywuje adresów wcześniej wypisanych lub zablokowanych przez dostawcę.
+Kampanie przygotowuje się i uruchamia w panelu MailerLite.
+
+Publiczne demo (`APP_DEMO=true`) pokazuje moduł newslettera i syntetycznych subskrybentów.
+Zapisy i wysyłka pozostają zablokowane przez tryb demo.
+
 ## API artykułów (dla agentów)
 
 Moduł `article_api` pozwala tworzyć artykuły z plików Markdown bez logowania do panelu. Domyślnie wyłączony: włącz `MODULE_ARTICLE_API=true`, a token utwórz w ustawieniach konta („Tokeny API”) albo na serwerze:

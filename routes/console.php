@@ -1,7 +1,11 @@
 <?php
 
+use App\Enums\Module;
+use App\Enums\NewsletterStatus;
+use App\Jobs\SyncNewsletterSubscriber;
 use App\Models\NewsletterSubscriber;
 use App\Repositories\Notifications\PanelNotificationRepository;
+use App\Services\Newsletter\MailerLiteSync;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -9,6 +13,33 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('newsletter:sync-mailerlite {--dry-run : Count confirmed subscribers without queuing jobs}', function (): int {
+    if (config('demo.enabled') || ! Module::Newsletter->isEnabled() || ! app(MailerLiteSync::class)->isConfigured()) {
+        $this->error('Enable the local newsletter and configure MailerLite on a real installation first.');
+
+        return 1;
+    }
+
+    $subscribers = NewsletterSubscriber::query()->where('status', NewsletterStatus::Active);
+
+    if ($this->option('dry-run')) {
+        $this->info($subscribers->count().' confirmed subscribers would be queued.');
+
+        return 0;
+    }
+
+    $count = 0;
+
+    foreach ($subscribers->lazyById(200) as $subscriber) {
+        SyncNewsletterSubscriber::dispatch($subscriber->email, true, resubscribe: false);
+        $count++;
+    }
+
+    $this->info($count.' confirmed subscribers queued for MailerLite synchronisation.');
+
+    return 0;
+})->purpose('Synchronise the confirmed local list with MailerLite without reactivating suppressed addresses');
 
 Schedule::command('audit:prune')
     ->daily()

@@ -42,7 +42,8 @@ function demoSetKeys(): array
 
 function seedDemoSet(string $set): void
 {
-    config(['demo.enabled' => true, 'demo.seeder' => $set]);
+    // Demos link to the booking page (Cal.com or Calendly), which only exists with an address.
+    config(['demo.enabled' => true, 'demo.seeder' => $set, 'booking.url' => 'https://cal.com/demo/visit']);
     test()->seed(DatabaseSeeder::class);
 }
 

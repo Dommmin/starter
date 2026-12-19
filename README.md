@@ -48,6 +48,7 @@ Co aplikacja umie i gdzie to ustawić: klucz `.env` (zmiana po `make restart` lo
 | Moduł komentarzy | Komentarze czytelników z moderacją; wymagają kont | `MODULE_COMMENTS` | wyłączony | [panel: Komentarze](docs/panel/README.md#komentarze) |
 | Moduł reakcji | Reakcje czytelników pod artykułami | `MODULE_REACTIONS` | wyłączony | [panel: Reakcje](docs/panel/README.md#reakcje) |
 | Moduł newslettera | Własna lista subskrybentów; wyłączony: stopka tylko przekazuje do MailerLite | `MODULE_NEWSLETTER` | wyłączony | [panel: Newsletter](docs/panel/README.md#newsletter) |
+| Moduł materiałów do pobrania | Materiały (np. PDF) wysyłane mailem po zapisie do newslettera, z panelem i ofertą pod artykułami | `MODULE_LEAD_MAGNETS` | wyłączony | [config/modules.php](config/modules.php) |
 | Moduł wyszukiwarki | Publiczne wyszukiwanie stron, artykułów, projektów i usług | `MODULE_SEARCH` | włączony | [panel: Wyszukiwarka](docs/panel/README.md#wyszukiwarka-na-stronie) |
 | Moduł API artykułów | Tworzenie artykułów z Markdown tokenem Sanctum, np. przez agenta AI | `MODULE_ARTICLE_API` | wyłączony | [API artykułów](#api-artykułów-dla-agentów) |
 | Moduł logowania społecznościowego | Logowanie kontem Google lub GitHub; wymaga aplikacji OAuth u dostawcy | `MODULE_SOCIAL_LOGIN` | wyłączony | [config/modules.php](config/modules.php) |

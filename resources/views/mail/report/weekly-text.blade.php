@@ -40,6 +40,11 @@
 
 {!! __('admin.weekly_report.backup.heading') !!}
 - {!! __('admin.weekly_report.backup.'.$report['backup']['state'], ['hours' => $report['backup']['age_hours']]) !!}
+
+{!! __('admin.weekly_report.operations.heading') !!}
+- {!! __('admin.weekly_report.operations.release', ['release' => $report['operations']['release'] ?? __('admin.weekly_report.operations.no_data')]) !!}
+- {!! __('admin.weekly_report.operations.starter_version', ['version' => $report['operations']['starter_version'] ?? __('admin.weekly_report.operations.no_data')]) !!}
+- {!! __('admin.weekly_report.operations.failed_jobs', ['count' => $report['operations']['failed_jobs'] ?? __('admin.weekly_report.operations.no_data')]) !!}
 @if ($report['seo'] !== null)
 
 {!! __('admin.weekly_report.seo.heading') !!}

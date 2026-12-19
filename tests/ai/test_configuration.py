@@ -208,19 +208,29 @@ class AiConfigurationTest(unittest.TestCase):
 
         horizon_config = (ROOT / "config/horizon.php").read_text()
         queue_config = (ROOT / "config/queue.php").read_text()
-        supervisor_timeout = int(re.search(r"'timeout' => (\d+)", horizon_config).group(1))
+        def supervisor_timeout(name):
+            # The first timeout after the supervisor's own definition.
+            block = horizon_config.split(f"'{name}' => [", 1)[1]
+            return int(re.search(r"'timeout' => (\d+)", block).group(1))
+
         retry_after = int(re.search(r"REDIS_QUEUE_RETRY_AFTER', (\d+)", queue_config).group(1))
-        job_timeouts = [
-            int(value)
-            for job in (ROOT / "app/Jobs").glob("*.php")
-            for value in re.findall(r"public int \$timeout = (\d+);", job.read_text())
-        ]
+        assistant_retry_after = int(re.search(r"ASSISTANT_QUEUE_RETRY_AFTER', (\d+)", queue_config).group(1))
+        # Jobs on the redis-assistant connection (chat runs) have their own,
+        # longer chain; every other job follows the default one.
+        job_timeouts = {"default": [], "assistant": []}
+        for job in (ROOT / "app/Jobs").glob("*.php"):
+            source = job.read_text()
+            chain = "assistant" if "'redis-assistant'" in source else "default"
+            job_timeouts[chain] += [int(value) for value in re.findall(r"public int \$timeout = (\d+);", source)]
         unit = (ROOT / "deploy/systemd/starter-horizon.service").read_text()
         stop_timeout = int(re.search(r"TimeoutStopSec=(\d+)", unit).group(1))
-        self.assertTrue(job_timeouts)
-        self.assertLess(max(job_timeouts), supervisor_timeout)
-        self.assertLess(supervisor_timeout, retry_after)
+        self.assertTrue(job_timeouts["default"])
+        self.assertLess(max(job_timeouts["default"]), supervisor_timeout("supervisor-default"))
+        self.assertLess(supervisor_timeout("supervisor-default"), retry_after)
         self.assertLess(retry_after, stop_timeout)
+        self.assertTrue(job_timeouts["assistant"])
+        self.assertLess(max(job_timeouts["assistant"]), supervisor_timeout("supervisor-assistant"))
+        self.assertLess(supervisor_timeout("supervisor-assistant"), assistant_retry_after)
         self.assertIn("artisan horizon", unit)
 
         compose = (ROOT / "compose.yaml").read_text()

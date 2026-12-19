@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Monitoring\SentryEventScrubber;
+use App\Services\Ops\ClientIdentity;
 
 /*
 | Error tracking in Sentry (or a compatible server such as GlitchTip).
@@ -17,7 +18,8 @@ return [
 
     'dsn' => env('SENTRY_LARAVEL_DSN', env('SENTRY_DSN')),
 
-    'release' => env('SENTRY_RELEASE'),
+    // Empty falls back to the RELEASE file written by the deploy, so every event names its release.
+    'release' => ClientIdentity::release(env('SENTRY_RELEASE'), base_path('RELEASE')),
 
     // Empty falls back to APP_ENV.
     'environment' => env('SENTRY_ENVIRONMENT'),

@@ -2,6 +2,7 @@
 
 namespace App\Services\Monitoring;
 
+use App\Services\Ops\ClientIdentity;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\RequestException;
 use PDOException;
@@ -34,6 +35,7 @@ final class SentryEventScrubber
         $event->setBreadcrumb([]);
         $event->setExtra([]);
         $event->setServerName(null);
+        $event->setTags([...$event->getTags(), ...ClientIdentity::tags()]);
         $event->setExceptions(array_map(self::scrubException(...), $event->getExceptions()));
 
         return $event;

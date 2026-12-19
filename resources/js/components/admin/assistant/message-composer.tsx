@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import type { Ref } from 'react';
 import { router } from '@inertiajs/react';
 import { ChatComposer } from '@/design-system/primitives';
+import type { ChatComposerHandle } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { send } from '@/routes/admin/assistant/chat';
 
@@ -14,12 +16,15 @@ export function MessageComposer({
     conversationId,
     disabled,
     hint,
+    ref,
 }: {
     value: string;
     onChange: (value: string) => void;
     conversationId: string | null;
     disabled: boolean;
     hint?: string;
+    /** Lets the screen move the caret into the field. */
+    ref?: Ref<ChatComposerHandle>;
 }) {
     const { t } = useTranslation();
     const [isSending, setIsSending] = useState(false);
@@ -52,6 +57,7 @@ export function MessageComposer({
 
     return (
         <ChatComposer
+            ref={ref}
             label={t('admin.assistant.chat.composerLabel')}
             value={value}
             onChange={onChange}

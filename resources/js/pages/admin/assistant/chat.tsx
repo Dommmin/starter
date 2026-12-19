@@ -14,6 +14,7 @@ import { ChangeSetCard } from '@/components/admin/assistant/change-set-card';
 import { ConversationList } from '@/components/admin/assistant/conversation-list';
 import { MessageComposer } from '@/components/admin/assistant/message-composer';
 import { MessageThread } from '@/components/admin/assistant/message-thread';
+import type { ChatComposerHandle } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { chat } from '@/routes/admin/assistant';
 import { index as systemIndex } from '@/routes/admin/system';
@@ -72,6 +73,13 @@ export default function AdminAssistantChat({
     const { t } = useTranslation();
     const { auth } = usePage().props;
     const [prompt, setPrompt] = useState('');
+    const composerRef = useRef<ChatComposerHandle>(null);
+
+    // A picked example goes into the field with the caret, so Enter sends it.
+    function pickExample(example: string) {
+        setPrompt(example);
+        composerRef.current?.focus();
+    }
     const [isNavigating, setIsNavigating] = useState(false);
     const [isDesktop, setIsDesktop] = useState(false);
 
@@ -229,7 +237,7 @@ export default function AdminAssistantChat({
                                                 ? (run.error ?? 'unknown')
                                                 : null
                                         }
-                                        onPickExample={setPrompt}
+                                        onPickExample={pickExample}
                                     />
                                     {changeSets.map((changeSet) => (
                                         <ChangeSetCard
@@ -239,6 +247,7 @@ export default function AdminAssistantChat({
                                         />
                                     ))}
                                     <MessageComposer
+                                        ref={composerRef}
                                         value={prompt}
                                         onChange={setPrompt}
                                         conversationId={conversationId}

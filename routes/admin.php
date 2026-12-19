@@ -635,6 +635,9 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::put('/navigation/{menuItem}', [MenuItemController::class, 'update'])
             ->name('navigation.update')
             ->can('update', 'menuItem');
+        Route::patch('/navigation/{menuItem}/show', [MenuItemController::class, 'showItem'])
+            ->name('navigation.items.show-item')
+            ->can('update', 'menuItem');
         Route::delete('/navigation/{menuItem}', [MenuItemController::class, 'destroy'])
             ->name('navigation.destroy')
             ->can('delete', 'menuItem');

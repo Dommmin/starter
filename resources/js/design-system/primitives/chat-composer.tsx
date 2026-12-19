@@ -1,12 +1,26 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import {
+    useEffect,
+    useId,
+    useImperativeHandle,
+    useLayoutEffect,
+    useRef,
+} from 'react';
+import type { FormEvent, KeyboardEvent, Ref } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 
 /** The field grows with the text up to this many lines, then it scrolls. */
 const MAX_LINES = 6;
 
+/** What a screen may do with the composer through its `ref`. */
+export type ChatComposerHandle = {
+    /** Move the caret into the field. */
+    focus(): void;
+};
+
 export type ChatComposerProps = {
+    /** Gives the screen {@link ChatComposerHandle}, e.g. to focus the field after a suggestion. */
+    ref?: Ref<ChatComposerHandle>;
     /** Visible label of the field. */
     label: string;
     value: string;
@@ -41,6 +55,7 @@ export function ChatComposer({
     hint,
     error,
     sticky = false,
+    ref,
 }: ChatComposerProps) {
     const reactId = useId();
     const inputId = `${reactId}-input`;
@@ -52,6 +67,14 @@ export function ChatComposer({
     const formRef = useRef<HTMLFormElement | null>(null);
     const hadFocusOnSubmit = useRef(false);
     const wasDisabled = useRef(disabled);
+
+    useImperativeHandle(
+        ref,
+        () => ({
+            focus: () => textareaRef.current?.focus(),
+        }),
+        [],
+    );
 
     // A disabled field drops the caret. Whoever was writing here when the
     // message was sent gets it back as soon as the field is usable again.

@@ -1356,6 +1356,7 @@ declare namespace App {
                     entryId: number;
                     reason: string;
                 }[];
+                kept: number[];
             };
             export type UndoOutcomeData = {
                 undone: number[];

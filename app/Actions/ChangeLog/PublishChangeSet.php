@@ -42,9 +42,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Make the drafts of a set visible to visitors, in one transaction: new
- * pages and articles become published, hidden services, FAQ questions and
- * home sections become visible, hidden menu items are shown.
+ * Make the drafts of a set visible to visitors, in one transaction: only
+ * what the set itself made goes public. Pages and articles the set created
+ * are published in the languages the set wrote; services, FAQ questions and
+ * home sections the set created become visible; hidden menu items are shown.
+ * A record that existed before the set and was only edited by it keeps its
+ * state (a draft stays a draft) and is reported as kept.
  *
  * A published page or article the set changed through a working copy keeps
  * its address and its publication state: the content of the copy is written
@@ -100,6 +103,7 @@ class PublishChangeSet
             $published = [];
             $conflicts = [];
             $refused = [];
+            $kept = [];
 
             // Pages and articles first, menu items last: an item is shown
             // only when the record it points to is visible.
@@ -108,6 +112,14 @@ class PublishChangeSet
             foreach ([$this->content($entries), $this->records($entries), $this->menuItems($entries)] as $group) {
                 foreach ($group as $entry) {
                     $result = $this->publishEntry($entry, $set, $actor, $blocked);
+
+                    // A record the set only edited keeps its state: the
+                    // person decides when it goes public.
+                    if ($result['outcome'] === 'kept_draft') {
+                        $kept[] = $entry->id;
+
+                        continue;
+                    }
 
                     if ($result['outcome'] === 'published') {
                         $published[] = $entry->id;
@@ -130,21 +142,22 @@ class PublishChangeSet
                 }
             }
 
-            // A set nothing of which could be published stays open: the
+            // A set nothing of which could be handled stays open: the
             // person can try again or discard it.
-            if ($published === []) {
-                return new PublishOutcomeData($published, $conflicts, $refused);
+            if ($published === [] && $kept === []) {
+                return new PublishOutcomeData($published, $conflicts, $refused, $kept);
             }
 
             $set->forceFill(['status' => ChangeSetStatus::Published])->save();
 
             $this->audit->handle(AuditAction::ChangeSetPublished, $set, $actor, [
                 'published' => RecordAuditEvent::change(null, count($published)),
+                'kept' => RecordAuditEvent::change(null, count($kept)),
                 'conflicts' => RecordAuditEvent::change(null, count($conflicts)),
                 'refused' => RecordAuditEvent::change(null, count($refused)),
             ]);
 
-            return new PublishOutcomeData($published, $conflicts, $refused);
+            return new PublishOutcomeData($published, $conflicts, $refused, $kept);
         });
     }
 
@@ -316,11 +329,16 @@ class PublishChangeSet
             return $this->refused('working_copy_elsewhere');
         }
 
+        // A draft the set only edited existed before it: it stays a draft.
+        if ($entry->operation !== ChangeOperation::Create) {
+            return $this->kept();
+        }
+
         if ($actor->cannot('publish', Page::class) || $actor->cannot('update', $page)) {
             return $this->refused('forbidden');
         }
 
-        $translations = $this->pageInputs($page);
+        $translations = $this->pageInputs($page, $this->writtenLocales($entry, $set));
 
         if ($translations === []) {
             return $this->refused('empty');
@@ -359,11 +377,16 @@ class PublishChangeSet
             return $this->refused('working_copy_elsewhere');
         }
 
+        // A draft the set only edited existed before it: it stays a draft.
+        if ($entry->operation !== ChangeOperation::Create) {
+            return $this->kept();
+        }
+
         if ($actor->cannot('publish', Article::class) || $actor->cannot('update', $article)) {
             return $this->refused('forbidden');
         }
 
-        $translations = $this->articleInputs($article);
+        $translations = $this->articleInputs($article, $this->writtenLocales($entry, $set));
 
         if ($translations === []) {
             return $this->refused('empty');
@@ -436,7 +459,11 @@ class PublishChangeSet
             return ['outcome' => 'conflict', 'fields' => $fields];
         }
 
-        $content = $this->recorder->snapshot($copy);
+        $content = $this->merged(
+            $this->recorder->snapshot($original),
+            $this->recorder->snapshot($copy),
+            $this->copyLocales($entry, $set, $stored),
+        );
 
         $this->recorder->update($set, $original, function () use ($original, $content, $actor): Page|Article {
             $current = $original->fresh() ?? $original;
@@ -455,6 +482,70 @@ class PublishChangeSet
             : $this->deleteArticle->handle($copy->fresh() ?? $copy, $actor);
 
         return ['outcome' => 'published'];
+    }
+
+    /**
+     * The languages the set changed on a working copy: those whose texts
+     * differ from what the live record held when the copy was made, and
+     * those a later entry of the set changed. A language a person changed
+     * on the copy by hand is not among them.
+     *
+     * @param  array<string, mixed>  $original  The live record when the copy was made.
+     * @return list<string>
+     */
+    private function copyLocales(ChangeEntry $entry, ChangeSet $set, array $original): array
+    {
+        $created = $entry->after ?? [];
+        $locales = self::localesOf(ApplySnapshot::changedFields(
+            ['translations' => $original['translations'] ?? []],
+            ['translations' => $created['translations'] ?? []],
+        ));
+
+        $later = $set->entries()
+            ->where('subject_type', $entry->subject_type)
+            ->where('subject_id', $entry->subject_id)
+            ->where('operation', ChangeOperation::Update->value)
+            ->get();
+
+        foreach ($later as $recorded) {
+            $locales = [...$locales, ...self::localesOf(ApplySnapshot::changedFields($recorded->before ?? [], $recorded->after ?? []))];
+        }
+
+        return array_values(array_unique($locales));
+    }
+
+    /**
+     * The live content with the texts (and page sections) of the changed
+     * languages taken from the copy. Every other language of the live record
+     * keeps its own content; the status of no translation is touched.
+     *
+     * @param  array<string, mixed>  $live
+     * @param  array<string, mixed>  $copy
+     * @param  list<string>  $locales
+     * @return array<string, mixed>
+     */
+    private function merged(array $live, array $copy, array $locales): array
+    {
+        $translations = is_array($live['translations'] ?? null) ? $live['translations'] : [];
+        $copied = is_array($copy['translations'] ?? null) ? $copy['translations'] : [];
+
+        foreach ($locales as $locale) {
+            if (isset($copied[$locale])) {
+                $translations[$locale] = $copied[$locale];
+            }
+        }
+
+        $merged = [...$live, 'translations' => $translations];
+
+        if (is_array($live['sections'] ?? null) && is_array($copy['sections'] ?? null)) {
+            $merged['sections'] = [
+                ...array_filter($live['sections'], fn (mixed $section): bool => ! in_array($section['locale'] ?? null, $locales, true)),
+                ...array_filter($copy['sections'], fn (mixed $section): bool => in_array($section['locale'] ?? null, $locales, true)),
+            ];
+            $merged['sections'] = array_values($merged['sections']);
+        }
+
+        return $merged;
     }
 
     /**
@@ -483,6 +574,12 @@ class PublishChangeSet
             return $this->refused('missing');
         }
 
+        // A service that existed before the set keeps its state: only a
+        // record the set created is made visible.
+        if ($entry->operation !== ChangeOperation::Create) {
+            return $this->kept();
+        }
+
         if ($actor->cannot('update', $service)) {
             return $this->refused('forbidden');
         }
@@ -503,6 +600,12 @@ class PublishChangeSet
             return $this->refused('missing');
         }
 
+        // A faq question that existed before the set keeps its state: only a
+        // record the set created is made visible.
+        if ($entry->operation !== ChangeOperation::Create) {
+            return $this->kept();
+        }
+
         if ($actor->cannot('update', $faq)) {
             return $this->refused('forbidden');
         }
@@ -521,6 +624,12 @@ class PublishChangeSet
 
         if ($section === null) {
             return $this->refused('missing');
+        }
+
+        // A home section that existed before the set keeps its state: only a
+        // record the set created is made visible.
+        if ($entry->operation !== ChangeOperation::Create) {
+            return $this->kept();
         }
 
         if ($actor->cannot('update', $section)) {
@@ -552,7 +661,7 @@ class PublishChangeSet
         $type = $item->page_id !== null ? (new Page)->getMorphClass() : (new Article)->getMorphClass();
 
         // An item never points visitors at a record that is not visible.
-        if ($target !== null && (in_array($target, $blocked[$type] ?? [], true) || ! $this->targetIsVisible($item))) {
+        if ($target !== null && (in_array($target, $blocked[$type] ?? [], true) || ! $item->hasVisibleTarget())) {
             return $this->refused('target_unpublished');
         }
 
@@ -565,31 +674,65 @@ class PublishChangeSet
         return ['outcome' => 'published'];
     }
 
-    private function targetIsVisible(MenuItem $item): bool
+    /**
+     * The languages the set itself wrote for a record it created: every
+     * language of the entry that created it, and the languages a later entry
+     * of the set changed. A language a person added in the meantime is not
+     * among them.
+     *
+     * @return list<string>
+     */
+    private function writtenLocales(ChangeEntry $entry, ChangeSet $set): array
     {
-        if ($item->page_id !== null) {
-            return PageTranslation::query()
-                ->where('page_id', $item->page_id)
-                ->where('status', PublicationStatus::Published->value)
-                ->exists();
+        $locales = [];
+
+        $entries = $set->entries()
+            ->where('subject_type', $entry->subject_type)
+            ->where('subject_id', $entry->subject_id)
+            ->orderBy('position')
+            ->get();
+
+        foreach ($entries as $recorded) {
+            if ($recorded->operation === ChangeOperation::Create) {
+                $translations = $recorded->after['translations'] ?? [];
+                $locales = [...$locales, ...(is_array($translations) ? array_map('strval', array_keys($translations)) : [])];
+
+                continue;
+            }
+
+            $locales = [...$locales, ...self::localesOf(ApplySnapshot::changedFields($recorded->before ?? [], $recorded->after ?? []))];
         }
 
-        if ($item->article_id !== null) {
-            return ArticleTranslation::query()
-                ->where('article_id', $item->article_id)
-                ->where('status', PublicationStatus::Published->value)
-                ->exists();
-        }
-
-        return true;
+        return array_values(array_unique($locales));
     }
 
     /**
-     * The stored translations of a page, every one of them to be published.
+     * The languages named by flattened `translations.<locale>.<field>` keys.
      *
+     * @param  list<string>  $fields
+     * @return list<string>
+     */
+    private static function localesOf(array $fields): array
+    {
+        $locales = [];
+
+        foreach ($fields as $field) {
+            if (preg_match('/^translations\.([^.]+)\./', $field, $matches) === 1) {
+                $locales[] = $matches[1];
+            }
+        }
+
+        return array_values(array_unique($locales));
+    }
+
+    /**
+     * The stored translations of a page: the languages the set wrote are
+     * published, every other one keeps its status.
+     *
+     * @param  list<string>  $locales
      * @return array<string, PageTranslationInputData>
      */
-    private function pageInputs(Page $page): array
+    private function pageInputs(Page $page, array $locales): array
     {
         $inputs = [];
 
@@ -600,7 +743,7 @@ class PublishChangeSet
                 metaDescription: $translation->meta_description,
                 body: $translation->body,
                 bodyMarkdown: $translation->body_markdown,
-                status: PublicationStatus::Published,
+                status: in_array($translation->locale, $locales, true) ? PublicationStatus::Published : $translation->status,
                 seoTitle: $translation->seo_title,
                 focusKeyword: $translation->focus_keyword,
                 noindex: $translation->noindex,
@@ -612,9 +755,10 @@ class PublishChangeSet
     }
 
     /**
+     * @param  list<string>  $locales  The languages the set wrote; only they are published.
      * @return array<string, ArticleTranslationInputData>
      */
-    private function articleInputs(Article $article): array
+    private function articleInputs(Article $article, array $locales): array
     {
         $inputs = [];
 
@@ -626,7 +770,7 @@ class PublishChangeSet
                 metaDescription: $translation->meta_description,
                 body: $translation->body,
                 bodyMarkdown: $translation->body_markdown,
-                status: PublicationStatus::Published,
+                status: in_array($translation->locale, $locales, true) ? PublicationStatus::Published : $translation->status,
                 publishedOn: null,
                 seoTitle: $translation->seo_title,
                 focusKeyword: $translation->focus_keyword,
@@ -641,6 +785,14 @@ class PublishChangeSet
     private function version(Page|Article|Service|Faq $record): string
     {
         return $record->updated_at?->toIso8601String() ?? '';
+    }
+
+    /**
+     * @return array{outcome: string}
+     */
+    private function kept(): array
+    {
+        return ['outcome' => 'kept_draft'];
     }
 
     /**

@@ -1,10 +1,11 @@
 import type { Page, PageProps, SharedPageProps } from '@inertiajs/core';
-import { act, useState } from 'react';
+import { act, createRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
 import { ChatComposer } from './chat-composer';
+import type { ChatComposerHandle } from './chat-composer';
 import { ChatMessage } from './chat-message';
 import { ChatThread } from './chat-thread';
 
@@ -184,6 +185,31 @@ describe('ChatComposer', () => {
         expect(document.activeElement).not.toBe(field);
 
         await rerender(<Composer onSubmit={onSubmit} />);
+
+        expect(document.activeElement).toBe(field);
+    });
+
+    it('moves the caret into the field through its ref', async () => {
+        const ref = createRef<ChatComposerHandle>();
+        const container = await render(
+            <ChatComposer
+                ref={ref}
+                label="Command"
+                value="Hello"
+                onChange={() => {}}
+                onSubmit={() => {}}
+                submitLabel="Send"
+            />,
+        );
+        const field = container.querySelector(
+            'textarea',
+        ) as HTMLTextAreaElement;
+
+        expect(document.activeElement).not.toBe(field);
+
+        await act(async () => {
+            ref.current?.focus();
+        });
 
         expect(document.activeElement).toBe(field);
     });

@@ -239,6 +239,10 @@ describe('assistant chat screen', () => {
         expect(container.querySelector('textarea')?.value).toBe(
             'admin.assistant.chat.examples.page',
         );
+        // The caret lands in the composer, so Enter sends the example.
+        expect(document.activeElement).toBe(
+            container.querySelector('textarea'),
+        );
     });
 
     it('shows the waiting state and blocks sending while the run is active', async () => {
@@ -705,6 +709,66 @@ describe('assistant chat screen', () => {
                 'admin.assistant.chat.set.publish',
                 'admin.assistant.chat.set.discard',
             ]),
+        );
+    });
+
+    it('marks an entry that stays a draft and counts it as handled', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                changeSets: [
+                    changeSet({
+                        entries: [entry(), entry({ id: 2, title: 'Contact' })],
+                    }),
+                ],
+            }),
+        );
+
+        expect(text(container)).not.toContain(
+            'admin.assistant.chat.set.keptDraft',
+        );
+
+        const publish = Array.from(container.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent === 'admin.assistant.chat.set.publish',
+        );
+
+        await act(async () => {
+            publish?.click();
+        });
+
+        const confirm = Array.from(document.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent ===
+                'admin.assistant.chat.set.publishConfirm',
+        );
+
+        await act(async () => {
+            confirm?.click();
+        });
+        await act(async () => {
+            posts[0]?.options.onFlash?.({
+                publishOutcome: {
+                    published: [],
+                    conflicts: [],
+                    refused: [],
+                    kept: [1, 2],
+                },
+            });
+            posts[0]?.options.onFinish?.();
+        });
+
+        expect(
+            text(container).match(/admin\.assistant\.chat\.set\.keptDraft/g),
+        ).toHaveLength(2);
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.status.published',
+        );
+        expect(text(container)).not.toContain(
+            'admin.assistant.chat.set.nothingPublished',
+        );
+        expect(labels(container)).not.toContain(
+            'admin.assistant.chat.set.publish',
         );
     });
 

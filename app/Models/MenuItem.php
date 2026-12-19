@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\Content\Snapshotable;
 use App\Enums\MenuItemType;
 use App\Enums\MenuLocation;
+use App\Enums\PublicationStatus;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Database\Factories\MenuItemFactory;
@@ -152,6 +153,30 @@ class MenuItem extends Model implements Snapshotable
             MenuItemType::Article => $this->article_id === null,
             default => false,
         };
+    }
+
+    /**
+     * Whether visitors can see the page or article this item points to: at
+     * least one translation is published. An item without such a target is
+     * always visible as far as its target goes.
+     */
+    public function hasVisibleTarget(): bool
+    {
+        if ($this->page_id !== null) {
+            return PageTranslation::query()
+                ->where('page_id', $this->page_id)
+                ->where('status', PublicationStatus::Published->value)
+                ->exists();
+        }
+
+        if ($this->article_id !== null) {
+            return ArticleTranslation::query()
+                ->where('article_id', $this->article_id)
+                ->where('status', PublicationStatus::Published->value)
+                ->exists();
+        }
+
+        return true;
     }
 
     /**

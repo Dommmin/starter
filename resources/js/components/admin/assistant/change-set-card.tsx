@@ -30,6 +30,7 @@ type PublishOutcome = {
     published: number[];
     conflicts: Conflict[];
     refused: { entryId: number; reason: string }[];
+    kept: number[];
 };
 
 type Flash = {
@@ -76,9 +77,12 @@ export function ChangeSetCard({
     const [serverError, setServerError] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
 
-    // A publish that published nothing leaves the set open on the server:
-    // the card keeps its status and its actions and lists what was skipped.
-    const isPublished = outcome !== null && outcome.published.length > 0;
+    // A publish that handled nothing leaves the set open on the server: the
+    // card keeps its status and its actions and lists what was skipped. An
+    // entry kept as a draft counts as handled.
+    const isPublished =
+        outcome !== null &&
+        outcome.published.length + (outcome.kept ?? []).length > 0;
     const isOpen = changeSet.status === 'open' && !isPublished;
     const actionsDisabled = isRunActive || isSubmitting;
 
@@ -86,6 +90,7 @@ export function ChangeSetCard({
     const publishConflictIds = new Set(
         (outcome?.conflicts ?? []).map((conflict) => conflict.entryId),
     );
+    const keptIds = new Set(outcome?.kept ?? []);
     const publishRefusedIds = new Set(
         (outcome?.refused ?? []).map((refusal) => refusal.entryId),
     );
@@ -176,6 +181,11 @@ export function ChangeSetCard({
                     {entry.pruned && (
                         <Badge tone="outline">
                             {t('admin.assistant.chat.set.pruned')}
+                        </Badge>
+                    )}
+                    {keptIds.has(entry.id) && (
+                        <Badge tone="outline">
+                            {t('admin.assistant.chat.set.keptDraft')}
                         </Badge>
                     )}
                     {publishConflictIds.has(entry.id) && (
@@ -271,7 +281,7 @@ export function ChangeSetCard({
                     />
                 )}
 
-                {outcome && isPublished && (
+                {outcome && isPublished && outcome.published.length > 0 && (
                     <Alert
                         tone="success"
                         title={t('admin.assistant.chat.set.published', {
@@ -362,6 +372,7 @@ export function ChangeSetCard({
                                     published: [],
                                     conflicts: [],
                                     refused: [],
+                                    kept: [],
                                 },
                             );
                             setConflicts([]);

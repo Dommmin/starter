@@ -8,6 +8,7 @@ use App\Actions\Content\UpdatePage;
 use App\Actions\Services\UpdateService;
 use App\Ai\Tools\Chat\ChatToolContext;
 use App\Ai\Tools\Chat\SaveArticleDraftTool;
+use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Ai\Tools\Chat\SaveMenuItemDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
@@ -17,6 +18,7 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
 use App\Enums\ChatRunStatus;
+use App\Enums\HomeSectionType;
 use App\Enums\PublicationStatus;
 use App\Enums\UserRole;
 use App\Models\Article;
@@ -25,6 +27,7 @@ use App\Models\AuditLog;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\ChatMessageRun;
+use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
@@ -639,4 +642,123 @@ test('publish and discard read the status of the set again inside their transact
     expect(fn () => app(PublishChangeSet::class)->handle($stale, $actor))->toThrow(ValidationException::class)
         ->and(fn () => app(DiscardChangeSet::class)->handle($stale, $actor))->toThrow(ValidationException::class)
         ->and(AuditLog::query()->whereIn('action', [AuditAction::ChangeSetPublished->value, AuditAction::ChangeSetDiscarded->value])->count())->toBe(0);
+});
+
+test('a page the set created publishes only the languages the set wrote; a language a person added stays a draft', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $page = publishDraft(new SavePageDraftTool($context), ['title' => 'Nowa strona', 'slug' => 'nowa-strona', 'body_markdown' => 'Treść']);
+    $entry = $context->set->entries()->sole();
+
+    // A person adds a Polish draft before the set is published.
+    PageTranslation::factory()->create([
+        'page_id' => $page['id'],
+        'locale' => 'pl',
+        'title' => 'Szkic człowieka',
+        'slug' => 'szkic-czlowieka',
+        'status' => PublicationStatus::Draft,
+        'published_at' => null,
+    ]);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $statuses = PageTranslation::query()->where('page_id', $page['id'])->pluck('status', 'locale');
+
+    expect($outcome->published)->toBe([$entry->id])
+        ->and($statuses['en'])->toBe(PublicationStatus::Published)
+        ->and($statuses['pl'])->toBe(PublicationStatus::Draft)
+        ->and($outcome->kept)->toBe([]);
+});
+
+test('a draft page of a person the set only edited stays a draft, is reported as kept and the set closes', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->create([
+        'locale' => 'en',
+        'title' => 'Cennik',
+        'slug' => 'cennik',
+        'status' => PublicationStatus::Draft,
+        'published_at' => null,
+    ]);
+
+    publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Cennik poprawiony']);
+    $entry = $context->set->entries()->sole();
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $translation = PageTranslation::query()->where('page_id', $page->id)->sole();
+    $audit = AuditLog::query()->where('action', AuditAction::ChangeSetPublished)->sole();
+
+    expect($entry->operation)->toBe(ChangeOperation::Update)
+        ->and($outcome->published)->toBe([])
+        ->and($outcome->kept)->toBe([$entry->id])
+        ->and($translation->title)->toBe('Cennik poprawiony')
+        ->and($translation->status)->toBe(PublicationStatus::Draft)
+        ->and($translation->published_at)->toBeNull()
+        ->and($context->set->fresh()->status)->toBe(ChangeSetStatus::Published)
+        ->and($audit->changes['kept']['new'] ?? null)->toBe(1);
+});
+
+test('merging a working copy writes only the languages the set changed and keeps a draft language of the original', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $page = publishLivePage();
+    PageTranslation::factory()->for($page)->create([
+        'locale' => 'pl',
+        'title' => 'Szkic polski',
+        'slug' => 'szkic-polski',
+        'body' => null,
+        'body_markdown' => 'Szkic treści',
+        'status' => PublicationStatus::Draft,
+        'published_at' => null,
+    ]);
+
+    $copy = publishDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Nowy tytuł']);
+
+    // A person works on the Polish text of the copy; the set never wrote it.
+    PageTranslation::query()->where('page_id', $copy['id'])->where('locale', 'pl')->update(['title' => 'Zmiana w kopii']);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    $translations = PageTranslation::query()->where('page_id', $page->id)->get()->keyBy('locale');
+
+    expect($outcome->published)->toHaveCount(1)
+        ->and($translations['en']->title)->toBe('Nowy tytuł')
+        ->and($translations['en']->status)->toBe(PublicationStatus::Published)
+        ->and($translations['pl']->title)->toBe('Szkic polski')
+        ->and($translations['pl']->status)->toBe(PublicationStatus::Draft);
+});
+
+test('an unpublished service the set only edited stays unpublished', function () {
+    $actor = User::factory()->editor()->create();
+    $context = publishContext($actor);
+    $service = Service::factory()->create(['name' => 'Ukryta usługa', 'published' => false]);
+
+    publishDraft(new SaveServiceDraftTool($context), ['id' => $service->id, 'name' => 'Nowa nazwa']);
+    $entry = $context->set->entries()->sole();
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->kept)->toBe([$entry->id])
+        ->and($service->fresh()->name)->toBe('Nowa nazwa')
+        ->and($service->fresh()->published)->toBeFalse()
+        ->and($context->set->fresh()->status)->toBe(ChangeSetStatus::Published);
+});
+
+test('a disabled home section the set filled stays disabled', function () {
+    $actor = User::factory()->admin()->create();
+    $context = publishContext($actor);
+    $section = HomeSection::factory()->ofType(HomeSectionType::Hero)->create(['locale' => 'en', 'enabled' => false]);
+
+    publishDraft(new SaveHomeSectionDraftTool($context), ['id' => $section->id, 'content' => '{"title":"Nowy nagłówek"}']);
+    $entry = $context->set->entries()->sole();
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set, $actor);
+
+    expect($entry->operation)->toBe(ChangeOperation::Update)
+        ->and($outcome->kept)->toBe([$entry->id])
+        ->and($section->fresh()->enabled)->toBeFalse()
+        ->and($section->fresh()->content->title)->toBe('Nowy nagłówek');
 });

@@ -7,6 +7,7 @@ use App\Data\Navigation\MenuItemInputData;
 use App\Enums\AuditAction;
 use App\Models\MenuItem;
 use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use BackedEnum;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ class UpdateMenuItem
     public function __construct(
         private readonly GuardMenuItemParent $guard,
         private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
     ) {}
 
     /**
@@ -53,6 +55,8 @@ class UpdateMenuItem
             }
 
             $this->guard->handle($input->parentId, $locked->location, $locked->locale, $input->type, $locked);
+
+            $previous = $this->snapshots->capture($locked);
 
             $old = [];
             foreach (self::AUDITED_FIELDS as $field) {
@@ -77,6 +81,10 @@ class UpdateMenuItem
                 'updated_by' => $actor->id,
                 'updated_at' => $locked->freshTimestamp(),
             ])->save();
+
+            if ($this->snapshots->capture($locked) != $previous) {
+                $this->snapshots->record($locked, $actor->id, $previous);
+            }
 
             if ($changes !== []) {
                 $this->audit->handle(AuditAction::NavigationItemUpdated, $locked, $actor, $changes);

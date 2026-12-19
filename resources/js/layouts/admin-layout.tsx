@@ -6,6 +6,7 @@ import {
     ClipboardList,
     Newspaper,
     Palette,
+    FileDown,
     FileText,
     History,
     ListChecks,
@@ -19,6 +20,7 @@ import {
     Mail,
     ServerCog,
     SlidersHorizontal,
+    Sparkles,
     Tags,
     Trash2,
     Users,
@@ -39,6 +41,7 @@ import { useNotificationCenter } from '@/hooks/use-notification-center';
 import { useTranslation } from '@/i18n';
 import { home, logout } from '@/routes';
 import { index as adminIndex } from '@/routes/admin';
+import { chat as assistantChat } from '@/routes/admin/assistant';
 import { index as articlesIndex } from '@/routes/admin/articles';
 import { index as auditIndex } from '@/routes/admin/audit';
 import { index as contactIndex } from '@/routes/admin/contact';
@@ -48,6 +51,7 @@ import { index as faqsIndex } from '@/routes/admin/faqs';
 import { index as homeSectionsIndex } from '@/routes/admin/home-sections';
 import { index as mediaIndex } from '@/routes/admin/media';
 import { index as navigationIndex } from '@/routes/admin/navigation';
+import { index as leadMagnetsIndex } from '@/routes/admin/lead-magnets';
 import { index as newsletterIndex } from '@/routes/admin/newsletter';
 import { index as pagesIndex } from '@/routes/admin/pages';
 import { index as qualityIndex } from '@/routes/admin/quality';
@@ -132,6 +136,20 @@ export default function AdminLayout({
                     icon: LayoutGrid,
                     isCurrent: isCurrentUrl(adminIndex()),
                 },
+            ],
+        },
+        {
+            id: 'assistant',
+            items: [
+                ...when(
+                    auth.can.useAssistantChat,
+                    section(
+                        'assistant',
+                        t('admin.assistant.chat.navLabel'),
+                        assistantChat(),
+                        Sparkles,
+                    ),
+                ),
             ],
         },
         {
@@ -253,6 +271,16 @@ export default function AdminLayout({
                         t('admin.newsletter.navLabel'),
                         newsletterIndex(),
                         Mail,
+                    ),
+                ),
+                // Materials are part of the newsletter list of readers.
+                ...when(
+                    enabled('lead_magnets') && auth.can.manageNewsletter,
+                    section(
+                        'lead-magnets',
+                        t('admin.leadMagnets.navLabel'),
+                        leadMagnetsIndex(),
+                        FileDown,
                     ),
                 ),
             ],

@@ -8,8 +8,8 @@ use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AssistantFeature;
 use App\Enums\AuditAction;
 use App\Models\User;
+use App\Support\Assistant\TokenBudget;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasStructuredOutput;
@@ -25,12 +25,10 @@ use Laravel\Ai\Responses\StructuredAgentResponse;
  */
 class RunAssistantPrompt
 {
-    /**
-     * Keep the monthly counter a little longer than a month.
-     */
-    private const int BUDGET_TTL_SECONDS = 40 * 24 * 3600;
-
-    public function __construct(private readonly RecordAuditEvent $audit) {}
+    public function __construct(
+        private readonly RecordAuditEvent $audit,
+        private readonly TokenBudget $budget,
+    ) {}
 
     /**
      * @param  Model  $subject  Record the suggestion is made for; an unsaved instance while creating.
@@ -49,11 +47,7 @@ class RunAssistantPrompt
         ?User $actor,
         array $attachments = [],
     ): array {
-        $budgetKey = 'assistant:tokens:'.now()->format('Y-m');
-
-        if ((int) Cache::get($budgetKey, 0) >= (int) config('assistant.monthly_token_budget')) {
-            throw new AssistantBudgetExceeded;
-        }
+        $this->budget->ensureAvailable();
 
         try {
             $response = $agent->prompt($prompt, $attachments, timeout: (int) config('assistant.timeout'));
@@ -72,8 +66,7 @@ class RunAssistantPrompt
 
         $tokens = $response->usage->inputTokens + $response->usage->outputTokens;
 
-        Cache::add($budgetKey, 0, self::BUDGET_TTL_SECONDS);
-        Cache::increment($budgetKey, $tokens);
+        $this->budget->record($tokens);
 
         $this->audit->handle(AuditAction::AssistantSuggested, $subject, $actor, [
             'feature' => RecordAuditEvent::change(null, $feature->value),

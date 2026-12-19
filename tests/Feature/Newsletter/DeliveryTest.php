@@ -3,6 +3,7 @@
 use App\Actions\Newsletter\SendArticleNewsletter;
 use App\Enums\NewsletterStatus;
 use App\Jobs\FanOutArticleNewsletter;
+use App\Jobs\SyncNewsletterSubscriber;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\NewsletterSetting;
@@ -119,4 +120,99 @@ test('a signed webhook unsubscribes, an unsigned one changes nothing', function 
 })->with([
     'single' => [['event' => 'subscriber.unsubscribed', 'email' => 'Reader@Example.com'], NewsletterStatus::Unsubscribed],
     'batch' => [['events' => [['type' => 'subscriber.bounced', 'subscriber' => ['email' => 'reader@example.com']]]], NewsletterStatus::Bounced],
+]);
+
+test('an outdated sync request cannot reactivate a reader who left', function (NewsletterStatus $status) {
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    Http::fake(['connect.mailerlite.com/api/subscribers' => Http::response(['data' => []])]);
+    $reader = NewsletterSubscriber::factory()->create(['status' => $status]);
+
+    app()->call([new SyncNewsletterSubscriber($reader->email, true), 'handle']);
+
+    Http::assertNothingSent();
+})->with([NewsletterStatus::Pending, NewsletterStatus::Unsubscribed, NewsletterStatus::Bounced, NewsletterStatus::Complained]);
+
+test('an outdated unsubscribe job cannot unsubscribe a reader who confirmed again', function () {
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    Http::fake(['connect.mailerlite.com/api/subscribers' => Http::response(['data' => []])]);
+    $reader = NewsletterSubscriber::factory()->active()->create();
+
+    app()->call([new SyncNewsletterSubscriber($reader->email, false), 'handle']);
+
+    Http::assertNothingSent();
+});
+
+test('confirmed readers are added to the general and language specific MailerLite groups', function () {
+    config(['newsletter.mailerlite.locale_groups.pl' => '88']);
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123', 'mailerlite_group_id' => '77']);
+    Http::fake(['connect.mailerlite.com/api/subscribers' => Http::response(['data' => []])]);
+    $reader = NewsletterSubscriber::factory()->active()->create(['locale' => 'pl']);
+
+    app()->call([new SyncNewsletterSubscriber($reader->email, true), 'handle']);
+
+    Http::assertSent(fn ($request) => $request['groups'] === ['77', '88']);
+});
+
+test('a bulk sync never reactivates a reader suppressed in MailerLite', function () {
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    Http::fake(['connect.mailerlite.com/api/subscribers' => Http::response(['data' => ['status' => 'unsubscribed']])]);
+    $reader = NewsletterSubscriber::factory()->active()->create();
+
+    app()->call([new SyncNewsletterSubscriber($reader->email, true, resubscribe: false), 'handle']);
+
+    Http::assertSent(fn ($request) => $request['status'] === 'active' && $request['resubscribe'] === false);
+    expect($reader->refresh()->status)->toBe(NewsletterStatus::Unsubscribed);
+});
+
+test('a bulk sync queues only confirmed readers without reactivation', function () {
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    $reader = NewsletterSubscriber::factory()->active()->create();
+    NewsletterSubscriber::factory()->create();
+    NewsletterSubscriber::factory()->create(['status' => NewsletterStatus::Unsubscribed]);
+    Queue::fake([SyncNewsletterSubscriber::class]);
+
+    $this->artisan('newsletter:sync-mailerlite')->assertSuccessful();
+
+    Queue::assertPushed(SyncNewsletterSubscriber::class, 1);
+    Queue::assertPushed(SyncNewsletterSubscriber::class, fn ($job) => $job->email === $reader->email && ! $job->resubscribe);
+    Http::assertNothingSent();
+});
+
+test('a bulk sync dry run does not send or queue subscriber addresses', function () {
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    NewsletterSubscriber::factory()->active()->create();
+    NewsletterSubscriber::factory()->create();
+    Queue::fake([SyncNewsletterSubscriber::class]);
+
+    $this->artisan('newsletter:sync-mailerlite', ['--dry-run' => true])
+        ->expectsOutput('1 confirmed subscribers would be queued.')
+        ->assertSuccessful();
+
+    Queue::assertNothingPushed();
+    Http::assertNothingSent();
+});
+
+test('bulk syncing is refused on the public demo', function () {
+    config(['demo.enabled' => true]);
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    NewsletterSubscriber::factory()->active()->create();
+    Queue::fake([SyncNewsletterSubscriber::class]);
+
+    $this->artisan('newsletter:sync-mailerlite')->assertFailed();
+
+    Queue::assertNothingPushed();
+    Http::assertNothingSent();
+});
+
+test('SES suppression is propagated to MailerLite with the corresponding status', function (NewsletterStatus $status, string $remoteStatus) {
+    NewsletterSetting::factory()->create(['mailerlite_api_key' => 'panel-key-123']);
+    Http::fake(['connect.mailerlite.com/api/subscribers' => Http::response(['data' => []])]);
+    $reader = NewsletterSubscriber::factory()->create(['status' => $status]);
+
+    app()->call([new SyncNewsletterSubscriber($reader->email, false), 'handle']);
+
+    Http::assertSent(fn ($request) => $request['status'] === $remoteStatus && ! isset($request['resubscribe']));
+})->with([
+    'bounce' => [NewsletterStatus::Bounced, 'bounced'],
+    'spam' => [NewsletterStatus::Complained, 'junk'],
 ]);

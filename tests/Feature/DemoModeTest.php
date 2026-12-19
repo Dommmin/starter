@@ -3,10 +3,12 @@
 use App\Actions\Demo\RebuildDemoDatabase;
 use App\Models\Article;
 use App\Models\Faq;
+use App\Models\NewsletterSubscriber;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoContent;
+use Database\Seeders\NewsletterSeeder;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
@@ -84,6 +86,7 @@ test('on the demo a refused form gets an error back, so it cannot report success
 
 test('on the demo visitors sign in with one click as the sample administrator and out again', function () {
     enableDemo();
+    config(['modules.newsletter' => true]);
     $this->seed(DatabaseSeeder::class);
     $demoAdmin = User::query()->where('email', DemoContent::USER_EMAIL)->sole();
 
@@ -93,6 +96,7 @@ test('on the demo visitors sign in with one click as the sample administrator an
     $this->assertAuthenticatedAs($demoAdmin);
 
     $this->get(route('admin.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('demo', true));
+    $this->get(route('admin.newsletter.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->has('items', 18));
 
     $this->post(route('logout'))->assertRedirect();
     $this->assertGuest();
@@ -228,3 +232,26 @@ test('the reset minute from the environment stays within the hour', function (?s
     'above the range' => ['75', 59],
     'below the range' => ['-3', 0],
 ]);
+
+test('the public demo includes stable synthetic newsletter subscribers without sending mail', function () {
+    enableDemo();
+    config(['modules.newsletter' => true]);
+    Notification::fake();
+    Queue::fake();
+
+    $this->seed(NewsletterSeeder::class);
+    $this->seed(NewsletterSeeder::class);
+
+    expect(NewsletterSubscriber::query()->count())->toBe(18)
+        ->and(NewsletterSubscriber::query()->distinct()->count('status'))->toBe(5);
+    Notification::assertNothingSent();
+    Queue::assertNothingPushed();
+});
+
+test('the newsletter demo seeder does not create samples on a normal installation', function () {
+    config(['demo.enabled' => false, 'modules.newsletter' => true]);
+
+    $this->seed(NewsletterSeeder::class);
+
+    expect(NewsletterSubscriber::query()->count())->toBe(0);
+});

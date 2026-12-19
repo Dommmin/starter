@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\HomeSections;
 
 use App\Actions\Audit\ShareRecordHistory;
+use App\Actions\Content\ShareContentRevisions;
 use App\Actions\Home\ListPortfolioProjectOptions;
 use App\Actions\Home\ListPricingServiceOptions;
 use App\Actions\Home\ReorderHomeSections;
@@ -75,9 +76,10 @@ class HomeSectionController extends Controller
     /**
      * Show the content form of the section.
      */
-    public function edit(Request $request, HomeSection $homeSection, ShareRecordHistory $recordHistory, ListPortfolioProjectOptions $projectOptions, ListPricingServiceOptions $serviceOptions): Response
+    public function edit(Request $request, HomeSection $homeSection, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions, ListPortfolioProjectOptions $projectOptions, ListPricingServiceOptions $serviceOptions): Response
     {
         $recordHistory->handle($request->user(), $homeSection);
+        $revisions->handle($request->user(), $homeSection);
 
         $pages = [];
         foreach ($this->pages->publishedInLocale($homeSection->locale) as $pageId => $translation) {

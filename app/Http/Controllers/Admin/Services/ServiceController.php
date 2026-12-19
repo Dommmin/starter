@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Admin\Services;
 
+use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Content\ReorderCatalog;
-use App\Actions\Content\SyncTranslations;
+use App\Actions\Content\ShareContentRevisions;
+use App\Actions\Services\CreateService;
 use App\Actions\Services\UpdateService;
 use App\Data\Admin\Content\CatalogOrderData;
 use App\Data\Admin\Content\CatalogOrderItemData;
@@ -15,6 +18,7 @@ use App\Data\Admin\Services\ServiceListFiltersData;
 use App\Data\Admin\Services\ServiceListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\ListPaginationData;
+use App\Enums\AuditAction;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Services\DestroyServicesRequest;
@@ -23,7 +27,10 @@ use App\Http\Requests\Admin\Services\ReorderServicesRequest;
 use App\Http\Requests\Admin\Services\StoreServiceRequest;
 use App\Http\Requests\Admin\Services\UpdateServiceRequest;
 use App\Models\Service;
+use App\Models\User;
+use App\Services\Content\ContentSnapshots;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +44,11 @@ use Inertia\Response;
  */
 class ServiceController extends Controller
 {
-    public function __construct(private readonly LocalizationConfig $config) {}
+    public function __construct(
+        private readonly LocalizationConfig $config,
+        private readonly RecordAuditEvent $audit,
+        private readonly ContentSnapshots $snapshots,
+    ) {}
 
     /**
      * Display the searchable, filterable, paginated list.
@@ -97,14 +108,12 @@ class ServiceController extends Controller
     /**
      * Store a new service.
      */
-    public function store(StoreServiceRequest $request, SyncTranslations $syncTranslations): RedirectResponse
+    public function store(StoreServiceRequest $request, CreateService $createService): RedirectResponse
     {
-        $service = DB::transaction(function () use ($request, $syncTranslations): Service {
-            $service = Service::query()->create($request->fieldValues());
-            $syncTranslations->handle($service->translations(), $request->translationValues() ?? []);
+        /** @var User $user */
+        $user = $request->user();
 
-            return $service;
-        });
+        $service = $createService->handle($request->fieldValues(), $request->translationValues(), $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.created')]);
 
@@ -114,8 +123,11 @@ class ServiceController extends Controller
     /**
      * Show the form for editing the service.
      */
-    public function edit(Request $request, Service $service): Response
+    public function edit(Request $request, Service $service, ShareRecordHistory $recordHistory, ShareContentRevisions $revisions): Response
     {
+        $recordHistory->handle($request->user(), $service);
+        $revisions->handle($request->user(), $service);
+
         return Inertia::render('admin/services/edit', $this->editor($request, ServiceFormData::fromModel($service->load('translations')), $service));
     }
 
@@ -134,9 +146,15 @@ class ServiceController extends Controller
     /**
      * Permanently delete the service (administrators only).
      */
-    public function destroy(Service $service): RedirectResponse
+    public function destroy(Request $request, Service $service): RedirectResponse
     {
-        $service->delete();
+        DB::transaction(function () use ($request, $service): void {
+            $this->audit->handle(AuditAction::ServiceDeleted, $service, $request->user(), AuditChanges::deleted($service, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
+
+            $this->snapshots->forget($service);
+
+            $service->delete();
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.deleted')]);
 
@@ -155,6 +173,12 @@ class ServiceController extends Controller
 
             foreach ($records as $record) {
                 Gate::forUser($request->user())->authorize('delete', $record);
+            }
+
+            foreach ($records as $record) {
+                $this->audit->handle(AuditAction::ServiceDeleted, $record, $request->user(), AuditChanges::deleted($record, UpdateService::AUDITED_FIELDS, UpdateService::REDACTED_FIELDS));
+
+                $this->snapshots->forget($record);
             }
 
             return Service::query()->whereKey($records->modelKeys())->delete();

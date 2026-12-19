@@ -16,11 +16,15 @@ class AuditLogIndexData extends Data
     /**
      * @param  list<AuditLogListItemData>  $items
      * @param  list<AuditAction>  $actions  Options of the action filter.
+     * @param  list<string>  $subjectTypes  Options of the record type filter.
+     * @param  list<AuditActorOptionData>  $actors  Options of the actor filter.
      */
     public function __construct(
         public array $items,
         public ListPaginationData $pagination,
         public AuditLogListFiltersData $filters,
         public array $actions,
+        public array $subjectTypes,
+        public array $actors,
     ) {}
 }

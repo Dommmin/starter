@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\NewsletterStatus;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\AuditLog;
@@ -102,3 +103,14 @@ test('the article editor offers sending only to those who may send', function (s
             ? $page->where('newsletterSend', [['locale' => $translation->locale, 'sentAt' => null]])
             : $page->missing('newsletterSend'));
 })->with([['admin', true], ['editor', false]]);
+
+test('an administrator can filter suppressed newsletter subscribers', function (NewsletterStatus $status) {
+    $subscriber = NewsletterSubscriber::factory()->create(['status' => $status]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.newsletter.index', ['status' => $status->value]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('items', 1)
+            ->where('items.0.id', $subscriber->id)
+            ->where('items.0.status', $status->value));
+})->with([NewsletterStatus::Bounced, NewsletterStatus::Complained]);

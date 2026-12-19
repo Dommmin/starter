@@ -154,6 +154,13 @@ export default function AdminNewsletterSettings() {
                                     'admin.newsletter.integrationDescription',
                                 )}
                             >
+                                <Button
+                                    variant="link"
+                                    href="https://dashboard.mailerlite.com/"
+                                    external
+                                >
+                                    {t('admin.newsletter.openMailerLite')}
+                                </Button>
                                 <PasswordField
                                     name="mailerlite_api_key"
                                     label={t('admin.newsletter.apiKey')}

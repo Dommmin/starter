@@ -18,9 +18,10 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 class MenuItemRepository
 {
     /**
-     * Every item of one menu, parents first and siblings in their order,
-     * with the target translations in the menu locale that may be visible:
-     * published page translations and published article translations
+     * Every visible item of one menu, parents first and siblings in their
+     * order, with the target translations in the menu locale that may be
+     * visible: hidden items and the children of a hidden parent are left
+     * out. Published page translations and published article translations
      * (including scheduled ones, which the caller filters by date).
      *
      * @return Collection<int, MenuItem>
@@ -28,6 +29,8 @@ class MenuItemRepository
     public function publicMenu(MenuLocation $location, string $locale): Collection
     {
         return $this->menuQuery($location, $locale)
+            ->where('hidden', false)
+            ->whereDoesntHave('parent', fn (Builder $query) => $query->where('hidden', true))
             ->with([
                 'pageTranslations' => fn (Relation $query) => $query
                     ->where('locale', $locale)

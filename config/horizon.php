@@ -207,6 +207,12 @@ return [
          * longest job timeout (80 s, GenerateImageVariants) < supervisor
          * timeout (85 s) < Redis retry_after (REDIS_QUEUE_RETRY_AFTER, 90 s)
          * < systemd/Compose stop grace period (100 s).
+         *
+         * Assistant chat messages run on their own connection and queue, so a
+         * long chat run cannot change the retry window of the jobs above.
+         * Their chain: job timeout (600 s, RunChatMessage) < supervisor
+         * timeout (630 s) < Redis retry_after (ASSISTANT_QUEUE_RETRY_AFTER,
+         * 660 s). A chat run is never retried (tries 1).
          */
         'supervisor-default' => [
             'connection' => 'redis',
@@ -223,6 +229,21 @@ return [
             'timeout' => 85,
             'nice' => 0,
         ],
+
+        'supervisor-assistant' => [
+            'connection' => 'redis-assistant',
+            'queue' => ['assistant'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'minProcesses' => 1,
+            'maxProcesses' => 2,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 256,
+            'tries' => 1,
+            'timeout' => 630,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -232,16 +253,28 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+
+            'supervisor-assistant' => [
+                'maxProcesses' => 2,
+            ],
         ],
 
         'staging' => [
             'supervisor-default' => [
                 'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 2),
             ],
+
+            'supervisor-assistant' => [
+                'maxProcesses' => 2,
+            ],
         ],
 
         'local' => [
             'supervisor-default' => [
+                'maxProcesses' => 2,
+            ],
+
+            'supervisor-assistant' => [
                 'maxProcesses' => 2,
             ],
         ],

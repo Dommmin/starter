@@ -162,7 +162,10 @@ test('an admin browses the audit log filtered by action, newest first', function
             ->where('filters.sort', 'created_at')
             ->where('filters.direction', 'desc')
             ->where('actions', AuditAction::values())
-            ->missing('items.0.changes')
+            ->where('items.0.changes.0.field', 'en.title')
+            ->where('items.0.changes.0.old', 'Old title')
+            ->where('items.0.changes.0.new', 'New title')
+            ->where('items.0.changes.0.redacted', false)
             ->where('auth.can.viewAudit', true)
         );
 

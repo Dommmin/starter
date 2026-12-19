@@ -32,7 +32,7 @@ test('an administrator cannot reach or change a disabled module', function () {
     $this->actingAs($admin)->delete(route('admin.faqs.destroy', $faq))->assertNotFound();
     $this->actingAs($admin)->get(route('admin.import.show', 'faqs'))->assertNotFound();
     $this->actingAs($admin)->get(route('admin.index'))
-        ->assertInertia(fn (Assert $assert) => $assert->where('disabledModules', ['faq']));
+        ->assertInertia(fn (Assert $assert) => $assert->where('disabledModules', ['faq', 'lead_magnets']));
 
     expect($admin->can('viewAny', Faq::class))->toBeFalse()
         ->and(Faq::query()->count())->toBe(1);
@@ -57,7 +57,7 @@ test('a disabled module disappears from search, llms.txt and page sections', fun
 });
 
 test('enabled modules share nothing extra and keep their pages', function () {
-    config(['modules.faq' => true]);
+    config(['modules.faq' => true, 'modules.lead_magnets' => true]);
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)->get(route('admin.faqs.index'))

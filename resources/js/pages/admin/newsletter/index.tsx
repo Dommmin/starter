@@ -107,6 +107,8 @@ export default function AdminNewsletterIndex() {
                                 'active',
                                 'pending',
                                 'unsubscribed',
+                                'bounced',
+                                'complained',
                             ] as const
                         ).map((value) => ({
                             value,

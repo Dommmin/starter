@@ -6,7 +6,6 @@ use App\Models\SiteSetting;
 use App\Services\Ops\OpsAlerter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     Mail::fake();
@@ -38,9 +37,15 @@ test('alerts fall back to the environment recipient when the panel has none', fu
 })->with([null, '']);
 
 test('an alert still reaches the environment recipient when the database cannot be read', function () {
-    Schema::drop('site_settings');
+    SiteSetting::addGlobalScope('database_down', function (): never {
+        throw new RuntimeException('SQLSTATE[08006]: connection refused');
+    });
 
-    app(OpsAlerter::class)->critical('database_down');
+    try {
+        app(OpsAlerter::class)->critical('database_down');
+    } finally {
+        SiteSetting::clearBootedModels();
+    }
 
     Mail::assertSent(OpsAlertMail::class, fn (OpsAlertMail $mail): bool => $mail->hasTo('env-ops@acme.test'));
 });

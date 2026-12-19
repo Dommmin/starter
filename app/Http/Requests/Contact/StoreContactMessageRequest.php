@@ -144,6 +144,7 @@ class StoreContactMessageRequest extends FormRequest
             ContactFieldType::Text => [$presence, 'string', 'max:'.$field->type->maxLength(), 'regex:/^[^\p{C}]*$/u'],
             ContactFieldType::Textarea => [$presence, 'string', 'max:'.$field->type->maxLength()],
             ContactFieldType::Select => [$presence, 'string', Rule::in($field->optionValues())],
+            ContactFieldType::Date => [$presence, 'date_format:Y-m-d', 'after_or_equal:today'],
             ContactFieldType::Checkbox => $field->required ? ['accepted'] : ['nullable', 'boolean'],
         };
     }

@@ -1768,6 +1768,7 @@ return [
             'text' => 'Short text',
             'textarea' => 'Long text',
             'select' => 'Choice from a list',
+            'date' => 'Date',
             'checkbox' => 'Checkbox',
         ],
         'errors' => [

@@ -2,26 +2,30 @@
 
 namespace App\Notifications\Newsletter;
 
+use App\Models\NewsletterSetting;
 use App\Models\NewsletterSubscriber;
+use App\Services\Newsletter\NewsletterMailer;
+use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Middleware\RateLimited;
 use Symfony\Component\Mime\Email;
 
 /**
  * A queued mail to a subscriber, in their language. Encrypted in the queue
- * because the payload holds signed links.
+ * because the payload holds signed links. Retried for a day: a released job
+ * of the rate limiter or a temporary refusal of SES must not lose the tail of
+ * a send.
  */
 abstract class NewsletterMail extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
-
     /** @var list<int> */
-    public array $backoff = [10, 60];
+    public array $backoff = [60, 900, 3600];
 
     public int $timeout = 30;
 
@@ -40,6 +44,21 @@ abstract class NewsletterMail extends Notification implements ShouldBeEncrypted,
         return ['mail'];
     }
 
+    public function retryUntil(): DateTime
+    {
+        return now()->addDay()->toDateTime();
+    }
+
+    /**
+     * The sending pace of the SES account, shared by the whole application.
+     *
+     * @return list<RateLimited>
+     */
+    public function middleware(?NewsletterSubscriber $notifiable = null, string $channel = 'mail'): array
+    {
+        return [new RateLimited(NewsletterMailer::RATE_LIMITER)];
+    }
+
     /**
      * @param  array<string, string>  $replace
      */
@@ -48,9 +67,29 @@ abstract class NewsletterMail extends Notification implements ShouldBeEncrypted,
         $replace = ['app' => (string) config('app.name'), ...$replace];
         $prefix = "public.newsletter.mail.{$key}";
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject(__("{$prefix}.subject", $replace, $subscriber->locale))
             ->line(__("{$prefix}.line", $replace, $subscriber->locale));
+
+        $setting = NewsletterSetting::current();
+        $from = NewsletterMailer::from($setting);
+        $mail->from($from['address'], $from['name']);
+
+        $mailer = NewsletterMailer::mailer($setting);
+
+        if ($mailer !== null) {
+            $mail->mailer($mailer);
+        }
+
+        $configurationSet = NewsletterMailer::configurationSet($setting);
+
+        if ($configurationSet !== null) {
+            $mail->withSymfonyMessage(function (Email $message) use ($configurationSet): void {
+                $message->getHeaders()->addTextHeader('X-SES-CONFIGURATION-SET', $configurationSet);
+            });
+        }
+
+        return $mail;
     }
 
     /**

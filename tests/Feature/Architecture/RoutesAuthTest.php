@@ -54,6 +54,7 @@ $routesAuthPublic = [
     'POST newsletter-subscriptions/{subscriber}/unsubscribe' => 'wypisanie i one-click z klienta poczty, podpis zamiast CSRF',
     'GET newsletter-subscriptions/{subscriber}/download' => 'plik w prezencie: podpisany, wygasający link dla aktywnego subskrybenta',
     'POST webhooks/mailerlite' => 'webhook MailerLite weryfikowany podpisem HMAC (moduł newsletter)',
+    'POST webhooks/ses' => 'webhook SES/SNS weryfikowany podpisem certyfikatu AWS (moduł newsletter)',
     'GET shared-preview/{token}' => 'podgląd szkicu dla klienta: tajny, wygasający i odwoływalny token (throttle, noindex)',
     'GET auth/{provider}' => 'przekierowanie do Google lub GitHub (moduł social_login, throttle, 404 dla innych dostawców)',
     'GET auth/{provider}/callback' => 'powrót od Google lub GitHub przed sesją: state i kod sprawdza Socialite (moduł social_login, throttle)',

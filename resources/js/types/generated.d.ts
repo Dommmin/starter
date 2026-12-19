@@ -2290,7 +2290,13 @@ declare namespace App {
             | 'search'
             | 'article_api'
             | 'social_login';
-        export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
+        export type NewsletterDelivery = 'app' | 'ses';
+        export type NewsletterStatus =
+            | 'pending'
+            | 'active'
+            | 'unsubscribed'
+            | 'bounced'
+            | 'complained';
         export type PanelNotificationKind =
             | 'contactReceived'
             | 'contactFailed'
@@ -2399,6 +2405,16 @@ declare namespace App {
             | 'project'
             | 'service';
         export type SeoAuditStatus = 'running' | 'finished' | 'failed';
+        export type SesRegion =
+            | 'eu-central-1'
+            | 'eu-west-1'
+            | 'eu-west-2'
+            | 'eu-west-3'
+            | 'eu-north-1'
+            | 'eu-south-1'
+            | 'us-east-1'
+            | 'us-east-2'
+            | 'us-west-2';
         export type SocialLoginOutcome =
             | 'logged_in'
             | 'linked'

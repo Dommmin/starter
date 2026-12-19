@@ -8,6 +8,7 @@ use App\Models\ArticleTranslation;
 use App\Models\Comment;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
+use App\Models\NewsletterSetting;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\User;
@@ -19,6 +20,7 @@ use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
 use App\Services\Localization\LocalizedUrlGenerator;
+use App\Services\Newsletter\NewsletterMailer;
 use App\Services\ResponseCache\PageCache;
 use App\Support\Assistant\AiCredentials;
 use App\Support\Assistant\GuardAiEndpointRequests;
@@ -170,6 +172,11 @@ class AppServiceProvider extends ServiceProvider
                     ->by('contact-email|'.hash('sha256', $email)),
             ];
         });
+
+        // The pace of the SES account, read from the panel settings per job.
+        RateLimiter::for(NewsletterMailer::RATE_LIMITER, fn (): Limit => Limit::perSecond(
+            max(1, NewsletterSetting::current()->ses_rate_per_second),
+        ));
 
         RateLimiter::for('content-api', fn (Request $request): Limit => Limit::perMinute(30)
             ->by('content-api|'.$request->ip()));

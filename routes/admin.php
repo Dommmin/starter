@@ -483,6 +483,10 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
                 ->name('newsletter.settings.update')
                 ->can('updateSettings', NewsletterSubscriber::class)
                 ->middleware('password.confirm');
+            Route::post('/newsletter/settings/test', [NewsletterSettingsController::class, 'test'])
+                ->name('newsletter.settings.test')
+                ->can('updateSettings', NewsletterSubscriber::class)
+                ->middleware(['password.confirm', 'throttle:5,1']);
             Route::post('/articles/{article}/newsletter', [ArticleNewsletterController::class, 'store'])
                 ->name('articles.newsletter.store')
                 ->can('send', NewsletterSubscriber::class);

@@ -2636,7 +2636,6 @@ return [
                 'openSettings' => 'Otwórz ustawienia AI',
             ],
             'set' => [
-                'failed' => 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
                 'title' => 'Zmiany do zatwierdzenia',
                 'status' => [
                     'open' => 'Szkic',
@@ -2649,6 +2648,7 @@ return [
                 'undone' => 'Cofnięto',
                 'pruned' => 'Nie można cofnąć',
                 'open' => 'Otwórz',
+                'openNamed' => 'Otwórz: :title',
                 'undo' => 'Cofnij',
                 'undoNamed' => 'Cofnij: :title',
                 'force' => 'Cofnij mimo to',

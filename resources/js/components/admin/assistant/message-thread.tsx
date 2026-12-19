@@ -45,6 +45,12 @@ export function MessageThread({
         return <Skeleton lines={3} />;
     }
 
+    const examples: Record<(typeof EXAMPLE_KEYS)[number], string> = {
+        page: t('admin.assistant.chat.examples.page'),
+        faq: t('admin.assistant.chat.examples.faq'),
+        tone: t('admin.assistant.chat.examples.tone'),
+    };
+
     const errorTitles: Record<(typeof ERROR_CODES)[number], string> = {
         budget: t('admin.assistant.chat.errors.budget'),
         provider: t('admin.assistant.chat.errors.provider'),
@@ -73,9 +79,7 @@ export function MessageThread({
                     action={
                         <Stack gap="tight" align="center">
                             {EXAMPLE_KEYS.map((key) => {
-                                const text = t(
-                                    `admin.assistant.chat.examples.${key}`,
-                                );
+                                const text = examples[key];
 
                                 return (
                                     <Button

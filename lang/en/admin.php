@@ -2632,7 +2632,6 @@ return [
                 'openSettings' => 'Open the AI settings',
             ],
             'set' => [
-                'failed' => 'The change could not be saved. Try again.',
                 'title' => 'Changes to approve',
                 'status' => [
                     'open' => 'Draft',
@@ -2645,6 +2644,7 @@ return [
                 'undone' => 'Undone',
                 'pruned' => 'Cannot be undone',
                 'open' => 'Open',
+                'openNamed' => 'Open: :title',
                 'undo' => 'Undo',
                 'undoNamed' => 'Undo: :title',
                 'force' => 'Undo anyway',

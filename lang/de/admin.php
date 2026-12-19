@@ -2632,7 +2632,6 @@ return [
                 'openSettings' => 'KI-Einstellungen öffnen',
             ],
             'set' => [
-                'failed' => 'Die Änderung konnte nicht gespeichert werden. Versuche es erneut.',
                 'title' => 'Änderungen zur Freigabe',
                 'status' => [
                     'open' => 'Entwurf',
@@ -2645,6 +2644,7 @@ return [
                 'undone' => 'Zurückgenommen',
                 'pruned' => 'Nicht rücknehmbar',
                 'open' => 'Öffnen',
+                'openNamed' => 'Öffnen: :title',
                 'undo' => 'Zurücknehmen',
                 'undoNamed' => 'Zurücknehmen: :title',
                 'force' => 'Trotzdem zurücknehmen',

@@ -22,8 +22,18 @@ const listeners: Record<string, ((event?: unknown) => void)[]> = {};
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
-    Link: ({ children, href }: { children: ReactNode; href: string }) => (
-        <a href={href}>{children}</a>
+    Link: ({
+        children,
+        href,
+        'aria-label': ariaLabel,
+    }: {
+        children: ReactNode;
+        href: string;
+        'aria-label'?: string;
+    }) => (
+        <a href={href} aria-label={ariaLabel}>
+            {children}
+        </a>
     ),
     router: {
         post: (
@@ -139,6 +149,51 @@ function labels(container: HTMLElement): string[] {
     );
 }
 
+function changeSet(
+    overrides: Partial<App.Data.ChangeLog.ChangeSetData> = {},
+): App.Data.ChangeLog.ChangeSetData {
+    return {
+        id: 9,
+        source: 'assistant' as const,
+        status: 'open' as const,
+        summary: null,
+        createdAt: null,
+        undoneAt: null,
+        entries: [entry()],
+        ...overrides,
+    };
+}
+
+/** Renders the same screen again, the way Inertia swaps the page props. */
+async function rerender(pageProps: ChatProps): Promise<void> {
+    const root = roots[roots.length - 1];
+
+    await act(async () => {
+        root.render(
+            <I18nProvider initialPage={initialPage}>
+                <AdminAssistantChat {...pageProps} />
+            </I18nProvider>,
+        );
+    });
+}
+
+/** Fires `inertia:start` the way the router does: `{ detail: { visit } }`. */
+async function fireStart(visit: Record<string, unknown>): Promise<void> {
+    await act(async () => {
+        listeners.start?.forEach((callback) => callback({ detail: { visit } }));
+    });
+}
+
+function pressEnter(field: HTMLTextAreaElement): void {
+    field.dispatchEvent(
+        new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        }),
+    );
+}
+
 afterEach(async () => {
     await act(async () => roots.splice(0).forEach((root) => root.unmount()));
     document.body.replaceChildren();
@@ -218,8 +273,10 @@ describe('assistant chat screen', () => {
             }),
         );
 
-        await act(async () => {
-            listeners.start?.forEach((callback) => callback());
+        await fireStart({
+            method: 'get',
+            url: '/admin/assistant/chat/c1',
+            only: ['messages', 'run', 'changeSet'],
         });
 
         expect(text(container)).toContain('admin.assistant.chat.working');
@@ -236,12 +293,47 @@ describe('assistant chat screen', () => {
             }),
         );
 
-        await act(async () => {
-            listeners.start?.forEach((callback) => callback());
-        });
+        await fireStart({ method: 'get', url: '/admin/assistant/chat/c2' });
 
         expect(text(container)).not.toContain('Add a page');
         expect(container.querySelector('textarea')).not.toBeNull();
+    });
+
+    it('keeps the thread while a command, an undo or a publish is sent', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                messages: [
+                    { role: 'user', content: 'Add a page', createdAt: null },
+                ],
+            }),
+        );
+
+        await fireStart({ method: 'post', url: '/admin/assistant/chat' });
+        expect(text(container)).toContain('Add a page');
+
+        await fireStart({
+            method: 'post',
+            url: '/admin/change-entries/1/undo',
+        });
+        expect(text(container)).toContain('Add a page');
+
+        await fireStart({
+            method: 'post',
+            url: '/admin/change-sets/9/publish',
+        });
+        expect(text(container)).toContain('Add a page');
+
+        // The same conversation again, and a poll of it, load no other thread.
+        await fireStart({ method: 'get', url: '/admin/assistant/chat/c1' });
+        expect(text(container)).toContain('Add a page');
+
+        await fireStart({
+            method: 'get',
+            url: '/admin/assistant/chat/c1',
+            only: ['messages', 'run'],
+        });
+        expect(text(container)).toContain('Add a page');
     });
 
     it('sends the command with the conversation of the thread', async () => {
@@ -380,20 +472,9 @@ describe('assistant chat screen', () => {
         expect(posts[1]?.data).toEqual({ force: true });
     });
 
-    it('reports what publishing did and leaves the card read-only', async () => {
+    it('reports what publishing did and keeps every step undoable', async () => {
         const container = await render(
-            props({
-                conversationId: 'c1',
-                changeSet: {
-                    id: 9,
-                    source: 'assistant' as const,
-                    status: 'open' as const,
-                    summary: null,
-                    createdAt: null,
-                    undoneAt: null,
-                    entries: [entry()],
-                },
-            }),
+            props({ conversationId: 'c1', changeSet: changeSet() }),
         );
         const publish = Array.from(container.querySelectorAll('button')).find(
             (button) =>
@@ -418,6 +499,10 @@ describe('assistant chat screen', () => {
         });
 
         expect(posts[0]?.url).toBe('/admin/change-sets/9/publish');
+        // The dialog stays open, with its own question, while the request runs.
+        expect(dialogText()).toContain(
+            'admin.assistant.chat.set.publishConfirmTitle',
+        );
 
         await act(async () => {
             posts[0]?.options.onSuccess?.({
@@ -429,12 +514,160 @@ describe('assistant chat screen', () => {
                     },
                 },
             });
+            posts[0]?.options.onFinish?.();
         });
 
         expect(text(container)).toContain('admin.assistant.chat.set.published');
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.status.published',
+        );
         expect(labels(container)).not.toContain(
             'admin.assistant.chat.set.publish',
         );
+        expect(labels(container)).not.toContain(
+            'admin.assistant.chat.set.discard',
+        );
+        // Undoing a published step restores the data from before the assistant.
+        expect(labels(container)).toContain('admin.assistant.chat.set.undo');
+        expect(
+            container.querySelector(
+                'a[aria-label*="admin.assistant.chat.set.openNamed"]',
+            ),
+        ).not.toBeNull();
+        expect(
+            container.querySelector('a[href="/admin/pages/5/edit"]'),
+        ).not.toBeNull();
+    });
+
+    it('never shows the outcome of one set on the set of another conversation', async () => {
+        const container = await render(
+            props({ conversationId: 'c1', changeSet: changeSet() }),
+        );
+        const publish = Array.from(container.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent === 'admin.assistant.chat.set.publish',
+        );
+
+        await act(async () => {
+            publish?.click();
+        });
+
+        const confirm = Array.from(document.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent ===
+                'admin.assistant.chat.set.publishConfirm',
+        );
+
+        await act(async () => {
+            confirm?.click();
+        });
+        await act(async () => {
+            posts[0]?.options.onSuccess?.({
+                flash: {
+                    publishOutcome: {
+                        published: [1],
+                        conflicts: [],
+                        refused: [],
+                    },
+                },
+            });
+            posts[0]?.options.onFinish?.();
+        });
+
+        expect(text(container)).toContain('admin.assistant.chat.set.published');
+
+        await rerender(
+            props({
+                conversationId: 'c2',
+                changeSet: changeSet({
+                    id: 10,
+                    entries: [entry({ id: 2, title: 'Contact' })],
+                }),
+            }),
+        );
+
+        expect(text(container)).not.toContain(
+            'admin.assistant.chat.set.published',
+        );
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.status.open',
+        );
+        expect(labels(container)).toEqual(
+            expect.arrayContaining([
+                'admin.assistant.chat.set.publish',
+                'admin.assistant.chat.set.discard',
+            ]),
+        );
+    });
+
+    it('blocks publish, discard and undo while the answer is being written', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                run: { id: 3, status: 'queued', error: null, updatedAt: null },
+                changeSet: changeSet(),
+            }),
+        );
+
+        for (const name of ['publish', 'discard', 'undo']) {
+            const button = Array.from(
+                container.querySelectorAll('button'),
+            ).find(
+                (candidate) =>
+                    candidate.textContent ===
+                    `admin.assistant.chat.set.${name}`,
+            );
+
+            expect(button?.disabled).toBe(true);
+        }
+    });
+
+    it('gives the caret back to the composer when the answer is done', async () => {
+        const container = await render(props({ conversationId: 'c1' }));
+        const field = container.querySelector(
+            'textarea',
+        ) as HTMLTextAreaElement;
+        const example = Array.from(container.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent === 'admin.assistant.chat.examples.page',
+        );
+
+        await act(async () => {
+            example?.click();
+        });
+
+        field.focus();
+        expect(document.activeElement).toBe(field);
+
+        await act(async () => {
+            pressEnter(field);
+        });
+        expect(posts).toHaveLength(1);
+
+        const running = props({
+            conversationId: 'c1',
+            messages: [
+                { role: 'user', content: 'Add a page', createdAt: null },
+            ],
+            run: { id: 3, status: 'running', error: null, updatedAt: null },
+        });
+
+        await rerender(running);
+        expect(field.disabled).toBe(true);
+        // A disabled field drops the focus in the browser: the caret goes
+        // somewhere else while the answer is written.
+        const elsewhere = document.createElement('button');
+        document.body.append(elsewhere);
+        elsewhere.focus();
+        expect(document.activeElement).not.toBe(field);
+
+        await rerender({
+            ...running,
+            run: { id: 3, status: 'done', error: null, updatedAt: null },
+        });
+
+        expect(field.disabled).toBe(false);
+        expect(document.activeElement).toBe(field);
     });
 
     it('explains why the assistant is unavailable and offers no composer', async () => {

@@ -63,6 +63,13 @@ export function ChangeSetCard({
     const isOpen = changeSet.status === 'open' && outcome === null;
     const actionsDisabled = isRunActive || isSubmitting;
 
+    const statusKey = outcome === null ? changeSet.status : 'published';
+    const statusLabels: Record<ChangeSet['status'], string> = {
+        open: t('admin.assistant.chat.set.status.open'),
+        published: t('admin.assistant.chat.set.status.published'),
+        discarded: t('admin.assistant.chat.set.status.discarded'),
+    };
+
     function post(
         url: string,
         data: RequestPayload,
@@ -70,8 +77,9 @@ export function ChangeSetCard({
     ) {
         setIsSubmitting(true);
         setServerError(null);
-        setDialog(null);
 
+        // The dialog stays open, with its pending state, until the request
+        // is done; closing it earlier would swap its question for another.
         router.post(url, data, {
             preserveScroll: true,
             onSuccess: (page) => onSuccess?.((page.flash ?? {}) as Flash),
@@ -80,7 +88,10 @@ export function ChangeSetCard({
                     Object.values(errors)[0] ??
                         t('admin.assistant.chat.set.failed'),
                 ),
-            onFinish: () => setIsSubmitting(false),
+            onFinish: () => {
+                setIsSubmitting(false);
+                setDialog(null);
+            },
         });
     }
 
@@ -135,7 +146,12 @@ export function ChangeSetCard({
             end: isSettled ? undefined : (
                 <Inline gap="tight" align="center">
                     {entry.editUrl && (
-                        <Link href={entry.editUrl}>
+                        <Link
+                            href={entry.editUrl}
+                            ariaLabel={t('admin.assistant.chat.set.openNamed', {
+                                title: entry.title,
+                            })}
+                        >
                             {t('admin.assistant.chat.set.open')}
                         </Link>
                     )}
@@ -187,13 +203,7 @@ export function ChangeSetCard({
                                     : 'neutral'
                             }
                         >
-                            {t(
-                                `admin.assistant.chat.set.status.${
-                                    outcome === null
-                                        ? changeSet.status
-                                        : 'published'
-                                }`,
-                            )}
+                            {statusLabels[statusKey]}
                         </Badge>
                     </Inline>
                     {changeSet.summary && (

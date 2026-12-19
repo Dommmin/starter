@@ -61,6 +61,17 @@ function pressEnter(
     field.dispatchEvent(event);
 }
 
+/** Renders the same tree again, the way a parent re-renders its children. */
+async function rerender(node: ReactNode): Promise<void> {
+    const root = roots[roots.length - 1];
+
+    await act(async () => {
+        root.render(
+            <I18nProvider initialPage={initialPage}>{node}</I18nProvider>,
+        );
+    });
+}
+
 afterEach(async () => {
     await act(async () => roots.splice(0).forEach((root) => root.unmount()));
     document.body.replaceChildren();
@@ -150,6 +161,32 @@ describe('ChatComposer', () => {
         });
         expect(onSubmit).not.toHaveBeenCalled();
     });
+
+    it('gives the caret back when the field is enabled again', async () => {
+        const onSubmit = vi.fn();
+        const container = await render(<Composer onSubmit={onSubmit} />);
+        const field = container.querySelector(
+            'textarea',
+        ) as HTMLTextAreaElement;
+
+        field.focus();
+        await act(async () => {
+            pressEnter(field);
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+
+        await rerender(<Composer onSubmit={onSubmit} disabled />);
+        // A disabled field drops the focus in the browser: the caret goes
+        // somewhere else until the field is usable again.
+        const elsewhere = document.createElement('button');
+        document.body.append(elsewhere);
+        elsewhere.focus();
+        expect(document.activeElement).not.toBe(field);
+
+        await rerender(<Composer onSubmit={onSubmit} />);
+
+        expect(document.activeElement).toBe(field);
+    });
 });
 
 describe('ChatThread', () => {
@@ -167,6 +204,17 @@ describe('ChatThread', () => {
 
         expect(log.getAttribute('aria-live')).toBe('polite');
         expect(log.getAttribute('aria-label')).toBe('Conversation');
+        // The first paint jumps: there is nothing to animate from.
+        expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+
+        scrollTo.mockClear();
+        await rerender(
+            <ChatThread label="Conversation">
+                <p>First</p>
+                <p>Second</p>
+            </ChatThread>,
+        );
+
         expect(scrollTo).toHaveBeenCalledWith({
             top: 0,
             behavior: 'smooth',

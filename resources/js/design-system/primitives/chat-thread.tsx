@@ -27,9 +27,13 @@ function prefersReducedMotion(): boolean {
 export function ChatThread({ label, children }: ChatThreadProps) {
     const logRef = useRef<HTMLDivElement | null>(null);
     const isAtBottom = useRef(true);
+    const hasPainted = useRef(false);
 
     useEffect(() => {
         const log = logRef.current;
+        const isFirstPaint = !hasPainted.current;
+
+        hasPainted.current = true;
 
         if (log === null || !isAtBottom.current) {
             return;
@@ -39,9 +43,13 @@ export function ChatThread({ label, children }: ChatThreadProps) {
             return;
         }
 
+        // The first paint jumps: there is no earlier position to animate
+        // from, and a smooth scroll would report the reader as "not at the
+        // bottom" while it runs.
         log.scrollTo({
             top: log.scrollHeight,
-            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+            behavior:
+                isFirstPaint || prefersReducedMotion() ? 'auto' : 'smooth',
         });
     }, [children]);
 

@@ -28,7 +28,32 @@ const POLLED_PROPS = [
     'changeSet',
 ];
 
-const UNAVAILABLE_REASONS = ['disabled', 'feature', 'queue', 'provider'];
+const UNAVAILABLE_REASONS = [
+    'disabled',
+    'feature',
+    'queue',
+    'provider',
+] as const;
+
+type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
+
+/** The conversation a visit of this screen opens, `null` for a new one. */
+function conversationOf(url: string | URL | undefined): string | null {
+    if (url === undefined) {
+        return null;
+    }
+
+    const base = chat.definition.url.split('/{')[0];
+    const { pathname } = new URL(String(url), window.location.origin);
+
+    if (!pathname.startsWith(base)) {
+        return null;
+    }
+
+    const rest = pathname.slice(base.length).replace(/^\/+|\/+$/g, '');
+
+    return rest === '' ? null : rest;
+}
 
 /**
  * The assistant screen: the conversations of the author, the thread of the
@@ -52,6 +77,7 @@ export default function AdminAssistantChat({
 
     const isRunActive = run?.status === 'queued' || run?.status === 'running';
     const isRunActiveRef = useRef(isRunActive);
+    const conversationIdRef = useRef(conversationId);
 
     const { start, stop } = usePoll(
         POLL_INTERVAL_MS,
@@ -74,16 +100,40 @@ export default function AdminAssistantChat({
     }, [isRunActive]);
 
     useEffect(() => {
+        conversationIdRef.current = conversationId;
+    }, [conversationId]);
+
+    useEffect(() => {
         const stopListening = router.on('start', (event) => {
             const visit = (
                 event as unknown as
-                    | { detail?: { visit?: { only?: string[] } } }
+                    | {
+                          detail?: {
+                              visit?: {
+                                  method?: string;
+                                  url?: string | URL;
+                                  only?: string[];
+                              };
+                          };
+                      }
                     | undefined
             )?.detail?.visit;
 
-            // A poll of a running answer must never replace the thread with
-            // the skeleton of a conversation that is still loading.
-            if (isRunActiveRef.current || visit?.only !== undefined) {
+            // Only opening another conversation replaces the thread with the
+            // skeleton: a poll of a running answer refreshes this thread, and
+            // sending, undoing or publishing stays on the same conversation.
+            if (visit === undefined || isRunActiveRef.current) {
+                return;
+            }
+
+            if (
+                visit.only !== undefined ||
+                (visit.method ?? '').toLowerCase() !== 'get'
+            ) {
+                return;
+            }
+
+            if (conversationOf(visit.url) === conversationIdRef.current) {
                 return;
             }
 
@@ -117,8 +167,16 @@ export default function AdminAssistantChat({
         />
     );
 
-    const reasonKey = UNAVAILABLE_REASONS.includes(reason ?? '')
-        ? reason
+    const unavailableReasons: Record<UnavailableReason, string> = {
+        disabled: t('admin.assistant.chat.unavailable.disabled'),
+        feature: t('admin.assistant.chat.unavailable.feature'),
+        queue: t('admin.assistant.chat.unavailable.queue'),
+        provider: t('admin.assistant.chat.unavailable.provider'),
+    };
+    const reasonKey: UnavailableReason = UNAVAILABLE_REASONS.includes(
+        reason as UnavailableReason,
+    )
+        ? (reason as UnavailableReason)
         : 'disabled';
 
     return (
@@ -173,6 +231,7 @@ export default function AdminAssistantChat({
                                     />
                                     {changeSet && (
                                         <ChangeSetCard
+                                            key={changeSet.id}
                                             changeSet={changeSet}
                                             isRunActive={isRunActive}
                                         />
@@ -197,9 +256,7 @@ export default function AdminAssistantChat({
                 ) : (
                     <EmptyState
                         title={t('admin.assistant.chat.unavailable.title')}
-                        description={t(
-                            `admin.assistant.chat.unavailable.${reasonKey}`,
-                        )}
+                        description={unavailableReasons[reasonKey]}
                         action={
                             auth.can.manageSiteSettings ? (
                                 <Button variant="outline" href={systemIndex()}>

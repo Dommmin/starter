@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
@@ -49,6 +49,22 @@ export function ChatComposer({
     const describedBy =
         [hintId, errorId].filter(Boolean).join(' ') || undefined;
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const formRef = useRef<HTMLFormElement | null>(null);
+    const hadFocusOnSubmit = useRef(false);
+    const wasDisabled = useRef(disabled);
+
+    // A disabled field drops the caret. Whoever was writing here when the
+    // message was sent gets it back as soon as the field is usable again.
+    useEffect(() => {
+        const becameEnabled = wasDisabled.current && !disabled;
+
+        wasDisabled.current = disabled;
+
+        if (becameEnabled && hadFocusOnSubmit.current) {
+            hadFocusOnSubmit.current = false;
+            textareaRef.current?.focus();
+        }
+    }, [disabled]);
 
     useLayoutEffect(() => {
         const field = textareaRef.current;
@@ -73,6 +89,8 @@ export function ChatComposer({
             return;
         }
 
+        hadFocusOnSubmit.current =
+            formRef.current?.contains(document.activeElement) ?? false;
         onSubmit();
         // The person keeps writing: the caret stays in the field.
         textareaRef.current?.focus();
@@ -98,6 +116,7 @@ export function ChatComposer({
 
     return (
         <form
+            ref={formRef}
             onSubmit={onFormSubmit}
             className={cn(
                 'flex flex-col gap-2 bg-background',

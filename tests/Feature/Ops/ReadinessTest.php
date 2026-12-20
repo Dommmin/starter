@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Horizon\Contracts\MasterSupervisorRepository;
@@ -45,16 +46,14 @@ test('readiness reports ok without session cookies or service details', function
 test('a valid health token reveals the per-check results', function () {
     $this->get('/health/ready', readinessDetails())
         ->assertOk()
-        ->assertExactJson([
-            'status' => 'ok',
-            'checks' => [
-                'database' => 'ok',
-                'redis' => 'ok',
-                'storage' => 'ok',
-                'queue' => 'ok',
-                'scheduler' => 'ok',
-                'scanner' => 'skipped',
-            ],
+        ->assertJsonPath('status', 'ok')
+        ->assertJsonPath('checks', [
+            'database' => 'ok',
+            'redis' => 'ok',
+            'storage' => 'ok',
+            'queue' => 'ok',
+            'scheduler' => 'ok',
+            'scanner' => 'skipped',
         ]);
 });
 
@@ -164,4 +163,84 @@ test('the readiness command fails only when a critical dependency is down', func
 
     Redis::shouldReceive('ping')->andThrow(new RedisException('down'));
     $this->artisan('ops:readiness')->assertFailed();
+});
+
+test('anonymous callers and wrong tokens get no meta, version or host', function (array $headers) {
+    config(['ops.client_id' => 'acme', 'ops.release' => 'abc1234']);
+
+    $response = $this->get('/health/ready', $headers);
+
+    $response->assertOk()->assertExactJson(['status' => 'ok']);
+
+    expect($response->getContent())->not->toContain('acme')->not->toContain('abc1234')->not->toContain(PHP_VERSION);
+})->with([
+    'no token' => [[]],
+    'wrong token' => [['X-Health-Token' => 'wrong']],
+]);
+
+test('with the token the response carries meta with exactly these keys', function () {
+    config(['ops.client_id' => 'acme', 'ops.release' => 'abc1234']);
+
+    $meta = $this->get('/health/ready', readinessDetails())->assertOk()->json('meta');
+
+    expect(array_keys($meta))->toBe([
+        'client', 'release', 'starter_version', 'php', 'laravel',
+        'backup_age_hours', 'scheduler_heartbeat_age_seconds', 'disk_free_percent',
+    ])
+        ->and($meta['client'])->toBe('acme')
+        ->and($meta['release'])->toBe('abc1234')
+        ->and($meta['php'])->toBe(PHP_VERSION)
+        ->and($meta['laravel'])->toBe(app()->version())
+        ->and($meta['scheduler_heartbeat_age_seconds'])->toBeInt()->toBeGreaterThanOrEqual(0)
+        ->and($meta['disk_free_percent'])->toBeInt()->toBeGreaterThanOrEqual(0)->toBeLessThanOrEqual(100);
+});
+
+test('meta shows the backup age and leaves unknown values null', function () {
+    $this->freezeSecond();
+
+    $file = storage_path('framework/testing/readiness-backup');
+    File::ensureDirectoryExists(dirname($file));
+    File::put($file, now()->subMinutes(90)->toIso8601String());
+    config(['ops.backup.status_file' => $file, 'ops.client_id' => null, 'ops.release' => null]);
+
+    $meta = $this->get('/health/ready', readinessDetails())->json('meta');
+
+    expect($meta['backup_age_hours'])->toBe(1.5)
+        ->and($meta['client'])->toBeNull()
+        ->and($meta['release'])->toBeNull();
+
+    File::delete($file);
+    config(['ops.backup.status_file' => null]);
+
+    expect($this->get('/health/ready', readinessDetails())->json('meta.backup_age_hours'))->toBeNull();
+});
+
+test('meta never contains hostnames, paths or config values', function () {
+    config([
+        'app.url' => 'https://secret-host.example',
+        'database.connections.sqlite.database' => '/srv/secret-host.example/db.sqlite',
+        'ops.alerts.webhook_url' => 'https://hooks.example/secret-webhook',
+    ]);
+
+    $meta = json_encode($this->get('/health/ready', readinessDetails())->json('meta'), JSON_THROW_ON_ERROR);
+
+    expect($meta)->not->toContain('secret-host')
+        ->and($meta)->not->toContain('secret-webhook')
+        ->and($meta)->not->toContain('synthetic-health-token')
+        ->and($meta)->not->toContain(base_path());
+});
+
+test('meta does not change the HTTP status', function () {
+    config([
+        'database.connections.unreachable' => [
+            'driver' => 'pgsql', 'host' => '127.0.0.1', 'port' => 1, 'database' => 'none',
+            'username' => 'none', 'password' => '', 'options' => [PDO::ATTR_TIMEOUT => 1],
+        ],
+        'ops.health.database_connection' => 'unreachable',
+    ]);
+
+    $this->get('/health/ready', readinessDetails())
+        ->assertServiceUnavailable()
+        ->assertJsonPath('status', 'fail')
+        ->assertJsonStructure(['meta' => ['php', 'laravel']]);
 });

@@ -61,6 +61,16 @@ final class SaveHomeSectionDraftTool implements Tool
     public function __construct(private readonly ChatToolContext $context) {}
 
     /**
+     * The text fields the model may write in a section of the given type.
+     *
+     * @return list<string>
+     */
+    public static function writableFields(string $type): array
+    {
+        return self::WRITABLE_FIELDS[$type] ?? [];
+    }
+
+    /**
      * Get the description of the tool's purpose.
      */
     public function description(): string

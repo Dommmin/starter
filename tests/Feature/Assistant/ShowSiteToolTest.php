@@ -1,0 +1,102 @@
+<?php
+
+use App\Ai\Agents\SiteBuilderAgent;
+use App\Ai\Tools\Chat\ChatToolContext;
+use App\Ai\Tools\Chat\ShowSiteTool;
+use App\Enums\HomeSectionType;
+use App\Enums\MenuLocation;
+use App\Models\ChangeSet;
+use App\Models\HomeSection;
+use App\Models\MenuItem;
+use App\Models\SiteSetting;
+use App\Models\SiteSettingTranslation;
+use App\Models\User;
+use Laravel\Ai\Tools\Request;
+
+function showSiteContext(User $user, string $locale = 'en'): ChatToolContext
+{
+    return new ChatToolContext($user, ChangeSet::factory()->create(['user_id' => $user->id]), $locale);
+}
+
+function showSiteRaw(ChatToolContext $context): string
+{
+    return (string) (new ShowSiteTool($context))->handle(new Request([]));
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function showSite(ChatToolContext $context): array
+{
+    [, $json] = explode("\n", showSiteRaw($context), 2);
+
+    return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+}
+
+test('it returns name, tagline, footer and home sections with their writable fields', function () {
+    $setting = SiteSetting::factory()->create(['site_name' => 'Pracownia Test', 'contact_email' => 'kontakt@example.test']);
+    SiteSettingTranslation::factory()->for($setting)->create(['locale' => 'en', 'tagline' => 'Our tagline', 'footer_text' => 'Our footer']);
+    $hero = HomeSection::factory()->create(['locale' => 'en', 'type' => HomeSectionType::Hero, 'enabled' => true]);
+    HomeSection::factory()->create(['locale' => 'pl', 'type' => HomeSectionType::Cta]);
+
+    $output = showSite(showSiteContext(User::factory()->admin()->create()));
+    $sections = collect($output['homeSections'])->keyBy('id');
+
+    expect($output['siteName'])->toBe('Pracownia Test')
+        ->and($output['tagline'])->toBe('Our tagline')
+        ->and($output['footerText'])->toBe('Our footer')
+        ->and($output['contact']['email'])->toBe('kontakt@example.test')
+        ->and($output['locales'])->toHaveKeys(['default', 'public'])
+        ->and($output['counts'])->toHaveKeys(['pages', 'articles', 'services', 'faqs'])
+        ->and($sections)->toHaveCount(1)
+        ->and($sections[$hero->id]['type'])->toBe('hero')
+        ->and($sections[$hero->id]['enabled'])->toBeTrue()
+        ->and($sections[$hero->id]['writableFields'])->toContain('title', 'primaryAction.label');
+});
+
+test('it lists header and footer menu items with their hidden flag', function () {
+    SiteSetting::factory()->create();
+    MenuItem::factory()->in(MenuLocation::Header, 'en')->create(['label' => 'Home link', 'hidden' => false]);
+    MenuItem::factory()->in(MenuLocation::Header, 'en')->create(['label' => 'Draft link', 'hidden' => true]);
+    MenuItem::factory()->in(MenuLocation::Footer, 'en')->create(['label' => 'Footer link', 'hidden' => false]);
+    MenuItem::factory()->in(MenuLocation::Header, 'pl')->create(['label' => 'Inny język']);
+
+    $menu = showSite(showSiteContext(User::factory()->admin()->create()))['menu'];
+
+    expect(array_column($menu['header'], 'title'))->toBe(['Home link', 'Draft link'])
+        ->and(array_column($menu['header'], 'hidden'))->toBe([false, true])
+        ->and(array_column($menu['header'], 'published'))->toBe([true, false])
+        ->and($menu['header'][0])->toHaveKeys(['id', 'title', 'hidden', 'published'])
+        ->and(array_column($menu['footer'], 'title'))->toBe(['Footer link']);
+});
+
+test('it refuses a user who may not view the site settings', function () {
+    SiteSetting::factory()->create();
+
+    expect(showSiteRaw(showSiteContext(User::factory()->create())))->toBe(ChatToolContext::DENIED);
+});
+
+test('it never contains keys, recipients or maintenance data', function () {
+    SiteSetting::factory()->create([
+        'contact_recipients' => ['secret-recipient@example.test'],
+        'contact_recipient_email' => 'secret-recipient@example.test',
+        'maintenance' => true,
+        'chat_widget_id' => 'widget-secret',
+    ]);
+
+    $raw = showSiteRaw(showSiteContext(User::factory()->admin()->create()));
+
+    expect($raw)->not->toContain('contact_recipients')
+        ->and($raw)->not->toContain('api_key')
+        ->and($raw)->not->toContain('maintenance')
+        ->and($raw)->not->toContain('secret-recipient')
+        ->and($raw)->not->toContain('widget-secret');
+});
+
+test('it gives the agent the show_site tool', function () {
+    $agent = new SiteBuilderAgent(showSiteContext(User::factory()->admin()->create()));
+    $tools = collect($agent->tools());
+
+    expect($tools->contains(fn ($tool): bool => $tool instanceof ShowSiteTool))->toBeTrue()
+        ->and((string) $agent->instructions())->toContain('Call show_site first');
+});

@@ -13,6 +13,7 @@ use App\Ai\Tools\Chat\SaveMenuItemDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
 use App\Ai\Tools\Chat\ShowContentTool;
+use App\Ai\Tools\Chat\ShowSiteTool;
 use App\Enums\AuditAction;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
@@ -274,6 +275,7 @@ test('the agent offers only the chat tools of the allowlist', function () {
     expect($tools)->toBe(collect([
         ListContentTool::class,
         ShowContentTool::class,
+        ShowSiteTool::class,
         SavePageDraftTool::class,
         SaveArticleDraftTool::class,
         SaveServiceDraftTool::class,

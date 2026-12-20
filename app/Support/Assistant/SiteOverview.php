@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Support\Assistant;
+
+use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
+use App\Enums\MenuLocation;
+use App\Models\Article;
+use App\Models\Faq;
+use App\Models\HomeSection;
+use App\Models\MenuItem;
+use App\Models\Page;
+use App\Models\Service;
+use App\Models\SiteSetting;
+use App\Services\Localization\LocalizationConfig;
+
+/**
+ * Compact overview of the site for the chat agent: brand, public contact
+ * details, languages, content counts, menus and home page sections of one
+ * language. Holds no keys, recipients, integrations or maintenance data.
+ */
+final class SiteOverview
+{
+    /**
+     * @return array{
+     *     siteName: string,
+     *     tagline: string,
+     *     footerText: string,
+     *     contact: array{email: string, phone: string, address: string, postalCode: string, city: string},
+     *     socialLinks: array<string, string>,
+     *     locales: array{default: string, public: list<string>},
+     *     counts: array{pages: int, articles: int, services: int, faqs: int},
+     *     menu: array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>},
+     *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>}>
+     * }
+     */
+    public static function forLocale(string $locale): array
+    {
+        $config = app(LocalizationConfig::class);
+        $setting = SiteSetting::query()->with('translations')->find(SiteSetting::SINGLETON_ID);
+        $translation = $setting?->translations->firstWhere('locale', $locale)
+            ?? $setting?->translations->firstWhere('locale', $config->getPublicDefault());
+
+        return [
+            'siteName' => (string) $setting?->site_name,
+            'tagline' => (string) $translation?->tagline,
+            'footerText' => (string) $translation?->footer_text,
+            'contact' => [
+                'email' => (string) $setting?->contact_email,
+                'phone' => (string) $setting?->contact_phone,
+                'address' => (string) $setting?->address_line,
+                'postalCode' => (string) $setting?->postal_code,
+                'city' => (string) $setting?->city,
+            ],
+            'socialLinks' => array_filter(
+                array_map('strval', $setting->social_links ?? []),
+                static fn (string $url): bool => $url !== '',
+            ),
+            'locales' => [
+                'default' => $config->getPublicDefault(),
+                'public' => $config->getPublicLocales(),
+            ],
+            'counts' => [
+                'pages' => Page::query()->count(),
+                'articles' => Article::query()->count(),
+                'services' => Service::query()->count(),
+                'faqs' => Faq::query()->count(),
+            ],
+            'menu' => self::menu($locale),
+            'homeSections' => self::homeSections($locale),
+        ];
+    }
+
+    /**
+     * @return array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>}
+     */
+    private static function menu(string $locale): array
+    {
+        $items = MenuItem::query()
+            ->where('locale', $locale)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
+        $list = static fn (MenuLocation $location): array => $items
+            ->filter(static fn (MenuItem $item): bool => $item->location === $location)
+            ->map(static fn (MenuItem $item): array => [
+                'id' => $item->id,
+                'title' => (string) $item->label,
+                'hidden' => $item->hidden,
+                'published' => ! $item->hidden && ! $item->isTargetMissing(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'header' => $list(MenuLocation::Header),
+            'footer' => $list(MenuLocation::Footer),
+        ];
+    }
+
+    /**
+     * @return list<array{id: int, type: string, enabled: bool, writableFields: list<string>}>
+     */
+    private static function homeSections(string $locale): array
+    {
+        return HomeSection::query()
+            ->where('locale', $locale)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (HomeSection $section): array => [
+                'id' => $section->id,
+                'type' => $section->type->value,
+                'enabled' => $section->enabled,
+                'writableFields' => SaveHomeSectionDraftTool::writableFields($section->type->value),
+            ])
+            ->values()
+            ->all();
+    }
+}

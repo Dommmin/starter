@@ -95,7 +95,7 @@ Stan na 2026-09-27. „Gotowe w repo” oznacza kod, konfigurację i testy lokal
 
 - Liveness pozostaje na `/up`. `/health/ready` jest bezstanowy (bez grupy `web`: brak sesji, cookies, CSRF), `Cache-Control: no-store`, `noindex`, limit `HEALTH_RATE_LIMIT`/min na IP. Ta sama logika działa z CLI: `php artisan ops:readiness [--strict]`.
 - Krytyczne (HTTP 503 `fail`): baza (`select 1`, `DB_CONNECT_TIMEOUT` 5 s), Redis (`PING`, `REDIS_TIMEOUT` 2 s), zapis/odczyt/usunięcie pliku na dysku `local`. Tła (HTTP 200 `degraded`): Horizon (reguła `horizon:status`), heartbeat schedulera starszy niż `OPS_HEARTBEAT_MAX_AGE` (180 s), opcjonalnie clamd `PING` (`HEALTH_CHECK_SCANNER=true`). Restart Horizon podczas deployu nie wyłącza więc węzła webowego.
-- Anonimowo tylko `{"status": ...}`; wyniki per check wyłącznie z nagłówkiem `X-Health-Token` równym `HEALTH_TOKEN`. Brak nazw hostów, wersji i treści wyjątków.
+- Anonimowo tylko `{"status": ...}`; wyniki per check i `meta` (`client`, `release`, `starter_version`, `php`, `laravel`, `backup_age_hours`, `scheduler_heartbeat_age_seconds`, `disk_free_percent`; wartość nieznana to `null`) wyłącznie z nagłówkiem `X-Health-Token` równym `HEALTH_TOKEN`. `meta` nie zmienia kodu HTTP. Nigdy nazwy hostów, ścieżki, wartości konfiguracji ani treści wyjątków; wersje tylko w `meta` za tokenem (zatwierdzone 2026-12-19, zadanie 4 planu floty).
 
 ### Alerty i logi
 

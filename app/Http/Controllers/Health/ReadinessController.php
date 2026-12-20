@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Health;
 use App\Enums\HealthStatus;
 use App\Http\Controllers\Controller;
 use App\Services\Health\ReadinessProbe;
+use App\Services\Ops\FleetMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,12 +13,14 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * GET /health/ready — stateless readiness for load balancers, the deploy
  * smoke test and uptime monitors. Anonymous callers get only the overall
- * status; per-check results need the X-Health-Token header (HEALTH_TOKEN).
- * Never includes hostnames, versions, exception messages or secrets.
+ * status; per-check results and `meta` (client, release, versions, backup and
+ * scheduler age, free disk) need the X-Health-Token header (HEALTH_TOKEN).
+ * Never includes hostnames, paths, config values, exception messages or
+ * secrets, and `meta` never changes the HTTP status.
  */
 class ReadinessController extends Controller
 {
-    public function __invoke(Request $request, ReadinessProbe $probe): JsonResponse
+    public function __invoke(Request $request, ReadinessProbe $probe, FleetMeta $meta): JsonResponse
     {
         $report = $probe->run();
 
@@ -25,6 +28,7 @@ class ReadinessController extends Controller
 
         if ($this->mayReadDetails($request)) {
             $payload['checks'] = $report->checksToArray();
+            $payload['meta'] = $meta->toArray();
         }
 
         return response()->json(

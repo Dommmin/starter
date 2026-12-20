@@ -242,6 +242,8 @@ return [
         'lead_magnet_id' => 'materiał',
         'lead_magnet_media_id' => 'plik dla subskrybentów',
         'lead_reminder_hours' => 'czas do przypomnienia',
+        'ops_alert_emails' => 'odbiorcy alertów',
+        'ops_report_emails' => 'odbiorcy raportu tygodniowego',
         'lead_status' => 'status zapytania',
         'list' => 'lista',
         'locale' => 'język',

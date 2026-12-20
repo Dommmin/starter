@@ -12,7 +12,7 @@ use Throwable;
 /**
  * Operator alerts without an external SaaS (open question Q7). Every alert
  * is a critical `ops.*` log entry (JSON log / journal, picked up by the host
- * monitor). With OPS_ALERT_EMAIL set, a deduplicated plain-text mail is sent
+ * monitor). With recipients set (the panel, else OPS_ALERT_EMAIL), a deduplicated plain-text mail is sent
  * synchronously: the queue may be the failing component. With
  * OPS_ALERT_WEBHOOK_URL set, the same alert is posted to that webhook (Slack
  * by default), under the same deduplication. A failed mail or webhook never
@@ -23,6 +23,8 @@ use Throwable;
  */
 class OpsAlerter
 {
+    public function __construct(private readonly OpsRecipients $recipients) {}
+
     /**
      * @param  array<string, scalar|null>  $context
      */
@@ -32,9 +34,9 @@ class OpsAlerter
 
         Log::critical($event, $context);
 
-        $recipient = config('ops.alerts.mail_to');
+        $recipients = $this->recipients->alerts();
         $webhook = config('ops.alerts.webhook_url');
-        $hasMail = is_string($recipient) && $recipient !== '';
+        $hasMail = $recipients !== [];
         $hasWebhook = is_string($webhook) && $webhook !== '';
 
         if (! $hasMail && ! $hasWebhook) {
@@ -57,7 +59,7 @@ class OpsAlerter
         }
 
         if ($hasMail) {
-            $this->sendMail($recipient, $event, $context);
+            $this->sendMail($recipients, $event, $context);
         }
 
         if ($hasWebhook) {
@@ -66,12 +68,13 @@ class OpsAlerter
     }
 
     /**
+     * @param  list<string>  $recipients
      * @param  array<string, scalar|null>  $context
      */
-    private function sendMail(string $recipient, string $event, array $context): void
+    private function sendMail(array $recipients, string $event, array $context): void
     {
         try {
-            Mail::to($recipient)->send(new OpsAlertMail(
+            Mail::to($recipients)->send(new OpsAlertMail(
                 event: $event,
                 context: $context,
                 environment: (string) config('app.env'),

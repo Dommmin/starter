@@ -38,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $contact_recipient_email Fallback recipient (first of `contact_recipients`).
  * @property list<string>|null $contact_recipients Up to five contact form recipients.
  * @property bool $contact_auto_reply
+ * @property string|null $ops_alert_emails Comma-separated alert recipients; null: `OPS_ALERT_EMAIL`.
+ * @property string|null $ops_report_emails Comma-separated weekly report recipients; null: `REPORT_EMAIL`.
  * @property array<string, string>|null $social_links Keyed by SocialNetwork value.
  * @property string|null $theme Slug of the public theme; null: `APP_THEME`.
  * @property ThemePreference $default_theme

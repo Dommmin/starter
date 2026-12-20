@@ -72,5 +72,7 @@ class SiteSettingsInputData extends Data
         public ?ContentFormat $defaultContentFormat = null,
         public ?bool $showLoginLink = null,
         public ?bool $stickyHeader = null,
+        public ?string $opsAlertEmails = null,
+        public ?string $opsReportEmails = null,
     ) {}
 }

@@ -1226,6 +1226,8 @@ declare namespace App {
                     defaultContentFormat: App.Enums.ContentFormat;
                     showLoginLink: boolean;
                     stickyHeader: boolean;
+                    opsAlertEmails: string | null;
+                    opsReportEmails: string | null;
                     announcementEnabled: boolean;
                     articleDisplay: {
                         reading_time: boolean;

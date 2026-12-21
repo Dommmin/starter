@@ -25,6 +25,7 @@ class ArticleCtaFormData extends Data
         public bool $enabled,
         public bool $isDefault,
         public int $sortOrder,
+        public ?int $leadMagnetId = null,
     ) {}
 
     /**
@@ -32,7 +33,7 @@ class ArticleCtaFormData extends Data
      */
     public static function blank(array $locales): self
     {
-        return new self(null, null, self::texts(new ArticleCta(['content' => []]), $locales), [], true, false, 0);
+        return new self(null, null, self::texts(new ArticleCta(['content' => []]), $locales), [], true, false, 0, null);
     }
 
     /**
@@ -48,6 +49,7 @@ class ArticleCtaFormData extends Data
             enabled: $cta->enabled,
             isDefault: $cta->is_default,
             sortOrder: $cta->sort_order,
+            leadMagnetId: $cta->lead_magnet_id,
         );
     }
 

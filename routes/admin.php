@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\Faqs\FaqController;
 use App\Http\Controllers\Admin\HomeSections\HomeSectionController;
 use App\Http\Controllers\Admin\Import\ImportController;
+use App\Http\Controllers\Admin\LeadMagnets\LeadMagnetController;
 use App\Http\Controllers\Admin\Media\MediaAssetController;
 use App\Http\Controllers\Admin\Navigation\MenuItemController;
 use App\Http\Controllers\Admin\Newsletter\ArticleNewsletterController;
@@ -67,6 +68,7 @@ use App\Models\ContactForm;
 use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\HomeSection;
+use App\Models\LeadMagnet;
 use App\Models\MediaAsset;
 use App\Models\MenuItem;
 use App\Models\NewsletterSubscriber;
@@ -490,6 +492,27 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             Route::post('/articles/{article}/newsletter', [ArticleNewsletterController::class, 'store'])
                 ->name('articles.newsletter.store')
                 ->can('send', NewsletterSubscriber::class);
+        });
+
+        Route::middleware('module:lead_magnets')->group(function () {
+            Route::get('/lead-magnets', [LeadMagnetController::class, 'index'])
+                ->name('lead-magnets.index')
+                ->can('viewAny', LeadMagnet::class);
+            Route::get('/lead-magnets/create', [LeadMagnetController::class, 'create'])
+                ->name('lead-magnets.create')
+                ->can('create', LeadMagnet::class);
+            Route::post('/lead-magnets', [LeadMagnetController::class, 'store'])
+                ->name('lead-magnets.store')
+                ->can('create', LeadMagnet::class);
+            Route::get('/lead-magnets/{leadMagnet}/edit', [LeadMagnetController::class, 'edit'])
+                ->name('lead-magnets.edit')
+                ->can('view', 'leadMagnet');
+            Route::put('/lead-magnets/{leadMagnet}', [LeadMagnetController::class, 'update'])
+                ->name('lead-magnets.update')
+                ->can('update', 'leadMagnet');
+            Route::delete('/lead-magnets/{leadMagnet}', [LeadMagnetController::class, 'destroy'])
+                ->name('lead-magnets.destroy')
+                ->can('delete', 'leadMagnet');
         });
 
         Route::middleware('module:comments')->group(function () {

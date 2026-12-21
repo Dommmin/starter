@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Services\Ops\ClientIdentity;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -24,7 +25,7 @@ class OpsAlertMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: sprintf('[%s][%s] %s', config('app.name'), $this->environment, $this->event),
+            subject: sprintf('[%s][%s] %s', ClientIdentity::id() ?? config('app.name'), $this->environment, $this->event),
         );
     }
 

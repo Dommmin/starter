@@ -55,6 +55,9 @@ enum AuditAction: string
     case ArticleSeriesCreated = 'article_series.created';
     case ArticleSeriesUpdated = 'article_series.updated';
     case ArticleSeriesDeleted = 'article_series.deleted';
+    case LeadMagnetCreated = 'lead_magnet.created';
+    case LeadMagnetUpdated = 'lead_magnet.updated';
+    case LeadMagnetDeleted = 'lead_magnet.deleted';
     case ArticleCtaCreated = 'article_cta.created';
     case ArticleCtaUpdated = 'article_cta.updated';
     case ArticleCtaDeleted = 'article_cta.deleted';

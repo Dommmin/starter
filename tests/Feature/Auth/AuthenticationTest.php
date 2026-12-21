@@ -74,13 +74,25 @@ test('users can logout', function () {
     $this->assertGuest();
 });
 
-test('users are rate limited', function () {
+test('users are rate limited per account, whatever spelling of the e-mail hit the limit', function () {
     $user = User::factory()->create();
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    RateLimiter::increment(md5('login'.'user:'.$user->id.'|127.0.0.1'), amount: 5);
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertTooManyRequests();
+    $this->assertGuest();
+});
+
+test('attempts for an unknown e-mail are rate limited by that e-mail', function () {
+    RateLimiter::increment(md5('login'.'nobody@example.test|127.0.0.1'), amount: 5);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'Nobody@Example.test',
         'password' => 'wrong-password',
     ]);
 

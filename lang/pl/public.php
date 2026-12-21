@@ -82,6 +82,12 @@ return [
                 'line' => 'Dziękujemy, jesteś na liście.',
                 'download' => 'Pobierz plik',
             ],
+            'magnet' => [
+                'subject' => 'Twój materiał: :title',
+                'line' => 'Oto materiał, o który prosiłeś: :title.',
+                'action' => 'Pobierz materiał',
+                'materials' => 'Oto materiały, o które prosiłeś:',
+            ],
             'article' => [
                 'subject' => 'Nowy artykuł: :title',
                 'line' => 'Opublikowaliśmy nowy artykuł: :title.',

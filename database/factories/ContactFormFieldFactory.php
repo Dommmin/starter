@@ -52,4 +52,9 @@ class ContactFormFieldFactory extends Factory
     {
         return $this->state(fn (): array => ['type' => ContactFieldType::Checkbox]);
     }
+
+    public function date(): static
+    {
+        return $this->state(fn (): array => ['type' => ContactFieldType::Date]);
+    }
 }

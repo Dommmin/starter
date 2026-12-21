@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\ArticleCtas;
 use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
 use App\Models\ArticleCta;
 use App\Services\Localization\LocalizationConfig;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -40,10 +41,18 @@ class SaveArticleCtaRequest extends FormRequest
             'content' => ['required', 'array:'.implode(',', $locales)],
             'tag_ids' => ['present', 'array', 'list', 'max:50'],
             'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
+            'lead_magnet_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('lead_magnets', 'id')->where(fn (Builder $query): Builder => $query->where('enabled', true)),
+            ],
             'enabled' => ['required', 'boolean'],
             'is_default' => ['required', 'boolean'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
         ];
+
+        // A box that offers a material shows a form instead of a link.
+        $offersMaterial = filled($this->input('lead_magnet_id'));
 
         foreach ($locales as $locale) {
             foreach (self::FIELDS as $field => $max) {
@@ -53,7 +62,9 @@ class SaveArticleCtaRequest extends FormRequest
                 );
 
                 $rules["content.{$locale}.{$field}"] = [
-                    $locale === $localization->getPublicDefault() ? 'required' : 'required_with:'.implode(',', $others),
+                    $offersMaterial && in_array($field, ['button_label', 'url'], true)
+                        ? 'nullable'
+                        : ($locale === $localization->getPublicDefault() ? 'required' : 'required_with:'.implode(',', $others)),
                     'nullable',
                     'string',
                     "max:{$max}",
@@ -68,7 +79,7 @@ class SaveArticleCtaRequest extends FormRequest
     }
 
     /**
-     * @return array{content: array<string, array<string, string>>, is_default: bool, enabled: bool, sort_order: int}
+     * @return array{content: array<string, array<string, string>>, is_default: bool, enabled: bool, sort_order: int, lead_magnet_id: int|null}
      */
     public function ctaAttributes(): array
     {
@@ -82,11 +93,14 @@ class SaveArticleCtaRequest extends FormRequest
             }
         }
 
+        $magnet = $this->validated('lead_magnet_id');
+
         return [
             'content' => $content,
             'is_default' => $this->boolean('is_default'),
             'enabled' => $this->boolean('enabled'),
             'sort_order' => $this->integer('sort_order'),
+            'lead_magnet_id' => $magnet === null ? null : (int) $magnet,
         ];
     }
 

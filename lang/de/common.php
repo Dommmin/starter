@@ -66,6 +66,14 @@ return [
         ],
     ],
 
+    'lead_magnets' => [
+        'email' => 'E-Mail-Adresse',
+        'consent' => 'Ich möchte den Newsletter erhalten und weiß, dass ich mich jederzeit abmelden kann.',
+        'privacy' => 'Datenschutzerklärung',
+        'done' => 'Vielen Dank. Schauen Sie in Ihr Postfach: dort liegt die Nachricht mit dem Material.',
+        'note' => 'Sie erhalten außerdem unseren Newsletter. Sie können sich jederzeit abmelden.',
+    ],
+
     'share' => [
         'label' => 'Teilen',
         'device' => 'Teilen',

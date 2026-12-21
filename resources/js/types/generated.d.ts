@@ -1,11 +1,49 @@
 declare namespace App {
     namespace Data {
         namespace Admin {
+            export type LeadMagnetData = {
+                id: number | null;
+                updatedAt: string | null;
+                slug: string;
+                content: Record<
+                    string,
+                    {
+                        title: string;
+                        description: string;
+                        cta_label: string;
+                    }
+                >;
+                mediaAssetId: number | null;
+                coverMediaId: number | null;
+                enabled: boolean;
+            };
+            export type LeadMagnetEditorData = {
+                magnet: App.Data.Admin.LeadMagnetData;
+                locales: App.Data.Content.ContentLocalesData;
+                fileOptions: App.Data.Listing.RecordOptionData[];
+                coverOptions: App.Data.Listing.RecordOptionData[];
+                canDelete: boolean;
+                canUpdate: boolean;
+            };
+            export type LeadMagnetIndexData = {
+                items: App.Data.Admin.LeadMagnetListItemData[];
+                canCreate: boolean;
+            };
+            export type LeadMagnetListItemData = {
+                id: number;
+                title: string;
+                slug: string;
+                enabled: boolean;
+                requests: number;
+                confirmed: number;
+                downloads: number;
+            };
             namespace ArticleCtas {
                 export type ArticleCtaEditorData = {
                     cta: App.Data.Admin.ArticleCtas.ArticleCtaFormData;
                     locales: App.Data.Content.ContentLocalesData;
                     tagOptions: App.Data.Listing.RecordOptionData[];
+                    magnetOptions: App.Data.Listing.RecordOptionData[];
                     canDelete: boolean;
                     canUpdate: boolean;
                 };
@@ -25,6 +63,7 @@ declare namespace App {
                     enabled: boolean;
                     isDefault: boolean;
                     sortOrder: number;
+                    leadMagnetId: number | null;
                 };
                 export type ArticleCtaIndexData = {
                     items: App.Data.Admin.ArticleCtas.ArticleCtaListItemData[];
@@ -1187,6 +1226,8 @@ declare namespace App {
                     defaultContentFormat: App.Enums.ContentFormat;
                     showLoginLink: boolean;
                     stickyHeader: boolean;
+                    opsAlertEmails: string | null;
+                    opsReportEmails: string | null;
                     announcementEnabled: boolean;
                     articleDisplay: {
                         reading_time: boolean;
@@ -1469,6 +1510,7 @@ declare namespace App {
                 text: string;
                 buttonLabel: string;
                 url: string;
+                magnet: App.Data.Content.LeadMagnetOfferData | null;
             };
             export type ArticleExtrasData = {
                 readingMinutes: number | null;
@@ -1523,6 +1565,22 @@ declare namespace App {
                 state: App.Enums.ContentPreviewState;
                 publishAt: string | null;
                 editUrl: string | null;
+            };
+            export type LeadMagnetOfferData = {
+                slug: string;
+                title: string;
+                description: string;
+                ctaLabel: string;
+                coverUrl: string | null;
+            };
+            export type LeadMagnetPageData = {
+                offer: App.Data.Content.LeadMagnetOfferData;
+                canonical: string;
+                locale: string;
+                alternates: Record<string, string>;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+                ogImage: string | null;
             };
             export type MaintenancePageData = {
                 contactEmail: string | null;
@@ -2136,6 +2194,9 @@ declare namespace App {
             | 'article_series.created'
             | 'article_series.updated'
             | 'article_series.deleted'
+            | 'lead_magnet.created'
+            | 'lead_magnet.updated'
+            | 'lead_magnet.deleted'
             | 'article_cta.created'
             | 'article_cta.updated'
             | 'article_cta.deleted'
@@ -2182,7 +2243,8 @@ declare namespace App {
             | 'text'
             | 'textarea'
             | 'select'
-            | 'checkbox';
+            | 'checkbox'
+            | 'date';
         export type ContactMessageCategory =
             | 'lead'
             | 'question'
@@ -2297,6 +2359,7 @@ declare namespace App {
             | 'comments'
             | 'reactions'
             | 'newsletter'
+            | 'lead_magnets'
             | 'search'
             | 'article_api'
             | 'social_login';

@@ -144,6 +144,8 @@ class UpdateSiteSettings
                 'contact_recipient_email' => $input->contactRecipients[0] ?? $input->contactRecipientEmail,
                 'contact_recipients' => $input->contactRecipients === [] ? null : $input->contactRecipients,
                 'contact_auto_reply' => $input->contactAutoReply,
+                ...($input->opsAlertEmails === null ? [] : ['ops_alert_emails' => $input->opsAlertEmails === '' ? null : $input->opsAlertEmails]),
+                ...($input->opsReportEmails === null ? [] : ['ops_report_emails' => $input->opsReportEmails === '' ? null : $input->opsReportEmails]),
                 ...($input->leadReminder === null ? [] : ['lead_reminder_hours' => $input->leadReminder]),
                 ...($input->defaultContentFormat === null ? [] : ['default_content_format' => $input->defaultContentFormat]),
                 ...($input->showLoginLink === null ? [] : ['show_login_link' => $input->showLoginLink]),
@@ -411,7 +413,7 @@ class UpdateSiteSettings
             }
         }
 
-        foreach (['contact_recipient_email', 'contact_recipients'] as $field) {
+        foreach (['contact_recipient_email', 'contact_recipients', 'ops_alert_emails', 'ops_report_emails'] as $field) {
             if ($settings->isDirty($field)) {
                 $changes[$field] = RecordAuditEvent::redacted();
             }

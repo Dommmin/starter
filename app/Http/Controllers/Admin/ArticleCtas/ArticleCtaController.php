@@ -10,9 +10,11 @@ use App\Data\Admin\ArticleCtas\ArticleCtaIndexData;
 use App\Data\Admin\ArticleCtas\ArticleCtaListItemData;
 use App\Data\Content\ContentLocalesData;
 use App\Data\Listing\RecordOptionData;
+use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ArticleCtas\SaveArticleCtaRequest;
 use App\Models\ArticleCta;
+use App\Models\LeadMagnet;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
@@ -105,6 +107,12 @@ class ArticleCtaController extends Controller
             tagOptions: array_values(Tag::query()->orderBy('slug')->get()->map(
                 fn (Tag $tag): RecordOptionData => new RecordOptionData(id: $tag->id, label: $tag->nameIn($locale, $fallback)),
             )->all()),
+            // Without the module a material box is never shown to readers.
+            magnetOptions: Module::LeadMagnets->isEnabled()
+                ? array_values(LeadMagnet::query()->where('enabled', true)->orderBy('slug')->get()->map(
+                    fn (LeadMagnet $magnet): RecordOptionData => new RecordOptionData(id: $magnet->id, label: $magnet->titleIn($locale)),
+                )->all())
+                : [],
             canDelete: $canDelete,
             canUpdate: $canUpdate,
         );

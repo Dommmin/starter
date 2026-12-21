@@ -12,6 +12,8 @@ enum ContactFieldType: string
     case Textarea = 'textarea';
     case Select = 'select';
     case Checkbox = 'checkbox';
+    /** A calendar day (`Y-m-d`), e.g. a preferred visit or deadline. */
+    case Date = 'date';
 
     /**
      * Maximum length of a submitted text value.

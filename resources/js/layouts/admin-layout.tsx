@@ -6,6 +6,7 @@ import {
     ClipboardList,
     Newspaper,
     Palette,
+    FileDown,
     FileText,
     History,
     ListChecks,
@@ -50,6 +51,7 @@ import { index as faqsIndex } from '@/routes/admin/faqs';
 import { index as homeSectionsIndex } from '@/routes/admin/home-sections';
 import { index as mediaIndex } from '@/routes/admin/media';
 import { index as navigationIndex } from '@/routes/admin/navigation';
+import { index as leadMagnetsIndex } from '@/routes/admin/lead-magnets';
 import { index as newsletterIndex } from '@/routes/admin/newsletter';
 import { index as pagesIndex } from '@/routes/admin/pages';
 import { index as qualityIndex } from '@/routes/admin/quality';
@@ -269,6 +271,16 @@ export default function AdminLayout({
                         t('admin.newsletter.navLabel'),
                         newsletterIndex(),
                         Mail,
+                    ),
+                ),
+                // Materials are part of the newsletter list of readers.
+                ...when(
+                    enabled('lead_magnets') && auth.can.manageNewsletter,
+                    section(
+                        'lead-magnets',
+                        t('admin.leadMagnets.navLabel'),
+                        leadMagnetsIndex(),
+                        FileDown,
                     ),
                 ),
             ],

@@ -67,6 +67,7 @@ export * from './image';
 export * from './image-picker-field';
 export * from './inline';
 export * from './item-list';
+export * from './lead-magnet-offer';
 export * from './link';
 export * from './locale-switcher';
 export * from './maintenance';

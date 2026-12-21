@@ -163,6 +163,8 @@ function makeEditor(
             contactAutoReply: false,
             showLoginLink: true,
             stickyHeader: false,
+            opsAlertEmails: null,
+            opsReportEmails: null,
             announcementEnabled: false,
             articleDisplay: {
                 reading_time: true,

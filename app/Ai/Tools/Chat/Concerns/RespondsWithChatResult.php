@@ -57,7 +57,7 @@ trait RespondsWithChatResult
             $proposal = $context->set->entries()
                 ->where('subject_type', (new SiteSetting)->getMorphClass())
                 ->whereNull('undone_at')
-                ->first()?->after ?? [];
+                ->first()->after ?? [];
 
             $found = UnverifiedFacts::scan(
                 $text,

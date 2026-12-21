@@ -165,8 +165,8 @@ final class SiteOverview
             ->map(static fn (HomeSection $section): array => [
                 ...(SaveHomeSectionDraftTool::hasButtons($section->type->value) ? [
                     'buttons' => [
-                        'primaryAction' => $section->content->primaryAction !== null,
-                        'secondaryAction' => $section->content->secondaryAction !== null,
+                        'primaryAction' => data_get($section->content, 'primaryAction') !== null,
+                        'secondaryAction' => data_get($section->content, 'secondaryAction') !== null,
                         'allowedTargets' => SaveHomeSectionDraftTool::BUTTON_TARGETS,
                     ],
                 ] : []),

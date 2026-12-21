@@ -2702,7 +2702,10 @@ return [
                 'undoSetConfirmTitle' => 'Den ganzen Satz zurücknehmen?',
                 'undoSetConfirmDescription' => 'Alle Schritte dieses Satzes werden zurückgenommen, der letzte zuerst. Schritte, die du nach dem Speichern von Hand geändert hast, werden übersprungen und aufgelistet.',
                 'undoSetConfirm' => 'Satz zurücknehmen',
-                'undoSetSkipped' => ':count Einträge wurden übersprungen (Konflikt oder Ablehnung). Nichts wurde überschrieben.',
+                'undoSetSkipped' => [
+                    'one' => ':count Eintrag wurde übersprungen (Konflikt oder Ablehnung). Nichts wurde überschrieben.',
+                    'other' => ':count Einträge wurden übersprungen (Konflikt oder Ablehnung). Nichts wurde überschrieben.',
+                ],
                 'undoSetNotPublished' => 'Nur ein veröffentlichter Satz kann zurückgenommen werden.',
                 'force' => 'Trotzdem zurücknehmen',
                 'conflicts' => 'Der Datensatz hat sich nach dem Schreiben des Assistenten geändert',

@@ -11,6 +11,7 @@ use App\Models\MenuItem;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
 use App\Models\User;
+use App\Services\Localization\LocalizationConfig;
 use Database\Seeders\HomeSectionSeeder;
 use Laravel\Ai\Tools\Request;
 
@@ -124,4 +125,19 @@ test('it shows the writable paths of a section with their current text', functio
         ->and($sections[$hero->id]['writable'])->toHaveKey('primaryAction.label', $hero->content->primaryAction->label)
         ->and($sections[$hero->id]['writable'])->not->toHaveKey('primaryAction.target')
         ->and($sections[$hero->id]['writable'])->not->toHaveKey('imageId');
+});
+
+test('the seo texts of the fallback language are not shown as the seo of the current language', function () {
+    $default = app(LocalizationConfig::class)->getPublicDefault();
+    $other = $default === 'en' ? 'pl' : 'en';
+    $setting = SiteSetting::factory()->create();
+    SiteSettingTranslation::factory()->for($setting)->create(['locale' => $default, 'seo_title' => 'Fallback title', 'seo_description' => 'Fallback description']);
+    $user = User::factory()->admin()->create();
+
+    $own = showSite(showSiteContext($user, $default));
+    $foreign = showSite(showSiteContext($user, $other));
+
+    expect($own['seoTitle'])->toBe('Fallback title')
+        ->and($foreign['seoTitle'])->toBe('')
+        ->and($foreign['seoDescription'])->toBe('');
 });

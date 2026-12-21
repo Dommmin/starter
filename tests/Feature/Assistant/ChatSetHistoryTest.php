@@ -115,6 +115,8 @@ test('the instructions say that settings proposals and ticked sections go live o
 
     expect($instructions)->toContain('site settings proposal')
         ->toContain('home sections the person ticked')
+        ->toContain('SEO title and description')
+        ->toContain('an empty value clears one')
         ->not->toContain('Never say that something is live unless its set is published and it was a new record');
 });
 
@@ -158,4 +160,77 @@ test('every published earlier set gets its own notice line', function () {
     expect($notices)->toHaveCount(2)
         ->and($notices[0])->toStartWith("Set #{$first->id} was published")
         ->and($notices[1])->toStartWith("Set #{$second->id} was published");
+});
+
+/**
+ * A published set with created entries; the flags tell which ones the set
+ * really applied and which one was undone afterwards.
+ *
+ * @param  list<array{applied: bool, undone?: bool}>  $steps
+ */
+function publishedSetWithSteps(User $user, array $steps): ChangeSet
+{
+    $set = historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published]);
+
+    foreach ($steps as $position => $step) {
+        ChangeEntry::factory()->create([
+            'change_set_id' => $set->id,
+            'position' => $position,
+            'operation' => ChangeOperation::Create,
+            'after' => $step['applied'] ? ['_published_by_set' => true] : [],
+            'undone_at' => ($step['undone'] ?? false) ? now() : null,
+        ]);
+    }
+
+    return $set;
+}
+
+test('a published set whose steps were all undone one by one gets no published notice', function () {
+    $user = User::factory()->create();
+    publishedSetWithSteps($user, [['applied' => true, 'undone' => true], ['applied' => true, 'undone' => true]]);
+    $current = historySet($user, 'conv-1');
+
+    expect(ChatSetHistory::publishedNotices($current))->toBe([]);
+});
+
+test('a partly undone published set says only part of it is in effect', function () {
+    $user = User::factory()->create();
+    $set = publishedSetWithSteps($user, [['applied' => true], ['applied' => true, 'undone' => true]]);
+    $current = historySet($user, 'conv-1');
+
+    $notices = ChatSetHistory::publishedNotices($current);
+
+    expect($notices)->toHaveCount(1)
+        ->and($notices[0])->toContain("Set #{$set->id}")
+        ->toContain('only part of it is in effect')
+        ->toContain('1 of its published steps are live, 1 were undone later')
+        ->not->toContain('what it created is live on the site now');
+});
+
+test('a step rejected at publishing is not announced as live', function () {
+    $user = User::factory()->create();
+    publishedSetWithSteps($user, [['applied' => true], ['applied' => false]]);
+    $current = historySet($user, 'conv-1');
+
+    $notices = ChatSetHistory::publishedNotices($current);
+
+    expect($notices)->toHaveCount(1)
+        ->and($notices[0])->toContain('1 were rejected at publishing')
+        ->not->toContain('what it created is live on the site now');
+});
+
+test('a published set that applied none of its steps gets no published notice', function () {
+    $user = User::factory()->create();
+    publishedSetWithSteps($user, [['applied' => false]]);
+    $current = historySet($user, 'conv-1');
+
+    expect(ChatSetHistory::publishedNotices($current))->toBe([]);
+});
+
+test('a fully applied published set keeps the plain live notice', function () {
+    $user = User::factory()->create();
+    $set = publishedSetWithSteps($user, [['applied' => true], ['applied' => true]]);
+    $current = historySet($user, 'conv-1');
+
+    expect(ChatSetHistory::publishedNotices($current))->toBe(["Set #{$set->id} was published by the person: what it created is live on the site now; records that existed before it, and home sections the person did not tick, keep their previous state."]);
 });

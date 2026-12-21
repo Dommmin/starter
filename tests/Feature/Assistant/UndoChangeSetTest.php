@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ChangeLog\UndoChangeEntry;
+use App\Actions\ChangeLog\UndoChangeSet;
 use App\Actions\Services\UpdateService;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
@@ -135,4 +136,47 @@ test('undoing a single step closes the undo set it opened', function () {
     $outcome = app(UndoChangeEntry::class)->handle($set->entries()->sole(), $author);
 
     expect(ChangeSet::query()->findOrFail($outcome->undoSetId)->status)->toBe(ChangeSetStatus::Published);
+});
+
+test('undoing a set after one step was undone skips nothing and marks the set undone', function () {
+    $author = User::factory()->editor()->create();
+    $service = wholeUndoService('Stara');
+    $other = wholeUndoService('Inna');
+    $set = wholeUndoPublishedSet($author, [[$service, 'Pierwsza'], [$other, 'Druga']]);
+
+    app(UndoChangeEntry::class)->handle($set->entries()->orderBy('position')->first(), $author);
+
+    $outcome = app(UndoChangeSet::class)->handle($set->fresh(), $author);
+
+    expect($outcome->refused)->toBe([])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($other->fresh()->name)->toBe('Inna')
+        ->and($set->fresh()->undone_at)->not->toBeNull();
+});
+
+test('a set whose steps were all undone one by one is marked undone by undoing the set', function () {
+    $author = User::factory()->editor()->create();
+    $service = wholeUndoService('Stara');
+    $set = wholeUndoPublishedSet($author, [[$service, 'Pierwsza']]);
+
+    app(UndoChangeEntry::class)->handle($set->entries()->sole(), $author);
+    $outcome = app(UndoChangeSet::class)->handle($set->fresh(), $author);
+
+    expect($outcome->refused)->toBe([])
+        ->and($set->fresh()->undone_at)->not->toBeNull();
+});
+
+test('a real conflict is still reported and keeps the set open', function () {
+    $author = User::factory()->editor()->create();
+    $service = wholeUndoService('Stara');
+    $other = wholeUndoService('Inna');
+    $set = wholeUndoPublishedSet($author, [[$service, 'Pierwsza'], [$other, 'Druga']]);
+
+    app(UndoChangeEntry::class)->handle($set->entries()->orderBy('position')->first(), $author);
+    $other->forceFill(['name' => 'Reczna'])->save();
+
+    $outcome = app(UndoChangeSet::class)->handle($set->fresh(), $author);
+
+    expect($outcome->conflicts)->toHaveCount(1)
+        ->and($set->fresh()->undone_at)->toBeNull();
 });

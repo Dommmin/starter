@@ -2702,7 +2702,10 @@ return [
                 'undoSetConfirmTitle' => 'Undo the whole set?',
                 'undoSetConfirmDescription' => 'Every step of this set is undone, last first. Steps you changed by hand after the save are skipped and listed.',
                 'undoSetConfirm' => 'Undo set',
-                'undoSetSkipped' => ':count entries were skipped (conflict or refusal). Nothing was overwritten.',
+                'undoSetSkipped' => [
+                    'one' => ':count entry was skipped (conflict or refusal). Nothing was overwritten.',
+                    'other' => ':count entries were skipped (conflict or refusal). Nothing was overwritten.',
+                ],
                 'undoSetNotPublished' => 'Only a published set can be undone.',
                 'force' => 'Undo anyway',
                 'conflicts' => 'The record changed after the assistant wrote it',

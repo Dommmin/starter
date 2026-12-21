@@ -2706,7 +2706,12 @@ return [
                 'undoSetConfirmTitle' => 'Cofnąć cały zestaw?',
                 'undoSetConfirmDescription' => 'Wszystkie kroki tego zestawu zostaną cofnięte, od ostatniego. Kroki, które zmieniłeś ręcznie po zapisie, zostaną pominięte i pokazane na liście.',
                 'undoSetConfirm' => 'Cofnij zestaw',
-                'undoSetSkipped' => 'Pominięto :count wpisów (konflikt albo odmowa). Nic nie zostało nadpisane.',
+                'undoSetSkipped' => [
+                    'one' => 'Pominięto :count wpis (konflikt albo odmowa). Nic nie zostało nadpisane.',
+                    'few' => 'Pominięto :count wpisy (konflikt albo odmowa). Nic nie zostało nadpisane.',
+                    'many' => 'Pominięto :count wpisów (konflikt albo odmowa). Nic nie zostało nadpisane.',
+                    'other' => 'Pominięto :count wpisu (konflikt albo odmowa). Nic nie zostało nadpisane.',
+                ],
                 'undoSetNotPublished' => 'Cofnąć można tylko opublikowany zestaw.',
                 'force' => 'Cofnij mimo to',
                 'conflicts' => 'Rekord zmienił się po zapisie asystenta',

@@ -342,9 +342,11 @@ export function ChangeSetCard({
                 {undoSkipped > 0 && (
                     <Alert
                         tone="danger"
-                        title={t('admin.assistant.chat.set.undoSetSkipped', {
-                            count: undoSkipped,
-                        })}
+                        title={t(
+                            'admin.assistant.chat.set.undoSetSkipped',
+                            {},
+                            undoSkipped,
+                        )}
                     />
                 )}
 

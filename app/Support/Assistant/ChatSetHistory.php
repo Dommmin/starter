@@ -2,6 +2,7 @@
 
 namespace App\Support\Assistant;
 
+use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetStatus;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
@@ -59,18 +60,60 @@ final class ChatSetHistory
     }
 
     /**
-     * One certain sentence per earlier set that was published and not undone,
-     * so the agent never doubts that those records are live.
+     * One certain sentence per earlier set that was published, built from the
+     * entries the set really applied (and nobody undid since), so the agent
+     * never claims more is live than is. A set whose applied entries were all
+     * undone, or that applied none, gets no sentence.
      *
      * @return list<string>
      */
     public static function publishedNotices(ChangeSet $current): array
     {
-        return self::earlier($current)
+        $notices = self::earlier($current)
             ->filter(fn (ChangeSet $set): bool => $set->status === ChangeSetStatus::Published && $set->undone_at === null)
-            ->map(fn (ChangeSet $set): string => "Set #{$set->id} was published by the person: what it created is live on the site now; records that existed before it, and home sections the person did not tick, keep their previous state.")
-            ->values()
+            ->map(fn (ChangeSet $set): ?string => self::publishedNotice($set))
+            ->filter()
             ->all();
+
+        return array_values($notices);
+    }
+
+    private static function publishedNotice(ChangeSet $set): ?string
+    {
+        // Pruned steps are gone from the history: they say nothing.
+        $entries = $set->entries->whereNull('pruned_at');
+
+        // A set without steps has nothing that could contradict the notice.
+        if ($entries->isEmpty()) {
+            return self::liveNotice($set);
+        }
+
+        $settingsType = (new SiteSetting)->getMorphClass();
+        $applied = $entries->filter(fn (ChangeEntry $entry): bool => ($entry->after['_published_by_set'] ?? false) === true);
+        $live = $applied->whereNull('undone_at');
+        $undone = $applied->count() - $live->count();
+        // Steps that were meant to go live (a new record, a settings
+        // proposal) but the publish rejected: still waiting, not live.
+        $rejected = $entries
+            ->whereNull('undone_at')
+            ->reject(fn (ChangeEntry $entry): bool => ($entry->after['_published_by_set'] ?? false) === true)
+            ->filter(fn (ChangeEntry $entry): bool => $entry->operation === ChangeOperation::Create || $entry->subject_type === $settingsType)
+            ->count();
+
+        if ($live->isEmpty()) {
+            return null;
+        }
+
+        if ($undone === 0 && $rejected === 0) {
+            return self::liveNotice($set);
+        }
+
+        return "Set #{$set->id} was published by the person, but only part of it is in effect: {$live->count()} of its published steps are live, {$undone} were undone later and {$rejected} were rejected at publishing and stayed drafts or unapplied. Check each record with list_content before you say it is live.";
+    }
+
+    private static function liveNotice(ChangeSet $set): string
+    {
+        return "Set #{$set->id} was published by the person: what it created is live on the site now; records that existed before it, and home sections the person did not tick, keep their previous state.";
     }
 
     /**

@@ -39,15 +39,18 @@ final class SiteOverview
     {
         $config = app(LocalizationConfig::class);
         $setting = SiteSetting::query()->with('translations')->find(SiteSetting::SINGLETON_ID);
-        $translation = $setting?->translations->firstWhere('locale', $locale)
+        $own = $setting?->translations->firstWhere('locale', $locale);
+        $translation = $own
             ?? $setting?->translations->firstWhere('locale', $config->getPublicDefault());
 
         return [
             'siteName' => (string) $setting?->site_name,
             'tagline' => (string) $translation?->tagline,
             'footerText' => (string) $translation?->footer_text,
-            'seoTitle' => (string) $translation?->seo_title,
-            'seoDescription' => (string) $translation?->seo_description,
+            // The SEO texts belong to the language itself: the fallback
+            // language must not pass for them.
+            'seoTitle' => (string) $own?->seo_title,
+            'seoDescription' => (string) $own?->seo_description,
             'contact' => [
                 'email' => (string) $setting?->contact_email,
                 'phone' => (string) $setting?->contact_phone,

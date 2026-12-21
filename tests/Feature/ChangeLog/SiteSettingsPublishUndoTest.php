@@ -333,7 +333,7 @@ test('every key the chat may propose has a label in each admin language', functi
     }
 })->with(['pl', 'en', 'de']);
 
-test('publishing writes the seo texts to the translation and undo restores them', function () {
+test('publishing writes the seo texts to the translation, undo restores them and a manual change is a conflict', function () {
     $settings = SiteSetting::factory()->create();
     SiteSettingTranslation::factory()->for($settings, 'siteSetting')->create(['locale' => 'en', 'seo_title' => 'Old title', 'seo_description' => 'Old description']);
     [$set, $user] = settingsSet(['seo_title' => 'New title', 'seo_description' => 'New description']);
@@ -349,6 +349,17 @@ test('publishing writes the seo texts to the translation and undo restores them'
     $translation = SiteSettingTranslation::query()->where('locale', 'en')->firstOrFail();
     expect($translation->seo_title)->toBe('Old title')
         ->and($translation->seo_description)->toBe('Old description');
+
+    // Published again, then edited by hand: undoing must not overwrite it.
+    [$second] = settingsSet(['seo_title' => 'Second title'], $user);
+    app(PublishChangeSet::class)->handle($second, $user);
+    app(UpdateSiteSettings::class)->updateFields(['translations.en.seo_title' => 'Manual title'], $user);
+
+    $outcome = app(UndoChangeSet::class)->handle($second->fresh(), $user);
+
+    expect($outcome->conflicts)->toHaveCount(1)
+        ->and($outcome->conflicts[0]['fields'])->toBe(['translations.en.seo_title'])
+        ->and(SiteSettingTranslation::query()->where('locale', 'en')->firstOrFail()->seo_title)->toBe('Manual title');
 });
 
 test('publishing a cleared social link empties it, undo restores it and a manual change is a conflict', function () {
@@ -362,6 +373,17 @@ test('publishing a cleared social link empties it, undo restores it and a manual
     app(UndoChangeSet::class)->handle($set->fresh(), $user);
 
     expect(SiteSetting::query()->firstOrFail()->social_links)->toEqual(['x' => 'https://x.com/starter', 'github' => 'https://github.com/starter']);
+
+    // Cleared again, then set by hand: undoing the clearing is a conflict.
+    [$second] = settingsSet(['social_links' => ['github' => '']], $user);
+    app(PublishChangeSet::class)->handle($second, $user);
+    app(UpdateSiteSettings::class)->updateFields(['social_links.github' => 'https://github.com/manual'], $user);
+
+    $outcome = app(UndoChangeSet::class)->handle($second->fresh(), $user);
+
+    expect($outcome->conflicts)->toHaveCount(1)
+        ->and($outcome->conflicts[0]['fields'])->toBe(['social_links.github'])
+        ->and(SiteSetting::query()->firstOrFail()->social_links)->toHaveKey('github', 'https://github.com/manual');
 });
 
 test('a manual change of a social link blocks publishing its clearing', function () {

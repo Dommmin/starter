@@ -1468,6 +1468,8 @@ return [
                 'city' => 'Miejscowość',
                 'tagline' => 'Hasło',
                 'footer_text' => 'Tekst w stopce',
+                'seo_title' => 'Tytuł SEO',
+                'seo_description' => 'Opis SEO',
                 'social_links' => [
                     'facebook' => 'Link: Facebook',
                     'instagram' => 'Link: Instagram',

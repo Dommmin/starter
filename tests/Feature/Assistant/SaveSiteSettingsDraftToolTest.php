@@ -190,3 +190,52 @@ test('the allowed list covers every social network', function () {
 
     expect(array_values(array_intersect(SiteSettingsProposal::FIELDS, $networks)))->toBe($networks);
 });
+
+test('proposes the seo title and description for the language of the message', function () {
+    $settings = SiteSetting::factory()->create();
+    SiteSettingTranslation::factory()->for($settings, 'siteSetting')->create(['locale' => 'pl', 'seo_title' => 'Stary tytuł', 'seo_description' => null]);
+    [$tool, $context] = settingsTool(locale: 'pl');
+
+    $output = proposeSettings($tool, ['seo_title' => 'Nowy tytuł', 'seo_description' => 'Nowy opis strony.']);
+
+    $entry = $context->set->entries()->sole();
+
+    expect($output['status'])->toBe('saved')
+        ->and($entry->before)->toEqual(['translations.pl.seo_title' => 'Stary tytuł', 'translations.pl.seo_description' => null])
+        ->and($entry->after)->toEqual(['translations.pl.seo_title' => 'Nowy tytuł', 'translations.pl.seo_description' => 'Nowy opis strony.'])
+        ->and(SiteSettingTranslation::query()->where('locale', 'pl')->firstOrFail()->seo_title)->toBe('Stary tytuł');
+});
+
+test('keeps the length limits of the settings form for the seo texts', function (string $field, int $length) {
+    SiteSetting::factory()->create();
+    [$tool, $context] = settingsTool(locale: 'pl');
+
+    $output = proposeSettings($tool, [$field => str_repeat('a', $length)]);
+
+    expect($output['status'])->toBe('refused')
+        ->and($context->set->entries()->count())->toBe(0);
+})->with([
+    'title over 70' => ['seo_title', 71],
+    'description over 320' => ['seo_description', 321],
+]);
+
+test('an empty social link is a proposal to clear it, other empty values are ignored', function () {
+    SiteSetting::factory()->create(['city' => 'Gdańsk', 'social_links' => ['github' => 'https://github.com/starter', 'x' => 'https://x.com/starter']]);
+    [$tool, $context] = settingsTool();
+
+    $output = proposeSettings($tool, ['social_links' => ['github' => ''], 'city' => '']);
+
+    $entry = $context->set->entries()->sole();
+
+    expect($output['status'])->toBe('saved')
+        ->and($entry->before)->toEqual(['social_links.github' => 'https://github.com/starter'])
+        ->and($entry->after)->toEqual(['social_links.github' => null])
+        ->and(SiteSetting::query()->firstOrFail()->social_links)->toHaveKey('github');
+});
+
+test('clearing a social link that is already empty changes nothing', function () {
+    SiteSetting::factory()->create(['social_links' => ['x' => 'https://x.com/starter']]);
+    [$tool] = settingsTool();
+
+    expect(proposeSettings($tool, ['social_links' => ['github' => '']])['status'])->toBe('refused');
+});

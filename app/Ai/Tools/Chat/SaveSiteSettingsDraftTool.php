@@ -42,8 +42,10 @@ final class SaveSiteSettingsDraftTool implements Tool
     public function description(): string
     {
         return 'Proposes a change of site settings: site name, contact e-mail and phone, address, social links and, '
-            .'for the language of the message, the tagline and the footer text. Nothing is changed now: the proposal '
-            .'waits in the change set and takes effect only when the person publishes the set. Any other setting is refused.';
+            .'for the language of the message, the tagline, the footer text, the SEO title (up to 70 characters) and the SEO description '
+            .'(up to 320). Nothing is changed now: the proposal waits in the change set and takes effect only when the person '
+            .'publishes the set. An empty value clears a social link; for every other setting an empty value is ignored. '
+            .'Any other setting is refused.';
     }
 
     /**
@@ -75,7 +77,7 @@ final class SaveSiteSettingsDraftTool implements Tool
 
         $settings = SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting;
         $live = SiteSettingsProposal::values($settings, array_keys($values));
-        $changes = array_filter($values, fn (string $value, string $key): bool => ($live[$key] ?? null) !== $value, ARRAY_FILTER_USE_BOTH);
+        $changes = array_filter($values, fn (?string $value, string $key): bool => ($live[$key] ?? null) !== $value, ARRAY_FILTER_USE_BOTH);
 
         if ($changes === []) {
             return $this->refused(self::UNCHANGED);
@@ -114,9 +116,11 @@ final class SaveSiteSettingsDraftTool implements Tool
             'social_links' => $schema->object(array_combine(
                 SocialNetwork::values(),
                 array_map(fn (string $network): Type => $schema->string()->description("https address of the {$network} profile."), SocialNetwork::values()),
-            ))->description('Social profiles by network; every address must start with https://.'),
+            ))->description('Social profiles by network; every address must start with https://. An empty string clears the link.'),
             'tagline' => $schema->string()->description('Short tagline of the site in the language of the message.'),
             'footer_text' => $schema->string()->description('Footer text of the site in the language of the message.'),
+            'seo_title' => $schema->string()->description('SEO title of the home page in the language of the message, up to 70 characters.'),
+            'seo_description' => $schema->string()->description('SEO description of the home page in the language of the message, up to 320 characters.'),
         ];
     }
 
@@ -125,7 +129,7 @@ final class SaveSiteSettingsDraftTool implements Tool
      * panel rules; a refusal message when an argument is not on the list.
      *
      * @param  array<string, mixed>  $arguments
-     * @return array{0: array<string, string>, 1: array<string, mixed>, 2: list<string>}|string
+     * @return array{0: array<string, string|null>, 1: array<string, mixed>, 2: list<string>}|string
      */
     private function input(array $arguments): array|string
     {
@@ -153,7 +157,15 @@ final class SaveSiteSettingsDraftTool implements Tool
                     return $this->outsideTheList($key);
                 }
 
-                if (! is_scalar($raw) || trim((string) $raw) === '') {
+                if (! is_scalar($raw)) {
+                    continue;
+                }
+
+                if (trim((string) $raw) === '') {
+                    if (str_starts_with($key, 'social_links.')) {
+                        $values[$key] = null;
+                    }
+
                     continue;
                 }
 

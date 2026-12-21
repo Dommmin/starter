@@ -1468,6 +1468,8 @@ return [
                 'city' => 'City',
                 'tagline' => 'Tagline',
                 'footer_text' => 'Footer text',
+                'seo_title' => 'SEO title',
+                'seo_description' => 'SEO description',
                 'social_links' => [
                     'facebook' => 'Facebook link',
                     'instagram' => 'Instagram link',

@@ -37,7 +37,7 @@ final class SiteSettingsProposal
     ];
 
     /** Texts kept per language. */
-    public const array TRANSLATED = ['tagline', 'footer_text'];
+    public const array TRANSLATED = ['tagline', 'footer_text', 'seo_title', 'seo_description'];
 
     /**
      * Whether the key is on the allowed list.

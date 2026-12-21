@@ -332,3 +332,47 @@ test('every key the chat may propose has a label in each admin language', functi
         expect(__('admin.revisions.diff.fields.'.$field))->not->toBe('admin.revisions.diff.fields.'.$field);
     }
 })->with(['pl', 'en', 'de']);
+
+test('publishing writes the seo texts to the translation and undo restores them', function () {
+    $settings = SiteSetting::factory()->create();
+    SiteSettingTranslation::factory()->for($settings, 'siteSetting')->create(['locale' => 'en', 'seo_title' => 'Old title', 'seo_description' => 'Old description']);
+    [$set, $user] = settingsSet(['seo_title' => 'New title', 'seo_description' => 'New description']);
+
+    app(PublishChangeSet::class)->handle($set, $user);
+
+    $translation = SiteSettingTranslation::query()->where('locale', 'en')->firstOrFail();
+    expect($translation->seo_title)->toBe('New title')
+        ->and($translation->seo_description)->toBe('New description');
+
+    app(UndoChangeSet::class)->handle($set->fresh(), $user);
+
+    $translation = SiteSettingTranslation::query()->where('locale', 'en')->firstOrFail();
+    expect($translation->seo_title)->toBe('Old title')
+        ->and($translation->seo_description)->toBe('Old description');
+});
+
+test('publishing a cleared social link empties it, undo restores it and a manual change is a conflict', function () {
+    SiteSetting::factory()->create(['social_links' => ['github' => 'https://github.com/starter', 'x' => 'https://x.com/starter']]);
+    [$set, $user] = settingsSet(['social_links' => ['github' => '']]);
+
+    app(PublishChangeSet::class)->handle($set, $user);
+
+    expect(SiteSetting::query()->firstOrFail()->social_links)->toEqual(['x' => 'https://x.com/starter']);
+
+    app(UndoChangeSet::class)->handle($set->fresh(), $user);
+
+    expect(SiteSetting::query()->firstOrFail()->social_links)->toEqual(['x' => 'https://x.com/starter', 'github' => 'https://github.com/starter']);
+});
+
+test('a manual change of a social link blocks publishing its clearing', function () {
+    SiteSetting::factory()->create(['social_links' => ['github' => 'https://github.com/starter']]);
+    [$set, $user] = settingsSet(['social_links' => ['github' => '']]);
+
+    app(UpdateSiteSettings::class)->updateFields(['social_links.github' => 'https://github.com/manual'], $user);
+
+    $outcome = app(PublishChangeSet::class)->handle($set, $user);
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->conflicts[0]['fields'])->toBe(['social_links.github'])
+        ->and(SiteSetting::query()->firstOrFail()->social_links)->toEqual(['github' => 'https://github.com/manual']);
+});

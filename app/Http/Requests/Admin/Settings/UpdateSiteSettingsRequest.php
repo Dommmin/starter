@@ -82,7 +82,7 @@ class UpdateSiteSettingsRequest extends FormRequest
 
     /**
      * Rules of the settings the assistant may propose, keyed by the input
-     * name (`tagline` and `footer_text` are the texts of one language).
+     * name (`tagline`, `footer_text`, `seo_title` and `seo_description` are the texts of one language).
      * The form uses the same rules, so a proposal can never hold a value the
      * form would refuse.
      *
@@ -100,6 +100,8 @@ class UpdateSiteSettingsRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:100', $singleLine],
             'tagline' => ['nullable', 'string', 'max:200', $singleLine],
             'footer_text' => ['nullable', 'string', 'max:500'],
+            'seo_title' => ['nullable', 'string', 'max:70', $singleLine],
+            'seo_description' => ['nullable', 'string', 'max:320'],
         ];
 
         foreach (SocialNetwork::values() as $network) {
@@ -167,7 +169,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             $rules["{$prefix}.closes"] = ['nullable', 'date_format:H:i', "required_with:{$prefix}.opens", "after:{$prefix}.opens"];
         }
 
-        $rules += Arr::except(self::fieldRules(), ['site_name', 'contact_email', 'contact_phone', 'address_line', 'postal_code', 'city', 'tagline', 'footer_text']);
+        $rules += Arr::except(self::fieldRules(), ['site_name', 'contact_email', 'contact_phone', 'address_line', 'postal_code', 'city', 'tagline', 'footer_text', 'seo_title', 'seo_description']);
 
         $fallback = app(LocalizationConfig::class)->getPublicFallback();
 
@@ -176,8 +178,8 @@ class UpdateSiteSettingsRequest extends FormRequest
             $rules[$prefix] = ['nullable', 'array'];
             $rules["{$prefix}.tagline"] = self::fieldRules()['tagline'];
             $rules["{$prefix}.footer_text"] = self::fieldRules()['footer_text'];
-            $rules["{$prefix}.seo_title"] = ['nullable', 'string', 'max:70', $singleLine];
-            $rules["{$prefix}.seo_description"] = ['nullable', 'string', 'max:320'];
+            $rules["{$prefix}.seo_title"] = self::fieldRules()['seo_title'];
+            $rules["{$prefix}.seo_description"] = self::fieldRules()['seo_description'];
             $rules["{$prefix}.auto_reply_text"] = ['nullable', 'string', 'max:1000'];
             $rules["{$prefix}.announcement_text"] = [
                 Rule::requiredIf(fn (): bool => $locale === $fallback && $this->boolean('announcement_enabled')),

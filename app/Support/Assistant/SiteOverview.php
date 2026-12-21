@@ -25,6 +25,8 @@ final class SiteOverview
      *     siteName: string,
      *     tagline: string,
      *     footerText: string,
+     *     seoTitle: string,
+     *     seoDescription: string,
      *     contact: array{email: string, phone: string, address: string, postalCode: string, city: string},
      *     socialLinks: array<string, string>,
      *     locales: array{default: string, public: list<string>},
@@ -44,6 +46,8 @@ final class SiteOverview
             'siteName' => (string) $setting?->site_name,
             'tagline' => (string) $translation?->tagline,
             'footerText' => (string) $translation?->footer_text,
+            'seoTitle' => (string) $translation?->seo_title,
+            'seoDescription' => (string) $translation?->seo_description,
             'contact' => [
                 'email' => (string) $setting?->contact_email,
                 'phone' => (string) $setting?->contact_phone,

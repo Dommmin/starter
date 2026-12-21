@@ -27,6 +27,8 @@ test('it returns a checklist for each playbook', function () {
         ->toContain('save_site_settings')
         ->toContain('[DO UZUPEŁNIENIA]')
         ->toContain('come from the starter')
+        ->toContain('only address, postal code, city and social links can be cleared')
+        ->not->toContain('or clear them')
         ->toContain('never invent contact details');
 });
 

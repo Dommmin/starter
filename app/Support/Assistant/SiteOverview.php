@@ -32,7 +32,7 @@ final class SiteOverview
      *     locales: array{default: string, public: list<string>},
      *     counts: array{pages: int, articles: int, services: int, faqs: int},
      *     menu: array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>},
-     *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>}>
+     *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>}>
      * }
      */
     public static function forLocale(string $locale): array
@@ -102,7 +102,7 @@ final class SiteOverview
     }
 
     /**
-     * @return list<array{id: int, type: string, enabled: bool, writableFields: list<string>}>
+     * @return list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>}>
      */
     private static function homeSections(string $locale): array
     {
@@ -116,6 +116,7 @@ final class SiteOverview
                 'type' => $section->type->value,
                 'enabled' => $section->enabled,
                 'writableFields' => SaveHomeSectionDraftTool::writableFields($section->type->value),
+                'writable' => SaveHomeSectionDraftTool::writableValues($section),
             ])
             ->all());
     }

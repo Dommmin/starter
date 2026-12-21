@@ -71,6 +71,28 @@ final class SaveHomeSectionDraftTool implements Tool
     }
 
     /**
+     * The writable text fields the section holds right now, as dotted paths
+     * (`items.0.title`) with their current text: the paths to give this tool.
+     * A button that does not exist yet has no path, because its link target
+     * cannot be set from here.
+     *
+     * @return array<string, string>
+     */
+    public static function writableValues(HomeSection $section): array
+    {
+        $writable = self::writableFields($section->type->value);
+        $values = [];
+
+        foreach (self::flatten($section->content->toArray()) as $path => $value) {
+            if (is_string($value) && self::isWritable($writable, (string) $path)) {
+                $values[(string) $path] = $value;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
      * Get the description of the tool's purpose.
      */
     public function description(): string
@@ -170,8 +192,8 @@ final class SaveHomeSectionDraftTool implements Tool
         $writable = self::WRITABLE_FIELDS[$section->type->value];
         $stored = $section->content->toArray();
 
-        foreach ($given as $field => $value) {
-            if (! is_string($field) || ! is_string($value) || ! $this->isWritable($writable, $field) || ! Arr::has($stored, $field)) {
+        foreach (self::flatten($given) as $field => $value) {
+            if (! is_string($value) || ! self::isWritable($writable, $field) || ! Arr::has($stored, $field)) {
                 throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
             }
 
@@ -198,9 +220,35 @@ final class SaveHomeSectionDraftTool implements Tool
     }
 
     /**
+     * The given fields as dotted paths, so a nested object
+     * (`{"primaryAction":{"label":"A"}}`) and a dotted key
+     * (`{"primaryAction.label":"A"}`) are checked the same way. An empty
+     * array is kept as a value and refused later; it never names a field.
+     *
+     * @param  array<mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private static function flatten(array $fields, string $prefix = ''): array
+    {
+        $flat = [];
+
+        foreach ($fields as $key => $value) {
+            $path = $prefix.$key;
+
+            if (is_array($value) && $value !== []) {
+                $flat += self::flatten($value, $path.'.');
+            } else {
+                $flat[$path] = $value;
+            }
+        }
+
+        return $flat;
+    }
+
+    /**
      * @param  list<string>  $writable
      */
-    private function isWritable(array $writable, string $field): bool
+    private static function isWritable(array $writable, string $field): bool
     {
         foreach ($writable as $pattern) {
             $regex = '/^'.str_replace('\\*', '\\d+', preg_quote($pattern, '/')).'$/';

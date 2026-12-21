@@ -11,6 +11,7 @@ use App\Models\MenuItem;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
 use App\Models\User;
+use Database\Seeders\HomeSectionSeeder;
 use Laravel\Ai\Tools\Request;
 
 function showSiteContext(User $user, string $locale = 'en'): ChatToolContext
@@ -99,4 +100,28 @@ test('it gives the agent the show_site tool', function () {
 
     expect($tools->contains(fn ($tool): bool => $tool instanceof ShowSiteTool))->toBeTrue()
         ->and((string) $agent->instructions())->toContain('Call show_site first');
+});
+
+test('it shows the writable paths of a section with their current text', function () {
+    SiteSetting::factory()->create();
+    $features = HomeSection::factory()->create([
+        'locale' => 'en',
+        'type' => HomeSectionType::Features,
+        'content' => HomeSectionSeeder::landingContent(HomeSectionType::Features, 'en'),
+    ]);
+    $hero = HomeSection::factory()->create([
+        'locale' => 'en',
+        'type' => HomeSectionType::Hero,
+        'content' => HomeSectionSeeder::landingContent(HomeSectionType::Hero, 'en'),
+    ]);
+
+    $sections = collect(showSite(showSiteContext(User::factory()->admin()->create()))['homeSections'])->keyBy('id');
+    $items = $features->content->items;
+
+    expect($sections[$features->id]['writable'])->toHaveKey('items.0.title', $items[0]->title)
+        ->and($sections[$features->id]['writable'])->toHaveKey('items.3.description', $items[3]->description)
+        ->and($sections[$features->id]['writable'])->not->toHaveKey('items.0.icon')
+        ->and($sections[$hero->id]['writable'])->toHaveKey('primaryAction.label', $hero->content->primaryAction->label)
+        ->and($sections[$hero->id]['writable'])->not->toHaveKey('primaryAction.target')
+        ->and($sections[$hero->id]['writable'])->not->toHaveKey('imageId');
 });

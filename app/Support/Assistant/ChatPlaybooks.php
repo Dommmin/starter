@@ -49,7 +49,7 @@ final class ChatPlaybooks
             'Playbook blog_posts: write several articles as drafts.',
             '1. Call list_content for articles and menu to see what already exists and avoid duplicates.',
             '2. Write each article as a draft with save_article_draft; a published article changes only through its working copy.',
-            '3. Make sure the header or footer menu has a link to the blog; add it if missing.',
+            '3. Make sure the header or footer menu has a link to the blog; add it if missing. The menu item points to the article list (list=articles); do not create a placeholder page for it.',
             '4. Link inside article text only to pages and articles that exist (check with list_content).',
             '5. Put [DO UZUPEŁNIENIA] where a fact is missing and list those items in your summary.',
         ]);

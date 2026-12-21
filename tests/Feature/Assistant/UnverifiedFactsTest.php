@@ -5,9 +5,11 @@ use App\Ai\Tools\Chat\SaveArticleDraftTool;
 use App\Ai\Tools\Chat\SaveFaqDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
+use App\Enums\PublicationStatus;
 use App\Models\ChangeSet;
 use App\Models\Faq;
 use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
@@ -53,8 +55,33 @@ test('ignores years, prices, dates, ids, urls and short numbers', function (stri
     'plain long id' => 'Zamówienie numer 123456789012.',
     'url with digits' => 'Zobacz https://example.com/a/123-456-789/x?id=600123456 i www.example.com/22-123-45-67.',
     'short phone' => 'Dzwoń 123-456.',
+    'isbn' => 'ISBN 978-83-123-4567-8 w księgarni.',
+    'nip' => 'NIP 123-456-78-90 firmy.',
+    'year list' => 'Edycje 2023 2024 2025 za nami.',
+    'inline code' => 'Użyj `600 123 456` jako przykładu.',
+    'fenced code' => "Przykład:\n```\n+48 501 222 333 jan@x.pl 90-000\n```\nkoniec",
     'html attribute' => '<img src="/storage/2026/12/123-456-789.jpg" alt="x">',
 ]);
+
+test('a live phone without separators is known and the same number in the text is not reported', function () {
+    $live = SiteSetting::factory()->create(['contact_phone' => '600123456']);
+
+    expect(UnverifiedFacts::scan('Zadzwoń: 600 123 456 lub +48 600 123 456', $live, []))->toBe([]);
+});
+
+test('still detects real phone shapes', function (string $text, string $expected) {
+    expect(UnverifiedFacts::scan($text, new SiteSetting, []))->toBe([$expected]);
+})->with([
+    'international' => ['Tel. +48 600 000 000', '+48 600 000 000'],
+    'mobile' => ['Dzwoń 600 000 000.', '600 000 000'],
+    'landline' => ['Biuro: 42 123 45 67', '42 123 45 67'],
+    'tel prefix' => ['tel:+48600123456', '+48600123456'],
+]);
+
+test('reads mailto and tel links of an html body', function () {
+    expect(UnverifiedFacts::scan('<a href="mailto:a@b.pl">x</a> <a href="tel:+48 501 222 333">y</a>', new SiteSetting, []))
+        ->toBe(['a@b.pl', '+48 501 222 333']);
+});
 
 test('reads the text of an html body', function () {
     expect(UnverifiedFacts::scan('<p>Kod: <strong>90-000</strong></p>', new SiteSetting, []))->toBe(['90-000']);
@@ -137,4 +164,20 @@ test('no warning when the text holds nothing to verify', function () {
     $output = warnedSave(new SaveFaqDraftTool($context), ['question' => 'Czy działacie od 2015?', 'answer' => 'Tak, od 2015-2026.']);
 
     expect($output['message'])->not->toContain('Uwaga');
+});
+
+test('a page change and a working copy warn too', function () {
+    [$context] = warningContext();
+    $draft = Page::factory()->create();
+    PageTranslation::factory()->for($draft)->draft()->create(['locale' => 'en', 'title' => 'Szkic', 'body_markdown' => 'x']);
+    $live = Page::factory()->create();
+    PageTranslation::factory()->for($live)->create(['locale' => 'en', 'title' => 'Opublikowana', 'body_markdown' => 'x', 'status' => PublicationStatus::Published, 'published_at' => now()->subDay()]);
+
+    $change = warnedSave(new SavePageDraftTool($context), ['id' => $draft->id, 'title' => 'Szkic', 'body_markdown' => 'Kod 90-000']);
+    $copy = warnedSave(new SavePageDraftTool($context), ['id' => $live->id, 'title' => 'Opublikowana', 'body_markdown' => 'Kod 91-111']);
+
+    expect($change['status'])->toBe('saved')
+        ->and($change['message'])->toContain('90-000')
+        ->and($copy['status'])->toBe('saved')
+        ->and($copy['message'])->toContain('91-111');
 });

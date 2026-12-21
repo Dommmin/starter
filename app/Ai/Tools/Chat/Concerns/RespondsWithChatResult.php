@@ -6,6 +6,7 @@ use App\Ai\Tools\Chat\ChatToolContext;
 use App\Models\SiteSetting;
 use App\Support\Assistant\UnverifiedFacts;
 use Illuminate\Database\Eloquent\Model;
+use Throwable;
 
 /**
  * The answer every chat write tool hands to the model: a short JSON object
@@ -39,33 +40,38 @@ trait RespondsWithChatResult
      */
     protected function withUnverifiedWarning(ChatToolContext $context, string $message, array $arguments): string
     {
-        $texts = [];
-        array_walk_recursive($arguments, function (mixed $value) use (&$texts): void {
-            if (is_string($value)) {
-                $texts[] = $value;
+        try {
+            $texts = [];
+            array_walk_recursive($arguments, function (mixed $value) use (&$texts): void {
+                if (is_string($value)) {
+                    $texts[] = $value;
+                }
+            });
+
+            $text = implode("\n", $texts);
+
+            if (! preg_match('/[@\d]/', $text)) {
+                return $message;
             }
-        });
 
-        $text = implode("\n", $texts);
+            $proposal = $context->set->entries()
+                ->where('subject_type', (new SiteSetting)->getMorphClass())
+                ->whereNull('undone_at')
+                ->first()?->after ?? [];
 
-        if (! preg_match('/[@\d]/', $text)) {
+            $found = UnverifiedFacts::scan(
+                $text,
+                SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting,
+                $proposal,
+            );
+
+            return $found === []
+                ? $message
+                : $message.' Uwaga: w treści są dane, których nie ma w ustawieniach: '.implode(', ', $found).'. Zamień je na [DO UZUPEŁNIENIA] albo zapytaj osobę.';
+        } catch (Throwable) {
+            // The save already happened: a failed scan must not undo it.
             return $message;
         }
-
-        $proposal = $context->set->entries()
-            ->where('subject_type', (new SiteSetting)->getMorphClass())
-            ->whereNull('undone_at')
-            ->first()?->after ?? [];
-
-        $found = UnverifiedFacts::scan(
-            $text,
-            SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting,
-            $proposal,
-        );
-
-        return $found === []
-            ? $message
-            : $message.' Uwaga: w treści są dane, których nie ma w ustawieniach: '.implode(', ', $found).'. Zamień je na [DO UZUPEŁNIENIA] albo zapytaj osobę.';
     }
 
     protected function refused(string $message): string

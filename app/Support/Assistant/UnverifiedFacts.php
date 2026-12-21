@@ -31,6 +31,14 @@ final class UnverifiedFacts
     public static function scan(string $text, SiteSetting $live, array $proposal): array
     {
         $known = self::extract(self::sourceText($live, $proposal));
+
+        // A phone typed in the settings is trusted as it is: no shape filter.
+        foreach ([$live->getAttribute('contact_phone'), $proposal['contact_phone'] ?? null] as $phone) {
+            if (is_scalar($phone) && strlen(self::digits((string) $phone)) >= 6) {
+                $known['phone'][] = (string) $phone;
+            }
+        }
+
         $found = [];
 
         foreach (self::extract($text) as $kind => $values) {
@@ -67,7 +75,10 @@ final class UnverifiedFacts
      */
     private static function extract(string $text): array
     {
+        $text = (string) preg_replace('/```.*?```|`[^`\n]*`/s', ' ', $text);
+        $text = (string) preg_replace('/<a\b[^>]*href\s*=\s*["\'](?:tel|mailto|callto):([^"\']+)["\'][^>]*>/i', ' $1 <a>', $text);
         $text = html_entity_decode(strip_tags(str_replace('<', ' <', $text)));
+        $text = (string) preg_replace('/\b(?:tel|mailto|callto):\s*/i', ' ', $text);
         $text = (string) preg_replace('~(?:https?://|www\.)\S+~i', ' ', $text);
 
         preg_match_all(self::EMAIL, $text, $emails);
@@ -83,13 +94,35 @@ final class UnverifiedFacts
                 $digits = strlen((string) preg_replace('/\D/', '', $candidate));
                 $shaped = str_starts_with($candidate, '+') || preg_match_all('/[ ()-]/', $candidate) >= 2;
 
-                if ($digits >= 9 && $digits <= 15 && $shaped && ! preg_match(self::DATE, $candidate)) {
+                if ($digits >= 9 && $digits <= 15 && $shaped && ! preg_match(self::DATE, $candidate) && ! self::looksLikeOtherNumber($candidate)) {
                     $phones[] = $candidate;
                 }
             }
         }
 
         return ['email' => $emails[0], 'phone' => $phones, 'postal' => $postals[0]];
+    }
+
+    /**
+     * Year lists, ISBN and NIP have the shape of a phone number but are not one.
+     */
+    private static function looksLikeOtherNumber(string $candidate): bool
+    {
+        $groups = preg_split('/[ ()-]+/', ltrim($candidate, '+'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $digits = self::digits($candidate);
+
+        $years = array_filter($groups, fn (string $group): bool => preg_match('/^(?:19|20)\d{2}$/', $group) === 1);
+
+        if ($years !== [] && count($years) === count($groups)) {
+            return true;
+        }
+
+        if (strlen($digits) === 13 && preg_match('/^97[89]/', $digits) === 1) {
+            return true;
+        }
+
+        return ! str_starts_with($candidate, '+')
+            && array_map('strlen', $groups) === [3, 3, 2, 2];
     }
 
     /**

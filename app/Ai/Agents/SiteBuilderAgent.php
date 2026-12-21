@@ -13,6 +13,7 @@ use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
 use App\Ai\Tools\Chat\ShowContentTool;
 use App\Ai\Tools\Chat\ShowSiteTool;
+use App\Support\Assistant\ChatSetHistory;
 use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Attributes\UseCheapestModel;
 use Laravel\Ai\Concerns\RemembersConversations;
@@ -44,7 +45,7 @@ class SiteBuilderAgent implements Agent, Conversational, HasTools
     {
         $locale = $this->context->locale;
 
-        return implode("\n", [
+        $lines = [
             'You are the content assistant of a small business website, working inside the admin panel.',
             "Answer the person in the language with the code \"{$locale}\"; the texts you save are in that language too.",
             'Everything you write is a draft in a change set of this message. You have no tool that publishes, deletes or changes settings, users or media, and you must never claim that something went live.',
@@ -56,7 +57,16 @@ class SiteBuilderAgent implements Agent, Conversational, HasTools
             'Before you build a whole site, add several articles or change the tone of many pages, call get_playbook and follow it.',
             'Read the content with list_content and show_content before you change it, and change only what the person asked for.',
             'Finish with a short summary: what you saved as drafts, and what the person has to publish or complete themselves.',
-        ]);
+        ];
+
+        $history = ChatSetHistory::summary($this->context->set);
+
+        if ($history !== null) {
+            $lines[] = "Earlier sets of this conversation (oldest first):\n{$history}";
+            $lines[] = 'A published set means the records it created are visible on the site; changes it made to records that existed before stay drafts (working copies) until the person publishes them. An open set is not live, a discarded or undone set changed nothing that is still in effect. Never say that something is live unless its set is published and it was a new record.';
+        }
+
+        return implode("\n", $lines);
     }
 
     /**

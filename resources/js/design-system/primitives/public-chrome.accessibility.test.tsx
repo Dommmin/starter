@@ -43,6 +43,14 @@ vi.mock('@inertiajs/react', () => ({
     },
 }));
 
+// The form itself has its own tests; here only its place in the frame counts.
+vi.mock('./newsletter-signup', () => ({
+    NewsletterSignup: () =>
+        sharedProps.current.newsletter ? (
+            <section data-testid="newsletter-signup" />
+        ) : null,
+}));
+
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const mountedRoots: Root[] = [];
@@ -227,6 +235,28 @@ describe('PublicChrome', () => {
         // Header, main and footer are siblings, in document order.
         expect(header?.nextElementSibling).toBe(main);
         expect(main?.nextElementSibling).toBe(footer);
+    });
+
+    it('leaves out the newsletter sign-up only when the page asks', async () => {
+        sharedProps.current = { newsletter: true };
+
+        const shown = await render(
+            <PublicChrome>
+                <p>Page body</p>
+            </PublicChrome>,
+        );
+        const hidden = await render(
+            <PublicChrome newsletterSignup={false}>
+                <p>Page body</p>
+            </PublicChrome>,
+        );
+
+        expect(
+            shown.querySelector('[data-testid="newsletter-signup"]'),
+        ).not.toBeNull();
+        expect(
+            hidden.querySelector('[data-testid="newsletter-signup"]'),
+        ).toBeNull();
     });
 
     it('renders the shared navigation menus unless the page passes its own', async () => {

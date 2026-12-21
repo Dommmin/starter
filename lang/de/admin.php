@@ -3057,5 +3057,6 @@ return [
         'busy' => 'Die Chatnachricht dieses Änderungssatzes wird noch beantwortet. Warte, bis sie fertig ist.',
         'notOpen' => 'Dieser Änderungssatz ist nicht mehr offen.',
         'failed' => 'Der Änderungssatz konnte nicht verarbeitet werden. Es wurde nichts gespeichert.',
+        'siteSettingsTitle' => 'Website-Einstellungen',
     ],
 ];

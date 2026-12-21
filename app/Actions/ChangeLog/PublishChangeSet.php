@@ -11,6 +11,7 @@ use App\Actions\Content\UpdatePage;
 use App\Actions\Faqs\UpdateFaq;
 use App\Actions\Home\ToggleHomeSection;
 use App\Actions\Services\UpdateService;
+use App\Actions\Settings\UpdateSiteSettings;
 use App\Data\ChangeLog\PublishOutcomeData;
 use App\Data\Content\ArticleTranslationInputData;
 use App\Data\Content\PageTranslationInputData;
@@ -19,6 +20,7 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetStatus;
 use App\Enums\ChatRunStatus;
 use App\Enums\PublicationStatus;
+use App\Exceptions\SiteSettingsConflict;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
@@ -30,6 +32,7 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Service;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
@@ -40,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * Make the drafts of a set visible to visitors, in one transaction: only
@@ -71,6 +75,7 @@ class PublishChangeSet
         private readonly UpdateService $updateService,
         private readonly UpdateFaq $updateFaq,
         private readonly ToggleHomeSection $toggleHomeSection,
+        private readonly UpdateSiteSettings $updateSiteSettings,
         private readonly DeletePage $deletePage,
         private readonly DeleteArticle $deleteArticle,
         private readonly RecordAuditEvent $audit,
@@ -218,14 +223,14 @@ class PublishChangeSet
     }
 
     /**
-     * Entries of services, FAQ questions and home sections.
+     * Entries of services, FAQ questions, home sections and the site settings.
      *
      * @param  list<ChangeEntry>  $entries
      * @return list<ChangeEntry>
      */
     private function records(array $entries): array
     {
-        $types = [(new Service)->getMorphClass(), (new Faq)->getMorphClass(), (new HomeSection)->getMorphClass()];
+        $types = [(new Service)->getMorphClass(), (new Faq)->getMorphClass(), (new HomeSection)->getMorphClass(), (new SiteSetting)->getMorphClass()];
 
         return array_values(array_filter($entries, fn (ChangeEntry $entry): bool => in_array($entry->subject_type, $types, true)));
     }
@@ -296,6 +301,7 @@ class PublishChangeSet
             Service::class => $this->publishService($entry, $actor),
             Faq::class => $this->publishFaq($entry, $actor),
             HomeSection::class => $this->publishHomeSection($entry, $actor),
+            SiteSetting::class => $this->publishSiteSettings($entry, $actor),
             MenuItem::class => $this->publishMenuItem($entry, $actor, $blocked),
             default => $this->refused('unsupported'),
         };
@@ -637,6 +643,34 @@ class PublishChangeSet
         }
 
         $this->toggleHomeSection->handle($section, $actor, true);
+
+        return ['outcome' => 'published'];
+    }
+
+    /**
+     * The proposal of site settings goes live now. A field a person changed
+     * after the proposal was made is a conflict: nothing of the entry is
+     * written then.
+     *
+     * @return array{outcome: string, fields?: list<string>, reason?: string}
+     */
+    private function publishSiteSettings(ChangeEntry $entry, User $actor): array
+    {
+        if ($actor->cannot('update', SiteSetting::class)) {
+            return $this->refused('forbidden');
+        }
+
+        $after = Arr::where($entry->after ?? [], fn (mixed $value, string|int $key): bool => ! str_starts_with((string) $key, '_'));
+        $before = Arr::where($entry->before ?? [], fn (mixed $value, string|int $key): bool => ! str_starts_with((string) $key, '_'));
+
+        try {
+            $this->updateSiteSettings->updateFields($after, $actor, $before);
+        } catch (SiteSettingsConflict $conflict) {
+            return ['outcome' => 'conflict', 'fields' => $conflict->fields];
+        } catch (InvalidArgumentException) {
+            // A stored proposal with a key or value outside the list.
+            return $this->refused('invalid');
+        }
 
         return ['outcome' => 'published'];
     }

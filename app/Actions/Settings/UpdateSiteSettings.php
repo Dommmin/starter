@@ -8,18 +8,21 @@ use App\Data\Settings\SiteSettingsInputData;
 use App\Data\Settings\SiteSettingTranslationInputData;
 use App\Enums\AuditAction;
 use App\Enums\SocialNetwork;
+use App\Exceptions\SiteSettingsConflict;
 use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Assistant\SiteSettingsProposal;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * Write side of the site settings singleton (id = SiteSetting::SINGLETON_ID).
@@ -38,6 +41,9 @@ use Illuminate\Validation\ValidationException;
  *   System page, without a version check.
  * - updateMaintenance(): the maintenance switch and its planned end, also
  *   without a version check.
+ * - updateFields(): the short list of settings the assistant may propose
+ *   (SiteSettingsProposal), published from a change set or restored by an
+ *   undo; a field a person changed in the meantime is a conflict.
  */
 class UpdateSiteSettings
 {
@@ -239,6 +245,103 @@ class UpdateSiteSettings
 
             return $this->settingChanges($settings);
         });
+    }
+
+    /**
+     * Change only the given settings: the keys of SiteSettingsProposal
+     * (`site_name`, `social_links.<network>`, `translations.<locale>.<field>`).
+     * When `$expectedLive` is given, every changed key it names must still
+     * hold that value; otherwise nothing is written.
+     *
+     * @param  array<string, string|null>  $changes  Values by flat key.
+     * @param  array<string, string|null>|null  $expectedLive  The values the caller started from.
+     *
+     * @throws InvalidArgumentException When a key is not on the allowed list.
+     * @throws SiteSettingsConflict When a changed key no longer holds its expected value.
+     */
+    public function updateFields(array $changes, User $actor, ?array $expectedLive = null): SiteSetting
+    {
+        foreach (array_keys($changes) as $key) {
+            if (! SiteSettingsProposal::isAllowed((string) $key)) {
+                throw new InvalidArgumentException(sprintf('The setting "%s" cannot be changed this way.', $key));
+            }
+        }
+
+        foreach ($changes as $key => $value) {
+            if ($value !== null && ! is_string($value)) {
+                throw new InvalidArgumentException(sprintf('The value of "%s" must be text or null.', $key));
+            }
+        }
+
+        return $this->persist($actor, function (SiteSetting $settings) use ($changes, $expectedLive): array {
+            if ($expectedLive !== null) {
+                $live = SiteSettingsProposal::values($settings, array_keys($changes));
+                $conflicts = array_values(array_filter(
+                    array_keys($changes),
+                    fn (string $key): bool => array_key_exists($key, $expectedLive) && ($live[$key] ?? null) !== $expectedLive[$key],
+                ));
+
+                if ($conflicts !== []) {
+                    throw new SiteSettingsConflict($conflicts);
+                }
+            }
+
+            $social = $settings->social_links ?? [];
+            $translated = [];
+
+            foreach ($changes as $key => $value) {
+                $key = (string) $key;
+
+                if (str_starts_with($key, 'social_links.')) {
+                    $social[substr($key, 13)] = $value;
+                } elseif (str_starts_with($key, 'translations.')) {
+                    [, $locale, $field] = explode('.', $key);
+                    $translated[$locale][$field] = $value;
+                } else {
+                    $settings->setAttribute($key, $value);
+                }
+            }
+
+            if ($social !== ($settings->social_links ?? [])) {
+                $settings->social_links = $this->orderedSocialLinks($social);
+            }
+
+            return [
+                ...$this->settingChanges($settings),
+                ...$this->writeTranslatedFields($settings, $translated),
+            ];
+        });
+    }
+
+    /**
+     * @param  array<string, array<string, string|null>>  $translated  Texts by locale and field.
+     * @return array<string, array{old: mixed, new: mixed}>
+     */
+    private function writeTranslatedFields(SiteSetting $settings, array $translated): array
+    {
+        $changes = [];
+
+        foreach ($translated as $locale => $fields) {
+            $translation = $settings->translations()->firstOrNew(['locale' => $locale]);
+
+            foreach ($fields as $field => $value) {
+                if (! in_array($field, self::TRANSLATION_FIELDS, true)) {
+                    throw new InvalidArgumentException(sprintf('The text "%s" cannot be changed this way.', $field));
+                }
+
+                $old = $translation->getAttribute($field);
+
+                if ($old !== $value) {
+                    $changes["{$locale}.{$field}"] = RecordAuditEvent::change($old, $value);
+                }
+
+                $translation->setAttribute($field, $value);
+            }
+
+            $translation->save();
+        }
+
+        return $changes;
     }
 
     /**

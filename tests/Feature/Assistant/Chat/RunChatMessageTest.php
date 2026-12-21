@@ -13,6 +13,7 @@ use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Ai\Tools\Chat\SaveMenuItemDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
+use App\Ai\Tools\Chat\SaveSiteSettingsDraftTool;
 use App\Ai\Tools\Chat\ShowContentTool;
 use App\Ai\Tools\Chat\ShowSiteTool;
 use App\Enums\AuditAction;
@@ -284,6 +285,7 @@ test('the agent offers only the chat tools of the allowlist', function () {
         SaveFaqDraftTool::class,
         SaveHomeSectionDraftTool::class,
         SaveMenuItemDraftTool::class,
+        SaveSiteSettingsDraftTool::class,
     ])->sort()->values()->all());
 });
 

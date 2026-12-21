@@ -19,8 +19,10 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Service;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\Content\ContentSnapshots;
+use App\Support\Assistant\SiteSettingsProposal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -119,6 +121,61 @@ class ChangeRecorder
             }
 
             return $updated;
+        });
+    }
+
+    /**
+     * Record a proposal to change site settings. Nothing is written to the
+     * settings: the entry holds the live values of the proposed keys as
+     * `before` and the proposal as `after`, and the settings change only
+     * when the set is published. A set holds one settings entry; a later
+     * proposal merges its keys into it, keeping the values the first
+     * proposal of each key started from.
+     *
+     * @param  array<string, string|null>  $changes  Proposed values by flat key (see SiteSettingsProposal).
+     *
+     * @throws InvalidArgumentException When a key is not on the allowed list.
+     */
+    public function propose(ChangeSet $set, SiteSetting $settings, array $changes): ChangeEntry
+    {
+        foreach (array_keys($changes) as $key) {
+            if (! SiteSettingsProposal::isAllowed((string) $key)) {
+                throw new InvalidArgumentException(sprintf('The setting "%s" is not on the list the assistant may change.', $key));
+            }
+        }
+
+        return DB::transaction(function () use ($set, $settings, $changes): ChangeEntry {
+            $this->refuseClosedSet($set);
+
+            $entry = $set->entries()
+                ->where('subject_type', $settings->getMorphClass())
+                ->where('subject_id', SiteSetting::SINGLETON_ID)
+                ->whereNull('undone_at')
+                ->first();
+
+            if ($entry === null) {
+                $this->refuseFullSet($set);
+
+                $entry = ChangeEntry::query()->create([
+                    'change_set_id' => $set->id,
+                    'position' => $this->nextPosition($set),
+                    'subject_type' => $settings->getMorphClass(),
+                    'subject_id' => SiteSetting::SINGLETON_ID,
+                    'operation' => ChangeOperation::Update,
+                    'before' => [],
+                    'after' => [],
+                ]);
+            }
+
+            $before = $entry->before ?? [];
+            $new = array_values(array_diff(array_keys($changes), array_keys($before)));
+
+            $entry->forceFill([
+                'before' => [...$before, ...SiteSettingsProposal::values($settings, $new)],
+                'after' => [...($entry->after ?? []), ...$changes],
+            ])->save();
+
+            return $entry;
         });
     }
 

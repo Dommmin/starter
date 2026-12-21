@@ -39,7 +39,9 @@ class ChangeEntryData extends Data
 
     public static function fromEntry(ChangeEntry $entry): self
     {
-        $type = AuditSubjectLinks::typeFor($entry->subject_type);
+        $type = AuditSubjectLinks::isSiteSettings($entry->subject_type)
+            ? AuditSubjectLinks::SITE_SETTINGS
+            : AuditSubjectLinks::typeFor($entry->subject_type);
 
         return new self(
             id: $entry->id,
@@ -62,6 +64,10 @@ class ChangeEntryData extends Data
      */
     private static function title(ChangeEntry $entry, ?string $type): string
     {
+        if ($type === AuditSubjectLinks::SITE_SETTINGS) {
+            return __('admin.changeSets.siteSettingsTitle');
+        }
+
         foreach ([$entry->after, $entry->before] as $state) {
             $title = is_array($state) ? self::titleOf($state) : null;
 

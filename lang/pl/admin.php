@@ -3065,5 +3065,6 @@ return [
         'busy' => 'Wiadomość czatu tego zestawu zmian jest jeszcze obsługiwana. Poczekaj, aż się skończy.',
         'notOpen' => 'Ten zestaw zmian nie jest już otwarty.',
         'failed' => 'Nie udało się obsłużyć zestawu zmian. Nic nie zapisano.',
+        'siteSettingsTitle' => 'Ustawienia strony',
     ],
 ];

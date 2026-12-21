@@ -5,6 +5,7 @@ use App\Actions\Assistant\Exceptions\AssistantUnavailable;
 use App\Actions\Assistant\SendChatMessage;
 use App\Ai\Agents\SiteBuilderAgent;
 use App\Ai\Tools\Chat\ChatToolContext;
+use App\Ai\Tools\Chat\GetPlaybookTool;
 use App\Ai\Tools\Chat\ListContentTool;
 use App\Ai\Tools\Chat\SaveArticleDraftTool;
 use App\Ai\Tools\Chat\SaveFaqDraftTool;
@@ -276,6 +277,7 @@ test('the agent offers only the chat tools of the allowlist', function () {
         ListContentTool::class,
         ShowContentTool::class,
         ShowSiteTool::class,
+        GetPlaybookTool::class,
         SavePageDraftTool::class,
         SaveArticleDraftTool::class,
         SaveServiceDraftTool::class,

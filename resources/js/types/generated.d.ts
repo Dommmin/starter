@@ -1336,6 +1336,11 @@ declare namespace App {
                 undoneAt: string | null;
                 pruned: boolean;
                 editUrl: string | null;
+                settingsChanges: {
+                    field: string;
+                    before: string | null;
+                    after: string | null;
+                }[];
             };
             export type ChangeSetData = {
                 id: number;

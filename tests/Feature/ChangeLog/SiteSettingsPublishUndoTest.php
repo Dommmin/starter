@@ -2,6 +2,7 @@
 
 use App\Actions\ChangeLog\DiscardChangeSet;
 use App\Actions\ChangeLog\PublishChangeSet;
+use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Actions\ChangeLog\UndoChangeSet;
 use App\Actions\Settings\UpdateSiteSettings;
 use App\Ai\Tools\Chat\ChatToolContext;
@@ -13,11 +14,14 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
 use App\Models\AuditLog;
+use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
+use App\Support\Assistant\SiteSettingsProposal;
+use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Tools\Request;
 
 beforeEach(function (): void {
@@ -235,3 +239,96 @@ test('a tampered key or value in a stored proposal is refused at publish and cha
     'unlisted setting' => [['maintenance' => '1']],
     'array value' => [['site_name' => ['a', 'b']]],
 ]);
+
+test('a settings proposal undone in the open set is not published', function () {
+    SiteSetting::factory()->create(['site_name' => 'Stara nazwa', 'contact_email' => 'stary@example.com']);
+    [$set, $user] = settingsSet(['site_name' => 'Nowa nazwa', 'contact_email' => 'zly@example.com']);
+    $entry = $set->entries()->sole();
+
+    app(UndoChangeEntry::class)->handle($entry, $user);
+
+    $outcome = app(PublishChangeSet::class)->handle($set->fresh(), $user);
+
+    $settings = SiteSetting::query()->firstOrFail();
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->conflicts)->toBe([])
+        ->and($outcome->refused)->toBe([])
+        ->and($settings->site_name)->toBe('Stara nazwa')
+        ->and($settings->contact_email)->toBe('stary@example.com')
+        ->and($entry->fresh()->after)->not->toHaveKey('_published_by_set');
+});
+
+test('a pruned entry of the set is not published', function () {
+    SiteSetting::factory()->create(['site_name' => 'Stara nazwa']);
+    [$set, $user] = settingsSet(['site_name' => 'Nowa nazwa']);
+    $set->entries()->update(['pruned_at' => now()]);
+
+    $outcome = app(PublishChangeSet::class)->handle($set->fresh(), $user);
+
+    expect($outcome->published)->toBe([])
+        ->and(SiteSetting::query()->firstOrFail()->site_name)->toBe('Stara nazwa');
+});
+
+test('undoing a published proposal never overwrites a manual change made after the check', function () {
+    SiteSetting::factory()->create(['site_name' => 'Stara nazwa']);
+    [$set, $user] = settingsSet(['site_name' => 'Nowa nazwa']);
+    app(PublishChangeSet::class)->handle($set, $user);
+    $entry = $set->entries()->sole()->fresh();
+
+    // The manual save lands exactly between the conflict check and the write.
+    $injected = false;
+    ChangeEntry::creating(function () use (&$injected): void {
+        if ($injected) {
+            return;
+        }
+
+        $injected = true;
+        DB::table('site_settings')->update(['site_name' => 'Ręczna nazwa']);
+    });
+
+    $outcome = app(UndoChangeEntry::class)->handle($entry, $user);
+
+    expect($outcome->undone)->toBe([])
+        ->and($outcome->conflicts)->toHaveCount(1)
+        // The injected save lives in the rolled back transaction of the undo
+        // (the test cannot commit it separately), so the value that matters
+        // is that the earlier text was never written back and nothing of the
+        // failed undo stayed behind.
+        ->and(SiteSetting::query()->firstOrFail()->site_name)->not->toBe('Stara nazwa')
+        ->and($entry->fresh()->undone_at)->toBeNull()
+        ->and(ChangeSet::query()->where('source', ChangeSetSource::Undo->value)->exists())->toBeFalse();
+});
+
+test('a settings entry carries before and after values of the allowlisted keys only', function () {
+    SiteSetting::factory()->create(['site_name' => 'Stara nazwa', 'social_links' => ['x' => 'https://x.com/old']]);
+    [$set] = settingsSet(['site_name' => 'Nowa nazwa', 'tagline' => 'Hasło']);
+    $entry = $set->entries()->sole();
+    // A tampered state: a key outside the list must never be shown.
+    $entry->forceFill(['after' => [...$entry->after, 'maintenance' => '1', 'translations.en.secret' => 'x'], 'before' => [...$entry->before, 'maintenance' => '0']])->save();
+
+    $data = ChangeEntryData::fromEntry($entry->fresh());
+
+    expect($data->settingsChanges)->toBe([
+        ['field' => 'site_name', 'before' => 'Stara nazwa', 'after' => 'Nowa nazwa'],
+        ['field' => 'translations.en.tagline', 'before' => null, 'after' => 'Hasło'],
+    ]);
+});
+
+test('an entry of a record carries no stored values', function () {
+    [$set, $user] = [app(ChangeRecorder::class)->open($u = User::factory()->admin()->create(), ChangeSetSource::Assistant), $u];
+    (new SavePageDraftTool(new ChatToolContext($user, $set, 'en')))->handle(new Request(['title' => 'Nowa strona', 'body_markdown' => 'Treść']));
+
+    expect(ChangeEntryData::fromEntry($set->entries()->sole())->settingsChanges)->toBe([]);
+});
+
+test('every key the chat may propose has a label in each admin language', function (string $locale) {
+    app()->setLocale($locale);
+
+    foreach (SiteSettingsProposal::keys('en') as $key) {
+        $field = (string) preg_replace('/^translations\./', '', $key);
+        $field = str_starts_with($field, 'en.') ? substr($field, 3) : $field;
+
+        expect(__('admin.revisions.diff.fields.'.$field))->not->toBe('admin.revisions.diff.fields.'.$field);
+    }
+})->with(['pl', 'en', 'de']);

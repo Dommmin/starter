@@ -15,6 +15,7 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
 use App\Enums\PublicationStatus;
+use App\Exceptions\SiteSettingsConflict;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
@@ -29,7 +30,6 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
-use App\Support\Assistant\SiteSettingsProposal;
 use App\Support\Audit\AuditSubjectLinks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -170,28 +170,26 @@ class UndoChangeEntry
             ));
             $before = Arr::only($before, $keys);
 
-            if (! $force && $keys !== []) {
-                $live = SiteSettingsProposal::values(SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting, $keys);
-                $fields = array_values(array_filter($keys, fn (string $key): bool => ($live[$key] ?? null) !== ($after[$key] ?? null)));
+            // The check runs under the row lock of the write: a manual save
+            // between the two can never be overwritten. Everything the step
+            // did (the undo set, the recorded entry) rolls back on a conflict.
+            try {
+                $setId = DB::transaction(function () use ($entry, $actor, $undoSet, $before, $after, $force): int {
+                    $set = $undoSet ?? $this->recorder->open($actor, ChangeSetSource::Undo, null, null, $entry->changeSet);
 
-                if ($fields !== []) {
-                    return new UndoOutcomeData([], [['entryId' => $entry->id, 'fields' => $fields]], [], null);
-                }
-            }
+                    if ($before !== []) {
+                        $settings = SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting;
 
-            $set = $undoSet ?? $this->recorder->open($actor, ChangeSetSource::Undo, null, null, $entry->changeSet);
+                        // Recorded first: the entry keeps the values that are live now.
+                        $this->recorder->propose($set, $settings, $before);
+                        $this->updateSiteSettings->updateFields($before, $actor, $force ? null : Arr::only($after, array_keys($before)));
+                    }
 
-            if ($before !== []) {
-                DB::transaction(function () use ($set, $before, $actor): void {
-                    $settings = SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting;
-
-                    // Recorded first: the entry keeps the values that are live now.
-                    $this->recorder->propose($set, $settings, $before);
-                    $this->updateSiteSettings->updateFields($before, $actor);
+                    return $set->id;
                 });
+            } catch (SiteSettingsConflict $conflict) {
+                return new UndoOutcomeData([], [['entryId' => $entry->id, 'fields' => $conflict->fields]], [], null);
             }
-
-            $setId = $set->id;
         }
 
         $entry->forceFill(['undone_at' => now()])->save();

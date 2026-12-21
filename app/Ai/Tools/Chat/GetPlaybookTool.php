@@ -13,8 +13,6 @@ use Laravel\Ai\Tools\Request;
  */
 final class GetPlaybookTool implements Tool
 {
-    public function __construct(private readonly ChatToolContext $context) {}
-
     /**
      * Get the description of the tool's purpose.
      */

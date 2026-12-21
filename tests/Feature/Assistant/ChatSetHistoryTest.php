@@ -6,6 +6,7 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetStatus;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Support\Assistant\ChatSetHistory;
 
@@ -87,4 +88,32 @@ test('the agent instructions carry the earlier sets', function () {
 
     expect($instructions)->toContain('Earlier sets of this conversation')
         ->toContain("#{$earlier->id}: published");
+});
+
+test('it describes settings proposals apart from the record steps', function () {
+    $user = User::factory()->create();
+    $morph = (new SiteSetting)->getMorphClass();
+    $applied = historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published]);
+    ChangeEntry::factory()->create(['change_set_id' => $applied->id, 'position' => 0, 'operation' => ChangeOperation::Update, 'subject_type' => $morph, 'subject_id' => 1, 'before' => ['site_name' => 'A'], 'after' => ['site_name' => 'B', '_published_by_set' => true]]);
+    $waiting = historySet($user, 'conv-1');
+    ChangeEntry::factory()->create(['change_set_id' => $waiting->id, 'position' => 0, 'operation' => ChangeOperation::Update, 'subject_type' => $morph, 'subject_id' => 1, 'before' => ['site_name' => 'A'], 'after' => ['site_name' => 'B']]);
+    ChangeEntry::factory()->create(['change_set_id' => $waiting->id, 'position' => 1, 'operation' => ChangeOperation::Update]);
+    $current = historySet($user, 'conv-1');
+
+    $summary = ChatSetHistory::summary($current);
+
+    expect($summary)->toContain("#{$applied->id}: published, 1 site settings proposal applied")
+        ->toContain("#{$waiting->id}: open, 1 update, 1 site settings proposal not applied");
+});
+
+test('the instructions say that settings proposals and ticked sections go live only when the person publishes the set', function () {
+    $user = User::factory()->create();
+    historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published]);
+    $current = historySet($user, 'conv-1');
+
+    $instructions = (string) (new SiteBuilderAgent(new ChatToolContext($user, $current, 'en')))->instructions();
+
+    expect($instructions)->toContain('site settings proposal')
+        ->toContain('home sections the person ticked')
+        ->not->toContain('Never say that something is live unless its set is published and it was a new record');
 });

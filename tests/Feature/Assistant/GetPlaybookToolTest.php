@@ -11,9 +11,7 @@ use Laravel\Ai\Tools\Request;
 
 function playbookTool(): GetPlaybookTool
 {
-    $user = User::factory()->admin()->create();
-
-    return new GetPlaybookTool(new ChatToolContext($user, ChangeSet::factory()->create(['user_id' => $user->id]), 'en'));
+    return new GetPlaybookTool;
 }
 
 test('it returns a checklist for each playbook', function () {

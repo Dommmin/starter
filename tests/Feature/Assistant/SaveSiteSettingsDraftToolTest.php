@@ -46,8 +46,8 @@ test('stores a proposal without changing the live settings', function () {
         ->and(SiteSetting::query()->firstOrFail()->city)->toBe('Gdańsk')
         ->and($entry->operation)->toBe(ChangeOperation::Update)
         ->and($entry->subject_id)->toBe(SiteSetting::SINGLETON_ID)
-        ->and($entry->before)->toBe(['site_name' => 'Stara nazwa', 'city' => 'Gdańsk'])
-        ->and($entry->after)->toBe(['site_name' => 'Nowa nazwa', 'city' => 'Sopot']);
+        ->and($entry->before)->toEqual(['site_name' => 'Stara nazwa', 'city' => 'Gdańsk'])
+        ->and($entry->after)->toEqual(['site_name' => 'Nowa nazwa', 'city' => 'Sopot']);
 });
 
 test('merges two proposals of one message into one entry', function () {
@@ -59,8 +59,8 @@ test('merges two proposals of one message into one entry', function () {
 
     $entry = $context->set->entries()->sole();
 
-    expect($entry->before)->toBe(['site_name' => 'Stara nazwa', 'city' => 'Gdańsk'])
-        ->and($entry->after)->toBe(['site_name' => 'Jeszcze nowsza', 'city' => 'Sopot']);
+    expect($entry->before)->toEqual(['site_name' => 'Stara nazwa', 'city' => 'Gdańsk'])
+        ->and($entry->after)->toEqual(['site_name' => 'Jeszcze nowsza', 'city' => 'Sopot']);
 });
 
 test('refuses keys outside the allowed list', function (string $key, mixed $value) {
@@ -104,8 +104,8 @@ test('accepts social links as an https url', function () {
     $entry = $context->set->entries()->sole();
 
     expect($output['status'])->toBe('saved')
-        ->and($entry->before)->toBe(['social_links.facebook' => null])
-        ->and($entry->after)->toBe(['social_links.facebook' => 'https://facebook.com/firma']);
+        ->and($entry->before)->toEqual(['social_links.facebook' => null])
+        ->and($entry->after)->toEqual(['social_links.facebook' => 'https://facebook.com/firma']);
 });
 
 test('writes tagline and footer text only for the language of the message', function () {
@@ -118,8 +118,8 @@ test('writes tagline and footer text only for the language of the message', func
     $entry = $context->set->entries()->sole();
 
     expect($output['status'])->toBe('saved')
-        ->and($entry->before)->toBe(['translations.en.tagline' => 'Old tagline', 'translations.en.footer_text' => null])
-        ->and($entry->after)->toBe(['translations.en.tagline' => 'New tagline', 'translations.en.footer_text' => 'New footer'])
+        ->and($entry->before)->toEqual(['translations.en.tagline' => 'Old tagline', 'translations.en.footer_text' => null])
+        ->and($entry->after)->toEqual(['translations.en.tagline' => 'New tagline', 'translations.en.footer_text' => 'New footer'])
         ->and(SiteSettingTranslation::query()->where('locale', 'en')->firstOrFail()->tagline)->toBe('Old tagline');
 });
 

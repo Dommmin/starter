@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ChangeLog\PublishChangeSet;
+use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Ai\Tools\Chat\ChatToolContext;
 use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Data\ChangeLog\ChangeSetData;
@@ -124,4 +125,26 @@ test('a user who does not own the set gets 403 when publishing with a section ch
         ->assertForbidden();
 
     expect($section->fresh()->enabled)->toBeFalse();
+});
+
+test('a section whose step was undone is not listed and not enabled', function () {
+    [$actor, $context, $section] = choiceSet();
+    $entry = $context->set->entries()->sole();
+
+    app(UndoChangeEntry::class)->handle($entry, $actor);
+
+    expect(ChangeSetData::fromSet($context->set->fresh())->homeSections)->toBe([]);
+
+    $outcome = app(PublishChangeSet::class)->handle($context->set->fresh(), $actor, [$section->id]);
+
+    expect($section->fresh()->enabled)->toBeFalse()
+        ->and($outcome->published)->toBe([])
+        ->and($outcome->refused)->toBe([['entryId' => 0, 'reason' => 'not_in_set']]);
+});
+
+test('a section whose step was pruned is not listed', function () {
+    [, $context] = choiceSet();
+    $context->set->entries()->update(['pruned_at' => now()]);
+
+    expect(ChangeSetData::fromSet($context->set->fresh())->homeSections)->toBe([]);
 });

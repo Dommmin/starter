@@ -81,7 +81,7 @@ final class SiteOverview
             ->orderBy('id')
             ->get();
 
-        $list = static fn (MenuLocation $location): array => $items
+        $list = static fn (MenuLocation $location): array => array_values($items
             ->filter(static fn (MenuItem $item): bool => $item->location === $location)
             ->map(static fn (MenuItem $item): array => [
                 'id' => $item->id,
@@ -89,8 +89,7 @@ final class SiteOverview
                 'hidden' => $item->hidden,
                 'published' => ! $item->hidden && ! $item->isTargetMissing(),
             ])
-            ->values()
-            ->all();
+            ->all());
 
         return [
             'header' => $list(MenuLocation::Header),
@@ -103,7 +102,7 @@ final class SiteOverview
      */
     private static function homeSections(string $locale): array
     {
-        return HomeSection::query()
+        return array_values(HomeSection::query()
             ->where('locale', $locale)
             ->orderBy('position')
             ->orderBy('id')
@@ -114,7 +113,6 @@ final class SiteOverview
                 'enabled' => $section->enabled,
                 'writableFields' => SaveHomeSectionDraftTool::writableFields($section->type->value),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 }

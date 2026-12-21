@@ -3,7 +3,9 @@
 namespace App\Support\Assistant;
 
 use App\Enums\ChangeSetStatus;
+use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
+use App\Models\SiteSetting;
 
 /**
  * Tells the chat agent what the earlier change sets of the same conversation
@@ -42,13 +44,40 @@ final class ChatSetHistory
                 ? 'undone'
                 : $set->status->value;
 
-            $counts = $set->entries
-                ->groupBy(fn ($entry) => $entry->operation->value)
+            $settingsType = (new SiteSetting)->getMorphClass();
+            [$settings, $records] = $set->entries->partition(fn (ChangeEntry $entry): bool => $entry->subject_type === $settingsType);
+
+            $parts = $records
+                ->groupBy(fn (ChangeEntry $entry) => $entry->operation->value)
                 ->map(fn ($entries, string $operation) => $entries->count().' '.$operation)
                 ->values()
-                ->implode(', ');
+                ->all();
+
+            // A settings proposal changes the live site when the set is
+            // published, unlike the drafts of records: said apart.
+            foreach ([true, false] as $applied) {
+                $count = $settings->filter(fn (ChangeEntry $entry): bool => self::applied($set, $entry) === $applied)->count();
+
+                if ($count > 0) {
+                    $parts[] = $count.' site settings proposal'.($applied ? ' applied' : ' not applied');
+                }
+            }
+
+            $counts = implode(', ', $parts);
 
             return "#{$set->id}: {$status}, ".($counts !== '' ? $counts : 'no entries');
         })->implode("\n");
+    }
+
+    /**
+     * Whether the proposal of a settings step reached the live settings: the
+     * set was published with it and nobody undid it since.
+     */
+    private static function applied(ChangeSet $set, ChangeEntry $entry): bool
+    {
+        return $set->status === ChangeSetStatus::Published
+            && $set->undone_at === null
+            && $entry->undone_at === null
+            && ($entry->after['_published_by_set'] ?? false) === true;
     }
 }

@@ -106,7 +106,9 @@ class PublishChangeSet
                 throw ValidationException::withMessages(['set' => __('admin.changeSets.busy')]);
             }
 
-            $entries = $this->units($set->entries()->get());
+            // A step the person undid or retention pruned is no longer part of
+            // what gets published: undoing a settings proposal only marks it.
+            $entries = $this->units($set->entries()->whereNull('undone_at')->whereNull('pruned_at')->get());
 
             $published = [];
             $conflicts = [];

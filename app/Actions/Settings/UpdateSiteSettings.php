@@ -253,7 +253,7 @@ class UpdateSiteSettings
      * When `$expectedLive` is given, every changed key it names must still
      * hold that value; otherwise nothing is written.
      *
-     * @param  array<string, string|null>  $changes  Values by flat key.
+     * @param  array<string, mixed>  $changes  Values by flat key; anything but text or null is refused.
      * @param  array<string, string|null>|null  $expectedLive  The values the caller started from.
      *
      * @throws InvalidArgumentException When a key is not on the allowed list.

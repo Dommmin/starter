@@ -7,6 +7,8 @@ import {
     Button,
     CheckboxGroupField,
     ConfirmDialog,
+    DescriptionList,
+    Fieldset,
     FormActions,
     Heading,
     Inline,
@@ -151,6 +153,16 @@ export function ChangeSetCard({
     const offSections = changeSet.homeSections.filter(
         (section) => !section.enabled,
     );
+
+    // What a settings proposal changes, shown before it goes live: the
+    // person publishes the values, not only the names of the fields.
+    const settingsEntries = changeSet.entries.filter(
+        (entry) =>
+            entry.settingsChanges.length > 0 &&
+            entry.undoneAt === null &&
+            !entry.pruned,
+    );
+    const emptyValue = t('admin.assistant.chat.set.settingsEmpty');
 
     const items: ItemListItem[] = changeSet.entries.map((entry) => {
         const isSettled = entry.undoneAt !== null || entry.pruned;
@@ -318,6 +330,35 @@ export function ChangeSetCard({
                 {serverError && <Alert tone="danger" title={serverError} />}
 
                 <ItemList items={items} />
+
+                {settingsEntries.map((entry) => (
+                    <Fieldset
+                        key={entry.id}
+                        legend={t(
+                            isOpen
+                                ? 'admin.assistant.chat.set.settingsChangesTitle'
+                                : 'admin.assistant.chat.set.settingsChangesNeutralTitle',
+                        )}
+                    >
+                        <DescriptionList
+                            emptyValuePlaceholder={emptyValue}
+                            items={entry.settingsChanges.map((change) => ({
+                                id: change.field,
+                                label: auditFieldLabel(
+                                    t,
+                                    change.field.replace(/^translations\./, ''),
+                                ),
+                                value: t(
+                                    'admin.assistant.chat.set.settingsChange',
+                                    {
+                                        before: change.before ?? emptyValue,
+                                        after: change.after ?? emptyValue,
+                                    },
+                                ),
+                            }))}
+                        />
+                    </Fieldset>
+                ))}
 
                 {isOpen && offSections.length > 0 && (
                     <CheckboxGroupField

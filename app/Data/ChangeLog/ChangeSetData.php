@@ -38,6 +38,8 @@ class ChangeSetData extends Data
         $sectionIds = $set->entries()
             ->where('subject_type', (new HomeSection)->getMorphClass())
             ->where('operation', ChangeOperation::Update->value)
+            ->whereNull('undone_at')
+            ->whereNull('pruned_at')
             ->pluck('subject_id')
             ->unique()
             ->all();

@@ -76,11 +76,23 @@ const initialPage = {
                     assistant: {
                         chat: {
                             errors: errorMessages,
-                            set: { fields: 'Fields: :fields' },
+                            set: {
+                                fields: 'Fields: :fields',
+                                settingsChangesTitle: 'Goes live on publish',
+                                settingsChangesNeutralTitle: 'Settings change',
+                                settingsEmpty: 'empty',
+                                settingsChange: ':before => :after',
+                            },
                         },
                     },
                     revisions: {
-                        diff: { fields: { title: 'Title', slug: 'Address' } },
+                        diff: {
+                            fields: {
+                                title: 'Title',
+                                slug: 'Address',
+                                site_name: 'Site name',
+                            },
+                        },
                     },
                 },
             },
@@ -109,6 +121,7 @@ function entry(overrides: Partial<App.Data.ChangeLog.ChangeEntryData> = {}) {
         undoneAt: null,
         pruned: false,
         editUrl: '/admin/pages/5/edit',
+        settingsChanges: [],
         ...overrides,
     };
 }
@@ -882,6 +895,98 @@ describe('assistant chat screen', () => {
                 roots.splice(0).forEach((root) => root.unmount());
             });
         }
+    });
+    describe('site settings proposal', () => {
+        it('shows the values a settings step will change as a labelled list', async () => {
+            const container = await render(
+                props({
+                    conversationId: 'c1',
+                    changeSets: [
+                        changeSet({
+                            entries: [
+                                entry({
+                                    subjectType: 'site-settings',
+                                    operation: 'update',
+                                    title: 'Site settings',
+                                    changedFields: ['site_name'],
+                                    settingsChanges: [
+                                        {
+                                            field: 'site_name',
+                                            before: 'Old name',
+                                            after: 'New name',
+                                        },
+                                        {
+                                            field: 'contact_email',
+                                            before: null,
+                                            after: 'a@example.com',
+                                        },
+                                    ],
+                                }),
+                            ],
+                        }),
+                    ],
+                }),
+            );
+            const group = container.querySelector('fieldset');
+            const terms = Array.from(container.querySelectorAll('dt')).map(
+                (node) => node.textContent,
+            );
+            const values = Array.from(container.querySelectorAll('dd')).map(
+                (node) => node.textContent,
+            );
+
+            expect(group?.querySelector('legend')?.textContent).toBe(
+                'Goes live on publish',
+            );
+            expect(terms[0]).toBe('Site name');
+            expect(values).toEqual([
+                'Old name => New name',
+                'empty => a@example.com',
+            ]);
+        });
+
+        it.each(['published', 'discarded'] as const)(
+            'does not promise a publication on a %s set',
+            async (status) => {
+                const container = await render(
+                    props({
+                        conversationId: 'c1',
+                        changeSets: [
+                            changeSet({
+                                status,
+                                entries: [
+                                    entry({
+                                        subjectType: 'site-settings',
+                                        operation: 'update',
+                                        settingsChanges: [
+                                            {
+                                                field: 'site_name',
+                                                before: 'A',
+                                                after: 'B',
+                                            },
+                                        ],
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                );
+
+                expect(container.querySelector('legend')?.textContent).toBe(
+                    'Settings change',
+                );
+                expect(text(container)).not.toContain('Goes live on publish');
+            },
+        );
+
+        it('shows no list for a step of a record', async () => {
+            const container = await render(
+                props({ conversationId: 'c1', changeSets: [changeSet()] }),
+            );
+
+            expect(container.querySelector('dl')).toBeNull();
+            expect(container.querySelector('fieldset')).toBeNull();
+        });
     });
     describe('home section choice', () => {
         const sections = [

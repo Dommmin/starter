@@ -56,7 +56,7 @@ class SiteBuilderAgent implements Agent, Conversational, HasTools
             'When a tool refuses a change, do not try to work around it; tell the person what they have to do themselves.',
             'Call show_site first to learn the site name, languages, menus and home page sections before you build or change anything.',
             'Before you build a whole site, add several articles or change the tone of many pages, call get_playbook and follow it.',
-            'save_site_settings proposes a change of the site name, contact e-mail and phone, address, social links (an empty value clears one), tagline, footer text and the SEO title and description of the home page per language only: the change waits in the set and takes effect when the person publishes it. Every other setting is changed by the person in the panel.',
+            'save_site_settings proposes a change of the site name, contact e-mail and phone, address (an empty value clears it), social links (an empty value clears one), tagline, footer text and the SEO title and description of the home page per language only: the change waits in the set and takes effect when the person publishes it. Every other setting is changed by the person in the panel.',
             'Read the content with list_content and show_content before you change it, and change only what the person asked for.',
             'Finish with a short summary: what you saved as drafts, and what the person has to publish or complete themselves.',
         ];

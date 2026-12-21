@@ -34,6 +34,9 @@ final class SaveSiteSettingsDraftTool implements Tool
     /** Settings kept once for the whole site. */
     private const array PLAIN = ['site_name', 'contact_email', 'contact_phone', 'address_line', 'postal_code', 'city'];
 
+    /** Settings an empty value clears, besides the social links. */
+    private const array CLEARABLE = ['address_line', 'postal_code', 'city'];
+
     public function __construct(private readonly ChatToolContext $context) {}
 
     /**
@@ -44,7 +47,7 @@ final class SaveSiteSettingsDraftTool implements Tool
         return 'Proposes a change of site settings: site name, contact e-mail and phone, address, social links and, '
             .'for the language of the message, the tagline, the footer text, the SEO title (up to 70 characters) and the SEO description '
             .'(up to 320). Nothing is changed now: the proposal waits in the change set and takes effect only when the person '
-            .'publishes the set. An empty value clears a social link; for every other setting an empty value is ignored. '
+            .'publishes the set. An empty value clears a social link or the address, postal code or city; for every other setting an empty value is ignored. '
             .'Any other setting is refused.';
     }
 
@@ -110,9 +113,9 @@ final class SaveSiteSettingsDraftTool implements Tool
             'site_name' => $schema->string()->description('The name of the site.'),
             'contact_email' => $schema->string()->description('Public contact e-mail address.'),
             'contact_phone' => $schema->string()->description('Public contact phone number: digits, spaces, + ( ) - / .'),
-            'address_line' => $schema->string()->description('Street and number.'),
-            'postal_code' => $schema->string()->description('Postal code.'),
-            'city' => $schema->string()->description('City.'),
+            'address_line' => $schema->string()->description('Street and number. An empty string clears it.'),
+            'postal_code' => $schema->string()->description('Postal code. An empty string clears it.'),
+            'city' => $schema->string()->description('City. An empty string clears it.'),
             'social_links' => $schema->object(array_combine(
                 SocialNetwork::values(),
                 array_map(fn (string $network): Type => $schema->string()->description("https address of the {$network} profile."), SocialNetwork::values()),
@@ -162,7 +165,7 @@ final class SaveSiteSettingsDraftTool implements Tool
                 }
 
                 if (trim((string) $raw) === '') {
-                    if (str_starts_with($key, 'social_links.')) {
+                    if (str_starts_with($key, 'social_links.') || in_array($key, self::CLEARABLE, true)) {
                         $values[$key] = null;
                     }
 

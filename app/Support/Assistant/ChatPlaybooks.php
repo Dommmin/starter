@@ -37,6 +37,7 @@ final class ChatPlaybooks
             '5. Save the frequently asked questions as FAQ records, then fill the FAQ home page section.',
             '6. Add the header and footer menu items so every new page is reachable from the menu.',
             '7. Propose the site settings with save_site_settings: site name, tagline, contact details and footer text.',
+            '   Address, phone, e-mail and social links in the settings come from the starter, not from the client: enter the data from the request or clear them (an empty value); never invent contact details (address, postal code, hours, names).',
             '8. Put [DO UZUPEŁNIENIA] wherever a fact is missing (prices, address, phone, legal texts) and list those items for the person.',
             '9. Finish with a summary of what you saved and what the person must do.',
             'What you will not do: publish anything, enable a home page section, or add images and other media. Say so in the summary.',

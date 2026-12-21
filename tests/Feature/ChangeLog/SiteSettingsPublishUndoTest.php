@@ -398,3 +398,27 @@ test('a manual change of a social link blocks publishing its clearing', function
         ->and($outcome->conflicts[0]['fields'])->toBe(['social_links.github'])
         ->and(SiteSetting::query()->firstOrFail()->social_links)->toEqual(['github' => 'https://github.com/manual']);
 });
+
+test('publishing a cleared address empties it, undo restores it and a manual change blocks it', function () {
+    SiteSetting::factory()->create(['address_line' => 'Piotrkowska 104/7', 'postal_code' => '90-001', 'city' => 'Łódź']);
+    [$set, $user] = settingsSet(['address_line' => '', 'postal_code' => '', 'city' => '']);
+
+    app(PublishChangeSet::class)->handle($set, $user);
+
+    $settings = SiteSetting::query()->firstOrFail();
+    expect([$settings->address_line, $settings->postal_code, $settings->city])->toBe([null, null, null]);
+
+    app(UndoChangeSet::class)->handle($set->fresh(), $user);
+
+    $settings = SiteSetting::query()->firstOrFail();
+    expect([$settings->address_line, $settings->postal_code, $settings->city])->toBe(['Piotrkowska 104/7', '90-001', 'Łódź']);
+
+    [$second] = settingsSet(['city' => ''], $user);
+    app(UpdateSiteSettings::class)->updateFields(['city' => 'Kraków'], $user);
+
+    $outcome = app(PublishChangeSet::class)->handle($second, $user);
+
+    expect($outcome->published)->toBe([])
+        ->and($outcome->conflicts[0]['fields'])->toBe(['city'])
+        ->and(SiteSetting::query()->firstOrFail()->city)->toBe('Kraków');
+});

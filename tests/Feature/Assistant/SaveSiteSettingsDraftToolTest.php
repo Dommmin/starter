@@ -220,10 +220,10 @@ test('keeps the length limits of the settings form for the seo texts', function 
 ]);
 
 test('an empty social link is a proposal to clear it, other empty values are ignored', function () {
-    SiteSetting::factory()->create(['city' => 'Gdańsk', 'social_links' => ['github' => 'https://github.com/starter', 'x' => 'https://x.com/starter']]);
+    SiteSetting::factory()->create(['site_name' => 'Firma', 'contact_email' => 'a@example.com', 'social_links' => ['github' => 'https://github.com/starter', 'x' => 'https://x.com/starter']]);
     [$tool, $context] = settingsTool();
 
-    $output = proposeSettings($tool, ['social_links' => ['github' => ''], 'city' => '']);
+    $output = proposeSettings($tool, ['social_links' => ['github' => ''], 'site_name' => '', 'contact_email' => '', 'contact_phone' => ' ']);
 
     $entry = $context->set->entries()->sole();
 
@@ -238,4 +238,25 @@ test('clearing a social link that is already empty changes nothing', function ()
     [$tool] = settingsTool();
 
     expect(proposeSettings($tool, ['social_links' => ['github' => '']])['status'])->toBe('refused');
+});
+
+test('an empty address field is a proposal to clear it', function () {
+    SiteSetting::factory()->create(['address_line' => 'Piotrkowska 104/7', 'postal_code' => '90-001', 'city' => 'Łódź']);
+    [$tool, $context] = settingsTool();
+
+    $output = proposeSettings($tool, ['address_line' => '', 'postal_code' => ' ', 'city' => '']);
+
+    $entry = $context->set->entries()->sole();
+
+    expect($output['status'])->toBe('saved')
+        ->and($entry->before)->toEqual(['address_line' => 'Piotrkowska 104/7', 'postal_code' => '90-001', 'city' => 'Łódź'])
+        ->and($entry->after)->toEqual(['address_line' => null, 'postal_code' => null, 'city' => null])
+        ->and(SiteSetting::query()->firstOrFail()->city)->toBe('Łódź');
+});
+
+test('clearing an address field that is already empty changes nothing', function () {
+    SiteSetting::factory()->create(['address_line' => null, 'postal_code' => null, 'city' => null]);
+    [$tool] = settingsTool();
+
+    expect(proposeSettings($tool, ['address_line' => '', 'city' => ''])['status'])->toBe('refused');
 });

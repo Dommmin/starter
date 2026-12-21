@@ -25,7 +25,9 @@ test('it returns a checklist for each playbook', function () {
         ->toContain('home page sections')
         ->toContain('header and footer menu')
         ->toContain('save_site_settings')
-        ->toContain('[DO UZUPEŁNIENIA]');
+        ->toContain('[DO UZUPEŁNIENIA]')
+        ->toContain('come from the starter')
+        ->toContain('never invent contact details');
 });
 
 test('it lists the available names for an unknown playbook', function () {

@@ -22,7 +22,7 @@ import type { TranslationFunction } from '@/i18n';
 import { useTranslation } from '@/i18n';
 import { auditFieldLabel } from '@/lib/audit-field-label';
 import { undo as undoEntry } from '@/routes/admin/change-entries';
-import { discard, publish } from '@/routes/admin/change-sets';
+import { discard, publish, undo as undoSet } from '@/routes/admin/change-sets';
 
 type ChangeSet = App.Data.ChangeLog.ChangeSetData;
 type Entry = App.Data.ChangeLog.ChangeEntryData;
@@ -37,13 +37,17 @@ type PublishOutcome = {
 };
 
 type Flash = {
-    undoOutcome?: { conflicts?: Conflict[] };
+    undoOutcome?: {
+        conflicts?: Conflict[];
+        refused?: { entryId: number; reason: string }[];
+    };
     publishOutcome?: PublishOutcome;
 };
 
 type Dialog =
     | { kind: 'publish' }
     | { kind: 'discard' }
+    | { kind: 'undoSet' }
     | { kind: 'force'; entryId: number; title: string };
 
 /**
@@ -76,6 +80,7 @@ export function ChangeSetCard({
     const { t } = useTranslation();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [conflicts, setConflicts] = useState<Conflict[]>([]);
+    const [undoSkipped, setUndoSkipped] = useState(0);
     const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
     const [serverError, setServerError] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -146,6 +151,13 @@ export function ChangeSetCard({
             setConflicts(flash.undoOutcome?.conflicts ?? []),
         );
     }
+
+    const canUndoSet =
+        (changeSet.status === 'published' || isPublished) &&
+        changeSet.undoneAt === null &&
+        changeSet.entries.some(
+            (entry) => entry.undoneAt === null && !entry.pruned,
+        );
 
     const conflictIds = new Set(conflicts.map((conflict) => conflict.entryId));
 
@@ -327,6 +339,15 @@ export function ChangeSetCard({
                     />
                 )}
 
+                {undoSkipped > 0 && (
+                    <Alert
+                        tone="danger"
+                        title={t('admin.assistant.chat.set.undoSetSkipped', {
+                            count: undoSkipped,
+                        })}
+                    />
+                )}
+
                 {serverError && <Alert tone="danger" title={serverError} />}
 
                 <ItemList items={items} />
@@ -379,6 +400,18 @@ export function ChangeSetCard({
                     />
                 )}
 
+                {canUndoSet && (
+                    <FormActions align="end">
+                        <Button
+                            variant="outline"
+                            disabled={actionsDisabled}
+                            onClick={() => setDialog({ kind: 'undoSet' })}
+                        >
+                            {t('admin.assistant.chat.set.undoSet')}
+                        </Button>
+                    </FormActions>
+                )}
+
                 {isOpen && (
                     <FormActions align="between">
                         <Button
@@ -410,14 +443,18 @@ export function ChangeSetCard({
                         ? 'admin.assistant.chat.set.publishConfirmTitle'
                         : dialog?.kind === 'discard'
                           ? 'admin.assistant.chat.set.discardConfirmTitle'
-                          : 'admin.assistant.chat.set.forceConfirmTitle',
+                          : dialog?.kind === 'undoSet'
+                            ? 'admin.assistant.chat.set.undoSetConfirmTitle'
+                            : 'admin.assistant.chat.set.forceConfirmTitle',
                 )}
                 description={t(
                     dialog?.kind === 'publish'
                         ? 'admin.assistant.chat.set.publishConfirmDescription'
                         : dialog?.kind === 'discard'
                           ? 'admin.assistant.chat.set.discardConfirmDescription'
-                          : 'admin.assistant.chat.set.forceConfirmDescription',
+                          : dialog?.kind === 'undoSet'
+                            ? 'admin.assistant.chat.set.undoSetConfirmDescription'
+                            : 'admin.assistant.chat.set.forceConfirmDescription',
                     dialog?.kind === 'force' ? { title: dialog.title } : {},
                 )}
                 confirmLabel={t(
@@ -425,7 +462,9 @@ export function ChangeSetCard({
                         ? 'admin.assistant.chat.set.publishConfirm'
                         : dialog?.kind === 'discard'
                           ? 'admin.assistant.chat.set.discardConfirm'
-                          : 'admin.assistant.chat.set.forceConfirm',
+                          : dialog?.kind === 'undoSet'
+                            ? 'admin.assistant.chat.set.undoSetConfirm'
+                            : 'admin.assistant.chat.set.forceConfirm',
                 )}
                 cancelLabel={t('admin.assistant.chat.set.cancel')}
                 closeLabel={t('admin.assistant.chat.set.close')}
@@ -457,6 +496,17 @@ export function ChangeSetCard({
                         post(discard.url(changeSet.id), {}, (flash) =>
                             setConflicts(flash.undoOutcome?.conflicts ?? []),
                         );
+                    } else if (dialog?.kind === 'undoSet') {
+                        post(undoSet.url(changeSet.id), {}, (flash) => {
+                            const conflicts =
+                                flash.undoOutcome?.conflicts ?? [];
+
+                            setConflicts(conflicts);
+                            setUndoSkipped(
+                                conflicts.length +
+                                    (flash.undoOutcome?.refused ?? []).length,
+                            );
+                        });
                     } else if (dialog?.kind === 'force') {
                         const entry = changeSet.entries.find(
                             (candidate) => candidate.id === dialog.entryId,

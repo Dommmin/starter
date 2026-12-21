@@ -7,6 +7,7 @@ use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
+use App\Enums\ChangeSetStatus;
 use App\Models\Article;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
@@ -97,6 +98,9 @@ class UndoChangeSet
 
                 return new UndoOutcomeData($undone, $conflicts, $refused, null);
             }
+
+            // The undo is done, not a draft: it leaves the open sets.
+            $undoSet->forceFill(['status' => ChangeSetStatus::Published])->save();
 
             $skipped = count($conflicts) + count($refused);
 

@@ -120,6 +120,7 @@ class UndoChangeEntry
             $this->revert($record, $target, $set, $actor);
 
             $entry->forceFill(['undone_at' => now()])->save();
+            $this->close($set, $undoSet);
 
             if ($undoSet === null) {
                 $this->audit->handle(AuditAction::ChangeSetUndone, $entry->changeSet, $actor, [
@@ -185,6 +186,8 @@ class UndoChangeEntry
                         $this->updateSiteSettings->updateFields($before, $actor, $force ? null : Arr::only($after, array_keys($before)));
                     }
 
+                    $this->close($set, $undoSet);
+
                     return $set->id;
                 });
             } catch (SiteSettingsConflict $conflict) {
@@ -202,6 +205,18 @@ class UndoChangeEntry
         }
 
         return new UndoOutcomeData([$entry->id], [], [], $setId ?? $undoSet?->id);
+    }
+
+    /**
+     * The undo set a single undo opened is closed at once: nothing in it is
+     * a draft to publish, so it must not stay `open` in the lists. A set the
+     * caller passed in is closed by the caller after the last step.
+     */
+    private function close(ChangeSet $set, ?ChangeSet $undoSet): void
+    {
+        if ($undoSet === null) {
+            $set->forceFill(['status' => ChangeSetStatus::Published])->save();
+        }
     }
 
     /**

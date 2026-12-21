@@ -444,6 +444,58 @@ describe('assistant chat screen', () => {
         ).toHaveLength(1);
     });
 
+    it('offers to undo the whole set only once it is published', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                changeSets: [
+                    changeSet({ id: 9, status: 'open' }),
+                    changeSet({ id: 10, status: 'published' }),
+                ],
+            }),
+        );
+        const undoSet = Array.from(container.querySelectorAll('button')).filter(
+            (button) =>
+                button.textContent === 'admin.assistant.chat.set.undoSet',
+        );
+
+        expect(undoSet).toHaveLength(1);
+
+        await act(async () => {
+            undoSet[0]?.click();
+        });
+        expect(dialogText()).toContain(
+            'admin.assistant.chat.set.undoSetConfirmTitle',
+        );
+
+        const confirm = Array.from(document.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent ===
+                'admin.assistant.chat.set.undoSetConfirm',
+        );
+
+        await act(async () => {
+            confirm?.click();
+        });
+
+        expect(posts.at(-1)?.url).toBe('/admin/change-sets/10/undo');
+
+        await act(async () => {
+            posts.at(-1)?.options.onFlash?.({
+                undoOutcome: {
+                    conflicts: [{ entryId: 1, fields: ['title'] }],
+                    refused: [],
+                },
+            });
+            posts.at(-1)?.options.onError?.({ conflicts: '#1: title' });
+            posts.at(-1)?.options.onFinish?.();
+        });
+
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.undoSetSkipped',
+        );
+    });
+
     it('asks separately before undoing a step whose record changed', async () => {
         const container = await render(
             props({

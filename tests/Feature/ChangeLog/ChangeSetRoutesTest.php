@@ -4,6 +4,7 @@ use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Actions\ChangeLog\UndoChangeSet;
 use App\Actions\Services\UpdateService;
 use App\Enums\ChangeSetSource;
+use App\Enums\ChangeSetStatus;
 use App\Enums\UserRole;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
@@ -56,6 +57,9 @@ function routesSet(User $author, string $newName = 'Nowa nazwa'): array
         $author,
     ));
 
+    // A whole set is undone only once the person published it.
+    $set->forceFill(['status' => ChangeSetStatus::Published])->save();
+
     return [$set, $service, $set->entries()->sole()];
 }
 
@@ -71,7 +75,7 @@ test('the author sees the set without the stored snapshots', function () {
     expect($data)->toHaveKeys(['id', 'source', 'status', 'summary', 'createdAt', 'undoneAt', 'entries'])
         ->and($data['id'])->toBe($set->id)
         ->and($data['source'])->toBe('assistant')
-        ->and($data['status'])->toBe('open')
+        ->and($data['status'])->toBe('published')
         ->and($data['summary'])->toBe('Podsumowanie')
         ->and($data['undoneAt'])->toBeNull()
         ->and($data['entries'])->toHaveCount(1)

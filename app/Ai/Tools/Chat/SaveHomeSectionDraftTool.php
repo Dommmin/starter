@@ -58,7 +58,60 @@ final class SaveHomeSectionDraftTool implements Tool
         'contact' => ['title', 'description'],
     ];
 
+    /**
+     * The only link targets the model may give a button, and only in the
+     * section types that have buttons. Everything else (login, pages by id,
+     * addresses) stays a manual panel decision.
+     *
+     * @var list<string>
+     */
+    public const array BUTTON_TARGETS = ['contact', 'services', 'articles', 'projects'];
+
+    private const array BUTTON_TYPES = ['hero', 'cta'];
+
+    private const array BUTTONS = ['primaryAction', 'secondaryAction'];
+
     public function __construct(private readonly ChatToolContext $context) {}
+
+    /**
+     * Whether the section type has buttons the model may create.
+     */
+    public static function hasButtons(string $type): bool
+    {
+        return in_array($type, self::BUTTON_TYPES, true);
+    }
+
+    /**
+     * The text fields the model may write in a section of the given type.
+     *
+     * @return list<string>
+     */
+    public static function writableFields(string $type): array
+    {
+        return self::WRITABLE_FIELDS[$type] ?? [];
+    }
+
+    /**
+     * The writable text fields the section holds right now, as dotted paths
+     * (`items.0.title`) with their current text: the paths to give this tool.
+     * A button that does not exist yet has no path, because its link target
+     * cannot be set from here.
+     *
+     * @return array<string, string>
+     */
+    public static function writableValues(HomeSection $section): array
+    {
+        $writable = self::writableFields($section->type->value);
+        $values = [];
+
+        foreach (self::flatten($section->content->toArray()) as $path => $value) {
+            if (is_string($value) && self::isWritable($writable, (string) $path)) {
+                $values[(string) $path] = $value;
+            }
+        }
+
+        return $values;
+    }
 
     /**
      * Get the description of the tool's purpose.
@@ -66,7 +119,8 @@ final class SaveHomeSectionDraftTool implements Tool
     public function description(): string
     {
         return 'Saves the text fields of one home page section, given its id and the new texts as a JSON object. '
-            .'A section that is switched on is refused: hide it first or edit it by hand.';
+            .'A section that is switched on is refused: hide it first or edit it by hand. '
+            .'Hero and cta buttons: {"primaryAction":{"label":"...","target":"contact|services|articles|projects"}}.';
     }
 
     /**
@@ -160,8 +214,14 @@ final class SaveHomeSectionDraftTool implements Tool
         $writable = self::WRITABLE_FIELDS[$section->type->value];
         $stored = $section->content->toArray();
 
-        foreach ($given as $field => $value) {
-            if (! is_string($field) || ! is_string($value) || ! $this->isWritable($writable, $field) || ! Arr::has($stored, $field)) {
+        $flat = self::flatten($given);
+
+        foreach (self::BUTTONS as $button) {
+            $this->button($section, $stored, $flat, $button);
+        }
+
+        foreach ($flat as $field => $value) {
+            if (! is_string($value) || ! self::isWritable($writable, $field) || ! Arr::has($stored, $field)) {
                 throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
             }
 
@@ -188,9 +248,71 @@ final class SaveHomeSectionDraftTool implements Tool
     }
 
     /**
+     * Applies a button of a hero or cta given as `label` and `target`: the
+     * target must be on the closed list and the label comes with it. The
+     * fields are taken out of `$flat`; a label-only edit of an existing
+     * button is left to the ordinary text path.
+     *
+     * @param  array<string, mixed>  $stored
+     * @param  array<string, mixed>  $flat
+     *
+     * @throws ValidationException When the section has no buttons or the target is not allowed.
+     */
+    private function button(HomeSection $section, array &$stored, array &$flat, string $button): void
+    {
+        $label = $flat["{$button}.label"] ?? null;
+        $target = $flat["{$button}.target"] ?? null;
+        $others = array_filter(array_keys($flat), static fn (string $field): bool => str_starts_with($field, "{$button}.") && ! in_array($field, ["{$button}.label", "{$button}.target"], true));
+
+        if ($target === null && $others === []) {
+            return;
+        }
+
+        $exists = is_array($stored[$button] ?? null);
+
+        if (! self::hasButtons($section->type->value)
+            || $others !== []
+            || ! is_string($target)
+            || ! in_array($target, self::BUTTON_TARGETS, true)
+            || ! is_string($label)
+            || ($label === '' && ! $exists)) {
+            throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
+        }
+
+        $stored[$button] = ['label' => $label, 'target' => $target];
+        unset($flat["{$button}.label"], $flat["{$button}.target"]);
+    }
+
+    /**
+     * The given fields as dotted paths, so a nested object
+     * (`{"primaryAction":{"label":"A"}}`) and a dotted key
+     * (`{"primaryAction.label":"A"}`) are checked the same way. An empty
+     * array is kept as a value and refused later; it never names a field.
+     *
+     * @param  array<mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private static function flatten(array $fields, string $prefix = ''): array
+    {
+        $flat = [];
+
+        foreach ($fields as $key => $value) {
+            $path = $prefix.$key;
+
+            if (is_array($value) && $value !== []) {
+                $flat += self::flatten($value, $path.'.');
+            } else {
+                $flat[$path] = $value;
+            }
+        }
+
+        return $flat;
+    }
+
+    /**
      * @param  list<string>  $writable
      */
-    private function isWritable(array $writable, string $field): bool
+    private static function isWritable(array $writable, string $field): bool
     {
         foreach ($writable as $pattern) {
             $regex = '/^'.str_replace('\\*', '\\d+', preg_quote($pattern, '/')).'$/';

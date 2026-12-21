@@ -378,3 +378,60 @@ test('the prompt of exactly 4000 characters is accepted', function () {
 
     expect(ChatMessageRun::query()->count())->toBe(1);
 });
+
+test('older published sets of the conversation stay on the screen so they can be undone, newest first', function () {
+    $author = User::factory()->editor()->create();
+    $conversation = chatRouteConversation($author, now());
+    $other = chatRouteConversation($author, now());
+
+    $open = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'created_at' => now()->subMinutes(10)]);
+    $older = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Published, 'created_at' => now()->subMinutes(9)]);
+    $newer = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Published, 'created_at' => now()->subMinutes(2)]);
+    ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Published, 'undone_at' => now(), 'created_at' => now()->subMinutes(5)]);
+    ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Discarded, 'created_at' => now()->subMinutes(4)]);
+    ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $other, 'status' => ChangeSetStatus::Published]);
+    ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => null, 'source' => 'undo', 'status' => ChangeSetStatus::Published]);
+    ChangeSet::factory()->create(['conversation_id' => $conversation, 'status' => ChangeSetStatus::Published]);
+
+    $this->actingAs($author)
+        ->get(route('admin.assistant.chat', $conversation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('changeSets', 3)
+            ->where('changeSets.0.id', $open->id)
+            ->where('changeSets.1.id', $newer->id)
+            ->where('changeSets.2.id', $older->id));
+});
+
+test('at most ten published sets of the conversation are listed, the newest ones', function () {
+    $author = User::factory()->editor()->create();
+    $conversation = chatRouteConversation($author, now());
+
+    $sets = collect(range(1, 12))->map(fn (int $minutes) => ChangeSet::factory()->create([
+        'user_id' => $author->id,
+        'conversation_id' => $conversation,
+        'status' => ChangeSetStatus::Published,
+        'created_at' => now()->subMinutes(30 - $minutes),
+    ]));
+
+    $this->actingAs($author)
+        ->get(route('admin.assistant.chat', $conversation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('changeSets', 10)
+            ->where('changeSets.0.id', $sets->last()->id)
+            ->where('changeSets.9.id', $sets[2]->id));
+});
+
+test('the closed set of the last run is listed once even when it is a published one', function () {
+    $author = User::factory()->editor()->create();
+    $conversation = chatRouteConversation($author, now());
+    $published = ChangeSet::factory()->create(['user_id' => $author->id, 'conversation_id' => $conversation, 'status' => ChangeSetStatus::Published]);
+    ChatMessageRun::factory()->create(['conversation_id' => $conversation, 'user_id' => $author->id, 'change_set_id' => $published->id, 'status' => ChatRunStatus::Done]);
+
+    $this->actingAs($author)
+        ->get(route('admin.assistant.chat', $conversation))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('changeSets', 1)
+            ->where('changeSets.0.id', $published->id));
+});

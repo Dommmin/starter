@@ -5,6 +5,7 @@ use App\Actions\Assistant\Exceptions\AssistantUnavailable;
 use App\Actions\Assistant\SendChatMessage;
 use App\Ai\Agents\SiteBuilderAgent;
 use App\Ai\Tools\Chat\ChatToolContext;
+use App\Ai\Tools\Chat\GetPlaybookTool;
 use App\Ai\Tools\Chat\ListContentTool;
 use App\Ai\Tools\Chat\SaveArticleDraftTool;
 use App\Ai\Tools\Chat\SaveFaqDraftTool;
@@ -12,7 +13,9 @@ use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Ai\Tools\Chat\SaveMenuItemDraftTool;
 use App\Ai\Tools\Chat\SavePageDraftTool;
 use App\Ai\Tools\Chat\SaveServiceDraftTool;
+use App\Ai\Tools\Chat\SaveSiteSettingsDraftTool;
 use App\Ai\Tools\Chat\ShowContentTool;
+use App\Ai\Tools\Chat\ShowSiteTool;
 use App\Enums\AuditAction;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
@@ -274,12 +277,15 @@ test('the agent offers only the chat tools of the allowlist', function () {
     expect($tools)->toBe(collect([
         ListContentTool::class,
         ShowContentTool::class,
+        ShowSiteTool::class,
+        GetPlaybookTool::class,
         SavePageDraftTool::class,
         SaveArticleDraftTool::class,
         SaveServiceDraftTool::class,
         SaveFaqDraftTool::class,
         SaveHomeSectionDraftTool::class,
         SaveMenuItemDraftTool::class,
+        SaveSiteSettingsDraftTool::class,
     ])->sort()->values()->all());
 });
 

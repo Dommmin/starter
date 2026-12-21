@@ -5,7 +5,10 @@ import {
     Alert,
     Badge,
     Button,
+    CheckboxGroupField,
     ConfirmDialog,
+    DescriptionList,
+    Fieldset,
     FormActions,
     Heading,
     Inline,
@@ -19,7 +22,7 @@ import type { TranslationFunction } from '@/i18n';
 import { useTranslation } from '@/i18n';
 import { auditFieldLabel } from '@/lib/audit-field-label';
 import { undo as undoEntry } from '@/routes/admin/change-entries';
-import { discard, publish } from '@/routes/admin/change-sets';
+import { discard, publish, undo as undoSet } from '@/routes/admin/change-sets';
 
 type ChangeSet = App.Data.ChangeLog.ChangeSetData;
 type Entry = App.Data.ChangeLog.ChangeEntryData;
@@ -34,13 +37,17 @@ type PublishOutcome = {
 };
 
 type Flash = {
-    undoOutcome?: { conflicts?: Conflict[] };
+    undoOutcome?: {
+        conflicts?: Conflict[];
+        refused?: { entryId: number; reason: string }[];
+    };
     publishOutcome?: PublishOutcome;
 };
 
 type Dialog =
     | { kind: 'publish' }
     | { kind: 'discard' }
+    | { kind: 'undoSet' }
     | { kind: 'force'; entryId: number; title: string };
 
 /**
@@ -73,9 +80,11 @@ export function ChangeSetCard({
     const { t } = useTranslation();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [conflicts, setConflicts] = useState<Conflict[]>([]);
+    const [undoSkipped, setUndoSkipped] = useState(0);
     const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
     const [serverError, setServerError] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
+    const [enabledSections, setEnabledSections] = useState<string[]>([]);
 
     // A publish that handled nothing leaves the set open on the server: the
     // card keeps its status and its actions and lists what was skipped. An
@@ -143,7 +152,29 @@ export function ChangeSetCard({
         );
     }
 
+    const canUndoSet =
+        (changeSet.status === 'published' || isPublished) &&
+        changeSet.undoneAt === null &&
+        changeSet.entries.some(
+            (entry) => entry.undoneAt === null && !entry.pruned,
+        );
+
     const conflictIds = new Set(conflicts.map((conflict) => conflict.entryId));
+
+    // Sections that exist and are off: only the person turns them on.
+    const offSections = changeSet.homeSections.filter(
+        (section) => !section.enabled,
+    );
+
+    // What a settings proposal changes, shown before it goes live: the
+    // person publishes the values, not only the names of the fields.
+    const settingsEntries = changeSet.entries.filter(
+        (entry) =>
+            entry.settingsChanges.length > 0 &&
+            entry.undoneAt === null &&
+            !entry.pruned,
+    );
+    const emptyValue = t('admin.assistant.chat.set.settingsEmpty');
 
     const items: ItemListItem[] = changeSet.entries.map((entry) => {
         const isSettled = entry.undoneAt !== null || entry.pruned;
@@ -308,9 +339,80 @@ export function ChangeSetCard({
                     />
                 )}
 
+                {undoSkipped > 0 && (
+                    <Alert
+                        tone="danger"
+                        title={t(
+                            'admin.assistant.chat.set.undoSetSkipped',
+                            {},
+                            undoSkipped,
+                        )}
+                    />
+                )}
+
                 {serverError && <Alert tone="danger" title={serverError} />}
 
                 <ItemList items={items} />
+
+                {settingsEntries.map((entry) => (
+                    <Fieldset
+                        key={entry.id}
+                        legend={t(
+                            isOpen
+                                ? 'admin.assistant.chat.set.settingsChangesTitle'
+                                : 'admin.assistant.chat.set.settingsChangesNeutralTitle',
+                        )}
+                    >
+                        <DescriptionList
+                            emptyValuePlaceholder={emptyValue}
+                            items={entry.settingsChanges.map((change) => ({
+                                id: change.field,
+                                label: auditFieldLabel(
+                                    t,
+                                    change.field.replace(/^translations\./, ''),
+                                ),
+                                value: t(
+                                    'admin.assistant.chat.set.settingsChange',
+                                    {
+                                        before: change.before ?? emptyValue,
+                                        after: change.after ?? emptyValue,
+                                    },
+                                ),
+                            }))}
+                        />
+                    </Fieldset>
+                ))}
+
+                {isOpen && offSections.length > 0 && (
+                    <CheckboxGroupField
+                        name="enable_home_sections"
+                        label={t('admin.assistant.chat.set.homeSectionsTitle')}
+                        description={t(
+                            'admin.assistant.chat.set.homeSectionsHint',
+                        )}
+                        value={enabledSections}
+                        onChange={setEnabledSections}
+                        disabled={actionsDisabled}
+                        options={offSections.map((section) => ({
+                            value: String(section.id),
+                            label: t(
+                                `admin.homeSections.types.${section.type}`,
+                            ),
+                        }))}
+                    />
+                )}
+
+                {canUndoSet && (
+                    <FormActions align="end">
+                        <Button
+                            variant="outline"
+                            disabled={actionsDisabled}
+                            onClick={() => setDialog({ kind: 'undoSet' })}
+                        >
+                            {t('admin.assistant.chat.set.undoSet')}
+                        </Button>
+                    </FormActions>
+                )}
 
                 {isOpen && (
                     <FormActions align="between">
@@ -343,14 +445,18 @@ export function ChangeSetCard({
                         ? 'admin.assistant.chat.set.publishConfirmTitle'
                         : dialog?.kind === 'discard'
                           ? 'admin.assistant.chat.set.discardConfirmTitle'
-                          : 'admin.assistant.chat.set.forceConfirmTitle',
+                          : dialog?.kind === 'undoSet'
+                            ? 'admin.assistant.chat.set.undoSetConfirmTitle'
+                            : 'admin.assistant.chat.set.forceConfirmTitle',
                 )}
                 description={t(
                     dialog?.kind === 'publish'
                         ? 'admin.assistant.chat.set.publishConfirmDescription'
                         : dialog?.kind === 'discard'
                           ? 'admin.assistant.chat.set.discardConfirmDescription'
-                          : 'admin.assistant.chat.set.forceConfirmDescription',
+                          : dialog?.kind === 'undoSet'
+                            ? 'admin.assistant.chat.set.undoSetConfirmDescription'
+                            : 'admin.assistant.chat.set.forceConfirmDescription',
                     dialog?.kind === 'force' ? { title: dialog.title } : {},
                 )}
                 confirmLabel={t(
@@ -358,7 +464,9 @@ export function ChangeSetCard({
                         ? 'admin.assistant.chat.set.publishConfirm'
                         : dialog?.kind === 'discard'
                           ? 'admin.assistant.chat.set.discardConfirm'
-                          : 'admin.assistant.chat.set.forceConfirm',
+                          : dialog?.kind === 'undoSet'
+                            ? 'admin.assistant.chat.set.undoSetConfirm'
+                            : 'admin.assistant.chat.set.forceConfirm',
                 )}
                 cancelLabel={t('admin.assistant.chat.set.cancel')}
                 closeLabel={t('admin.assistant.chat.set.close')}
@@ -366,21 +474,41 @@ export function ChangeSetCard({
                 isPending={isSubmitting}
                 onConfirm={() => {
                     if (dialog?.kind === 'publish') {
-                        post(publish.url(changeSet.id), {}, (flash) => {
-                            setOutcome(
-                                flash.publishOutcome ?? {
-                                    published: [],
-                                    conflicts: [],
-                                    refused: [],
-                                    kept: [],
-                                },
-                            );
-                            setConflicts([]);
-                        });
+                        post(
+                            publish.url(changeSet.id),
+                            enabledSections.length > 0
+                                ? {
+                                      enable_home_sections:
+                                          enabledSections.map(Number),
+                                  }
+                                : {},
+                            (flash) => {
+                                setOutcome(
+                                    flash.publishOutcome ?? {
+                                        published: [],
+                                        conflicts: [],
+                                        refused: [],
+                                        kept: [],
+                                    },
+                                );
+                                setConflicts([]);
+                            },
+                        );
                     } else if (dialog?.kind === 'discard') {
                         post(discard.url(changeSet.id), {}, (flash) =>
                             setConflicts(flash.undoOutcome?.conflicts ?? []),
                         );
+                    } else if (dialog?.kind === 'undoSet') {
+                        post(undoSet.url(changeSet.id), {}, (flash) => {
+                            const conflicts =
+                                flash.undoOutcome?.conflicts ?? [];
+
+                            setConflicts(conflicts);
+                            setUndoSkipped(
+                                conflicts.length +
+                                    (flash.undoOutcome?.refused ?? []).length,
+                            );
+                        });
                     } else if (dialog?.kind === 'force') {
                         const entry = changeSet.entries.find(
                             (candidate) => candidate.id === dialog.entryId,

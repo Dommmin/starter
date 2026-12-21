@@ -15,6 +15,7 @@ use App\Models\Page;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Navigation\PublicNavigation;
+use App\Support\Assistant\ChatPlaybooks;
 use Laravel\Ai\Tools\Request;
 
 /**
@@ -231,4 +232,55 @@ test('undoing an item the chat created keeps it hidden without a conflict', func
         ->and($outcome->refused)->toBe([])
         ->and(MenuItem::query()->findOrFail($output['id'])->hidden)->toBeTrue()
         ->and(publicHeaderIds())->not->toContain($output['id']);
+});
+
+test('a list target creates a hidden list item without a page', function (string $list, MenuItemType $type) {
+    $context = menuToolContext(User::factory()->editor()->create());
+
+    $output = saveMenuItem(new SaveMenuItemDraftTool($context), [
+        'location' => 'header',
+        'label' => 'Lista',
+        'list' => $list,
+    ]);
+
+    $item = MenuItem::query()->findOrFail($output['id']);
+
+    expect($output['status'])->toBe('saved')
+        ->and($item->type)->toBe($type)
+        ->and($item->page_id)->toBeNull()
+        ->and($item->article_id)->toBeNull()
+        ->and($item->hidden)->toBeTrue()
+        ->and(publicHeaderIds())->not->toContain($item->id);
+})->with([
+    'articles' => ['articles', MenuItemType::ArticleIndex],
+    'services' => ['services', MenuItemType::ServiceIndex],
+    'projects' => ['projects', MenuItemType::ProjectIndex],
+]);
+
+test('a list target together with another target, or an unknown list, is refused', function () {
+    $context = menuToolContext(User::factory()->editor()->create());
+    $page = Page::factory()->create();
+
+    $both = saveMenuItem(new SaveMenuItemDraftTool($context), [
+        'location' => 'header',
+        'label' => 'Dwa cele',
+        'list' => 'articles',
+        'page_id' => $page->id,
+    ]);
+    $unknown = saveMenuItem(new SaveMenuItemDraftTool($context), [
+        'location' => 'header',
+        'label' => 'Nieznana',
+        'list' => 'comments',
+    ]);
+
+    expect($both['status'])->toBe('refused')
+        ->and($both['message'])->toBe(SaveMenuItemDraftTool::TARGET)
+        ->and($unknown['status'])->toBe('refused')
+        ->and(MenuItem::query()->count())->toBe(0)
+        ->and($context->set->entries()->count())->toBe(0);
+});
+
+test('the blog playbook points the menu to the article list', function () {
+    expect(ChatPlaybooks::text('blog_posts'))->toContain('list=articles')
+        ->and(ChatPlaybooks::text('blog_posts'))->toContain('do not create a placeholder page');
 });

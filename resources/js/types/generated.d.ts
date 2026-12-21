@@ -1377,6 +1377,11 @@ declare namespace App {
                 undoneAt: string | null;
                 pruned: boolean;
                 editUrl: string | null;
+                settingsChanges: {
+                    field: string;
+                    before: string | null;
+                    after: string | null;
+                }[];
             };
             export type ChangeSetData = {
                 id: number;
@@ -1386,6 +1391,11 @@ declare namespace App {
                 createdAt: string | null;
                 undoneAt: string | null;
                 entries: App.Data.ChangeLog.ChangeEntryData[];
+                homeSections: {
+                    id: number;
+                    type: string;
+                    enabled: boolean;
+                }[];
             };
             export type PublishOutcomeData = {
                 published: number[];

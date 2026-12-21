@@ -7,6 +7,7 @@ use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
+use App\Enums\ChangeSetStatus;
 use App\Models\Article;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
@@ -51,7 +52,13 @@ class UndoChangeSet
 
         return DB::transaction(function () use ($set, $actor, $forceEntryIds): UndoOutcomeData {
             $undoSet = $this->recorder->open($actor, ChangeSetSource::Undo, null, null, $set);
-            $entries = $set->entries()->reorder('position', 'desc')->get();
+            // Entries undone one by one earlier, or pruned, are not open any
+            // more: they are neither undone again nor counted as skipped.
+            $entries = $set->entries()
+                ->whereNull('undone_at')
+                ->whereNull('pruned_at')
+                ->reorder('position', 'desc')
+                ->get();
 
             $undone = [];
             $conflicts = [];
@@ -94,15 +101,17 @@ class UndoChangeSet
             // not stay behind as an empty one, and there is nothing to audit.
             if ($undone === []) {
                 $undoSet->delete();
+                $this->markUndoneWhenClosed($set, $actor);
 
                 return new UndoOutcomeData($undone, $conflicts, $refused, null);
             }
 
+            // The undo is done, not a draft: it leaves the open sets.
+            $undoSet->forceFill(['status' => ChangeSetStatus::Published])->save();
+
             $skipped = count($conflicts) + count($refused);
 
-            if ($skipped === 0) {
-                $set->forceFill(['undone_at' => now(), 'undone_by' => $actor->id])->save();
-            }
+            $this->markUndoneWhenClosed($set, $actor);
 
             $this->audit->handle(AuditAction::ChangeSetUndone, $set, $actor, [
                 'undone' => RecordAuditEvent::change(null, count($undone)),
@@ -111,6 +120,19 @@ class UndoChangeSet
 
             return new UndoOutcomeData($undone, $conflicts, $refused, $undoSet->id);
         });
+    }
+
+    /**
+     * The set counts as undone once no entry of it is open (neither undone
+     * nor pruned): whatever was skipped keeps it open.
+     */
+    private function markUndoneWhenClosed(ChangeSet $set, User $actor): void
+    {
+        $open = $set->entries()->whereNull('undone_at')->whereNull('pruned_at')->exists();
+
+        if (! $open && $set->undone_at === null && $set->entries()->exists()) {
+            $set->forceFill(['undone_at' => now(), 'undone_by' => $actor->id])->save();
+        }
     }
 
     /**

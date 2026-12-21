@@ -9,6 +9,7 @@ use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Service;
+use App\Models\SiteSetting;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,6 +29,9 @@ final class AuditSubjectLinks
         'menu-item' => ['class' => MenuItem::class, 'route' => 'admin.navigation.edit'],
         'home-section' => ['class' => HomeSection::class, 'route' => 'admin.home-sections.edit'],
     ];
+
+    /** Type key of the site settings in the change log; not an audit log filter. */
+    public const string SITE_SETTINGS = 'site-settings';
 
     /**
      * Type keys accepted by the `subject_type` filter.
@@ -65,11 +69,24 @@ final class AuditSubjectLinks
     }
 
     /**
+     * Whether a stored `subject_type` is the site settings, which the change
+     * log keeps but the audit log filter does not list.
+     */
+    public static function isSiteSettings(string $subjectClass): bool
+    {
+        return (new SiteSetting)->getMorphClass() === $subjectClass;
+    }
+
+    /**
      * The edit URL of one record, or null when its type is not linked or the
      * record no longer exists.
      */
     public static function urlFor(string $subjectClass, ?int $subjectId): ?string
     {
+        if (self::isSiteSettings($subjectClass)) {
+            return route('admin.site-settings.edit');
+        }
+
         $type = self::typeFor($subjectClass);
 
         if ($type === null || $subjectId === null) {

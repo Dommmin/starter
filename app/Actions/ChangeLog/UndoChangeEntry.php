@@ -7,6 +7,7 @@ use App\Actions\Content\ApplySnapshot;
 use App\Actions\Content\DeleteArticle;
 use App\Actions\Content\DeletePage;
 use App\Actions\Content\ManageTrashedContent;
+use App\Actions\Settings\UpdateSiteSettings;
 use App\Contracts\Content\Snapshotable;
 use App\Data\ChangeLog\UndoOutcomeData;
 use App\Enums\AuditAction;
@@ -14,6 +15,7 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
 use App\Enums\PublicationStatus;
+use App\Exceptions\SiteSettingsConflict;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\ChangeEntry;
@@ -24,9 +26,11 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Service;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
+use App\Support\Audit\AuditSubjectLinks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -52,6 +56,7 @@ class UndoChangeEntry
         private readonly DeletePage $deletePage,
         private readonly DeleteArticle $deleteArticle,
         private readonly ManageTrashedContent $trashed,
+        private readonly UpdateSiteSettings $updateSiteSettings,
         private readonly RecordAuditEvent $audit,
     ) {}
 
@@ -66,6 +71,10 @@ class UndoChangeEntry
 
         if ($actor->cannot('undo', $entrySet)) {
             throw new AuthorizationException;
+        }
+
+        if (AuditSubjectLinks::isSiteSettings($entry->subject_type)) {
+            return DB::transaction(fn (): UndoOutcomeData => $this->undoSiteSettings($entry, $entrySet, $actor, $undoSet, $force));
         }
 
         return DB::transaction(function () use ($entry, $actor, $undoSet, $force, $entrySet): UndoOutcomeData {
@@ -111,6 +120,7 @@ class UndoChangeEntry
             $this->revert($record, $target, $set, $actor);
 
             $entry->forceFill(['undone_at' => now()])->save();
+            $this->close($set, $undoSet);
 
             if ($undoSet === null) {
                 $this->audit->handle(AuditAction::ChangeSetUndone, $entry->changeSet, $actor, [
@@ -121,6 +131,103 @@ class UndoChangeEntry
 
             return new UndoOutcomeData([$entry->id], [], [], $set->id);
         });
+    }
+
+    /**
+     * Bring a proposal of site settings back. The proposal of an open set was
+     * never applied, so there is nothing to restore: the entry is only
+     * marked. A published one restores the values it started from, unless a
+     * person changed a field after it (a conflict, restored only with
+     * `$force`). The restore is recorded in the undo set as an entry of its
+     * own, so it can be undone the same way.
+     */
+    private function undoSiteSettings(ChangeEntry $entry, ChangeSet $entrySet, User $actor, ?ChangeSet $undoSet, bool $force): UndoOutcomeData
+    {
+        if ($entry->undone_at !== null) {
+            return new UndoOutcomeData([], [], [['entryId' => $entry->id, 'reason' => 'already undone']], null);
+        }
+
+        if ($entry->pruned_at !== null) {
+            return new UndoOutcomeData([], [], [['entryId' => $entry->id, 'reason' => 'pruned']], null);
+        }
+
+        if ($actor->cannot('update', SiteSetting::class)) {
+            return new UndoOutcomeData([], [], [['entryId' => $entry->id, 'reason' => 'forbidden']], null);
+        }
+
+        // A proposal reached the settings only when the publish marked the
+        // entry as published (an entry in conflict or refused never did), or
+        // when it is a step of an undo set, which is applied at once.
+        $applied = ($entry->after['_published_by_set'] ?? false) === true || $entrySet->source === ChangeSetSource::Undo;
+        $before = $this->settingsValues($entry->before);
+        $after = $this->settingsValues($entry->after);
+        $setId = null;
+
+        if ($applied) {
+            // Only what the step really changed is restored or checked.
+            $keys = array_values(array_filter(
+                array_keys($before),
+                fn (string $key): bool => ($before[$key] ?? null) !== ($after[$key] ?? null),
+            ));
+            $before = Arr::only($before, $keys);
+
+            // The check runs under the row lock of the write: a manual save
+            // between the two can never be overwritten. Everything the step
+            // did (the undo set, the recorded entry) rolls back on a conflict.
+            try {
+                $setId = DB::transaction(function () use ($entry, $actor, $undoSet, $before, $after, $force): int {
+                    $set = $undoSet ?? $this->recorder->open($actor, ChangeSetSource::Undo, null, null, $entry->changeSet);
+
+                    if ($before !== []) {
+                        $settings = SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting;
+
+                        // Recorded first: the entry keeps the values that are live now.
+                        $this->recorder->propose($set, $settings, $before);
+                        $this->updateSiteSettings->updateFields($before, $actor, $force ? null : Arr::only($after, array_keys($before)));
+                    }
+
+                    $this->close($set, $undoSet);
+
+                    return $set->id;
+                });
+            } catch (SiteSettingsConflict $conflict) {
+                return new UndoOutcomeData([], [['entryId' => $entry->id, 'fields' => $conflict->fields]], [], null);
+            }
+        }
+
+        $entry->forceFill(['undone_at' => now()])->save();
+
+        if ($undoSet === null) {
+            $this->audit->handle(AuditAction::ChangeSetUndone, $entry->changeSet, $actor, [
+                'undone' => RecordAuditEvent::change(null, 1),
+                'skipped' => RecordAuditEvent::change(null, 0),
+            ]);
+        }
+
+        return new UndoOutcomeData([$entry->id], [], [], $setId ?? $undoSet?->id);
+    }
+
+    /**
+     * The undo set a single undo opened is closed at once: nothing in it is
+     * a draft to publish, so it must not stay `open` in the lists. A set the
+     * caller passed in is closed by the caller after the last step.
+     */
+    private function close(ChangeSet $set, ?ChangeSet $undoSet): void
+    {
+        if ($undoSet === null) {
+            $set->forceFill(['status' => ChangeSetStatus::Published])->save();
+        }
+    }
+
+    /**
+     * The setting values of a stored state, without the bookkeeping keys.
+     *
+     * @param  array<string, mixed>|null  $state
+     * @return array<string, string|null>
+     */
+    private function settingsValues(?array $state): array
+    {
+        return Arr::where($state ?? [], fn (mixed $value, string|int $key): bool => ! str_starts_with((string) $key, '_'));
     }
 
     /**

@@ -41,6 +41,9 @@ class ChatController extends Controller
 
     private const int MESSAGES_LIMIT = 50;
 
+    /** Published sets of a conversation that keep a card, so each can be undone. */
+    private const int PUBLISHED_SETS_LIMIT = 10;
+
     public function __construct(private readonly ConversationStore $conversations) {}
 
     /**
@@ -155,16 +158,21 @@ class ChatController extends Controller
     /**
      * Every open set of the conversation the author may see, oldest first,
      * so a set of an earlier message can still be published or discarded;
-     * plus the set of the last message once it is closed, so its outcome
-     * stays on the screen.
+     * then the published sets that are not fully undone, newest first and
+     * capped, so an older one can still be undone from its card after a
+     * reload; plus the set of the last message once it is closed, so its
+     * outcome stays on the screen. A fully undone set is omitted, apart
+     * from the one of the last message.
      *
      * @return list<ChangeSetData>
      */
     private function changeSets(User $user, string $conversationId, ?ChatMessageRun $run): array
     {
-        $sets = ChangeSet::query()
+        $own = fn () => ChangeSet::query()
             ->where('conversation_id', $conversationId)
-            ->where('user_id', $user->id)
+            ->where('user_id', $user->id);
+
+        $open = $own()
             ->where(function ($query) use ($run): void {
                 $query->where('status', ChangeSetStatus::Open->value);
 
@@ -175,6 +183,20 @@ class ChatController extends Controller
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
+
+        $published = $own()
+            ->where('status', ChangeSetStatus::Published->value)
+            ->whereNull('undone_at')
+            ->whereNotIn('id', $open->modelKeys())
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(self::PUBLISHED_SETS_LIMIT)
+            ->get();
+
+        // The open ones stay in the order of the thread; the closed set of
+        // the last run belongs to the published group when it is one.
+        [$first, $last] = $open->partition(fn (ChangeSet $set): bool => $set->status === ChangeSetStatus::Open);
+        $sets = $first->concat($last->merge($published)->sortByDesc(fn (ChangeSet $set): array => [$set->created_at?->getTimestamp(), $set->id]));
 
         return array_values($sets
             ->filter(fn (ChangeSet $set): bool => $user->can('view', $set))

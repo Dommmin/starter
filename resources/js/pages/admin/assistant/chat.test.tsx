@@ -76,11 +76,23 @@ const initialPage = {
                     assistant: {
                         chat: {
                             errors: errorMessages,
-                            set: { fields: 'Fields: :fields' },
+                            set: {
+                                fields: 'Fields: :fields',
+                                settingsChangesTitle: 'Goes live on publish',
+                                settingsChangesNeutralTitle: 'Settings change',
+                                settingsEmpty: 'empty',
+                                settingsChange: ':before => :after',
+                            },
                         },
                     },
                     revisions: {
-                        diff: { fields: { title: 'Title', slug: 'Address' } },
+                        diff: {
+                            fields: {
+                                title: 'Title',
+                                slug: 'Address',
+                                site_name: 'Site name',
+                            },
+                        },
                     },
                 },
             },
@@ -109,6 +121,7 @@ function entry(overrides: Partial<App.Data.ChangeLog.ChangeEntryData> = {}) {
         undoneAt: null,
         pruned: false,
         editUrl: '/admin/pages/5/edit',
+        settingsChanges: [],
         ...overrides,
     };
 }
@@ -169,6 +182,7 @@ function changeSet(
         createdAt: null,
         undoneAt: null,
         entries: [entry()],
+        homeSections: [],
         ...overrides,
     };
 }
@@ -393,6 +407,7 @@ describe('assistant chat screen', () => {
                         summary: 'Added a page',
                         createdAt: null,
                         undoneAt: null,
+                        homeSections: [],
                         entries: [
                             entry(),
                             entry({
@@ -429,6 +444,58 @@ describe('assistant chat screen', () => {
         ).toHaveLength(1);
     });
 
+    it('offers to undo the whole set only once it is published', async () => {
+        const container = await render(
+            props({
+                conversationId: 'c1',
+                changeSets: [
+                    changeSet({ id: 9, status: 'open' }),
+                    changeSet({ id: 10, status: 'published' }),
+                ],
+            }),
+        );
+        const undoSet = Array.from(container.querySelectorAll('button')).filter(
+            (button) =>
+                button.textContent === 'admin.assistant.chat.set.undoSet',
+        );
+
+        expect(undoSet).toHaveLength(1);
+
+        await act(async () => {
+            undoSet[0]?.click();
+        });
+        expect(dialogText()).toContain(
+            'admin.assistant.chat.set.undoSetConfirmTitle',
+        );
+
+        const confirm = Array.from(document.querySelectorAll('button')).find(
+            (button) =>
+                button.textContent ===
+                'admin.assistant.chat.set.undoSetConfirm',
+        );
+
+        await act(async () => {
+            confirm?.click();
+        });
+
+        expect(posts.at(-1)?.url).toBe('/admin/change-sets/10/undo');
+
+        await act(async () => {
+            posts.at(-1)?.options.onFlash?.({
+                undoOutcome: {
+                    conflicts: [{ entryId: 1, fields: ['title'] }],
+                    refused: [],
+                },
+            });
+            posts.at(-1)?.options.onError?.({ conflicts: '#1: title' });
+            posts.at(-1)?.options.onFinish?.();
+        });
+
+        expect(text(container)).toContain(
+            'admin.assistant.chat.set.undoSetSkipped',
+        );
+    });
+
     it('asks separately before undoing a step whose record changed', async () => {
         const container = await render(
             props({
@@ -441,6 +508,7 @@ describe('assistant chat screen', () => {
                         summary: null,
                         createdAt: null,
                         undoneAt: null,
+                        homeSections: [],
                         entries: [entry()],
                     },
                 ],
@@ -879,5 +947,189 @@ describe('assistant chat screen', () => {
                 roots.splice(0).forEach((root) => root.unmount());
             });
         }
+    });
+    describe('site settings proposal', () => {
+        it('shows the values a settings step will change as a labelled list', async () => {
+            const container = await render(
+                props({
+                    conversationId: 'c1',
+                    changeSets: [
+                        changeSet({
+                            entries: [
+                                entry({
+                                    subjectType: 'site-settings',
+                                    operation: 'update',
+                                    title: 'Site settings',
+                                    changedFields: ['site_name'],
+                                    settingsChanges: [
+                                        {
+                                            field: 'site_name',
+                                            before: 'Old name',
+                                            after: 'New name',
+                                        },
+                                        {
+                                            field: 'contact_email',
+                                            before: null,
+                                            after: 'a@example.com',
+                                        },
+                                    ],
+                                }),
+                            ],
+                        }),
+                    ],
+                }),
+            );
+            const group = container.querySelector('fieldset');
+            const terms = Array.from(container.querySelectorAll('dt')).map(
+                (node) => node.textContent,
+            );
+            const values = Array.from(container.querySelectorAll('dd')).map(
+                (node) => node.textContent,
+            );
+
+            expect(group?.querySelector('legend')?.textContent).toBe(
+                'Goes live on publish',
+            );
+            expect(terms[0]).toBe('Site name');
+            expect(values).toEqual([
+                'Old name => New name',
+                'empty => a@example.com',
+            ]);
+        });
+
+        it.each(['published', 'discarded'] as const)(
+            'does not promise a publication on a %s set',
+            async (status) => {
+                const container = await render(
+                    props({
+                        conversationId: 'c1',
+                        changeSets: [
+                            changeSet({
+                                status,
+                                entries: [
+                                    entry({
+                                        subjectType: 'site-settings',
+                                        operation: 'update',
+                                        settingsChanges: [
+                                            {
+                                                field: 'site_name',
+                                                before: 'A',
+                                                after: 'B',
+                                            },
+                                        ],
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                );
+
+                expect(container.querySelector('legend')?.textContent).toBe(
+                    'Settings change',
+                );
+                expect(text(container)).not.toContain('Goes live on publish');
+            },
+        );
+
+        it('shows no list for a step of a record', async () => {
+            const container = await render(
+                props({ conversationId: 'c1', changeSets: [changeSet()] }),
+            );
+
+            expect(container.querySelector('dl')).toBeNull();
+            expect(container.querySelector('fieldset')).toBeNull();
+        });
+    });
+    describe('home section choice', () => {
+        const sections = [
+            { id: 4, type: 'hero', enabled: false },
+            { id: 5, type: 'faq', enabled: false },
+        ];
+
+        it('renders a checkbox for every home section of the set, unchecked', async () => {
+            const container = await render(
+                props({
+                    conversationId: 'c1',
+                    changeSets: [changeSet({ homeSections: sections })],
+                }),
+            );
+            const group = container.querySelector('[role="group"]');
+            const boxes = Array.from(
+                container.querySelectorAll<HTMLButtonElement>(
+                    '[role="checkbox"]',
+                ),
+            );
+
+            expect(group?.getAttribute('aria-labelledby')).not.toBeNull();
+            expect(text(container)).toContain(
+                'admin.assistant.chat.set.homeSectionsTitle',
+            );
+            expect(boxes).toHaveLength(2);
+            expect(
+                boxes.every(
+                    (box) => box.getAttribute('aria-checked') === 'false',
+                ),
+            ).toBe(true);
+            expect(
+                boxes.every(
+                    (box) =>
+                        container.querySelector(`label[for="${box.id}"]`) !==
+                        null,
+                ),
+            ).toBe(true);
+        });
+
+        it('sends the checked ids when publishing', async () => {
+            const container = await render(
+                props({
+                    conversationId: 'c1',
+                    changeSets: [changeSet({ homeSections: sections })],
+                }),
+            );
+            const box = container.querySelector<HTMLButtonElement>(
+                '[role="checkbox"][value="5"]',
+            );
+
+            await act(async () => {
+                box?.click();
+            });
+
+            const publish = Array.from(
+                container.querySelectorAll('button'),
+            ).find(
+                (button) =>
+                    button.textContent === 'admin.assistant.chat.set.publish',
+            );
+
+            await act(async () => {
+                publish?.click();
+            });
+
+            const confirm = Array.from(
+                document.querySelectorAll('button'),
+            ).find(
+                (button) =>
+                    button.textContent ===
+                    'admin.assistant.chat.set.publishConfirm',
+            );
+
+            await act(async () => {
+                confirm?.click();
+            });
+
+            expect(posts[0]?.url).toBe('/admin/change-sets/9/publish');
+            expect(posts[0]?.data).toEqual({ enable_home_sections: [5] });
+        });
+
+        it('shows no section list when the set has none', async () => {
+            const container = await render(
+                props({ conversationId: 'c1', changeSets: [changeSet()] }),
+            );
+
+            expect(container.querySelector('[role="group"]')).toBeNull();
+            expect(text(container)).not.toContain(
+                'admin.assistant.chat.set.homeSectionsTitle',
+            );
+        });
     });
 });

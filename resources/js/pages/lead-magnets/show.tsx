@@ -37,7 +37,8 @@ export default function LeadMagnetShow({
                 }}
             />
 
-            <PublicChrome>
+            {/* The material form already signs up for the newsletter. */}
+            <PublicChrome newsletterSignup={false}>
                 <Section spacing="default" container="reading">
                     <Stack gap="relaxed">
                         <Stack gap="tight">

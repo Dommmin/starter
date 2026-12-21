@@ -135,6 +135,8 @@ final class SaveFaqDraftTool implements Tool
             return $this->refused(self::PUBLISHED);
         }
 
+        $existing = $this->storedText($faq);
+
         $question = $this->text($arguments, 'question');
         $answer = $this->text($arguments, 'answer');
 
@@ -161,6 +163,6 @@ final class SaveFaqDraftTool implements Tool
             $this->context->user,
         ));
 
-        return $this->saved($faq, 'admin.faqs.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanego wpisu FAQ.', $arguments));
+        return $this->saved($faq, 'admin.faqs.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanego wpisu FAQ.', $arguments, $existing));
     }
 }

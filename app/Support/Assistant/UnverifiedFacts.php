@@ -26,17 +26,17 @@ final class UnverifiedFacts
 
     /**
      * @param  array<string, mixed>  $proposal  Flat keys of the settings proposal of the current set.
+     * @param  string  $existing  The stored text of the record being edited: values already in it are not new.
      * @return list<string> The unverified values in the order of appearance, without repeats.
      */
-    public static function scan(string $text, SiteSetting $live, array $proposal): array
+    public static function scan(string $text, SiteSetting $live, array $proposal, string $existing = ''): array
     {
-        $known = self::extract(self::sourceText($live, $proposal));
+        $sources = self::sources($live, $proposal);
+        $known = self::extract(implode("\n", $sources).($existing === '' ? '' : "\n".$existing));
 
         // A phone typed in the settings is trusted as it is: no shape filter.
-        foreach ([$live->getAttribute('contact_phone'), $proposal['contact_phone'] ?? null] as $phone) {
-            if (is_scalar($phone) && strlen(self::digits((string) $phone)) >= 6) {
-                $known['phone'][] = (string) $phone;
-            }
+        if (isset($sources['contact_phone']) && strlen(self::digits($sources['contact_phone'])) >= 6) {
+            $known['phone'][] = $sources['contact_phone'];
         }
 
         $found = [];
@@ -53,21 +53,25 @@ final class UnverifiedFacts
     }
 
     /**
+     * The value each source setting will have once the set is published: the
+     * proposal when it holds the key (even cleared), else the live value.
+     *
      * @param  array<string, mixed>  $proposal
+     * @return array<string, string>
      */
-    private static function sourceText(SiteSetting $live, array $proposal): string
+    private static function sources(SiteSetting $live, array $proposal): array
     {
-        $parts = [];
+        $sources = [];
 
         foreach (self::SOURCES as $key) {
-            foreach ([$live->getAttribute($key), $proposal[$key] ?? null] as $value) {
-                if (is_scalar($value)) {
-                    $parts[] = (string) $value;
-                }
+            $value = array_key_exists($key, $proposal) ? $proposal[$key] : $live->getAttribute($key);
+
+            if (is_scalar($value) && (string) $value !== '') {
+                $sources[$key] = (string) $value;
             }
         }
 
-        return implode("\n", $parts);
+        return $sources;
     }
 
     /**

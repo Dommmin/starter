@@ -110,12 +110,13 @@ final class SiteOverview
     }
 
     /**
-     * Published pages of the language that no item of the menu points to,
-     * per menu. Hidden items count as links: they are the drafts of the
-     * current change set. Legal pages are linked by the cookie banner and
-     * left out. At most 30 entries per menu.
+     * Published and draft pages of the language (the chat creates drafts)
+     * that no item of the menu points to, per menu. Hidden menu items count
+     * as links: undo and discard hide or delete the items of a set, and a
+     * hidden item is not shown to visitors. Legal pages are linked by the
+     * cookie banner and left out. At most 30 entries per menu.
      *
-     * @return array{header: list<array{id: int, title: string}>, footer: list<array{id: int, title: string}>}
+     * @return array{header: list<array{id: int, title: string, published: bool}>, footer: list<array{id: int, title: string, published: bool}>}
      */
     private static function unlinkedPages(string $locale): array
     {
@@ -123,11 +124,11 @@ final class SiteOverview
 
         $translations = PageTranslation::query()
             ->where('locale', $locale)
-            ->where('status', PublicationStatus::Published->value)
+            ->whereIn('status', [PublicationStatus::Published->value, PublicationStatus::Draft->value])
             ->whereHas('page')
             ->whereNotIn('slug', array_filter($legalSlugs))
             ->orderBy('page_id')
-            ->get(['page_id', 'title']);
+            ->get(['page_id', 'title', 'status']);
 
         $missing = static function (MenuLocation $location) use ($translations, $locale): array {
             $linked = MenuItem::query()
@@ -142,6 +143,7 @@ final class SiteOverview
                 ->map(static fn (PageTranslation $translation): array => [
                     'id' => $translation->page_id,
                     'title' => $translation->title,
+                    'published' => $translation->status === PublicationStatus::Published,
                 ])
                 ->all());
         };

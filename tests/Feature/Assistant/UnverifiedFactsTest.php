@@ -94,7 +94,7 @@ function warningContext(): array
 {
     $user = User::factory()->admin()->create();
 
-    return [new ChatToolContext($user, ChangeSet::factory()->create(['user_id' => $user->id]), 'en'), 'Uwaga: w treści są dane, których nie ma w ustawieniach: 90-000. Zamień je na [DO UZUPEŁNIENIA] albo zapytaj osobę.'];
+    return [new ChatToolContext($user, ChangeSet::factory()->create(['user_id' => $user->id]), 'en'), 'Uwaga: w treści są dane, których nie ma jeszcze w ustawieniach: 90-000. Jeśli podała je osoba, najpierw zapisz je w save_site_settings; w przeciwnym razie zamień je na [DO UZUPEŁNIENIA].'];
 }
 
 /**
@@ -113,7 +113,7 @@ test('a page save warns about an unverified postal code and still saves', functi
 
     expect($output['status'])->toBe('saved')
         ->and($output['message'])->toContain($sentence)
-        ->and($output['message'])->toEndWith('albo zapytaj osobę.')
+        ->and($output['message'])->toEndWith('na [DO UZUPEŁNIENIA].')
         ->and(Page::query()->findOrFail($output['id']))->not->toBeNull();
 });
 
@@ -180,4 +180,30 @@ test('a page change and a working copy warn too', function () {
         ->and($change['message'])->toContain('90-000')
         ->and($copy['status'])->toBe('saved')
         ->and($copy['message'])->toContain('91-111');
+});
+
+test('a live value that the proposal changes or clears is no longer verified', function () {
+    $live = SiteSetting::factory()->create(['postal_code' => '90-123', 'contact_phone' => '+48 600 111 222', 'contact_email' => 'stary@starter.pl']);
+
+    expect(UnverifiedFacts::scan('Kod 90-123, tel. 600 111 222, stary@starter.pl', $live, ['postal_code' => null, 'contact_phone' => '+48 700 000 000', 'contact_email' => 'nowy@klient.pl']))
+        ->toBe(['stary@starter.pl', '600 111 222', '90-123']);
+});
+
+test('values of the stored text being edited are not reported', function () {
+    expect(UnverifiedFacts::scan('Tel. 600 123 456, kod 90-000, nowy 501 222 333', new SiteSetting, [], 'Stary: 600 123 456 i 90-000'))
+        ->toBe(['501 222 333']);
+});
+
+test('a working copy keeping an existing phone does not warn, a new unknown phone does', function () {
+    [$context] = warningContext();
+    $live = Page::factory()->create();
+    PageTranslation::factory()->for($live)->create(['locale' => 'en', 'title' => 'Kontakt', 'body_markdown' => 'Tel. 600 123 456', 'status' => PublicationStatus::Published, 'published_at' => now()->subDay()]);
+
+    $same = warnedSave(new SavePageDraftTool($context), ['id' => $live->id, 'title' => 'Kontakt', 'body_markdown' => 'Zadzwoń: 600 123 456']);
+    $new = warnedSave(new SavePageDraftTool($context), ['id' => $live->id, 'title' => 'Kontakt', 'body_markdown' => 'Zadzwoń: 600 123 456 lub 501 222 333']);
+
+    expect($same['status'])->toBe('saved')
+        ->and($same['message'])->not->toContain('Uwaga')
+        ->and($new['message'])->toContain('501 222 333')
+        ->and($new['message'])->not->toContain('600 123 456');
 });

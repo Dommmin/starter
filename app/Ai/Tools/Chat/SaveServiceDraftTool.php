@@ -155,6 +155,8 @@ final class SaveServiceDraftTool implements Tool
             return $this->refused(self::PUBLISHED);
         }
 
+        $existing = $this->storedText($service);
+
         $name = $this->text($arguments, 'name');
         $description = $this->text($arguments, 'description');
         $requested = trim((string) ($arguments['slug'] ?? ''));
@@ -202,7 +204,7 @@ final class SaveServiceDraftTool implements Tool
             $this->context->user,
         ));
 
-        return $this->saved($service, 'admin.services.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanej usługi.', $arguments));
+        return $this->saved($service, 'admin.services.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanej usługi.', $arguments, $existing));
     }
 
     /**

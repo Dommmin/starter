@@ -38,7 +38,7 @@ trait RespondsWithChatResult
      *
      * @param  array<array-key, mixed>  $arguments  The arguments of the tool call; every text in them is scanned.
      */
-    protected function withUnverifiedWarning(ChatToolContext $context, string $message, array $arguments): string
+    protected function withUnverifiedWarning(ChatToolContext $context, string $message, array $arguments, string $existing = ''): string
     {
         try {
             $texts = [];
@@ -63,15 +63,34 @@ trait RespondsWithChatResult
                 $text,
                 SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting,
                 $proposal,
+                $existing,
             );
 
             return $found === []
                 ? $message
-                : $message.' Uwaga: w treści są dane, których nie ma w ustawieniach: '.implode(', ', $found).'. Zamień je na [DO UZUPEŁNIENIA] albo zapytaj osobę.';
+                : $message.' Uwaga: w treści są dane, których nie ma jeszcze w ustawieniach: '.implode(', ', $found).'. Jeśli podała je osoba, najpierw zapisz je w save_site_settings; w przeciwnym razie zamień je na [DO UZUPEŁNIENIA].';
         } catch (Throwable) {
             // The save already happened: a failed scan must not undo it.
             return $message;
         }
+    }
+
+    /**
+     * The stored text of a record and of its translations, read before the
+     * tool changes it: values already in it are not new to the warning.
+     */
+    protected function storedText(Model $record): string
+    {
+        $strings = static fn (Model $model): array => array_filter($model->getAttributes(), is_string(...));
+        $parts = $strings($record);
+
+        if (method_exists($record, 'translations')) {
+            foreach ($record->translations()->get() as $translation) {
+                $parts = [...$parts, ...$strings($translation)];
+            }
+        }
+
+        return implode("\n", $parts);
     }
 
     protected function refused(string $message): string

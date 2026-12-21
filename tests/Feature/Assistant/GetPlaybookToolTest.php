@@ -30,6 +30,8 @@ test('it returns a checklist for each playbook', function () {
         ->toContain('only address, postal code, city and social links can be cleared')
         ->not->toContain('or clear them')
         ->toContain('never invent contact details');
+
+    expect(strpos($newSite, 'save_site_settings'))->toBeLessThan(strpos($newSite, 'Write the pages'));
 });
 
 test('it lists the available names for an unknown playbook', function () {

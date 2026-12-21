@@ -149,6 +149,8 @@ final class SavePageDraftTool implements Tool
      */
     private function changeDraft(Page $page, array $arguments): string
     {
+        $existing = $this->storedText($page);
+
         $input = $this->input($page, $arguments);
 
         if ($input === null) {
@@ -169,7 +171,7 @@ final class SavePageDraftTool implements Tool
             $this->version($page),
         ));
 
-        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments));
+        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments, $existing));
     }
 
     /**
@@ -180,6 +182,8 @@ final class SavePageDraftTool implements Tool
      */
     private function changeWorkingCopy(Page $page, array $arguments): string
     {
+        $existing = $this->storedText($page);
+
         if (($denied = $this->context->authorize('duplicate', $page)) !== null) {
             return $this->refused($denied);
         }
@@ -209,7 +213,7 @@ final class SavePageDraftTool implements Tool
             },
         );
 
-        return $this->saved($copy, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments));
+        return $this->saved($copy, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments, $existing));
     }
 
     /**

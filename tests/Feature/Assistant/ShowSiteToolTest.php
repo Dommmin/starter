@@ -165,8 +165,11 @@ test('it lists published pages that are missing from the header or the footer, w
 
     $unlinked = showSite(showSiteContext(User::factory()->admin()->create()))['unlinkedPages'];
 
-    expect($unlinked['header'])->toBe([])
-        ->and($unlinked['footer'])->toEqual([['id' => $footerGap->id, 'title' => 'About us']]);
+    expect($unlinked['header'])->toEqual([['id' => $draft->id, 'title' => 'Unpublished', 'published' => false]])
+        ->and($unlinked['footer'])->toEqual([
+            ['id' => $footerGap->id, 'title' => 'About us', 'published' => true],
+            ['id' => $draft->id, 'title' => 'Unpublished', 'published' => false],
+        ]);
 });
 
 test('a page added to the menu by a hidden item of the change set is no longer unlinked', function () {

@@ -126,10 +126,11 @@ test('the instructions state plainly that a published set is live and that this 
     $instructions = (string) (new SiteBuilderAgent(new ChatToolContext($user, $current, 'en')))->instructions();
 
     expect($instructions)
-        ->toContain("Set #{$published->id} was published by the person: its records are live on the site now.")
+        ->toContain("Set #{$published->id} was published by the person: what it created is live on the site now; records that existed before it, and home sections the person did not tick, keep their previous state.")
+        ->not->toContain('records are live on the site now')
         ->toContain('This section is certain; do not write that you do not know what was published.')
-        ->toContain('records you earlier called drafts now show as published')
-        ->toContain('do not tell the person to publish them again')
+        ->toContain('trust list_content: published is live, draft is still a draft.')
+        ->toContain('do not point out a discrepancy and do not tell the person to publish it again. This applies only to records that show as published.')
         ->not->toContain('stay drafts (working copies) until the person publishes them');
 });
 
@@ -144,4 +145,17 @@ test('an open, discarded or undone set gets no published line', function () {
 
     expect($instructions)->not->toContain('was published by the person')
         ->toContain('An open set is not live');
+});
+
+test('every published earlier set gets its own notice line', function () {
+    $user = User::factory()->create();
+    $first = historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published]);
+    $second = historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published]);
+    $current = historySet($user, 'conv-1');
+
+    $notices = ChatSetHistory::publishedNotices($current);
+
+    expect($notices)->toHaveCount(2)
+        ->and($notices[0])->toStartWith("Set #{$first->id} was published")
+        ->and($notices[1])->toStartWith("Set #{$second->id} was published");
 });

@@ -68,7 +68,7 @@ final class ChatSetHistory
     {
         return self::earlier($current)
             ->filter(fn (ChangeSet $set): bool => $set->status === ChangeSetStatus::Published && $set->undone_at === null)
-            ->map(fn (ChangeSet $set): string => "Set #{$set->id} was published by the person: its records are live on the site now.")
+            ->map(fn (ChangeSet $set): string => "Set #{$set->id} was published by the person: what it created is live on the site now; records that existed before it, and home sections the person did not tick, keep their previous state.")
             ->values()
             ->all();
     }

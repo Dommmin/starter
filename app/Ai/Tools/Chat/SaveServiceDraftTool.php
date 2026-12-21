@@ -133,7 +133,7 @@ final class SaveServiceDraftTool implements Tool
             $this->context->user,
         ));
 
-        return $this->saved($service, 'admin.services.edit', 'Zapisano nową, nieopublikowaną usługę.');
+        return $this->saved($service, 'admin.services.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nową, nieopublikowaną usługę.', $arguments));
     }
 
     /**
@@ -202,7 +202,7 @@ final class SaveServiceDraftTool implements Tool
             $this->context->user,
         ));
 
-        return $this->saved($service, 'admin.services.edit', 'Zapisano zmiany nieopublikowanej usługi.');
+        return $this->saved($service, 'admin.services.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanej usługi.', $arguments));
     }
 
     /**

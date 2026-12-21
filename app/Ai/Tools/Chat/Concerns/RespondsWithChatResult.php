@@ -2,6 +2,9 @@
 
 namespace App\Ai\Tools\Chat\Concerns;
 
+use App\Ai\Tools\Chat\ChatToolContext;
+use App\Models\SiteSetting;
+use App\Support\Assistant\UnverifiedFacts;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -25,6 +28,44 @@ trait RespondsWithChatResult
             'editUrl' => route($editRoute, $record),
             'message' => $message,
         ]);
+    }
+
+    /**
+     * The message with one more sentence when the text the model wrote holds
+     * contact details that neither the live settings nor the settings
+     * proposal of the current set contain. A warning only: the save stands.
+     *
+     * @param  array<array-key, mixed>  $arguments  The arguments of the tool call; every text in them is scanned.
+     */
+    protected function withUnverifiedWarning(ChatToolContext $context, string $message, array $arguments): string
+    {
+        $texts = [];
+        array_walk_recursive($arguments, function (mixed $value) use (&$texts): void {
+            if (is_string($value)) {
+                $texts[] = $value;
+            }
+        });
+
+        $text = implode("\n", $texts);
+
+        if (! preg_match('/[@\d]/', $text)) {
+            return $message;
+        }
+
+        $proposal = $context->set->entries()
+            ->where('subject_type', (new SiteSetting)->getMorphClass())
+            ->whereNull('undone_at')
+            ->first()?->after ?? [];
+
+        $found = UnverifiedFacts::scan(
+            $text,
+            SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting,
+            $proposal,
+        );
+
+        return $found === []
+            ? $message
+            : $message.' Uwaga: w treści są dane, których nie ma w ustawieniach: '.implode(', ', $found).'. Zamień je na [DO UZUPEŁNIENIA] albo zapytaj osobę.';
     }
 
     protected function refused(string $message): string

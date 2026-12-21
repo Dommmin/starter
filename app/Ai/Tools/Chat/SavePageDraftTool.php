@@ -117,7 +117,7 @@ final class SavePageDraftTool implements Tool
             fn (): Page => app(CreatePage::class)->handle($this->context->user, app(PageTranslationRules::class)->toInput($input)),
         );
 
-        return $this->saved($page, 'admin.pages.edit', 'Zapisano nowy szkic strony.');
+        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic strony.', $arguments));
     }
 
     /**
@@ -169,7 +169,7 @@ final class SavePageDraftTool implements Tool
             $this->version($page),
         ));
 
-        return $this->saved($page, 'admin.pages.edit', 'Zapisano zmiany szkicu strony.');
+        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments));
     }
 
     /**
@@ -209,7 +209,7 @@ final class SavePageDraftTool implements Tool
             },
         );
 
-        return $this->saved($copy, 'admin.pages.edit', "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.");
+        return $this->saved($copy, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments));
     }
 
     /**

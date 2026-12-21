@@ -27,7 +27,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
-#[Signature('app:e2e-prepare {--client-host= : Host name of the E2E browser container whose contact rate limit is reset}')]
+#[Signature('app:e2e-prepare {--client-host= : Host name of the E2E browser container whose contact rate limit is reset} {--accounts-only : Prepare only the admin and editor accounts and leave the content alone (demo sets)}')]
 #[Description('Prepare synthetic accounts and clean data of previous browser E2E runs (local/testing only)')]
 class PrepareE2eCommand extends Command
 {
@@ -63,6 +63,12 @@ class PrepareE2eCommand extends Command
 
         $assignUserRole->handle($admin, UserRole::Admin, actor: null);
         $assignUserRole->handle($editor, UserRole::Editor, actor: null);
+
+        if ($this->option('accounts-only')) {
+            $this->info(sprintf('E2E accounts ready (%s, %s); content left as it was.', $admin->email, $editor->email));
+
+            return self::SUCCESS;
+        }
 
         // The comment journey expects a reader whose first comment still waits.
         $reader = $this->prepareUser((string) config('e2e.reader_email'), 'E2E Reader', $password);

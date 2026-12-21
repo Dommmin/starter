@@ -30,11 +30,12 @@ E2E_SEED = $(E2E_RUN) php artisan migrate:fresh --force --no-interaction \
 	&& $(E2E_RUN) php artisan app:e2e-prepare --client-host=playwright --no-interaction
 E2E_SPECS =
 else
-E2E_SET_RUN = $(E2E_COMPOSE) run --rm --no-deps -e APP_ENV=local -e DEMO_SEEDER=$(SET) app
+E2E_SET_RUN = $(E2E_COMPOSE) run --rm --no-deps -e APP_ENV=local -e E2E_PASSWORD -e DEMO_SEEDER=$(SET) app
 E2E_SEED = $(E2E_SET_RUN) php artisan cache:clear --no-interaction \
 	&& $(E2E_SET_RUN) php artisan migrate:fresh --force --seed --no-interaction \
+	&& $(E2E_SET_RUN) php artisan app:e2e-prepare --accounts-only --no-interaction \
 	&& $(E2E_SET_RUN) php artisan cache:clear --no-interaction
-E2E_SPECS = demo-set.spec.ts demo-screens.spec.ts --project=chromium --no-deps
+E2E_SPECS = demo-set.spec.ts demo-screens.spec.ts demo-panel.spec.ts --project=chromium --no-deps
 endif
 ifeq ($(DB_ENGINE),pgsql)
 E2E_CREATE_DATABASE = $(COMPOSE) exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$${POSTGRES_DB}_e2e" -tAc "SELECT 1" >/dev/null 2>&1 || createdb -U "$$POSTGRES_USER" "$${POSTGRES_DB}_e2e"'

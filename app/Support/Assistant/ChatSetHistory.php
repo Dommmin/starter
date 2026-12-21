@@ -6,6 +6,7 @@ use App\Enums\ChangeSetStatus;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\SiteSetting;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Tells the chat agent what the earlier change sets of the same conversation
@@ -21,19 +22,7 @@ final class ChatSetHistory
      */
     public static function summary(ChangeSet $current): ?string
     {
-        if ($current->conversation_id === null) {
-            return null;
-        }
-
-        $sets = ChangeSet::query()
-            ->where('conversation_id', $current->conversation_id)
-            ->where('user_id', $current->user_id)
-            ->whereKeyNot($current->getKey())
-            ->with('entries')
-            ->latest('id')
-            ->limit(self::LIMIT)
-            ->get()
-            ->reverse();
+        $sets = self::earlier($current);
 
         if ($sets->isEmpty()) {
             return null;
@@ -67,6 +56,42 @@ final class ChatSetHistory
 
             return "#{$set->id}: {$status}, ".($counts !== '' ? $counts : 'no entries');
         })->implode("\n");
+    }
+
+    /**
+     * One certain sentence per earlier set that was published and not undone,
+     * so the agent never doubts that those records are live.
+     *
+     * @return list<string>
+     */
+    public static function publishedNotices(ChangeSet $current): array
+    {
+        return self::earlier($current)
+            ->filter(fn (ChangeSet $set): bool => $set->status === ChangeSetStatus::Published && $set->undone_at === null)
+            ->map(fn (ChangeSet $set): string => "Set #{$set->id} was published by the person: its records are live on the site now.")
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return Collection<int, ChangeSet>
+     */
+    private static function earlier(ChangeSet $current): Collection
+    {
+        if ($current->conversation_id === null) {
+            return new Collection;
+        }
+
+        return ChangeSet::query()
+            ->where('conversation_id', $current->conversation_id)
+            ->where('user_id', $current->user_id)
+            ->whereKeyNot($current->getKey())
+            ->with('entries')
+            ->latest('id')
+            ->limit(self::LIMIT)
+            ->get()
+            ->reverse()
+            ->values();
     }
 
     /**

@@ -117,3 +117,31 @@ test('the instructions say that settings proposals and ticked sections go live o
         ->toContain('home sections the person ticked')
         ->not->toContain('Never say that something is live unless its set is published and it was a new record');
 });
+
+test('the instructions state plainly that a published set is live and that this section is certain', function () {
+    $user = User::factory()->create();
+    $published = historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published]);
+    $current = historySet($user, 'conv-1');
+
+    $instructions = (string) (new SiteBuilderAgent(new ChatToolContext($user, $current, 'en')))->instructions();
+
+    expect($instructions)
+        ->toContain("Set #{$published->id} was published by the person: its records are live on the site now.")
+        ->toContain('This section is certain; do not write that you do not know what was published.')
+        ->toContain('records you earlier called drafts now show as published')
+        ->toContain('do not tell the person to publish them again')
+        ->not->toContain('stay drafts (working copies) until the person publishes them');
+});
+
+test('an open, discarded or undone set gets no published line', function () {
+    $user = User::factory()->create();
+    historySet($user, 'conv-1');
+    historySet($user, 'conv-1', ['status' => ChangeSetStatus::Discarded]);
+    historySet($user, 'conv-1', ['status' => ChangeSetStatus::Published, 'undone_at' => now()]);
+    $current = historySet($user, 'conv-1');
+
+    $instructions = (string) (new SiteBuilderAgent(new ChatToolContext($user, $current, 'en')))->instructions();
+
+    expect($instructions)->not->toContain('was published by the person')
+        ->toContain('An open set is not live');
+});

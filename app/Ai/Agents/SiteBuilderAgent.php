@@ -65,7 +65,8 @@ class SiteBuilderAgent implements Agent, Conversational, HasTools
 
         if ($history !== null) {
             $lines[] = "Earlier sets of this conversation (oldest first):\n{$history}";
-            $lines[] = 'Only a published set changes the site: the new records it created and the home sections the person ticked become visible, and a site settings proposal that was applied changes the live site. Changes it made to records that existed before stay drafts (working copies) until the person publishes them. An open set is not live, a discarded or undone set changed nothing that is still in effect. A site settings proposal marked "not applied" is not live; never say that something is live unless its set is published and it is a new record, a ticked home section or an applied site settings proposal.';
+            $lines = [...$lines, ...ChatSetHistory::publishedNotices($this->context->set)];
+            $lines[] = 'This section is certain; do not write that you do not know what was published. When records you earlier called drafts now show as published, that is the effect of the person publishing their set: do not point out a discrepancy and do not tell the person to publish them again. Only home sections the person ticked are visible. An open set is not live, a discarded or undone set changed nothing that is still in effect. A site settings proposal marked "not applied" is not live; a settings proposal marked "applied" is. Do not say that something from the current set is live before the person has published it.';
         }
 
         return implode("\n", $lines);

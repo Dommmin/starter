@@ -2701,6 +2701,8 @@ return [
                 'publishConflict' => 'Conflict',
                 'publishRefused' => 'Not published',
                 'keptDraft' => 'Stays a draft',
+                'homeSectionsTitle' => 'Home page: enable after publishing',
+                'homeSectionsHint' => 'Tick the sections that should be visible after publishing. Unticked ones stay off.',
                 'failed' => 'The operation on the set failed.',
             ],
         ],

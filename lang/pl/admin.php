@@ -2705,6 +2705,8 @@ return [
                 'publishConflict' => 'Konflikt',
                 'publishRefused' => 'Nie opublikowano',
                 'keptDraft' => 'Zostaje szkicem',
+                'homeSectionsTitle' => 'Strona główna: włącz po publikacji',
+                'homeSectionsHint' => 'Zaznacz sekcje, które mają być widoczne po publikacji. Niezaznaczone zostają wyłączone.',
                 'failed' => 'Nie udało się wykonać operacji na zestawie.',
             ],
         ],

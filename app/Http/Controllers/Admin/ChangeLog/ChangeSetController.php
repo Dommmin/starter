@@ -10,6 +10,7 @@ use App\Data\ChangeLog\ChangeSetData;
 use App\Data\ChangeLog\PublishOutcomeData;
 use App\Data\ChangeLog\UndoOutcomeData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ChangeLog\PublishChangeSetRequest;
 use App\Http\Requests\Admin\ChangeLog\UndoChangeEntryRequest;
 use App\Http\Requests\Admin\ChangeLog\UndoChangeSetRequest;
 use App\Models\ChangeEntry;
@@ -71,11 +72,11 @@ class ChangeSetController extends Controller
     /**
      * Make the drafts of the set visible to visitors.
      */
-    public function publish(Request $request, ChangeSet $changeSet): RedirectResponse
+    public function publish(PublishChangeSetRequest $request, ChangeSet $changeSet): RedirectResponse
     {
         $user = $this->authorized($request, 'publish', $changeSet);
 
-        return $this->respondPublish($this->guarded(fn (): PublishOutcomeData => $this->publishSet->handle($changeSet, $user)));
+        return $this->respondPublish($this->guarded(fn (): PublishOutcomeData => $this->publishSet->handle($changeSet, $user, $request->homeSectionIds())));
     }
 
     /**

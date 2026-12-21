@@ -179,6 +179,8 @@ return [
         'action' => 'action',
         'force' => 'forced undo',
         'force.*' => 'forced entry',
+        'enable_home_sections' => 'sections to enable',
+        'enable_home_sections.*' => 'section to enable',
         'alt' => 'alternative text',
         'anchor' => 'anchor',
         'answer' => 'answer',

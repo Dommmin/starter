@@ -5,6 +5,7 @@ import {
     Alert,
     Badge,
     Button,
+    CheckboxGroupField,
     ConfirmDialog,
     FormActions,
     Heading,
@@ -76,6 +77,7 @@ export function ChangeSetCard({
     const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
     const [serverError, setServerError] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
+    const [enabledSections, setEnabledSections] = useState<string[]>([]);
 
     // A publish that handled nothing leaves the set open on the server: the
     // card keeps its status and its actions and lists what was skipped. An
@@ -144,6 +146,11 @@ export function ChangeSetCard({
     }
 
     const conflictIds = new Set(conflicts.map((conflict) => conflict.entryId));
+
+    // Sections that exist and are off: only the person turns them on.
+    const offSections = changeSet.homeSections.filter(
+        (section) => !section.enabled,
+    );
 
     const items: ItemListItem[] = changeSet.entries.map((entry) => {
         const isSettled = entry.undoneAt !== null || entry.pruned;
@@ -312,6 +319,25 @@ export function ChangeSetCard({
 
                 <ItemList items={items} />
 
+                {isOpen && offSections.length > 0 && (
+                    <CheckboxGroupField
+                        name="enable_home_sections"
+                        label={t('admin.assistant.chat.set.homeSectionsTitle')}
+                        description={t(
+                            'admin.assistant.chat.set.homeSectionsHint',
+                        )}
+                        value={enabledSections}
+                        onChange={setEnabledSections}
+                        disabled={actionsDisabled}
+                        options={offSections.map((section) => ({
+                            value: String(section.id),
+                            label: t(
+                                `admin.homeSections.types.${section.type}`,
+                            ),
+                        }))}
+                    />
+                )}
+
                 {isOpen && (
                     <FormActions align="between">
                         <Button
@@ -366,17 +392,26 @@ export function ChangeSetCard({
                 isPending={isSubmitting}
                 onConfirm={() => {
                     if (dialog?.kind === 'publish') {
-                        post(publish.url(changeSet.id), {}, (flash) => {
-                            setOutcome(
-                                flash.publishOutcome ?? {
-                                    published: [],
-                                    conflicts: [],
-                                    refused: [],
-                                    kept: [],
-                                },
-                            );
-                            setConflicts([]);
-                        });
+                        post(
+                            publish.url(changeSet.id),
+                            enabledSections.length > 0
+                                ? {
+                                      enable_home_sections:
+                                          enabledSections.map(Number),
+                                  }
+                                : {},
+                            (flash) => {
+                                setOutcome(
+                                    flash.publishOutcome ?? {
+                                        published: [],
+                                        conflicts: [],
+                                        refused: [],
+                                        kept: [],
+                                    },
+                                );
+                                setConflicts([]);
+                            },
+                        );
                     } else if (dialog?.kind === 'discard') {
                         post(discard.url(changeSet.id), {}, (flash) =>
                             setConflicts(flash.undoOutcome?.conflicts ?? []),

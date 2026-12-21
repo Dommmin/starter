@@ -179,6 +179,8 @@ return [
         'action' => 'Aktion',
         'force' => 'erzwungenes Rückgängigmachen',
         'force.*' => 'erzwungener Eintrag',
+        'enable_home_sections' => 'zu aktivierende Abschnitte',
+        'enable_home_sections.*' => 'zu aktivierender Abschnitt',
         'alt' => 'Alternativtext',
         'anchor' => 'Anker',
         'answer' => 'Antwort',

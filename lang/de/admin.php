@@ -2701,6 +2701,8 @@ return [
                 'publishConflict' => 'Konflikt',
                 'publishRefused' => 'Nicht veröffentlicht',
                 'keptDraft' => 'Bleibt Entwurf',
+                'homeSectionsTitle' => 'Startseite: nach dem Veröffentlichen aktivieren',
+                'homeSectionsHint' => 'Wählen Sie die Abschnitte, die nach dem Veröffentlichen sichtbar sein sollen. Nicht gewählte bleiben ausgeschaltet.',
                 'failed' => 'Die Operation auf dem Satz ist fehlgeschlagen.',
             ],
         ],

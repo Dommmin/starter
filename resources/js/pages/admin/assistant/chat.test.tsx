@@ -169,6 +169,7 @@ function changeSet(
         createdAt: null,
         undoneAt: null,
         entries: [entry()],
+        homeSections: [],
         ...overrides,
     };
 }
@@ -393,6 +394,7 @@ describe('assistant chat screen', () => {
                         summary: 'Added a page',
                         createdAt: null,
                         undoneAt: null,
+                        homeSections: [],
                         entries: [
                             entry(),
                             entry({
@@ -441,6 +443,7 @@ describe('assistant chat screen', () => {
                         summary: null,
                         createdAt: null,
                         undoneAt: null,
+                        homeSections: [],
                         entries: [entry()],
                     },
                 ],
@@ -879,5 +882,97 @@ describe('assistant chat screen', () => {
                 roots.splice(0).forEach((root) => root.unmount());
             });
         }
+    });
+    describe('home section choice', () => {
+        const sections = [
+            { id: 4, type: 'hero', enabled: false },
+            { id: 5, type: 'faq', enabled: false },
+        ];
+
+        it('renders a checkbox for every home section of the set, unchecked', async () => {
+            const container = await render(
+                props({
+                    conversationId: 'c1',
+                    changeSets: [changeSet({ homeSections: sections })],
+                }),
+            );
+            const group = container.querySelector('[role="group"]');
+            const boxes = Array.from(
+                container.querySelectorAll<HTMLButtonElement>(
+                    '[role="checkbox"]',
+                ),
+            );
+
+            expect(group?.getAttribute('aria-labelledby')).not.toBeNull();
+            expect(text(container)).toContain(
+                'admin.assistant.chat.set.homeSectionsTitle',
+            );
+            expect(boxes).toHaveLength(2);
+            expect(
+                boxes.every(
+                    (box) => box.getAttribute('aria-checked') === 'false',
+                ),
+            ).toBe(true);
+            expect(
+                boxes.every(
+                    (box) =>
+                        container.querySelector(`label[for="${box.id}"]`) !==
+                        null,
+                ),
+            ).toBe(true);
+        });
+
+        it('sends the checked ids when publishing', async () => {
+            const container = await render(
+                props({
+                    conversationId: 'c1',
+                    changeSets: [changeSet({ homeSections: sections })],
+                }),
+            );
+            const box = container.querySelector<HTMLButtonElement>(
+                '[role="checkbox"][value="5"]',
+            );
+
+            await act(async () => {
+                box?.click();
+            });
+
+            const publish = Array.from(
+                container.querySelectorAll('button'),
+            ).find(
+                (button) =>
+                    button.textContent === 'admin.assistant.chat.set.publish',
+            );
+
+            await act(async () => {
+                publish?.click();
+            });
+
+            const confirm = Array.from(
+                document.querySelectorAll('button'),
+            ).find(
+                (button) =>
+                    button.textContent ===
+                    'admin.assistant.chat.set.publishConfirm',
+            );
+
+            await act(async () => {
+                confirm?.click();
+            });
+
+            expect(posts[0]?.url).toBe('/admin/change-sets/9/publish');
+            expect(posts[0]?.data).toEqual({ enable_home_sections: [5] });
+        });
+
+        it('shows no section list when the set has none', async () => {
+            const container = await render(
+                props({ conversationId: 'c1', changeSets: [changeSet()] }),
+            );
+
+            expect(container.querySelector('[role="group"]')).toBeNull();
+            expect(text(container)).not.toContain(
+                'admin.assistant.chat.set.homeSectionsTitle',
+            );
+        });
     });
 });

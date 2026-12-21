@@ -194,3 +194,16 @@ test('the list of unlinked pages is limited to 30 entries per menu', function ()
 
     expect($unlinked['header'])->toHaveCount(30)->and($unlinked['footer'])->toHaveCount(30);
 });
+
+test('it shows whether the buttons of a hero exist and the allowed targets', function () {
+    $hero = HomeSection::factory()->ofType(HomeSectionType::Hero)->create(['locale' => 'en']);
+    $faq = HomeSection::factory()->ofType(HomeSectionType::Faq)->create(['locale' => 'en']);
+
+    $sections = collect(showSite(showSiteContext(User::factory()->admin()->create()))['homeSections'])->keyBy('id');
+
+    expect($sections[$hero->id]['buttons'])->toEqual([
+        'primaryAction' => false,
+        'secondaryAction' => false,
+        'allowedTargets' => ['contact', 'services', 'articles', 'projects'],
+    ])->and($sections[$faq->id])->not->toHaveKey('buttons');
+});

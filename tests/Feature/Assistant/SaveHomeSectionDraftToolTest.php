@@ -99,7 +99,8 @@ test('still refuses fields that are not on the list, also nested', function (arr
         ->and(HomeSection::query()->findOrFail($hero->id)->content->toArray())->toBe($before);
 })->with([
     'target dotted' => [['primaryAction.target' => 'articles']],
-    'target nested' => [['primaryAction' => ['label' => 'X', 'target' => 'articles']]],
+    'target nested without label' => [['primaryAction' => ['target' => 'articles']]],
+    'target outside the list' => [['primaryAction' => ['label' => 'X', 'target' => 'login']]],
     'page id nested' => [['primaryAction' => ['pageId' => 3]]],
     'image' => [['imageId' => 7]],
     'icon nested' => [['items' => [['icon' => 'zap']]]],
@@ -115,4 +116,67 @@ test('refuses a button label while the section has no button yet', function () {
 
     expect($output['status'])->toBe('refused')
         ->and(HomeSection::query()->findOrFail($section->id)->content->primaryAction)->toBeNull();
+});
+
+test('creates a button of the hero and the cta from a label and an allowed target', function (string $type, string $button, string $target) {
+    $section = HomeSection::factory()->ofType(HomeSectionType::from($type))->create(['locale' => 'en', 'enabled' => false]);
+
+    $output = saveSection($section, [$button => ['label' => 'Zobacz usługi', 'target' => $target]]);
+
+    $action = HomeSection::query()->findOrFail($section->id)->content->{$button};
+
+    expect($output['status'])->toBe('saved')
+        ->and($action->label)->toBe('Zobacz usługi')
+        ->and($action->target->value)->toBe($target)
+        ->and($action->pageId)->toBeNull();
+})->with([
+    'hero primary' => ['hero', 'primaryAction', 'services'],
+    'hero secondary' => ['hero', 'secondaryAction', 'articles'],
+    'cta primary' => ['cta', 'primaryAction', 'contact'],
+    'cta secondary' => ['cta', 'secondaryAction', 'projects'],
+]);
+
+test('creates a button from dotted keys and changes the target of an existing one', function () {
+    $new = HomeSection::factory()->ofType(HomeSectionType::Hero)->create(['locale' => 'en', 'enabled' => false]);
+    $existing = seededSection(HomeSectionType::Cta);
+
+    $first = saveSection($new, ['primaryAction.label' => 'Start', 'primaryAction.target' => 'services']);
+    $second = saveSection($existing, ['primaryAction' => ['label' => 'Pisz', 'target' => 'contact']]);
+
+    expect($first['status'])->toBe('saved')
+        ->and(HomeSection::query()->findOrFail($new->id)->content->primaryAction->target->value)->toBe('services')
+        ->and($second['status'])->toBe('saved')
+        ->and(HomeSection::query()->findOrFail($existing->id)->content->primaryAction->target->value)->toBe('contact');
+});
+
+test('refuses a button target outside the closed list and stores nothing', function (array $action) {
+    $section = HomeSection::factory()->ofType(HomeSectionType::Hero)->create(['locale' => 'en', 'enabled' => false]);
+
+    $output = saveSection($section, ['title' => 'Nowy', 'primaryAction' => $action]);
+
+    $stored = HomeSection::query()->findOrFail($section->id)->content;
+
+    expect($output['status'])->toBe('refused')
+        ->and($stored->primaryAction)->toBeNull()
+        ->and($stored->title)->toBe($section->content->title);
+})->with([
+    'login' => [['label' => 'X', 'target' => 'login']],
+    'register' => [['label' => 'X', 'target' => 'register']],
+    'booking' => [['label' => 'X', 'target' => 'booking']],
+    'page' => [['label' => 'X', 'target' => 'page', 'pageId' => 1]],
+    'portfolio' => [['label' => 'X', 'target' => 'portfolio']],
+    'url' => [['label' => 'X', 'target' => 'https://example.org']],
+    'text' => [['label' => 'X', 'target' => 'dowolny']],
+    'page id with allowed target' => [['label' => 'X', 'target' => 'contact', 'pageId' => 1]],
+    'missing target' => [['label' => 'X']],
+]);
+
+test('refuses a button on a section type without buttons', function () {
+    $section = HomeSection::factory()->ofType(HomeSectionType::Faq)->create(['locale' => 'en', 'enabled' => false]);
+    $before = $section->content->toArray();
+
+    $output = saveSection($section, ['primaryAction' => ['label' => 'X', 'target' => 'contact']]);
+
+    expect($output['status'])->toBe('refused')
+        ->and(HomeSection::query()->findOrFail($section->id)->content->toArray())->toEqual($before);
 });

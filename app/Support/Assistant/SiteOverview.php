@@ -36,7 +36,7 @@ final class SiteOverview
      *     counts: array{pages: int, articles: int, services: int, faqs: int},
      *     menu: array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>},
      *     unlinkedPages: array{header: list<array{id: int, title: string}>, footer: list<array{id: int, title: string}>},
-     *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>}>
+     *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>, buttons?: array{primaryAction: bool, secondaryAction: bool, allowedTargets: list<string>}}>
      * }
      */
     public static function forLocale(string $locale): array
@@ -153,7 +153,7 @@ final class SiteOverview
     }
 
     /**
-     * @return list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>}>
+     * @return list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>, buttons?: array{primaryAction: bool, secondaryAction: bool, allowedTargets: list<string>}}>
      */
     private static function homeSections(string $locale): array
     {
@@ -163,6 +163,13 @@ final class SiteOverview
             ->orderBy('id')
             ->get()
             ->map(static fn (HomeSection $section): array => [
+                ...(SaveHomeSectionDraftTool::hasButtons($section->type->value) ? [
+                    'buttons' => [
+                        'primaryAction' => $section->content->primaryAction !== null,
+                        'secondaryAction' => $section->content->secondaryAction !== null,
+                        'allowedTargets' => SaveHomeSectionDraftTool::BUTTON_TARGETS,
+                    ],
+                ] : []),
                 'id' => $section->id,
                 'type' => $section->type->value,
                 'enabled' => $section->enabled,

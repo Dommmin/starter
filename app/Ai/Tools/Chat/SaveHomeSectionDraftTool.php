@@ -58,7 +58,28 @@ final class SaveHomeSectionDraftTool implements Tool
         'contact' => ['title', 'description'],
     ];
 
+    /**
+     * The only link targets the model may give a button, and only in the
+     * section types that have buttons. Everything else (login, pages by id,
+     * addresses) stays a manual panel decision.
+     *
+     * @var list<string>
+     */
+    public const array BUTTON_TARGETS = ['contact', 'services', 'articles', 'projects'];
+
+    private const array BUTTON_TYPES = ['hero', 'cta'];
+
+    private const array BUTTONS = ['primaryAction', 'secondaryAction'];
+
     public function __construct(private readonly ChatToolContext $context) {}
+
+    /**
+     * Whether the section type has buttons the model may create.
+     */
+    public static function hasButtons(string $type): bool
+    {
+        return in_array($type, self::BUTTON_TYPES, true);
+    }
 
     /**
      * The text fields the model may write in a section of the given type.
@@ -98,7 +119,8 @@ final class SaveHomeSectionDraftTool implements Tool
     public function description(): string
     {
         return 'Saves the text fields of one home page section, given its id and the new texts as a JSON object. '
-            .'A section that is switched on is refused: hide it first or edit it by hand.';
+            .'A section that is switched on is refused: hide it first or edit it by hand. '
+            .'Hero and cta buttons: {"primaryAction":{"label":"...","target":"contact|services|articles|projects"}}.';
     }
 
     /**
@@ -192,7 +214,13 @@ final class SaveHomeSectionDraftTool implements Tool
         $writable = self::WRITABLE_FIELDS[$section->type->value];
         $stored = $section->content->toArray();
 
-        foreach (self::flatten($given) as $field => $value) {
+        $flat = self::flatten($given);
+
+        foreach (self::BUTTONS as $button) {
+            $this->button($section, $stored, $flat, $button);
+        }
+
+        foreach ($flat as $field => $value) {
             if (! is_string($value) || ! self::isWritable($writable, $field) || ! Arr::has($stored, $field)) {
                 throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
             }
@@ -217,6 +245,42 @@ final class SaveHomeSectionDraftTool implements Tool
         } catch (Throwable) {
             throw ValidationException::withMessages(['content' => self::FAILED]);
         }
+    }
+
+    /**
+     * Applies a button of a hero or cta given as `label` and `target`: the
+     * target must be on the closed list and the label comes with it. The
+     * fields are taken out of `$flat`; a label-only edit of an existing
+     * button is left to the ordinary text path.
+     *
+     * @param  array<string, mixed>  $stored
+     * @param  array<string, mixed>  $flat
+     *
+     * @throws ValidationException When the section has no buttons or the target is not allowed.
+     */
+    private function button(HomeSection $section, array &$stored, array &$flat, string $button): void
+    {
+        $label = $flat["{$button}.label"] ?? null;
+        $target = $flat["{$button}.target"] ?? null;
+        $others = array_filter(array_keys($flat), static fn (string $field): bool => str_starts_with($field, "{$button}.") && ! in_array($field, ["{$button}.label", "{$button}.target"], true));
+
+        if ($target === null && $others === []) {
+            return;
+        }
+
+        $exists = is_array($stored[$button] ?? null);
+
+        if (! self::hasButtons($section->type->value)
+            || $others !== []
+            || ! is_string($target)
+            || ! in_array($target, self::BUTTON_TARGETS, true)
+            || ! is_string($label)
+            || ($label === '' && ! $exists)) {
+            throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
+        }
+
+        $stored[$button] = ['label' => $label, 'target' => $target];
+        unset($flat["{$button}.label"], $flat["{$button}.target"]);
     }
 
     /**

@@ -8,10 +8,13 @@ use App\Enums\MenuLocation;
 use App\Models\ChangeSet;
 use App\Models\HomeSection;
 use App\Models\MenuItem;
+use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\LegalPages;
 use Database\Seeders\HomeSectionSeeder;
 use Laravel\Ai\Tools\Request;
 
@@ -140,4 +143,54 @@ test('the seo texts of the fallback language are not shown as the seo of the cur
     expect($own['seoTitle'])->toBe('Fallback title')
         ->and($foreign['seoTitle'])->toBe('')
         ->and($foreign['seoDescription'])->toBe('');
+});
+
+test('it lists published pages that are missing from the header or the footer, without legal pages', function () {
+    SiteSetting::factory()->create();
+    $linked = Page::factory()->create();
+    PageTranslation::factory()->published()->create(['page_id' => $linked->id, 'locale' => 'en', 'title' => 'Linked everywhere']);
+    $footerGap = Page::factory()->create();
+    PageTranslation::factory()->published()->create(['page_id' => $footerGap->id, 'locale' => 'en', 'title' => 'About us']);
+    $draft = Page::factory()->create();
+    PageTranslation::factory()->draft()->create(['page_id' => $draft->id, 'locale' => 'en', 'title' => 'Unpublished']);
+    $otherLocale = Page::factory()->create();
+    PageTranslation::factory()->published()->create(['page_id' => $otherLocale->id, 'locale' => 'pl', 'title' => 'Polska']);
+    $legal = Page::factory()->create();
+    PageTranslation::factory()->published()->create(['page_id' => $legal->id, 'locale' => 'en', 'title' => 'Privacy', 'slug' => LegalPages::SLUGS['privacy']['en']]);
+
+    foreach ([MenuLocation::Header, MenuLocation::Footer] as $location) {
+        MenuItem::factory()->in($location, 'en')->page($linked)->create();
+    }
+    MenuItem::factory()->in(MenuLocation::Header, 'en')->page($footerGap)->create();
+
+    $unlinked = showSite(showSiteContext(User::factory()->admin()->create()))['unlinkedPages'];
+
+    expect($unlinked['header'])->toBe([])
+        ->and($unlinked['footer'])->toEqual([['id' => $footerGap->id, 'title' => 'About us']]);
+});
+
+test('a page added to the menu by a hidden item of the change set is no longer unlinked', function () {
+    SiteSetting::factory()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->published()->create(['page_id' => $page->id, 'locale' => 'en', 'title' => 'About us']);
+    $context = showSiteContext(User::factory()->admin()->create());
+
+    expect(showSite($context)['unlinkedPages']['footer'])->toHaveCount(1);
+
+    MenuItem::factory()->in(MenuLocation::Footer, 'en')->page($page)->create(['hidden' => true]);
+
+    expect(showSite($context)['unlinkedPages']['footer'])->toBe([])
+        ->and(showSite($context)['unlinkedPages']['header'])->toHaveCount(1);
+});
+
+test('the list of unlinked pages is limited to 30 entries per menu', function () {
+    SiteSetting::factory()->create();
+    foreach (range(1, 32) as $i) {
+        $page = Page::factory()->create();
+        PageTranslation::factory()->published()->create(['page_id' => $page->id, 'locale' => 'en']);
+    }
+
+    $unlinked = showSite(showSiteContext(User::factory()->admin()->create()))['unlinkedPages'];
+
+    expect($unlinked['header'])->toHaveCount(30)->and($unlinked['footer'])->toHaveCount(30);
 });

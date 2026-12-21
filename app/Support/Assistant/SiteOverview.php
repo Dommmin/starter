@@ -4,14 +4,17 @@ namespace App\Support\Assistant;
 
 use App\Ai\Tools\Chat\SaveHomeSectionDraftTool;
 use App\Enums\MenuLocation;
+use App\Enums\PublicationStatus;
 use App\Models\Article;
 use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\MenuItem;
 use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\Service;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\LegalPages;
 
 /**
  * Compact overview of the site for the chat agent: brand, public contact
@@ -32,6 +35,7 @@ final class SiteOverview
      *     locales: array{default: string, public: list<string>},
      *     counts: array{pages: int, articles: int, services: int, faqs: int},
      *     menu: array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>},
+     *     unlinkedPages: array{header: list<array{id: int, title: string}>, footer: list<array{id: int, title: string}>},
      *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>}>
      * }
      */
@@ -73,6 +77,7 @@ final class SiteOverview
                 'faqs' => Faq::query()->count(),
             ],
             'menu' => self::menu($locale),
+            'unlinkedPages' => self::unlinkedPages($locale),
             'homeSections' => self::homeSections($locale),
         ];
     }
@@ -101,6 +106,49 @@ final class SiteOverview
         return [
             'header' => $list(MenuLocation::Header),
             'footer' => $list(MenuLocation::Footer),
+        ];
+    }
+
+    /**
+     * Published pages of the language that no item of the menu points to,
+     * per menu. Hidden items count as links: they are the drafts of the
+     * current change set. Legal pages are linked by the cookie banner and
+     * left out. At most 30 entries per menu.
+     *
+     * @return array{header: list<array{id: int, title: string}>, footer: list<array{id: int, title: string}>}
+     */
+    private static function unlinkedPages(string $locale): array
+    {
+        $legalSlugs = [...array_column(LegalPages::SLUGS, $locale), LegalPages::ACCESSIBILITY_SLUGS[$locale] ?? null];
+
+        $translations = PageTranslation::query()
+            ->where('locale', $locale)
+            ->where('status', PublicationStatus::Published->value)
+            ->whereHas('page')
+            ->whereNotIn('slug', array_filter($legalSlugs))
+            ->orderBy('page_id')
+            ->get(['page_id', 'title']);
+
+        $missing = static function (MenuLocation $location) use ($translations, $locale): array {
+            $linked = MenuItem::query()
+                ->where('locale', $locale)
+                ->where('location', $location->value)
+                ->whereNotNull('page_id')
+                ->pluck('page_id');
+
+            return array_values($translations
+                ->reject(static fn (PageTranslation $translation): bool => $linked->contains($translation->page_id))
+                ->take(30)
+                ->map(static fn (PageTranslation $translation): array => [
+                    'id' => $translation->page_id,
+                    'title' => $translation->title,
+                ])
+                ->all());
+        };
+
+        return [
+            'header' => $missing(MenuLocation::Header),
+            'footer' => $missing(MenuLocation::Footer),
         ];
     }
 

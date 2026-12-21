@@ -35,7 +35,7 @@ final class ChatPlaybooks
             '3. Write the pages: about us, services overview and contact, each as a page draft.',
             '4. Save every service as its own service record.',
             '5. Save the frequently asked questions as FAQ records, then fill the FAQ home page section.',
-            '6. Add the header and footer menu items so every new page is reachable from the menu.',
+            '6. Add the header and footer menu items so every new page is reachable from the menu; then check `unlinkedPages` in show_site and fill the gaps.',
             '7. Propose the site settings with save_site_settings: site name, tagline, contact details and footer text.',
             '   Address, phone, e-mail and social links in the settings come from the starter, not from the client: enter the data from the request or clear them (an empty value); never invent contact details (address, postal code, hours, names).',
             '8. Put [DO UZUPEŁNIENIA] wherever a fact is missing (prices, address, phone, legal texts) and list those items for the person.',

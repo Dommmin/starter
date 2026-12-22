@@ -21,7 +21,7 @@ final class ProviderModels
 {
     private const int TTL_HOURS = 24;
 
-    private const int RETRY_MINUTES = 10;
+    private const int RETRY_MINUTES = 1;
 
     /**
      * Model kinds the chat cannot use, by parts of their id.

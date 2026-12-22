@@ -89,7 +89,6 @@ test('a provider without its required fields is rejected and nothing is saved', 
     'azure url' => [AiProvider::Azure, 'url'],
     'azure deployment' => [AiProvider::Azure, 'model'],
     'compatible url' => [AiProvider::OpenAiCompatible, 'url'],
-    'compatible model' => [AiProvider::OpenAiCompatible, 'model'],
     'compatible key' => [AiProvider::OpenAiCompatible, 'api_key'],
     'ollama url' => [AiProvider::Ollama, 'url'],
     'bedrock region' => [AiProvider::Bedrock, 'region'],
@@ -330,3 +329,14 @@ test('every request to the origin of a panel address is guarded, whatever its pa
     'dot segments in the stored path' => ['https://api.example.com/a/../v1', 'https://api.example.com/v1/chat'],
     'differently encoded path' => ['https://api.example.com/%7Eteam/v1', 'https://api.example.com/~team/v1/chat'],
 ]);
+
+test('a compatible server is saved before its model and needs one afterwards', function () {
+    $payload = aiPayload(AiProvider::OpenAiCompatible, ['model' => '']);
+
+    $this->put(route('admin.system.ai.update'), $payload)->assertSessionHasNoErrors();
+
+    expect(AiSetting::query()->sole()->isConfigured())->toBeFalse();
+
+    $this->put(route('admin.system.ai.update'), [...$payload, 'api_key' => ''])
+        ->assertSessionHasErrors('model');
+});

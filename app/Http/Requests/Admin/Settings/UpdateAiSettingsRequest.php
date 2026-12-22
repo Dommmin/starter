@@ -42,7 +42,7 @@ class UpdateAiSettingsRequest extends FormRequest
             // The name ends up in request paths, so no spaces, `?`, `#` or `..`.
             'model' => [
                 'nullable',
-                Rule::requiredIf(fn (): bool => $provider?->requiresModel() === true),
+                Rule::requiredIf(fn (): bool => $this->modelIsRequired($provider)),
                 'string',
                 'max:191',
                 'regex:/^(?!.*\.\.)[A-Za-z0-9~][A-Za-z0-9._:@\/+~-]*$/',
@@ -90,6 +90,25 @@ class UpdateAiSettingsRequest extends FormRequest
         $value = $this->string($field)->trim()->toString();
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * The model is picked from a list that needs saved settings, so the first
+     * save may go without it. Azure has no list: its name is typed at once.
+     */
+    private function modelIsRequired(?AiProvider $provider): bool
+    {
+        if ($provider === null || ! $provider->requiresModel()) {
+            return false;
+        }
+
+        if ($provider === AiProvider::Azure) {
+            return true;
+        }
+
+        $saved = AiProviderCredential::byProvider()[$provider->value] ?? null;
+
+        return $saved !== null && $saved->url === $this->optional('url');
     }
 
     private function keyIsRequired(?AiProvider $provider): bool

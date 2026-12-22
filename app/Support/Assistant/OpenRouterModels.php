@@ -25,7 +25,7 @@ final class OpenRouterModels
 
     private const int TTL_HOURS = 24;
 
-    private const int RETRY_MINUTES = 10;
+    private const int RETRY_MINUTES = 1;
 
     /**
      * Models for the select: recommended ones first, then models that call

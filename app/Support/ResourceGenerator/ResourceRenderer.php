@@ -1641,6 +1641,7 @@ final class ResourceRenderer
             'imports' => $this->imports($classes),
             'storeStatement' => $storeStatement,
             'ownerScope' => $this->ownerScope($resource),
+            'listUpdateAbility' => "\$user?->hasPermission('{$resource->kebabPlural()}.update') ?? false",
             'listDeleteAbility' => "\$user?->hasPermission('{$resource->kebabPlural()}.delete') ?? false",
             'updateRelationArgument' => $resource->manyRelations === [] ? '' : ', $request->relationIds()',
             'constants' => ! $resource->export ? null : implode(PHP_EOL, [
@@ -2388,7 +2389,7 @@ final class ResourceRenderer
     {
         $keys = 'admin.'.$resource->camelPlural();
         $titleField = $resource->titleField();
-        $link = '(<Link href={edit(row.id)} tone="primary">{rowTitle(row)}</Link>)';
+        $link = '(can.update ? <Link href={edit(row.id)} tone="primary">{rowTitle(row)}</Link> : rowTitle(row))';
         $columns = [];
 
         if ($titleField === null || in_array('id', $resource->sortable, true)) {
@@ -2897,7 +2898,7 @@ final class ResourceRenderer
     private function abilitiesLiteral(ResourceBlueprint $resource, bool $value): string
     {
         $flag = $value ? 'true' : 'false';
-        $abilities = ["create: {$flag}", "delete: {$flag}"];
+        $abilities = ["create: {$flag}", "update: {$flag}", "delete: {$flag}"];
 
         if ($resource->export) {
             $abilities[] = "export: {$flag}";
@@ -3168,7 +3169,7 @@ final class ResourceRenderer
     {
         // Owners delete their own records, so an editor sees the delete action.
         $delete = $resource->owned ? 'true' : 'false';
-        $abilities = ["'create' => true", "'delete' => {$delete}"];
+        $abilities = ["'create' => true", "'update' => true", "'delete' => {$delete}"];
 
         if ($resource->export) {
             $abilities[] = "'export' => false";

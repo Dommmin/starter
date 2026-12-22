@@ -112,19 +112,33 @@ export default function AdminTrashIndex() {
                                         title: titleOf(row),
                                     })}
                                     items={[
-                                        {
-                                            id: 'restore',
-                                            label: t('admin.trash.restore'),
-                                            icon: RotateCcw,
-                                            onSelect: () => restoreRow(row),
-                                        },
-                                        {
-                                            id: 'purge',
-                                            label: t('admin.trash.purge'),
-                                            icon: Trash2,
-                                            tone: 'destructive',
-                                            onSelect: () => setPurging(row),
-                                        },
+                                        ...(row.canRestore
+                                            ? [
+                                                  {
+                                                      id: 'restore',
+                                                      label: t(
+                                                          'admin.trash.restore',
+                                                      ),
+                                                      icon: RotateCcw,
+                                                      onSelect: () =>
+                                                          restoreRow(row),
+                                                  },
+                                              ]
+                                            : []),
+                                        ...(row.canPurge
+                                            ? [
+                                                  {
+                                                      id: 'purge',
+                                                      label: t(
+                                                          'admin.trash.purge',
+                                                      ),
+                                                      icon: Trash2,
+                                                      tone: 'destructive' as const,
+                                                      onSelect: () =>
+                                                          setPurging(row),
+                                                  },
+                                              ]
+                                            : []),
                                     ]}
                                 />
                             ),

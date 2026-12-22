@@ -121,9 +121,30 @@ afterEach(async () => {
     await unmountAll();
 });
 
+async function menuLabels(container: HTMLElement, label: string) {
+    const trigger = container.querySelector<HTMLButtonElement>(
+        `button[aria-label="${label}"]`,
+    );
+
+    await act(async () => {
+        trigger?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+    });
+
+    return Array.from(document.querySelectorAll('[role="menuitem"]')).map(
+        (item) => item.textContent,
+    );
+}
+
 describe('AdminRedirectsIndex', () => {
     it('renders a captioned table whose first column links to the editor', async () => {
-        pageProps = makeProps({ create: true, delete: true, import: true });
+        pageProps = makeProps({
+            create: true,
+            update: true,
+            delete: true,
+            import: true,
+        });
         const container = await render();
 
         expect(container.querySelector('table caption')?.textContent).toBe(
@@ -136,7 +157,12 @@ describe('AdminRedirectsIndex', () => {
     });
 
     it('offers the create and import actions and row menus only with the abilities', async () => {
-        pageProps = makeProps({ create: true, delete: true, import: true });
+        pageProps = makeProps({
+            create: true,
+            update: true,
+            delete: true,
+            import: true,
+        });
         let container = await render();
 
         const createLink = Array.from(container.querySelectorAll('a')).find(
@@ -159,7 +185,12 @@ describe('AdminRedirectsIndex', () => {
 
         await unmountAll();
 
-        pageProps = makeProps({ create: false, delete: false, import: false });
+        pageProps = makeProps({
+            create: false,
+            update: false,
+            delete: false,
+            import: false,
+        });
         container = await render();
 
         expect(container.textContent).not.toContain('admin.redirects.create');
@@ -167,7 +198,12 @@ describe('AdminRedirectsIndex', () => {
     });
 
     it('clears the filters to the server defaults', async () => {
-        pageProps = makeProps({ create: true, delete: true, import: true });
+        pageProps = makeProps({
+            create: true,
+            update: true,
+            delete: true,
+            import: true,
+        });
         pageProps.filters = {
             ...pageProps.filters,
             is_active: 'yes',
@@ -191,5 +227,39 @@ describe('AdminRedirectsIndex', () => {
             direction: 'asc',
             page: 1,
         });
+    });
+
+    it('shows plain names and no edit action when records cannot be changed', async () => {
+        pageProps = makeProps({
+            create: false,
+            update: false,
+            delete: false,
+            import: false,
+        });
+        let container = await render();
+
+        expect(container.textContent).toContain('/old/first.html');
+        expect(
+            Array.from(container.querySelectorAll('a')).map(
+                (link) => link.textContent,
+            ),
+        ).not.toContain('/old/first.html');
+        expect(
+            container.querySelectorAll('button[aria-haspopup="menu"]'),
+        ).toHaveLength(0);
+
+        await unmountAll();
+
+        pageProps = makeProps({
+            create: false,
+            update: false,
+            delete: true,
+            import: false,
+        });
+        container = await render();
+
+        expect(
+            await menuLabels(container, 'admin.redirects.rowActionsLabel'),
+        ).toEqual(['admin.redirects.actionDelete']);
     });
 });

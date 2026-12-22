@@ -188,6 +188,9 @@ class ProjectController extends Controller
 
         return new ProjectAbilitiesData(
             create: $user?->can('create', Project::class) ?? false,
+            update: $project !== null
+                ? ($user?->can('update', $project) ?? false)
+                : ($user?->hasPermission(Permission::ProjectsUpdate) ?? false),
             delete: $project !== null
                 ? ($user?->can('delete', $project) ?? false)
                 : ($user?->hasPermission(Permission::ProjectsDelete) ?? false),

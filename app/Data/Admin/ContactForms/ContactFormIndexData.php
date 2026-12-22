@@ -17,5 +17,6 @@ class ContactFormIndexData extends Data
     public function __construct(
         public array $items,
         public bool $canCreate,
+        public bool $canUpdate,
     ) {}
 }

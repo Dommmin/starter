@@ -68,6 +68,8 @@ describe('AdminTrashIndex', () => {
                     locales: ['en'],
                     deletedAt: '2026-10-10T08:00:00Z',
                     purgeAt: '2026-11-09T08:00:00Z',
+                    canRestore: true,
+                    canPurge: true,
                 },
                 {
                     type: 'articles',
@@ -76,6 +78,8 @@ describe('AdminTrashIndex', () => {
                     locales: [],
                     deletedAt: '2026-10-12T08:00:00Z',
                     purgeAt: '2026-11-11T08:00:00Z',
+                    canRestore: true,
+                    canPurge: true,
                 },
             ],
         };
@@ -97,5 +101,30 @@ describe('AdminTrashIndex', () => {
             container.querySelectorAll('button[aria-haspopup="menu"]'),
         ).toHaveLength(0);
         expect(container.textContent).toContain('admin.trash.emptyTitle');
+    });
+
+    it('offers no row menu without any ability', async () => {
+        props = {
+            retentionDays: 30,
+            items: [
+                {
+                    type: 'pages',
+                    id: 4,
+                    title: 'About us',
+                    locales: ['en'],
+                    deletedAt: '2026-10-10T08:00:00Z',
+                    purgeAt: '2026-11-09T08:00:00Z',
+                    canRestore: false,
+                    canPurge: false,
+                },
+            ],
+        };
+
+        const container = await render();
+
+        expect(container.textContent).toContain('About us');
+        expect(
+            container.querySelectorAll('button[aria-haspopup="menu"]'),
+        ).toHaveLength(0);
     });
 });

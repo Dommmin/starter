@@ -144,12 +144,16 @@ export default function Admin{{ Plural }}Index() {
                             title: rowTitle(row),
                         }),
                     items: (row) => [
-                        {
-                            id: 'edit',
-                            label: t('admin.{{ camelPlural }}.actionEdit'),
-                            icon: Pencil,
-                            onSelect: () => router.visit(edit.url(row.id)),
-                        },
+                        ...(can.update
+                            ? [
+                                  {
+                                      id: 'edit',
+                                      label: t('admin.{{ camelPlural }}.actionEdit'),
+                                      icon: Pencil,
+                                      onSelect: () => router.visit(edit.url(row.id)),
+                                  },
+                              ]
+                            : []),
 {{ duplicateRowAction }}
                         ...(can.delete
                             ? [

@@ -30,15 +30,17 @@ class TrashController extends Controller
         private readonly LocalizationConfig $localization,
     ) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
         $locale = $this->localization->getPublicDefault();
         $days = (int) config('content.trash_days');
 
         $items = [];
         foreach (TrashedContentType::cases() as $type) {
             foreach ($this->trash->trashed($type) as $record) {
-                $items[] = TrashItemData::fromRecord($record, $locale, $days);
+                $items[] = TrashItemData::fromRecord($record, $locale, $days, $user);
             }
         }
 

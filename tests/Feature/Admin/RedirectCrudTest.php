@@ -57,7 +57,7 @@ test('the list exposes the typed list payload with the visit counter', function 
                 'direction' => 'asc',
                 'is_active' => 'all',
             ])
-            ->where('can', ['create' => true, 'delete' => true, 'import' => true])
+            ->where('can', ['create' => true, 'update' => true, 'delete' => true, 'import' => true])
         );
 });
 

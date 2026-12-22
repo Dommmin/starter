@@ -371,6 +371,7 @@ declare namespace App {
                 export type ContactFormIndexData = {
                     items: App.Data.Admin.ContactForms.ContactFormListItemData[];
                     canCreate: boolean;
+                    canUpdate: boolean;
                 };
                 export type ContactFormListItemData = {
                     id: number;
@@ -905,6 +906,7 @@ declare namespace App {
             namespace Projects {
                 export type ProjectAbilitiesData = {
                     create: boolean;
+                    update: boolean;
                     delete: boolean;
                 };
                 export type ProjectEditorData = {
@@ -1007,6 +1009,7 @@ declare namespace App {
                 };
                 export type RedirectAbilitiesData = {
                     create: boolean;
+                    update: boolean;
                     delete: boolean;
                     import: boolean;
                 };
@@ -1129,6 +1132,7 @@ declare namespace App {
             namespace Services {
                 export type ServiceAbilitiesData = {
                     create: boolean;
+                    update: boolean;
                     delete: boolean;
                 };
                 export type ServiceEditorData = {
@@ -1372,6 +1376,8 @@ declare namespace App {
                     locales: string[];
                     deletedAt: string | null;
                     purgeAt: string | null;
+                    canRestore: boolean;
+                    canPurge: boolean;
                 };
             }
             namespace Users {

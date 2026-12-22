@@ -37,7 +37,7 @@ type AdminUsersPageProps = {
     items: UserRow[];
     pagination: ResourceListPagination;
     filters: ResourceListFilters;
-    can: { create: boolean };
+    can: { create: boolean; update: boolean; delete: boolean };
 };
 
 export default function AdminUsersIndex() {
@@ -208,12 +208,17 @@ export default function AdminUsersIndex() {
                     label: (row) =>
                         t('admin.users.rowActionsLabel', { name: row.name }),
                     items: (row) => [
-                        {
-                            id: 'edit',
-                            label: t('admin.users.actionEdit'),
-                            icon: Pencil,
-                            onSelect: () => router.visit(usersEdit.url(row.id)),
-                        },
+                        ...(can.update
+                            ? [
+                                  {
+                                      id: 'edit',
+                                      label: t('admin.users.actionEdit'),
+                                      icon: Pencil,
+                                      onSelect: () =>
+                                          router.visit(usersEdit.url(row.id)),
+                                  },
+                              ]
+                            : []),
                         {
                             id: 'copy-email',
                             label: t('admin.users.actionCopyEmail'),
@@ -229,7 +234,7 @@ export default function AdminUsersIndex() {
                                 window.location.assign(`mailto:${row.email}`);
                             },
                         },
-                        ...(row.isSelf
+                        ...(row.isSelf || !can.delete
                             ? []
                             : [
                                   {

@@ -36,7 +36,9 @@ class AuditLogController extends Controller
             $validated,
         );
 
-        $subjectUrls = AuditSubjectLinks::urls($paginator->items());
+        /** @var User $user */
+        $user = $request->user();
+        $subjectUrls = AuditSubjectLinks::urls($paginator->items(), $user);
 
         $items = [];
         foreach ($paginator->items() as $log) {

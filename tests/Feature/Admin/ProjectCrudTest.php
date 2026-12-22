@@ -54,7 +54,7 @@ test('the list exposes the typed list payload with defaults', function () {
                 'sort' => 'created_at',
                 'direction' => 'desc',
             ])
-            ->where('can', ['create' => true, 'delete' => false])
+            ->where('can', ['create' => true, 'update' => true, 'delete' => false])
         );
 });
 

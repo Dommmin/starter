@@ -204,6 +204,9 @@ class ServiceController extends Controller
 
         return new ServiceAbilitiesData(
             create: $user?->can('create', Service::class) ?? false,
+            update: $service !== null
+                ? ($user?->can('update', $service) ?? false)
+                : ($user?->hasPermission(Permission::ServicesUpdate) ?? false),
             delete: $service !== null
                 ? ($user?->can('delete', $service) ?? false)
                 : ($user?->hasPermission(Permission::ServicesDelete) ?? false),

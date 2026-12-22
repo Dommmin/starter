@@ -1022,3 +1022,17 @@ test('a public clone is an unpublished copy with a free copy slug and an owned c
 
     expect(require "{$this->sandbox}/lang/en/admin.php")->toHaveKey('products.duplicated', 'Unpublished copy of the product created.');
 });
+
+test('the generated list offers editing only to accounts that may update', function () {
+    $this->artisan('app:make-resource', $this->productArguments)->assertSuccessful();
+
+    $read = fn (string $path): string => $this->files->get("{$this->sandbox}/{$path}");
+
+    expect($read('app/Data/Admin/Products/ProductAbilitiesData.php'))->toContain('public bool $update,')
+        ->and($read('app/Http/Controllers/Admin/Products/ProductController.php'))
+        ->toContain("\$user?->can('update', \$product)")
+        ->toContain("\$user?->hasPermission('products.update')")
+        ->and($read('resources/js/pages/admin/products/index.tsx'))
+        ->toContain('can.update ? <Link href={edit(row.id)}')
+        ->toContain('...(can.update');
+});

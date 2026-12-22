@@ -13,6 +13,7 @@ class ProjectAbilitiesData extends Data
 {
     public function __construct(
         public bool $create,
+        public bool $update,
         public bool $delete,
     ) {}
 }

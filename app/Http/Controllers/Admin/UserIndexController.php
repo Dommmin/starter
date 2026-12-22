@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ListAdminUsersRequest;
 use App\Models\User;
@@ -40,6 +41,8 @@ class UserIndexController extends Controller
             ),
             'can' => [
                 'create' => $actor->can('create', User::class),
+                'update' => $actor->hasPermission(Permission::UsersUpdate),
+                'delete' => $actor->hasPermission(Permission::UsersDelete),
             ],
         ]);
     }

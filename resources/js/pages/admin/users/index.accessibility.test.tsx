@@ -7,6 +7,8 @@ import AdminUsersIndex from './index';
 
 const getMock = vi.fn();
 
+let can = { create: true, update: true, delete: true };
+
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: {
@@ -28,7 +30,7 @@ vi.mock('@inertiajs/react', () => ({
                 sort: 'created_at',
                 direction: 'desc',
             },
-            can: { create: true },
+            can,
         },
     }),
     router: {
@@ -97,6 +99,22 @@ afterEach(async () => {
     document.body.replaceChildren();
     vi.unstubAllGlobals();
 });
+
+async function menuLabels(container: HTMLElement, label: string) {
+    const trigger = container.querySelector<HTMLButtonElement>(
+        `button[aria-label="${label}"]`,
+    );
+
+    await act(async () => {
+        trigger?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+    });
+
+    return Array.from(document.querySelectorAll('[role="menuitem"]')).map(
+        (item) => item.textContent,
+    );
+}
 
 describe('AdminUsersIndex', () => {
     it('shows the e-mail on the mobile card, where admins tell users apart', async () => {
@@ -201,5 +219,17 @@ describe('AdminUsersIndex', () => {
         });
 
         vi.useRealTimers();
+    });
+
+    it('offers editing and deleting only with the abilities', async () => {
+        can = { create: false, update: false, delete: false };
+        const container = await render(<AdminUsersIndex />);
+
+        expect(
+            await menuLabels(container, 'admin.users.rowActionsLabel'),
+        ).toEqual([
+            'admin.users.actionCopyEmail',
+            'admin.users.actionEmailUser',
+        ]);
     });
 });

@@ -189,4 +189,19 @@ describe('AdminProjectsIndex', () => {
             await menuLabels(container, 'admin.projects.rowActionsLabel'),
         ).toEqual(['admin.projects.actionDelete']);
     });
+
+    it('offers the order screen only to accounts that may reorder', async () => {
+        const hrefs = (container: HTMLElement) =>
+            Array.from(container.querySelectorAll('a')).map((link) =>
+                link.getAttribute('href'),
+            );
+
+        pageProps = makeProps({ create: false, update: true, delete: false });
+        expect(hrefs(await render())).toContain('/admin/projects/order');
+
+        await unmountAll();
+
+        pageProps = makeProps({ create: false, update: false, delete: false });
+        expect(hrefs(await render())).not.toContain('/admin/projects/order');
+    });
 });

@@ -198,3 +198,22 @@ test('a menu route authorised against a record is refused', function () {
 
     app(RouteAccess::class)->allows(User::factory()->admin()->create(), 'menu.probe');
 })->throws(LogicException::class, 'menu.probe');
+
+test('the menu has at most three levels', function () {
+    $top = [...array_merge(...array_column(AdminMenu::groups(), 'nodes')), ...AdminMenu::footer()];
+
+    // Group, entry, sub-entry: a child never has children of its own.
+    foreach ($top as $node) {
+        foreach ($node->children as $child) {
+            expect($child->children)->toBe([], $child->id);
+        }
+    }
+});
+
+test('entry ids are unique', function () {
+    // Top-level ids are React and localStorage keys; a child takes such a
+    // place when its parent is hidden, so children count too.
+    $ids = array_map(fn (MenuNode $node): string => $node->id, menuNodes());
+
+    expect(array_values(array_diff_assoc($ids, array_unique($ids))))->toBe([]);
+});

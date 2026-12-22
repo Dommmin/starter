@@ -189,4 +189,19 @@ describe('AdminServicesIndex', () => {
             await menuLabels(container, 'admin.services.rowActionsLabel'),
         ).toEqual(['admin.services.actionDelete']);
     });
+
+    it('offers the order screen only to accounts that may reorder', async () => {
+        const hrefs = (container: HTMLElement) =>
+            Array.from(container.querySelectorAll('a')).map((link) =>
+                link.getAttribute('href'),
+            );
+
+        pageProps = makeProps({ create: false, update: true, delete: false });
+        expect(hrefs(await render())).toContain('/admin/services/order');
+
+        await unmountAll();
+
+        pageProps = makeProps({ create: false, update: false, delete: false });
+        expect(hrefs(await render())).not.toContain('/admin/services/order');
+    });
 });

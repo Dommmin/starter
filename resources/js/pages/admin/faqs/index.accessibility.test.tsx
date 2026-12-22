@@ -319,6 +319,20 @@ describe('AdminFaqsIndex', () => {
             'admin.faqs.generator.missingText',
         );
     });
+    it('offers the order screen only to accounts that may reorder', async () => {
+        const hrefs = (container: HTMLElement) =>
+            Array.from(container.querySelectorAll('a')).map((link) =>
+                link.getAttribute('href'),
+            );
+
+        pageProps = makeProps(abilities({ update: true }));
+        expect(hrefs(await render())).toContain('/admin/faqs/order');
+
+        await unmountAll();
+
+        pageProps = makeProps(abilities({ update: false }));
+        expect(hrefs(await render())).not.toContain('/admin/faqs/order');
+    });
 });
 
 function buttonByText(text: string): HTMLButtonElement {

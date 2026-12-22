@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['fortify.require_two_factor_for_admin' => false, 'modules.comments' => true, 'modules.newsletter' => true]);
+    config(['fortify.require_two_factor_for_admin' => false, 'modules.comments' => true, 'modules.newsletter' => true, 'modules.faq' => true]);
 });
 
 /**
@@ -50,6 +50,25 @@ test('a view-only account is offered no action the section routes refuse', funct
     'newsletter' => ['admin.newsletter.index', Permission::NewsletterViewAny, ['can.export', 'can.updateSettings', 'can.delete']],
     'services' => ['admin.services.index', Permission::ServicesViewAny, ['can.create', 'can.update', 'can.delete']],
     'projects' => ['admin.projects.index', Permission::ProjectsViewAny, ['can.create', 'can.update', 'can.delete']],
+    'faqs' => ['admin.faqs.index', Permission::FaqsViewAny, ['can.create', 'can.update', 'can.delete', 'can.import']],
+    'articles' => ['admin.articles.index', Permission::ArticlesViewAny, ['can.create', 'can.update', 'can.publish', 'can.delete']],
+    'pages' => ['admin.pages.index', Permission::PagesViewAny, ['can.create', 'can.update', 'can.publish', 'can.delete']],
+]);
+
+test('creating does not imply updating on a list, and the create form stays editable', function (string $section, Permission $viewAny, Permission $create, Permission $update) {
+    $creator = viewOnlyAccount($viewAny, $create);
+
+    $this->actingAs($creator)->get(route("admin.{$section}.index"))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('can.create', true)->where('can.update', false));
+    $this->actingAs($creator)->get(route("admin.{$section}.create"))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('can.update', true));
+
+    $this->actingAs(viewOnlyAccount($viewAny, $update))->get(route("admin.{$section}.index"))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('can.create', false)->where('can.update', true));
+})->with([
+    'faqs' => ['faqs', Permission::FaqsViewAny, Permission::FaqsCreate, Permission::FaqsUpdate],
+    'articles' => ['articles', Permission::ArticlesViewAny, Permission::ArticlesCreate, Permission::ArticlesUpdate],
+    'pages' => ['pages', Permission::PagesViewAny, Permission::PagesCreate, Permission::PagesUpdate],
 ]);
 
 test('the trash offers each row only what the account may do with it', function () {

@@ -73,9 +73,11 @@ export default function AdminServicesIndex() {
                     description: t('admin.services.description'),
                     actions: (
                         <Inline gap="tight">
-                            <Button variant="outline" href={order()}>
-                                {t('admin.catalogOrder.open')}
-                            </Button>
+                            {can.update && (
+                                <Button variant="outline" href={order()}>
+                                    {t('admin.catalogOrder.open')}
+                                </Button>
+                            )}
                             {can.create && (
                                 <Button href={create()}>
                                     {t('admin.services.create')}

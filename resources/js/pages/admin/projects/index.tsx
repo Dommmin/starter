@@ -73,9 +73,11 @@ export default function AdminProjectsIndex() {
                     description: t('admin.projects.description'),
                     actions: (
                         <Inline gap="tight">
-                            <Button variant="outline" href={order()}>
-                                {t('admin.catalogOrder.open')}
-                            </Button>
+                            {can.update && (
+                                <Button variant="outline" href={order()}>
+                                    {t('admin.catalogOrder.open')}
+                                </Button>
+                            )}
                             {can.create && (
                                 <Button href={create()}>
                                     {t('admin.projects.create')}

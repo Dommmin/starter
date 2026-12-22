@@ -54,7 +54,7 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 - [ ] Monitoring klienta (podział sygnałów S1–S3: dokument 06, „Obserwowalność i reakcja”; zadania operatora: dokument 10, „Wymaga operatora”):
   - [ ] slug klienta (małe litery, cyfry i myślniki, do 40 znaków) w `OPS_CLIENT_ID` i w rejestrze wersji niżej;
   - [ ] projekt Sentry klienta w organizacji agencji (albo własny dostawca klienta, D1), DSN jako sekret `SENTRY_LARAVEL_DSN`, `SENTRY_ENVIRONMENT=production`;
-  - [ ] monitor dostępności `/health/ready` (słowo kluczowe `"status":"ok"`, alert po dwóch nieudanych próbach) i TLS w usłudze wybranej w D3;
+  - [ ] monitor dostępności `/health/ready` (słowo kluczowe `"status":"ok"`, alert po dwóch nieudanych próbach) i TLS w Better Stack (D3, darmowy plan; limit 10 monitorów i 10 heartbeatów na konto, trzy pozycje na klienta; powiadomienia Slack i mail, bez SMS);
   - [ ] heartbeaty jako sekrety: `OPS_HEARTBEAT_PING_URL` (scheduler) i `BACKUP_PING_URL` (backup);
   - [ ] kanał alertów: `OPS_ALERT_EMAIL` oraz `OPS_ALERT_WEBHOOK_URL` (Slack, sekret);
   - [ ] backup poza hostem (dokument 10, „Wymaga operatora”);

@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Admin\ChangeLog;
 
+use App\Enums\ChangeSetStatus;
 use App\Models\ChangeSet;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UndoChangeSetRequest extends FormRequest
 {
@@ -35,6 +37,25 @@ class UndoChangeSetRequest extends FormRequest
         return [
             'force' => ['sometimes', 'array', 'list'],
             'force.*' => ['integer', Rule::in($ids)],
+        ];
+    }
+
+    /**
+     * Only a published set is undone as a whole: the drafts of an open set
+     * are thrown away with "discard", not undone.
+     *
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $set = $this->route('changeSet');
+
+                if ($set instanceof ChangeSet && $set->status !== ChangeSetStatus::Published) {
+                    $validator->errors()->add('set', __('admin.assistant.chat.set.undoSetNotPublished'));
+                }
+            },
         ];
     }
 

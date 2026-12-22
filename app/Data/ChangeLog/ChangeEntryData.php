@@ -6,6 +6,7 @@ use App\Actions\Content\ApplySnapshot;
 use App\Enums\ChangeOperation;
 use App\Models\ChangeEntry;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Assistant\SiteSettingsProposal;
 use App\Support\Audit\AuditSubjectLinks;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -23,6 +24,7 @@ class ChangeEntryData extends Data
      * @param  string  $title  Title of the record after the step, or `<type> #<id>` when no title is stored.
      * @param  list<string>  $changedFields  Flattened keys the step changed; empty after pruning.
      * @param  bool  $pruned  True when retention removed the stored states; such a step cannot be undone.
+     * @param  list<array{field: string, before: string|null, after: string|null}>  $settingsChanges  Site settings steps only: the values the proposal changes, for the allowlisted keys. Other steps never expose their stored states.
      */
     public function __construct(
         public int $id,
@@ -35,11 +37,14 @@ class ChangeEntryData extends Data
         public ?string $undoneAt,
         public bool $pruned,
         public ?string $editUrl,
+        public array $settingsChanges = [],
     ) {}
 
     public static function fromEntry(ChangeEntry $entry): self
     {
-        $type = AuditSubjectLinks::typeFor($entry->subject_type);
+        $type = AuditSubjectLinks::isSiteSettings($entry->subject_type)
+            ? AuditSubjectLinks::SITE_SETTINGS
+            : AuditSubjectLinks::typeFor($entry->subject_type);
 
         return new self(
             id: $entry->id,
@@ -52,7 +57,45 @@ class ChangeEntryData extends Data
             undoneAt: $entry->undone_at?->toIso8601String(),
             pruned: $entry->pruned_at !== null,
             editUrl: AuditSubjectLinks::urlFor($entry->subject_type, $entry->subject_id),
+            settingsChanges: $type === AuditSubjectLinks::SITE_SETTINGS ? self::settingsChanges($entry) : [],
         );
+    }
+
+    /**
+     * What a settings proposal changes: the public texts of the keys on the
+     * allowed list (no secrets are among them), before and after. A key
+     * outside the list in a stored state is never shown.
+     *
+     * @return list<array{field: string, before: string|null, after: string|null}>
+     */
+    private static function settingsChanges(ChangeEntry $entry): array
+    {
+        $before = $entry->before ?? [];
+        $after = $entry->after ?? [];
+        $changes = [];
+
+        foreach (array_keys($after) as $key) {
+            $key = (string) $key;
+
+            if (! SiteSettingsProposal::isAllowed($key)) {
+                continue;
+            }
+
+            $old = $before[$key] ?? null;
+            $new = $after[$key] ?? null;
+
+            if ($old === $new) {
+                continue;
+            }
+
+            $changes[] = [
+                'field' => $key,
+                'before' => is_string($old) ? $old : null,
+                'after' => is_string($new) ? $new : null,
+            ];
+        }
+
+        return $changes;
     }
 
     /**
@@ -62,6 +105,10 @@ class ChangeEntryData extends Data
      */
     private static function title(ChangeEntry $entry, ?string $type): string
     {
+        if ($type === AuditSubjectLinks::SITE_SETTINGS) {
+            return __('admin.changeSets.siteSettingsTitle');
+        }
+
         foreach ([$entry->after, $entry->before] as $state) {
             $title = is_array($state) ? self::titleOf($state) : null;
 

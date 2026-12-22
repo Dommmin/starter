@@ -179,6 +179,8 @@ return [
         'action' => 'akcja',
         'force' => 'wymuszenie cofnięcia',
         'force.*' => 'wymuszony wpis',
+        'enable_home_sections' => 'sekcje do włączenia',
+        'enable_home_sections.*' => 'sekcja do włączenia',
         'alt' => 'tekst alternatywny',
         'anchor' => 'kotwica',
         'answer' => 'odpowiedź',

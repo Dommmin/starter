@@ -288,6 +288,63 @@ tryb WAL, backup przez `sqlite3 .backup` (nie kopia otwartego pliku), test `migr
 (Pest już biegnie na SQLite — kompatybilność migracji `change()` potwierdzona).
 **Do rozstrzygnięcia:** tokeny OAuth użytkowników (porzucić czy zachować w osobnej kolumnie szyfrowanej).
 
+### Wynik próby importu na spójnej migawce (2026-12-17)
+
+- Migawka: `VACUUM INTO` na serwerze (brak `sqlite3`), `integrity_check` ok, plik tymczasowy usunięty z serwera.
+  Wcześniejsza kopia `scp` była uszkodzona i **nie** nadaje się jako źródło ani backup.
+- Produkcja ma **350 postów** (175 PL + 175 EN; 204 zaplanowane do 2027-12-20), nie 306.
+- `blog:import-legacy` na świeżej bazie: kod 0; tłumaczenia 350 (=350), artykuły 175, odsłony 72 410 (=72 410),
+  zgody 925 (=925), konta 3+admin, komentarz 1, subskrybenci 2, przekierowania 569.
+- `cheatsheets.json` pokrywał tylko stare wpisy; brakujące 44 wpisy (22 PDF-y) uzupełnione, patrz „Stan wdrożenia importera” niżej.
+
+### Wynik testu przekierowań (2026-12-18)
+
+Test na świeżej bazie po `blog:setup-site` i `blog:import-legacy` z migawki produkcyjnej, z `APP_PUBLIC_DEFAULT=pl` i `APP_PUBLIC_LOCALES=pl,en` (jak w `.env.example`). Bez tych zmiennych `/en/...` jest obcinane do wersji bez prefiksu, więc muszą być na serwerze.
+
+- **Posty:** 350 z 350 starych adresów `/blog/{slug}` i `/en/blog/{slug}` zwraca 301 na właściwe `/articles/...`. Cele: 146 daje 200, 204 daje 404. To dokładnie 204 posty z datą w przyszłości, więc ukryte do dnia publikacji.
+- **PDF-y:** 187 z 188 starych `/storage/files/<uuid>.pdf` przechodzi 301 na istniejący plik. Wyjątek: jeden uuid jest wspólny dla PL i EN (docker-cheat-sheet), przekierowanie idzie do wersji PL.
+- **Mapa strony:** wszystkie 214 adresów z `database/import/sitemap.txt` kończy na 200 po przekierowaniach.
+- **Luki:** tagi `composer`, `doctrine`, `validation` nie mają postów, więc nie powstały i ich 6 adresów (`/blog/tag/{x}`, `/en/blog/tag/{x}`) daje 404. Stare `/about` i `/categories` (stare `permanentRedirect`) dają 404. `/de` i `/de/...` dają 404, bo publiczne są tylko pl i en.
+
+### Stan wdrożenia importera i merge'u (2026-12-20)
+
+Worktree bloga `dominik-dev-worktrees/sync-2026-12`, gałąź `feat/legacy-import`, **niewypchnięta**. Commity (od najstarszego):
+
+| SHA | Zakres |
+| --- | --- |
+| `2b85a05a` | `blog:import-legacy` plus 3 migracje (subskrybenci, `article_visits`, `cookie_consents`) |
+| `c1095dc0` | 44 wpisy i 22 PDF-y ściąg (7,8 MB); `cheatsheets.json` ma 188 wpisów |
+| `44cc438d` | przekierowania: puste tagi, `/about`, `/categories` |
+| `8768ab3d` | odsłony importowane przyrostowo (zgody cookies nadal jednorazowo) |
+| `33d96530` | merge `upstream/develop` (122 commity startera, bez konfliktów; logowanie social, asystent, lead magnety, 11 migracji) |
+| `b7a76dba` | czas odsłony z `created_at` (stary `visited_at` w większości już w UTC, `created_at` w czasie warszawskim) |
+| `eb3ef5e5` | merge `upstream/develop` (2026-12-21; 11 commitów ops z #288–#290, bez konfliktów, `make check` zielony: 2852 testy Pest) |
+
+**Migracja ops z `eb3ef5e5` nie była jeszcze próbowana na kopii bazy:** `2026_12_19_191654_add_ops_recipient_columns_to_site_settings` dodaje `ops_alert_emails` i `ops_report_emails` (`string(500)`, `nullable`), `down()` je usuwa.
+Przed wdrożeniem trzeba ją przepuścić na świeżej migawce (wymaga zgody).
+
+**Próba na kopii bazy (lokalnie, SQLite z migawki):** 99 migracji wykonanych, 0 oczekujących, `integrity_check` ok, 0 naruszeń kluczy obcych.
+Liczby równe źródłu: 350 tłumaczeń (175 artykułów), 72 410 odsłon, 925 zgód, 1 komentarz, 2 subskrybentów, 3 konta; `social_identities` istnieje i jest pusta
+(stara baza nie ma danych OAuth, tylko puste kolumny w `users`). Cofanie migracji (`down()`) nie było wykonywane.
+Ograniczenie: ok. 20 odsłon z nocy zmiany czasu (2025-10-26, 2026-10-25) może mieć godzinę przesunięcia (0,03%, liczby bez zmian).
+
+**Przegląd w przeglądarce po merge'u:** strona główna, lista artykułów, artykuł z PDF-em, wersja EN (hreflang i canonical poprawne), logowanie, dashboard i lista artykułów
+w panelu działają; 101 zaplanowanych artykułów, najbliższy 2026-12-23 08:00. Nie oglądane: jasny motyw i mobile po merge'u, wyszukiwarka, newsletter,
+komentarze, seria, asystent, pozostałe ekrany panelu.
+
+**Warunki wdrożenia wykryte w próbach:**
+- `.env`: `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_LOCALES=pl,en`.
+- Kolejność: `migrate`, `blog:setup-site`, `blog:import-legacy`; bez `blog:setup-site` nie ma stron stałych.
+- Wdrożenie musi wykonać `storage:link` (bez `public/storage` nie ładują się okładki artykułów); nie sprawdzono, czy recepta Deployera to robi.
+- Sesje, kolejki i cache na SQLite: osobne pliki albo Redis (próbne `array` psuje logowanie); tryb WAL; backup przez `VACUUM INTO` lub `.backup`.
+- Konto administratora musi mieć zweryfikowany e-mail; stare konta z bazy importu są już zweryfikowane lub dostają link resetu (do potwierdzenia na produkcji).
+
+**Migawka produkcyjna skasowana** (2026-12-20), z serwera usunięty plik tymczasowy. Nowa próba wymaga świeżej migawki i zgody.
+
+**Zostaje przed wdrożeniem:** ponowny `merge upstream/develop`, gdyby starter ruszył dalej od `cf233fc8`; SQLite na produkcji (jak wyżej);
+skrypty publikujące na `/api/v1/articles` z `MODULE_ARTICLE_API=true`; aplikacje OAuth u Google i GitHuba, sekrety i `MODULE_SOCIAL_LOGIN=true` (człowiek);
+paczka, manifest i checklista wdrożenia (A5, człowiek wdraża); push i PR gałęzi `feat/legacy-import` (człowiek).
+
 ### Task A3: Nowe migracje startera na kopii danych **[ZGODA]**
 
 - [ ] **Krok 1:** przygotować listę migracji nowych względem prod bloga (`make artisan ARGS='migrate:status'`
@@ -343,6 +400,27 @@ tryb WAL, backup przez `sqlite3 .backup` (nie kopia otwartego pliku), test `migr
 
 - [ ] Per demo: `MODULE_*` w konfiguracji dema + dane w seederze + asercja E2E widoczności. Jeden commit na demo.
 
+### Wynik etapu B (2026-12-21) — kod gotowy, nic nie wypchnięte
+
+Repozytorium `starter-demos`, wszystkie gałęzie lokalne od `origin/main` (`4d6a608`):
+
+- **`feat/demo-map-coordinates`** (4 commity): `57a9478` współrzędne środka miasta we wszystkich pięciu
+  zestawach (forma Kraków, nordhaus Kartuzy, dentalis Płock, lexora Łódź, lumiere Poznań) z testem w każdym
+  `<Zestaw>SetTest`; `01a65d1` FAQ (5 PL + 5 EN) i akcja „Umów rozmowę” w forma; `c4c6b13` ta sama akcja
+  w nordhaus; `d103f54` poprawka kontrastu mapy w stopce lumiere (przycisk mapy miał jasny tekst na jasnym
+  tle, 1,03:1 i 3,79:1) z testem WCAG ≥ 4,5 w obu motywach.
+- **`docs/demo-feature-coverage`** (2 commity `b0cf9dc`, `f00cde4`): `docs/feature-coverage.md` — macierz
+  funkcja × demo i sekcja „Decyzje i stan”. Rezerwacje oznaczone `*BOOKING_URL`: `/book-appointment` i akcja
+  `HomeLinkTarget::Booking` istnieją tylko przy poprawnym `BOOKING_URL`.
+- Obejrzane w przeglądarce wszystkie pięć dem: mapa i współrzędne OSM w stopkach, brak błędów w konsoli,
+  brak poziomego przewijania (także 375 px).
+- Testy: 159 Pest (`Demo|ThemeContrast|ThemeRegistry`) zielone, `check:ui-contract` PASS. Nie uruchomione:
+  pełne `make check` i `make e2e` na demach; wizualna kontrola mapy lumiere po poprawce; `/book-appointment`
+  (adres zastępczy).
+- Zestawy nie wołają `ArticleSeeder`/`CommentSeeder`: brak bloga, komentarzy, reakcji i szkiców, więc
+  komentarze i reakcje wymagają decyzji o 1–2 wpisach w zestawach.
+- Żywe dema potrzebują **resetu** (nie samego seedu), by dostać współrzędne i FAQ.
+
 ---
 
 ## Etap C — pokaz panelu administracyjnego
@@ -359,12 +437,40 @@ tryb WAL, backup przez `sqlite3 .backup` (nie kopia otwartego pliku), test `migr
 - [ ] **Krok 3:** wygenerować zrzuty w jasnym i ciemnym motywie, 1440 i 390 px; PII zastąpione danymi fikcyjnymi.
 - [ ] **Krok 4:** commit w `starter-demos`: `docs(demos): add panel screenshot gallery`.
 
-### Task C2: Publiczna prezentacja panelu
+### Wynik C1 (2026-12-21) — zrzuty wygenerowane i zatwierdzone, nic nie wypchnięte
 
-- [ ] Zdecydować z człowiekiem: (a) galeria zrzutów na stronie oferty, (b) żywy panel w trybie
-  `APP_DEMO` z zapisem zablokowanym (istnieje `BlockChangesInDemo`; ostrzeżenie z README: `APP_DEMO` loguje
-  każdego jako admina — nigdy na stronie klienta), (c) krótkie nagranie. Rekomendacja: (a)+(c) publicznie,
-  (b) tylko na wejściu z linkiem logowania dla klienta w trakcie rozmowy.
+- **Startera** (`feat/demo-panel-gallery`, `ea02b55b`, 4 pliki): `tests/e2e/demo-panel.spec.ts` (tylko przy
+  `E2E_DEMO_SET`; 13 ekranów × jasny/ciemny × 1440/390 px = 52 PNG na zestaw, świeża strona na ekran),
+  opcja `app:e2e-prepare --accounts-only` (konta admin/editor bez kasowania treści dema, z testem),
+  `Makefile` (`E2E_SEED` woła `--accounts-only`, `E2E_SPECS` obejmuje nowy spec).
+- **starter-demos** (`docs/panel-gallery`, `fd620c9`, 261 plików ≈ 29 MB): `docs/panel-gallery/<demo>/
+  <jasny|ciemny>-<1440px|390px>/<ekran>.png` dla pięciu zestawów + `README.md` z poleceniem regeneracji.
+  Przebiegi: 5 × „4 passed”. Obejrzane próbki: forma, nordhaus, dentalis; pozostałych nie oglądano.
+- **Znane wady zrzutów:** pulpit pokazuje ostrzeżenia środowiska e2e (debug, brak 2FA) i zera statystyk;
+  konto „E2E Admin” widoczne; menu boczne kończy się na 900 px; przyklejony pasek „Save settings” nakłada się.
+- **Kolejność:** PR startera musi wejść przed ponowną regeneracją zrzutów.
+- **Odroczone do decyzji:** wygląd pulpitu w publicznej galerii (poprawić środowisko albo pominąć ekran),
+  wpisy w zestawach, `BOOKING_URL` (konto Cal.com/Calendly po stronie człowieka), mapa na stronie Kontakt
+  (propozycja DS). Do wypchnięcia i PR: cztery gałęzie (dwie z etapu B, galeria, spec startera).
+
+### Task C2: Publiczna prezentacja panelu (wynik 2026-12-22)
+
+- [x] Decyzja (2026-12-22): **(a) galeria jako podstrona w blogu** (`dominik-dev`), (c) nagranie później,
+  (b) żywy panel w trybie `APP_DEMO` bez zmian w kodzie: `BlockChangesInDemo` blokuje zapis, a
+  `DemoLoginController` loguje jako przykładowego administratora (link da się wyłączyć w panelu, D6).
+  Pokazywany tylko na rozmowie z klientem, nigdy publicznie (README: `APP_DEMO` loguje każdego jako admina).
+- [x] Zestaw do wklejenia w panelu bloga (bez zmian w kodzie i bazie bloga): `starter-demos`, gałąź
+  `docs/panel-gallery`, commit `55dfde4` — `docs/panel-gallery/web-forma/` (8 ekranów × jasny/ciemny,
+  1440 px, WebP, 840 KB) i `strona-panel.md` z treścią; pełne zrzuty `forma-pl-screen/` (52 PNG).
+- Zmiany względem pierwszej wersji galerii: polski interfejs, konto „Administrator” zamiast „E2E Admin”,
+  ujęcia na wysokość ekranu (bez artefaktów zrzutu całej strony), ekrany „Usługi” i „Realizacje” zamiast
+  „Użytkownicy” i „Audyt” (konta e2e i szum wpisów), pulpit pominięty (ostrzeżenia środowiska).
+- Starter: `feat/demo-panel-gallery`, commit `d2a9370e` — `app:e2e-prepare --admin-name/--admin-locale`
+  (z testem, 14 zielonych), tryb `E2E_PANEL_VIEWPORT=1`, locatory PL/EN, `E2E_ADMIN_ARGS` w Makefile.
+  Nie uruchomione: pełne `make check` i `make e2e`.
+- **Zostaje:** wklejenie strony w panelu bloga (człowiek), oglądnięcie pozostałych 14 obrazów, zestawy
+  pozostałych czterech dem w tym trybie, ujęcie 390 px, nagranie (c). Menu boczne w zrzutach pokazuje
+  pozycje bloga (Artykuły, Serie), bo zestawy nie mają wpisów.
 
 ---
 

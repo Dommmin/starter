@@ -2,7 +2,11 @@
 
 namespace App\Ai\Tools\Chat\Concerns;
 
+use App\Ai\Tools\Chat\ChatToolContext;
+use App\Models\SiteSetting;
+use App\Support\Assistant\UnverifiedFacts;
 use Illuminate\Database\Eloquent\Model;
+use Throwable;
 
 /**
  * The answer every chat write tool hands to the model: a short JSON object
@@ -25,6 +29,68 @@ trait RespondsWithChatResult
             'editUrl' => route($editRoute, $record),
             'message' => $message,
         ]);
+    }
+
+    /**
+     * The message with one more sentence when the text the model wrote holds
+     * contact details that neither the live settings nor the settings
+     * proposal of the current set contain. A warning only: the save stands.
+     *
+     * @param  array<array-key, mixed>  $arguments  The arguments of the tool call; every text in them is scanned.
+     */
+    protected function withUnverifiedWarning(ChatToolContext $context, string $message, array $arguments, string $existing = ''): string
+    {
+        try {
+            $texts = [];
+            array_walk_recursive($arguments, function (mixed $value) use (&$texts): void {
+                if (is_string($value)) {
+                    $texts[] = $value;
+                }
+            });
+
+            $text = implode("\n", $texts);
+
+            if (! preg_match('/[@\d]/', $text)) {
+                return $message;
+            }
+
+            $proposal = $context->set->entries()
+                ->where('subject_type', (new SiteSetting)->getMorphClass())
+                ->whereNull('undone_at')
+                ->first()->after ?? [];
+
+            $found = UnverifiedFacts::scan(
+                $text,
+                SiteSetting::query()->find(SiteSetting::SINGLETON_ID) ?? new SiteSetting,
+                $proposal,
+                $existing,
+            );
+
+            return $found === []
+                ? $message
+                : $message.' Uwaga: w treści są dane, których nie ma jeszcze w ustawieniach: '.implode(', ', $found).'. Jeśli podała je osoba, najpierw zapisz je w save_site_settings; w przeciwnym razie zamień je na [DO UZUPEŁNIENIA].';
+        } catch (Throwable) {
+            // The save already happened: a failed scan must not undo it.
+            return $message;
+        }
+    }
+
+    /**
+     * The stored text of a record and of its translations, read before the
+     * tool changes it: values already in it are not new to the warning.
+     */
+    protected function storedText(Model $record): string
+    {
+        $strings = static fn (Model $model): array => array_filter($model->getAttributes(), is_string(...));
+        $parts = $strings($record);
+
+        if (method_exists($record, 'translations')) {
+            foreach ($record->translations()->get() as $translation) {
+                $parts = [...$parts, ...$strings($translation)];
+            }
+        }
+
+        return implode("\n", $parts);
     }
 
     protected function refused(string $message): string

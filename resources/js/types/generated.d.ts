@@ -1276,6 +1276,14 @@ declare namespace App {
                     key: App.Enums.LaunchCheck;
                     done: boolean;
                 };
+                export type OpenRouterModelData = {
+                    id: string;
+                    name: string;
+                    promptPerMillion: number | null;
+                    completionPerMillion: number | null;
+                    supportsTools: boolean;
+                    recommended: string | null;
+                };
                 export type PushSettingsData = {
                     readonly enabled: boolean;
                     readonly contactEmail: string | null;
@@ -1377,6 +1385,11 @@ declare namespace App {
                 undoneAt: string | null;
                 pruned: boolean;
                 editUrl: string | null;
+                settingsChanges: {
+                    field: string;
+                    before: string | null;
+                    after: string | null;
+                }[];
             };
             export type ChangeSetData = {
                 id: number;
@@ -1386,6 +1399,11 @@ declare namespace App {
                 createdAt: string | null;
                 undoneAt: string | null;
                 entries: App.Data.ChangeLog.ChangeEntryData[];
+                homeSections: {
+                    id: number;
+                    type: string;
+                    enabled: boolean;
+                }[];
             };
             export type PublishOutcomeData = {
                 published: number[];

@@ -30,11 +30,18 @@ final class SaveMenuItemDraftTool implements Tool
 {
     use RespondsWithChatResult, ValidatesChatInput;
 
-    public const string TARGET = 'Odmowa: podaj dokładnie jeden cel: page_id, article_id albo url.';
+    public const string TARGET = 'Odmowa: podaj dokładnie jeden cel: page_id, article_id, url albo list.';
 
     public const string LOCATION = 'Odmowa: nieznana lokalizacja menu.';
 
     public const string SAVED = 'Zapisano nową, ukrytą pozycję menu.';
+
+    /**
+     * Public lists a menu item can point to, as sent by the model.
+     *
+     * @var list<string>
+     */
+    private const array LISTS = ['articles', 'services', 'projects'];
 
     public function __construct(private readonly ChatToolContext $context) {}
 
@@ -44,7 +51,7 @@ final class SaveMenuItemDraftTool implements Tool
     public function description(): string
     {
         return 'Adds one new item to a public menu (header or footer). The item is created hidden, so visitors do not see it '
-            .'until the change set is published. Exactly one target: page_id, article_id or an absolute http(s) url. '
+            .'until the change set is published. Exactly one target: page_id, article_id, an absolute http(s) url, or list (articles, services or projects: the public list). '
             .'Existing items are never changed.';
     }
 
@@ -87,6 +94,9 @@ final class SaveMenuItemDraftTool implements Tool
                 ->description('Id of the article the item points to.'),
             'url' => $schema->string()
                 ->description('Absolute http(s) address of an external link.'),
+            'list' => $schema->string()
+                ->enum(self::LISTS)
+                ->description('Public list the item points to: all articles, all services or all projects.'),
         ];
     }
 
@@ -108,14 +118,22 @@ final class SaveMenuItemDraftTool implements Tool
         $pageId = $this->id($arguments, 'page_id');
         $articleId = $this->id($arguments, 'article_id');
         $url = $this->text($arguments, 'url');
+        $list = $this->text($arguments, 'list');
 
-        if (count(array_filter([$pageId, $articleId, $url], fn (mixed $target): bool => $target !== null)) !== 1) {
+        if ($list !== null && ! in_array($list, self::LISTS, true)) {
+            return $this->refused(self::TARGET);
+        }
+
+        if (count(array_filter([$pageId, $articleId, $url, $list], fn (mixed $target): bool => $target !== null)) !== 1) {
             return $this->refused(self::TARGET);
         }
 
         $type = match (true) {
             $pageId !== null => MenuItemType::Page,
             $articleId !== null => MenuItemType::Article,
+            $list === 'articles' => MenuItemType::ArticleIndex,
+            $list === 'services' => MenuItemType::ServiceIndex,
+            $list === 'projects' => MenuItemType::ProjectIndex,
             default => MenuItemType::External,
         };
 

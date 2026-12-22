@@ -2,6 +2,7 @@
 
 use App\Enums\AiProvider;
 use App\Enums\AssistantFeature;
+use App\Models\AiProviderCredential;
 use App\Models\AiSetting;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -330,13 +331,26 @@ test('every request to the origin of a panel address is guarded, whatever its pa
     'differently encoded path' => ['https://api.example.com/%7Eteam/v1', 'https://api.example.com/~team/v1/chat'],
 ]);
 
-test('a compatible server is saved before its model and needs one afterwards', function () {
+test('a compatible server without a model is stored but never becomes the active provider', function () {
+    $this->put(route('admin.system.ai.update'), aiPayload(AiProvider::Mistral, ['model' => 'synthetic-model']));
     $payload = aiPayload(AiProvider::OpenAiCompatible, ['model' => '']);
 
     $this->put(route('admin.system.ai.update'), $payload)->assertSessionHasNoErrors();
 
-    expect(AiSetting::query()->sole()->isConfigured())->toBeFalse();
+    expect(AiSetting::query()->sole()->provider)->toBe(AiProvider::Mistral)
+        ->and(AiProviderCredential::query()->where('provider', AiProvider::OpenAiCompatible->value)->sole()->url)->toBe($payload['url']);
 
     $this->put(route('admin.system.ai.update'), [...$payload, 'api_key' => ''])
+        ->assertSessionHasErrors('model');
+    $this->put(route('admin.system.ai.update'), [...$payload, 'api_key' => '', 'model' => 'synthetic-model']);
+
+    expect(AiSetting::query()->sole()->provider)->toBe(AiProvider::OpenAiCompatible);
+});
+
+test('the active compatible server cannot lose its model by moving', function () {
+    $payload = aiPayload(AiProvider::OpenAiCompatible, ['model' => 'synthetic-model']);
+    $this->put(route('admin.system.ai.update'), $payload);
+
+    $this->put(route('admin.system.ai.update'), [...$payload, 'model' => '', 'url' => 'https://other.example.com/v1'])
         ->assertSessionHasErrors('model');
 });

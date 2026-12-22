@@ -2709,6 +2709,7 @@ return [
         'modelsSaveFirst' => 'Save the settings with the key first. Then you can pick a model from the list.',
         'modelsLoading' => 'Loading the model list…',
         'modelsRetry' => 'Try again',
+        'savedNotActive' => 'Settings saved. The provider becomes active once you choose a model.',
         'modelPlaceholder' => 'Choose a model',
         'modelsHint' => 'Prices in USD per million tokens (input / output). ★ marks a model we recommend.',
         'modelsUnavailable' => 'The model list could not be loaded. Check the key and address, then try again.',

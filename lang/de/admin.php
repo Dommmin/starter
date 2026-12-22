@@ -2709,6 +2709,7 @@ return [
         'modelsSaveFirst' => 'Speichern Sie zuerst die Einstellungen mit dem Schlüssel. Danach wählen Sie ein Modell aus der Liste.',
         'modelsLoading' => 'Modellliste wird geladen…',
         'modelsRetry' => 'Erneut versuchen',
+        'savedNotActive' => 'Einstellungen gespeichert. Der Anbieter wird aktiv, sobald Sie ein Modell wählen.',
         'modelPlaceholder' => 'Modell wählen',
         'modelsHint' => 'Preise in USD pro Million Tokens (Eingabe / Ausgabe). ★ kennzeichnet ein von uns empfohlenes Modell.',
         'modelsUnavailable' => 'Die Modellliste konnte nicht geladen werden. Prüfen Sie Schlüssel und Adresse und versuchen Sie es erneut.',

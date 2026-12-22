@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Settings;
 
 use App\Enums\AiProvider;
 use App\Models\AiProviderCredential;
+use App\Models\AiSetting;
 use App\Models\SiteSetting;
 use App\Support\Assistant\AiEndpointUrl;
 use Closure;
@@ -93,8 +94,9 @@ class UpdateAiSettingsRequest extends FormRequest
     }
 
     /**
-     * The model is picked from a list that needs saved settings, so the first
-     * save may go without it. Azure has no list: its name is typed at once.
+     * The model is picked from a list that needs saved settings, so a provider
+     * that is not active yet may be stored without it. Azure has no list: its
+     * name is typed at once.
      */
     private function modelIsRequired(?AiProvider $provider): bool
     {
@@ -103,6 +105,10 @@ class UpdateAiSettingsRequest extends FormRequest
         }
 
         if ($provider === AiProvider::Azure) {
+            return true;
+        }
+
+        if (AiSetting::query()->find(AiSetting::SINGLETON_ID)?->provider === $provider) {
             return true;
         }
 

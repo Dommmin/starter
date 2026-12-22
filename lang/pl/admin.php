@@ -2713,6 +2713,7 @@ return [
         'modelsSaveFirst' => 'Najpierw zapisz ustawienia z kluczem. Potem wybierzesz model z listy.',
         'modelsLoading' => 'Pobieram listę modeli…',
         'modelsRetry' => 'Spróbuj ponownie',
+        'savedNotActive' => 'Ustawienia zapisane. Dostawca stanie się aktywny po wybraniu modelu.',
         'modelPlaceholder' => 'Wybierz model',
         'modelsHint' => 'Ceny w USD za milion tokenów (wejście / wyjście). ★ oznacza model polecany przez nas.',
         'modelsUnavailable' => 'Nie udało się pobrać listy modeli. Sprawdź klucz i adres, a potem spróbuj ponownie.',

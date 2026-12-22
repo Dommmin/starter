@@ -1,9 +1,11 @@
 import {
+    Alert,
     CheckboxGroupField,
     Collapsible,
     Grid,
     SelectField,
     Stack,
+    Text,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { abilityLabel } from '@/lib/ability-label';
@@ -26,6 +28,7 @@ export type PermissionMatrixProps = {
     onChange: (selected: string[]) => void;
     /** Id of the first select, to move focus to it after a rejected save. */
     id: string;
+    /** Error of the whole selection. */
     error?: string;
     disabled: boolean;
     readOnly: boolean;
@@ -41,22 +44,54 @@ export function PermissionMatrix({
     error,
     ...props
 }: PermissionMatrixProps) {
+    const { t } = useTranslation();
+    const { grantable, selected, readOnly } = props;
+    // A selected permission stays in sight, whoever may grant it.
+    const isOutOfReach = (section: Section) =>
+        !readOnly &&
+        !section.full.some(
+            (name) => grantable.includes(name) || selected.includes(name),
+        );
+    const shown = sections.filter((section) => !isOutOfReach(section));
+    const outOfReach = sections.filter(isOutOfReach);
+    const isPartlyBlocked =
+        !readOnly && shown.some(({ full }) => isBlocked(full, grantable));
+
     return (
-        <Grid layout="split">
-            {sections.map((section, index) => (
-                <SectionAccess
-                    key={section.id}
-                    section={section}
-                    id={index === 0 ? id : undefined}
-                    error={index === 0 ? error : undefined}
-                    {...props}
-                />
-            ))}
-        </Grid>
+        <Stack gap="default">
+            {error && <Alert tone="danger" title={error} />}
+            {isPartlyBlocked && (
+                <Text variant="caption" tone="muted">
+                    {t('admin.roles.blockedReason')}
+                </Text>
+            )}
+            <Grid layout="split">
+                {shown.map((section, index) => (
+                    <SectionAccess
+                        key={section.id}
+                        section={section}
+                        id={index === 0 ? id : undefined}
+                        {...props}
+                    />
+                ))}
+            </Grid>
+            {outOfReach.length > 0 && (
+                <Text variant="caption" tone="muted">
+                    {t('admin.roles.notGrantable', {
+                        sections: outOfReach
+                            .map((section) => section.label)
+                            .join(', '),
+                    })}
+                </Text>
+            )}
+        </Stack>
     );
 }
 
-type SectionAccessProps = Omit<PermissionMatrixProps, 'sections' | 'id'> & {
+type SectionAccessProps = Omit<
+    PermissionMatrixProps,
+    'sections' | 'id' | 'error'
+> & {
     section: Section;
     id?: string;
 };
@@ -67,7 +102,6 @@ function SectionAccess({
     grantable,
     onChange,
     id,
-    error,
     disabled,
     readOnly,
 }: SectionAccessProps) {
@@ -93,7 +127,6 @@ function SectionAccess({
                 name={`access_${section.id}`}
                 label={section.label}
                 value={level}
-                error={error}
                 disabled={disabled || readOnly}
                 description={notes.join(' ') || undefined}
                 onChange={(value) =>

@@ -18,14 +18,14 @@ function row(overrides: Partial<Row>): Row {
         label: 'Administrator',
         builtIn: true,
         usersCount: 1,
-        can: { update: false, delete: false },
+        can: { update: false, delete: false, copy: true },
         ...overrides,
     };
 }
 
 const custom = {
     builtIn: false,
-    can: { update: true, delete: true },
+    can: { update: true, delete: true, copy: true },
 } satisfies Partial<Row>;
 
 vi.mock('@inertiajs/react', () => ({
@@ -40,6 +40,11 @@ vi.mock('@inertiajs/react', () => ({
                     name: 'Blog',
                     label: 'Blog',
                     usersCount: 0,
+                }),
+                row({
+                    id: 7,
+                    label: 'Broad',
+                    can: { update: false, delete: false, copy: false },
                 }),
             ],
             can: { create: true },
@@ -125,6 +130,14 @@ describe('AdminRolesIndex', () => {
         expect(await menu(container, 'Administrator')).toEqual([
             'admin.roles.actionView',
             'admin.roles.actionCopy',
+        ]);
+    });
+
+    it('offers no copy of a role the actor cannot copy', async () => {
+        const container = await render();
+
+        expect(await menu(container, 'Broad')).toEqual([
+            'admin.roles.actionView',
         ]);
     });
 

@@ -128,7 +128,7 @@ export default function AdminRolesIndex() {
                                             onSelect: () =>
                                                 router.visit(edit.url(row.id)),
                                         },
-                                        ...(can.create
+                                        ...(row.can.copy
                                             ? [
                                                   {
                                                       id: 'copy',

@@ -47,7 +47,8 @@ final class PermissionCatalog
     ];
 
     /**
-     * Sections in the order of the enum, generated resources last.
+     * Sections in the order of the enum, then the generated resources and the
+     * queue monitor, a tool for whoever maintains the site.
      *
      * @return list<PermissionSectionData>
      */
@@ -141,7 +142,10 @@ final class PermissionCatalog
             $sections[$id][] = $name;
         }
 
-        return $sections;
+        $system = $sections['system'];
+        unset($sections['system']);
+
+        return [...$sections, 'system' => $system];
     }
 
     private function isView(string $name): bool

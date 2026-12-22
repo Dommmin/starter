@@ -3,6 +3,7 @@ import {
     abilityOf,
     applyLevel,
     isBlocked,
+    normalizeSelection,
     offeredLevels,
     permissionLevel,
     selectPermissions,
@@ -146,5 +147,26 @@ describe('isBlocked', () => {
 describe('abilityOf', () => {
     it('is the part after the section', () => {
         expect(abilityOf('pages.view_any')).toBe('view_any');
+    });
+});
+
+describe('normalizeSelection', () => {
+    it('adds what the server adds and drops what it drops', () => {
+        expect(
+            normalizeSelection(
+                [pages, audit, roles],
+                ['roles.manage', 'pages.update', 'gone.view'],
+            ),
+        ).toEqual([
+            'pages.update',
+            'pages.view',
+            'pages.view_any',
+            'panel.access',
+            'roles.manage',
+        ]);
+        expect(normalizeSelection([pages], ['panel.access'])).toEqual([
+            'panel.access',
+        ]);
+        expect(normalizeSelection([pages], [])).toEqual([]);
     });
 });

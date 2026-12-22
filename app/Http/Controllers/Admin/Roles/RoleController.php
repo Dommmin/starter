@@ -70,7 +70,7 @@ class RoleController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        return $this->editor('admin/roles/create', $actor, null, new RoleAbilitiesData(update: true, delete: false));
+        return $this->editor('admin/roles/create', $actor, null, new RoleAbilitiesData(update: true, delete: false, copy: false));
     }
 
     /**
@@ -142,10 +142,8 @@ class RoleController extends Controller
         $templates = [];
 
         foreach ($this->roles->all() as $template) {
-            $permissions = $this->catalog->of($template);
-
-            if ($this->grantGuard->covers($actor, $permissions)) {
-                $templates[] = new RoleTemplateData((string) $template->getKey(), $this->label($template), $permissions);
+            if ($this->canCopy($actor, $template)) {
+                $templates[] = new RoleTemplateData((string) $template->getKey(), $this->label($template), $this->catalog->of($template));
             }
         }
 
@@ -171,7 +169,17 @@ class RoleController extends Controller
         return new RoleAbilitiesData(
             update: $actor->can('update', $role),
             delete: $actor->can('delete', $role),
+            copy: $this->canCopy($actor, $role),
         );
+    }
+
+    /**
+     * Every screen of this controller needs `roles.manage`, which also lets
+     * the actor create roles.
+     */
+    private function canCopy(User $actor, Role $role): bool
+    {
+        return $this->grantGuard->covers($actor, $this->catalog->of($role));
     }
 
     private function label(Role $role): string

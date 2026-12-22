@@ -706,14 +706,49 @@ test('the list shows the usage and what the actor may do with each role', functi
             ->where('items.0.name', 'admin')
             ->where('items.0.label', 'Administrator')
             ->where('items.0.builtIn', true)
-            ->where('items.0.can', ['update' => false, 'delete' => false])
+            ->where('items.0.can', ['update' => false, 'delete' => false, 'copy' => false])
             ->where('items.3.name', 'Client')
             ->where('items.3.usersCount', 1)
-            ->where('items.3.can', ['update' => false, 'delete' => false])
+            ->where('items.3.can', ['update' => false, 'delete' => false, 'copy' => true])
             ->where('items.4.name', 'Readers')
             ->where('items.4.label', 'Readers')
             ->where('items.4.usersCount', 0)
-            ->where('items.4.can', ['update' => true, 'delete' => true]));
+            ->where('items.4.can', ['update' => true, 'delete' => true, 'copy' => true]));
+});
+
+test('a role can be copied exactly when it is offered as a template', function () {
+    $client = accountWith(['roles.manage', 'tags.view_any']);
+    panelRole('Readers', ['tags.view_any']);
+    panelRole('Stronger', ['tags.view_any', 'users.view_any']);
+
+    foreach (['admin' => false, 'Client' => true, 'Readers' => true, 'Stronger' => false] as $name => $copy) {
+        $role = Role::findByName($name);
+
+        $this->actingAs($client)->get(route('admin.roles.edit', $role))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.copy', $copy)
+                ->where('templates', fn (Collection $templates): bool => $templates->contains('value', (string) $role->id) === $copy));
+    }
+});
+
+test('the list needs no query per role', function () {
+    $admin = User::factory()->admin()->create();
+    $queries = function () use ($admin): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs(User::query()->findOrFail($admin->id))->get(route('admin.roles.index'))->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    $queries();
+    $before = $queries();
+
+    foreach (range(1, 5) as $number) {
+        panelRole("Readers {$number}", ['tags.view_any']);
+    }
+    $queries();
+
+    expect($queries())->toBe($before);
 });
 
 test('the create screen offers only what the actor can grant', function () {
@@ -725,7 +760,7 @@ test('the create screen offers only what the actor can grant', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/roles/create', ROLE_PAGES_EXIST)
             ->where('role', null)
-            ->where('can', ['update' => true, 'delete' => false])
+            ->where('can', ['update' => true, 'delete' => false, 'copy' => false])
             ->where('grantable', ['panel.access', 'roles.manage', 'tags.view', 'tags.view_any'])
             ->has('sections')
             ->has('templates', 2)

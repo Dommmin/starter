@@ -1,5 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
     Alert,
     Badge,
@@ -8,10 +8,12 @@ import {
     ConflictDialog,
     PageHeader,
     ResourceForm,
+    SelectField,
     Stack,
 } from '@/design-system/primitives';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useTranslation } from '@/i18n';
+import { normalizeSelection } from '@/lib/permission-level';
 import {
     create,
     destroy,
@@ -23,6 +25,8 @@ import {
 import { PermissionMatrix } from './permission-matrix';
 
 type EditorProps = App.Data.Admin.Roles.RoleEditorData;
+
+type SavedRole = App.Data.Admin.Roles.RoleFormData;
 
 type FormValues = {
     name: string;
@@ -40,6 +44,11 @@ function isSame(first: string[], second: string[]): boolean {
         first.length === second.length &&
         first.every((name) => second.includes(name))
     );
+}
+
+/** The name as the server stores it (`Str::squish()`). */
+function squish(name: string): string {
+    return name.trim().replace(/\s+/g, ' ');
 }
 
 export type RoleFormProps = {
@@ -74,11 +83,11 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
     // A rejected save reloads the props too, so the version the user really
     // edited is kept until a save succeeds.
     const [version, setVersion] = useState(role?.version);
-    const latestVersion = role?.version;
-    const { setDefaults } = form;
+    const { setData, setDefaults } = form;
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const firstAccessId = useId();
+    const templateRef = useRef<HTMLButtonElement>(null);
 
     const generalErrors = Object.entries(errors)
         .filter(([key]) => !FIELD_ERRORS.includes(key))
@@ -102,19 +111,39 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
         }
     }, [errors, isAccessRejected, form.processing, firstAccessId]);
 
-    // Compared by content: after a conflict any refresh of the page clears
-    // the errors, and the other person's version must not be taken over.
-    const isSaved =
-        latestVersion !== version &&
-        role?.name === form.data.name.trim() &&
-        isSame(role.permissions, form.data.permissions);
+    // The content decides, not the lack of errors: after a conflict any
+    // refresh of the page clears them, and the other person's version must
+    // not be taken over.
+    const savedRole =
+        role !== null &&
+        role.version !== version &&
+        role.name === squish(form.data.name) &&
+        isSame(
+            role.permissions,
+            normalizeSelection(editor.sections, form.data.permissions),
+        )
+            ? role
+            : null;
 
     useEffect(() => {
-        if (isSaved) {
-            setVersion(latestVersion);
-            setDefaults();
+        if (savedRole !== null) {
+            const { name, permissions } = savedRole;
+
+            setVersion(savedRole.version);
+            setData({ name, permissions });
+            setDefaults({ name, permissions });
         }
-    }, [isSaved, latestVersion, setDefaults]);
+    }, [savedRole, setData, setDefaults]);
+
+    // The select is still closing when the question opens, so the dialog has
+    // nothing to give the focus back to.
+    useEffect(() => {
+        const trigger = templateRef.current;
+
+        if (nextTemplate !== null) {
+            return () => trigger?.focus();
+        }
+    }, [nextTemplate]);
 
     function applyTemplate(value: string) {
         setTemplate(value);
@@ -143,7 +172,19 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
 
         form.submit(role === null ? store() : update(role.id), {
             preserveScroll: true,
-            onSuccess: () => form.setDefaults(),
+            onSuccess: (page) => {
+                const saved = page.props.role as SavedRole | null | undefined;
+
+                // The server may have changed what was sent (spaces in the
+                // name, view permissions); that is no change of someone else.
+                if (role !== null && saved) {
+                    const { name, permissions } = saved;
+
+                    setVersion(saved.version);
+                    setData({ name, permissions });
+                    setDefaults({ name, permissions });
+                }
+            },
         });
     }
 
@@ -197,7 +238,7 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
                 actions={
                     role !== null && (
                         <>
-                            {findTemplate(String(role.id)) && (
+                            {can.copy && (
                                 <Button
                                     variant="outline"
                                     href={create({ query: { from: role.id } })}
@@ -220,7 +261,14 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
 
             {editor.readOnlyReason && (
                 <Alert
-                    title={t(`admin.roles.readOnly.${editor.readOnlyReason}`)}
+                    title={[
+                        t(`admin.roles.readOnly.${editor.readOnlyReason}`),
+                        editor.readOnlyReason === 'built_in' && can.copy
+                            ? t('admin.roles.copyAdvice')
+                            : '',
+                    ]
+                        .join(' ')
+                        .trim()}
                 />
             )}
 
@@ -238,17 +286,13 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
                 />
             )}
 
-            <ResourceForm<{ name: string; template: string }>
+            <ResourceForm<{ name: string }>
                 stickyActions
-                values={{ name: form.data.name, template }}
+                values={{ name: form.data.name }}
                 errors={errors}
-                onChange={(name, value) => {
-                    if (name === 'template') {
-                        chooseTemplate(value);
-                    } else {
-                        form.setData((data) => ({ ...data, name: value }));
-                    }
-                }}
+                onChange={(_, name) =>
+                    form.setData((data) => ({ ...data, name }))
+                }
                 onSubmit={submit}
                 readOnly={!can.update}
                 isPending={form.processing}
@@ -277,35 +321,32 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
                                 autoComplete: 'off',
                                 required: can.update,
                             },
-                            ...(role === null
-                                ? [
-                                      {
-                                          type: 'select' as const,
-                                          name: 'template' as const,
-                                          label: t(
-                                              'admin.roles.fields.template',
-                                          ),
-                                          hint: t(
-                                              'admin.roles.fields.templateHelp',
-                                          ),
-                                          options: [
-                                              {
-                                                  value: NO_TEMPLATE,
-                                                  label: t(
-                                                      'admin.roles.fields.templateEmpty',
-                                                  ),
-                                              },
-                                              ...templates.map(
-                                                  ({ value, label }) => ({
-                                                      value,
-                                                      label,
-                                                  }),
-                                              ),
-                                          ],
-                                      },
-                                  ]
-                                : []),
                         ],
+                        footer: role === null && (
+                            <SelectField
+                                ref={templateRef}
+                                name="template"
+                                label={t('admin.roles.fields.template')}
+                                description={t(
+                                    'admin.roles.fields.templateHelp',
+                                )}
+                                value={template}
+                                disabled={form.processing}
+                                onChange={chooseTemplate}
+                                options={[
+                                    {
+                                        value: NO_TEMPLATE,
+                                        label: t(
+                                            'admin.roles.fields.templateEmpty',
+                                        ),
+                                    },
+                                    ...templates.map(({ value, label }) => ({
+                                        value,
+                                        label,
+                                    })),
+                                ]}
+                            />
+                        ),
                     },
                     {
                         id: 'access',
@@ -324,7 +365,13 @@ export function RoleForm({ editor, copyFrom = null }: RoleFormProps) {
                                         permissions,
                                     }))
                                 }
-                                error={errors.permissions}
+                                // Gone while saving, so that the same error
+                                // is announced again.
+                                error={
+                                    form.processing
+                                        ? undefined
+                                        : errors.permissions
+                                }
                                 disabled={form.processing}
                                 readOnly={!can.update}
                             />

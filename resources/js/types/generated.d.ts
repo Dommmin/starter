@@ -1084,6 +1084,7 @@ declare namespace App {
                 export type RoleAbilitiesData = {
                     update: boolean;
                     delete: boolean;
+                    copy: boolean;
                 };
                 export type RoleEditorData = {
                     role: App.Data.Admin.Roles.RoleFormData | null;

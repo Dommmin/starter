@@ -70,6 +70,33 @@ export function applyLevel(
     );
 }
 
+/** The view permissions that anything else of the section brings. */
+function requiredPermissions(section: Section): string[] {
+    return section.full.filter(
+        (name) =>
+            name === `${section.id}.view_any` || name === `${section.id}.view`,
+    );
+}
+
+/** The selection as the server stores it (`PermissionCatalog::normalize()`). */
+export function normalizeSelection(
+    sections: Section[],
+    selected: string[],
+): string[] {
+    const names = sections.flatMap((section) => {
+        const own = section.full.filter((name) => selected.includes(name));
+
+        return own.length === 0
+            ? []
+            : [...own, ...requiredPermissions(section)];
+    });
+    const entersPanel = names.length > 0 || selected.includes('panel.access');
+
+    return [
+        ...new Set([...names, ...(entersPanel ? ['panel.access'] : [])]),
+    ].sort();
+}
+
 /**
  * The selection after ticking or unticking single permissions of one section;
  * `ticked` lists the ticked ones. Mirrors `PermissionCatalog::normalize()`:
@@ -81,10 +108,7 @@ export function selectPermissions(
     selected: string[],
     ticked: string[],
 ): string[] {
-    const required = section.full.filter(
-        (name) =>
-            name === `${section.id}.view_any` || name === `${section.id}.view`,
-    );
+    const required = requiredPermissions(section);
     const isViewUnticked = required.some(
         (name) => selected.includes(name) && !ticked.includes(name),
     );

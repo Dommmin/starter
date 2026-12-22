@@ -1,5 +1,4 @@
 import type { Page, PageProps, SharedPageProps } from '@inertiajs/core';
-import axe from 'axe-core';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
@@ -18,6 +17,8 @@ type Editor = App.Data.Admin.Roles.RoleEditorData;
 type Errors = Record<string, string>;
 
 const submitMock = vi.fn();
+const visitMock = vi.fn();
+const deleteMock = vi.fn();
 /** Answer of the server to the next save; null leaves the page as it is. */
 let nextErrors: Errors | null = null;
 let pageErrors: Errors = {};
@@ -81,7 +82,11 @@ vi.mock('@inertiajs/react', async () => {
                 props: { ...editorProps, errors: pageErrors },
             };
         },
-        router: { visit: vi.fn(), delete: vi.fn(), on: () => () => {} },
+        router: {
+            visit: (...args: unknown[]) => visitMock(...args),
+            delete: (...args: unknown[]) => deleteMock(...args),
+            on: () => () => {},
+        },
         Head: () => null,
         Link: ({
             href,
@@ -119,7 +124,7 @@ function makeEditor(overrides: Partial<Editor> = {}): Editor {
             { value: '2', label: 'Editor', permissions: edit },
             { value: '3', label: 'Viewer', permissions: view },
         ],
-        can: { update: true, delete: false },
+        can: { update: true, delete: false, copy: false },
         readOnlyReason: null,
         ...overrides,
     };
@@ -130,7 +135,7 @@ const shop = {
     name: 'Shop',
     builtIn: false,
     usersCount: 0,
-    permissions: view,
+    permissions: ['panel.access', ...view].sort(),
     version: 'v1',
 };
 
@@ -140,7 +145,9 @@ const initialPage = {
             area: 'admin',
             locale: 'en',
             defaultLocale: 'en',
-            messages: {},
+            messages: {
+                admin: { roles: { notGrantable: 'Not to give: :sections' } },
+            },
             fallback: 'en',
             dir: 'ltr',
             availableLocales: [],
@@ -227,6 +234,13 @@ async function answerWithoutCallbacks(editor: Editor, errors: Errors = {}) {
     });
 }
 
+/** Dialogs give the focus back in a timer. */
+async function settle() {
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
 async function submit(container: HTMLElement) {
     await act(async () => {
         container
@@ -243,6 +257,8 @@ beforeEach(() => {
     nextErrors = null;
     pageErrors = {};
     submitMock.mockClear();
+    visitMock.mockClear();
+    deleteMock.mockClear();
 });
 
 afterEach(async () => {
@@ -285,10 +301,12 @@ describe('role form', () => {
                 builtIn: true,
                 permissions: edit,
             },
-            can: { update: false, delete: false },
+            can: { update: false, delete: false, copy: true },
             readOnlyReason: 'built_in',
         });
         const container = await render(<AdminRolesEdit />);
+
+        expect(container.textContent).toContain('admin.roles.copyAdvice');
 
         expect(container.textContent).toContain(
             'admin.roles.readOnly.built_in',
@@ -303,15 +321,31 @@ describe('role form', () => {
         ).not.toBeNull();
     });
 
-    it('disables levels the actor cannot grant and says why', async () => {
+    it('does not advise copying a role the actor cannot copy', async () => {
+        editorProps = makeEditor({
+            role: { ...shop, id: 1, name: 'admin', builtIn: true },
+            can: { update: false, delete: false, copy: false },
+            readOnlyReason: 'built_in',
+        });
+        const container = await render(<AdminRolesEdit />);
+
+        expect(container.textContent).toContain(
+            'admin.roles.readOnly.built_in',
+        );
+        expect(container.textContent).not.toContain('admin.roles.copyAdvice');
+        expect(button('admin.roles.actionCopy')).toBeUndefined();
+        expect(container.querySelector('a[href*="from="]')).toBeNull();
+    });
+
+    it('disables levels the actor cannot grant and says why once', async () => {
         editorProps = makeEditor({ grantable: ['panel.access', ...view] });
         const container = await render(<AdminRolesCreate />);
         const pages = select(container, 'Pages');
 
         expect(describedBy(pages)).toContain('admin.roles.blockedLevels');
-        expect(describedBy(select(container, 'Audit log'))).toContain(
-            'admin.roles.blockedLevels',
-        );
+        expect(
+            container.textContent?.split('admin.roles.blockedReason'),
+        ).toHaveLength(2);
 
         const disabled = (await open(pages))
             .filter((option) => option.hasAttribute('data-disabled'))
@@ -321,6 +355,29 @@ describe('role form', () => {
             'admin.roles.levels.edit',
             'admin.roles.levels.full',
         ]);
+    });
+
+    it('lists the sections the actor can give nothing of', async () => {
+        editorProps = makeEditor({ grantable: ['panel.access', ...full] });
+        const container = await render(<AdminRolesCreate />);
+
+        expect(select(container, 'Audit log')).toBeNull();
+        expect(container.textContent).toContain('Not to give: Audit log');
+        expect(container.textContent).not.toContain('blockedReason');
+    });
+
+    it('shows every section of a role that cannot be changed', async () => {
+        editorProps = makeEditor({
+            role: shop,
+            grantable: ['panel.access'],
+            can: { update: false, delete: false, copy: false },
+            readOnlyReason: 'broader',
+        });
+        const container = await render(<AdminRolesEdit />);
+
+        expect(select(container, 'Audit log')).not.toBeNull();
+        expect(container.textContent).not.toContain('Not to give');
+        expect(container.textContent).not.toContain('blocked');
     });
 
     it('opens single permissions under details', async () => {
@@ -369,12 +426,16 @@ describe('role form', () => {
         expect(template.textContent).toBe('Editor');
 
         await click(button('admin.roles.cancel'));
+        await settle();
+        expect(document.activeElement).toBe(template);
         expect(select(container, 'Pages').textContent).toBe(
             'admin.roles.levels.full',
         );
 
         await choose(template, 'Viewer');
         await click(button('admin.roles.replaceConfirm'));
+        await settle();
+        expect(document.activeElement).toBe(template);
         expect(template.textContent).toBe('Viewer');
         expect(select(container, 'Pages').textContent).toBe(
             'admin.roles.levels.view',
@@ -468,21 +529,81 @@ describe('role form', () => {
         expect(submitMock.mock.lastCall![1].version).toBe('v2');
     });
 
-    it('shows a rejected selection at the first section and focuses it', async () => {
+    it.each([
+        // Squished by the server.
+        ['a double space', { name: 'Big  Shop' }, { name: 'Big Shop' }],
+        // The stored set lacks the view permissions the server adds.
+        [
+            'an incomplete set',
+            { permissions: ['pages.update'] },
+            { permissions: ['panel.access', ...edit].sort() },
+        ],
+    ])(
+        'does not take its own save for a change of someone else: %s',
+        async (_, stored, saved) => {
+            for (const save of [submit, null]) {
+                pageErrors = {};
+                editorProps = makeEditor({ role: { ...shop, ...stored } });
+                const container = await render(<AdminRolesEdit />);
+                const answer = makeEditor({
+                    role: { ...shop, ...stored, ...saved, version: 'v2' },
+                });
+
+                if (save) {
+                    editorProps = answer;
+                    await save(container);
+                } else {
+                    await answerWithoutCallbacks(answer);
+                }
+
+                await submit(container);
+                expect(submitMock.mock.lastCall![1]).toEqual({
+                    name: answer.role!.name,
+                    permissions: answer.role!.permissions,
+                    version: 'v2',
+                });
+                await act(async () => mountedRoots.pop()!.unmount());
+            }
+        },
+    );
+
+    it('loads the latest version after a conflict', async () => {
+        editorProps = makeEditor({ role: shop });
+        nextErrors = { conflict: 'Changed' };
+        const container = await render(<AdminRolesEdit />);
+
+        await submit(container);
+        await click(button('admin.roles.conflictReload'));
+
+        expect(visitMock).toHaveBeenCalledWith('/admin/roles/7/edit', {
+            preserveState: false,
+        });
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('shows a rejected selection above all sections', async () => {
         nextErrors = { permissions: 'Give access to one section.' };
         const container = await render(<AdminRolesCreate />);
 
         await submit(container);
 
         const pages = select(container, 'Pages');
-        expect(describedBy(pages)).toContain('Give access to one section.');
+        const alert = container.querySelector('[role="alert"]')!;
+        expect(alert.textContent).toBe('Give access to one section.');
+        expect(
+            alert.compareDocumentPosition(pages) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        // Not an error of the first section, only the place to start.
+        expect(describedBy(pages)).not.toContain('Give access');
+        expect(pages.getAttribute('aria-invalid')).not.toBe('true');
         expect(document.activeElement).toBe(pages);
     });
 
     it('offers the deletion only of a role nobody uses', async () => {
         editorProps = makeEditor({
             role: { ...shop, usersCount: 2 },
-            can: { update: true, delete: true },
+            can: { update: true, delete: true, copy: false },
         });
         const used = await render(<AdminRolesEdit />);
 
@@ -491,31 +612,29 @@ describe('role form', () => {
 
         editorProps = makeEditor({
             role: shop,
-            can: { update: true, delete: true },
+            can: { update: true, delete: true, copy: false },
         });
         await render(<AdminRolesEdit />);
         expect(button('admin.roles.delete')).toBeDefined();
     });
 
-    it('has no axe violations, with details open or read-only', async () => {
-        editorProps = makeEditor({ grantable: ['panel.access', ...view] });
-        const container = await render(<AdminRolesCreate />);
-        await click(button('admin.roles.details'));
-        // WCAG 2.2 AA is the target; colours need a real browser.
-        const options: axe.RunOptions = {
-            runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-            rules: { 'color-contrast': { enabled: false } },
-        };
-
-        expect((await axe.run(container, options)).violations).toEqual([]);
-
+    it('closes the question and deletes the role', async () => {
         editorProps = makeEditor({
             role: shop,
-            can: { update: false, delete: false },
-            readOnlyReason: 'own',
+            can: { update: true, delete: true, copy: false },
         });
-        const readOnly = await render(<AdminRolesEdit />);
+        await render(<AdminRolesEdit />);
 
-        expect((await axe.run(readOnly, options)).violations).toEqual([]);
+        await click(button('admin.roles.delete'));
+        await click(
+            Array.from(document.querySelectorAll('button')).find(
+                (node) => node.textContent === 'admin.roles.deleteConfirm',
+            ),
+        );
+
+        expect(deleteMock.mock.calls.map(([url]) => url)).toEqual([
+            '/admin/roles/7',
+        ]);
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 });

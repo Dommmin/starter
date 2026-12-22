@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Support\Permissions\GeneratedPermissions;
 use App\Support\Permissions\PermissionCatalog;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 function permissionSection(string $id): PermissionSectionData
@@ -47,13 +48,27 @@ test('the queue monitor is a full ability of the system section', function () {
         ->and($system->full)->toBe(['horizon.view']);
 });
 
-test('the sections follow the enum and generated resources come last', function () {
+test('editing never brings an ability nobody decided about', function () {
+    config(['permissions.resources' => ['widgets' => ['owned' => true, 'export' => true]]]);
+
+    $abilities = collect((new PermissionCatalog)->sections())
+        ->flatMap(fn (PermissionSectionData $section): array => array_diff($section->edit, $section->view))
+        ->map(fn (string $name): string => Str::after($name, '.'))
+        ->unique()
+        ->values()
+        ->all();
+
+    // A new ability lands in "edit" by default: add it here or to FULL_ABILITIES.
+    expect($abilities)->toEqualCanonicalizing(['create', 'update', 'publish', 'reorder', 'retry', 'moderate']);
+});
+
+test('the sections follow the enum, then generated resources and the queue monitor', function () {
     config(['permissions.resources' => ['widgets' => ['owned' => false, 'export' => false]]]);
 
     $ids = array_column((new PermissionCatalog)->sections(), 'id');
 
-    expect(array_slice($ids, 0, 3))->toBe(['system', 'pages', 'articles'])
-        ->and(array_slice($ids, -3))->toBe(['users', 'roles', 'widgets']);
+    expect(array_slice($ids, 0, 3))->toBe(['pages', 'articles', 'faqs'])
+        ->and(array_slice($ids, -4))->toBe(['users', 'roles', 'widgets', 'system']);
 });
 
 test('every section of the starter has a label in every panel language', function (string $locale) {
@@ -74,6 +89,7 @@ test('normalizing adds only abilities that exist', function (array $selected, ar
 })->with([
     'a section without view' => [['projects.update', 'projects.update'], ['panel.access', 'projects.update', 'projects.view_any']],
     'a section without view abilities' => [['roles.manage'], ['panel.access', 'roles.manage']],
+    'the panel alone' => [['panel.access'], ['panel.access']],
     'nothing' => [[], []],
     'unknown names' => [['projects.view', 'nope'], []],
 ]);

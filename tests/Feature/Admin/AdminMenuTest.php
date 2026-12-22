@@ -172,3 +172,13 @@ test('the menu is shared with panel pages only', function () {
             ->has('adminMenu.footer')
             ->where('adminMenu.groups.0.items.0.label', __('admin.dashboard', [], 'pl')));
 });
+
+test('every icon of the menu is mapped', function () {
+    $source = file_get_contents(resource_path('js/lib/admin-menu-icons.ts'));
+    preg_match('/const adminMenuIcons[^=]*= \{(.*?)\n\};/s', (string) $source, $map);
+    preg_match_all("/^\s+'?([a-z0-9-]+)'?:/m", $map[1] ?? '', $mapped);
+
+    $used = array_unique(array_map(fn (MenuNode $node): string => $node->icon, menuNodes()));
+
+    expect(array_values(array_diff($used, $mapped[1])))->toBe([]);
+});

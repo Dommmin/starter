@@ -166,7 +166,7 @@ test('an admin browses the audit log filtered by action, newest first', function
             ->where('items.0.changes.0.old', 'Old title')
             ->where('items.0.changes.0.new', 'New title')
             ->where('items.0.changes.0.redacted', false)
-            ->where('auth.can.viewAudit', true)
+            ->where('adminMenu.groups', menuHasEntry('audit'))
         );
 
     $this->actingAs($admin)->get(route('admin.audit.index', ['action' => 'page.created']))
@@ -187,7 +187,7 @@ test('editors and users without a panel role cannot open the audit log', functio
     $editor = User::factory()->editor()->create();
     $this->actingAs($editor)->get(route('admin.audit.index'))->assertForbidden();
     $this->actingAs($editor)->get(route('admin.pages.index'))
-        ->assertInertia(fn (Assert $inertia) => $inertia->where('auth.can.viewAudit', false));
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('adminMenu.groups', menuHasEntry('audit', false)));
 
     $this->actingAs(User::factory()->create())->get(route('admin.audit.index'))->assertForbidden();
 

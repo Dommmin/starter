@@ -36,6 +36,11 @@ declare module '@inertiajs/core' {
             turnstile?: { siteKey: string };
             /** Public area, module on: addresses of the results page and the suggestions. */
             search?: { url: string; suggestionsUrl: string };
+            /** Admin area, signed in: the panel menu the user may see. */
+            adminMenu?: {
+                groups: App.Data.Admin.Menu.AdminMenuGroupData[];
+                footer: App.Data.Admin.Menu.AdminMenuItemData[];
+            };
             /** Admin area only, when config/modules.php turns something off. */
             disabledModules?: string[];
             /** Present (true) only on the public demo. */

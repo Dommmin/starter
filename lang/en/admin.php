@@ -247,8 +247,7 @@ return [
         'openSearch' => 'Search and jump to a module',
         'theme' => 'Theme',
         'language' => 'Language',
-        'roleAdmin' => 'Administrator',
-        'roleEditor' => 'Editor',
+        'submenu' => 'Submenu',
         'viewSite' => 'View site',
     ],
 

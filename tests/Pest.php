@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 /*
@@ -47,4 +48,13 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Assertion for the shared `adminMenu.groups` prop: whether the sidebar offers
+ * the entry.
+ */
+function menuHasEntry(string $id, bool $expected = true): Closure
+{
+    return fn (Collection $groups): bool => $groups->pluck('items')->flatten(1)->contains('id', $id) === $expected;
 }

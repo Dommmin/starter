@@ -13,11 +13,7 @@ use App\Data\Seo\SeoOrganizationData;
 use App\Enums\Module;
 use App\Enums\Permission;
 use App\Models\Article;
-use App\Models\AuditLog;
-use App\Models\ContactMessage;
-use App\Models\NewsletterSubscriber;
 use App\Models\Page;
-use App\Models\Redirect;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Contact\ContactFormRepository;
@@ -119,13 +115,7 @@ class HandleInertiaRequests extends Middleware
                 'registerUrl' => Route::has('register') ? $this->urlGenerator->url('register') : null,
                 'can' => [
                     'accessAdminPanel' => $request->user()?->hasPermission(Permission::PanelAccess) ?? false,
-                    'manageUsers' => $request->user()?->can('viewAny', User::class) ?? false,
-                    'viewAudit' => $request->user()?->can('viewAny', AuditLog::class) ?? false,
                     'manageSiteSettings' => $request->user()?->can('update', SiteSetting::class) ?? false,
-                    'manageTrash' => $request->user()?->can('viewTrashed', Page::class) ?? false,
-                    'viewContactMessages' => $request->user()?->can('viewAny', ContactMessage::class) ?? false,
-                    'manageRedirects' => $request->user()?->can('viewAny', Redirect::class) ?? false,
-                    'manageNewsletter' => $request->user()?->can('viewAny', NewsletterSubscriber::class) ?? false,
                     'useAssistantChat' => $request->user()?->can('use-assistant-chat') ?? false,
                     'manageApiTokens' => Module::ArticleApi->isEnabled() && ($request->user()?->can('create', Article::class) ?? false),
                 ],

@@ -707,6 +707,23 @@ declare namespace App {
                     url: string;
                 };
             }
+            namespace Menu {
+                export type AdminMenuGroupData = {
+                    id: string;
+                    label: string | null;
+                    defaultOpen: boolean;
+                    items: App.Data.Admin.Menu.AdminMenuItemData[];
+                };
+                export type AdminMenuItemData = {
+                    id: string;
+                    label: string;
+                    href: string;
+                    icon: string;
+                    keywords: string[];
+                    searchOnly: boolean;
+                    children: App.Data.Admin.Menu.AdminMenuItemData[];
+                };
+            }
             namespace Navigation {
                 export type MenuAbilitiesData = {
                     create: boolean;

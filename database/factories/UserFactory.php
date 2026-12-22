@@ -88,7 +88,7 @@ class UserFactory extends Factory
      * Give the created account the panel role. The roles live in the database
      * (seeded by the migration), so the role is assigned after the insert.
      */
-    private function withRole(UserRole $role): static
+    public function withRole(UserRole $role): static
     {
         return $this->afterCreating(fn (User $user) => $user->assignRole($role->value));
     }

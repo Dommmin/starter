@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Actions\Seo\BuildFeed;
+use App\Data\Admin\Menu\AdminMenuGroupData;
+use App\Data\Admin\Menu\AdminMenuItemData;
 use App\Data\Consent\ConsentData;
 use App\Data\Contact\ContactFormData;
 use App\Data\Navigation\NavigationData;
@@ -26,6 +28,7 @@ use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
 use App\Services\Turnstile\TurnstileVerifier;
+use App\Support\AdminMenu\BuildAdminMenu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -59,6 +62,7 @@ class HandleInertiaRequests extends Middleware
         protected CookieConsent $consent,
         protected BuildFeed $feed,
         protected TurnstileVerifier $turnstile,
+        protected BuildAdminMenu $adminMenu,
     ) {}
 
     /**
@@ -136,6 +140,7 @@ class HandleInertiaRequests extends Middleware
             ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
             ...$this->designSystemShowcase($i18n['area']),
+            ...$this->panelMenu($request, $i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
             ...($i18n['area'] === 'public' && $this->turnstile->siteKey() !== null ? ['turnstile' => ['siteKey' => $this->turnstile->siteKey()]] : []),
             ...($i18n['area'] === 'admin' && Module::disabled() !== [] ? ['disabledModules' => Module::disabled()] : []),
@@ -161,6 +166,22 @@ class HandleInertiaRequests extends Middleware
         }
 
         return ['designSystemUrl' => route('admin.design-system', absolute: false)];
+    }
+
+    /**
+     * The panel menu the signed-in user may see.
+     *
+     * @return array{adminMenu?: \Closure(): array{groups: list<AdminMenuGroupData>, footer: list<AdminMenuItemData>}}
+     */
+    protected function panelMenu(Request $request, string $area): array
+    {
+        $user = $request->user();
+
+        if ($area !== 'admin' || $user === null) {
+            return [];
+        }
+
+        return ['adminMenu' => fn (): array => $this->adminMenu->handle($user)];
     }
 
     /**

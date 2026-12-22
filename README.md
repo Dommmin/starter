@@ -25,6 +25,8 @@ Wszystkie konta demo mają lokalne hasło `password`; adresy są syntetyczne (`e
 | `user@example.com` | bez roli | Ustawienia konta, brak dostępu do panelu |
 | `piotr.zak@example.com` | bez roli, niezweryfikowane | Ekran weryfikacji e-maila |
 
+Dostęp do panelu wynika z roli także w `local`. Własnemu kontu nadasz ją komendą `make artisan ARGS='app:user-role email@example.com admin'` (`admin`, `editor`, `viewer` albo `none`); jeśli baza nie ma jeszcze ról i uprawnień, najpierw uruchom `make seed`.
+
 Seed wypełnia każdy ekran: co najmniej 16 rekordów na listach panelu (2 strony), statusy szkic/zaplanowany/opublikowany, media quarantine/clean/rejected, wiadomości pending/sent/failed, treści en/pl/de z brakującymi tłumaczeniami, długie tytuły i znaki wielobajtowe, przekierowania 301 starych slugów (`PageSeeder::REDIRECTS`, `ArticleSeeder::REDIRECTS`), menu z podmenu w trzech językach, sekcje strony głównej w innej kolejności (en) i z ukrytymi sekcjami (de) oraz dziennik zdarzeń. Sekret 2FA i kody są syntetyczne; `app:init-project --remove-demo` usuwa nieedytowane dane demo.
 
 Domyślne adresy: aplikacja `http://localhost:8080`, Vite/HMR `http://localhost:5173`, skrzynka Mailpit `http://localhost:8025`. Używaj `localhost`, aby origin HMR i cookies były spójne. Lokalny HTTP na localhost obsługuje secure-context APIs przeglądarki; certyfikaty i domeny Herda nie są potrzebne.
@@ -209,7 +211,7 @@ Jeżeli po konfiguracji IDE nadal wyświetla jedynie powiadomienie o brakującym
 | `scheduler` | Jeden schedule:work                                                |
 | `mailpit`   | Mailpit 1.27, lokalny SMTP i podgląd wiadomości                    |
 
-Dashboard Horizon: `http://localhost:8080/horizon` (lokalnie każdy zalogowany użytkownik, poza local tylko administrator). Readiness: `/health/ready`. SMTP nie ma fallbacku do realnego dostawcy. Baza danych, Redis, SMTP i FPM nie publikują portów hosta. Web, Vite i Mailpit nasłuchują tylko na loopback.
+Dashboard Horizon: `http://localhost:8080/horizon` (tylko administrator, także lokalnie). Readiness: `/health/ready`. SMTP nie ma fallbacku do realnego dostawcy. Baza danych, Redis, SMTP i FPM nie publikują portów hosta. Web, Vite i Mailpit nasłuchują tylko na loopback.
 
 `compose.yaml` opisuje usługi i wolumeny, `docker/local/` zawiera obraz, konfigurację PHP/Nginx i entrypoint. `.dockerignore` ogranicza kontekst budowy do plików runtime — kod, dane i sekrety nie trafiają do obrazu. Runtime jest developerski, nie służy do publikowania produkcji.
 

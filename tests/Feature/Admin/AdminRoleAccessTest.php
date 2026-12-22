@@ -46,18 +46,12 @@ test('admins can open the panel and the user list', function () {
     $this->actingAs($admin)->get(route('admin.users.index'))->assertOk();
 });
 
-test('the local environment grants panel access to users without a role', function () {
+test('the local environment gives no panel access to users without a role', function () {
     $this->app['env'] = 'local';
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get(route('admin.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('auth.user.role', null)
-            ->where('adminMenu', menuHasEntry('users'))
-        );
-
-    $this->actingAs($user)->get(route('admin.users.index'))->assertOk();
+    $this->actingAs($user)->get(route('admin.index'))->assertForbidden();
+    $this->actingAs($user)->get(route('admin.users.index'))->assertForbidden();
 });
 
 test('the role attribute is not mass assignable', function () {

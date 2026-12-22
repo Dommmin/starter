@@ -76,7 +76,7 @@ Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytk
 
 Operacje spoza uprawnień roli są w panelu niedostępne, a serwer i tak je odrzuca.
 
-> **Uwaga przy testach lokalnych:** w środowisku `local` każde zalogowane konto ma pełne prawa administratora. Ograniczenia ról sprawdzaj na stagingu.
+> **Lokalnie:** role działają tak samo jak na serwerze. Konto bez roli nie ma dostępu do panelu; rolę nadasz komendą `make artisan ARGS='app:user-role email@example.com admin'` (`admin`, `editor`, `viewer` albo `none`).
 
 ## Pulpit
 

@@ -116,7 +116,7 @@ HEAD `build/deps-update-2026-12`; niewypchnięta, bez commita). Decyzja:
   `.ai/rules/security-auth.md`, `docs/foundation/01-architecture-and-modularity.md`,
   `docs/foundation/07-package-decision-record.md`, `docs/panel/README.md`,
   `compose.e2e.yaml`.
-- Uwaga: w `local` każdy zalogowany user ma pełne prawa — testy ról na `e2e`/stagingu.
+- Od 2026-12-22 `local` nie nadaje wszystkich uprawnień: o dostępie decyduje rola.
 
 ### 1.2 Konwencja markdown (z bloga) — treść artykułów i stron
 
@@ -335,7 +335,6 @@ Infection (mutation testing), Enlightn/PHP Insights/Semgrep, visual regression
 
 - Konwersja markdown → format docelowy artykułów: największa niewiadoma
   (bloki kodu, surowy HTML w postach bloga). Spike pierwszy.
-- `local` env: każdy zalogowany = admin; role testować na stagingu.
 - `TODO.md` i `STATE.md` bywają nieaktualne — źródłem prawdy jest kod
   i docs/foundation.
 - Budżety bundle (`bundle-budget.json`) — nie podnosić bez review; nowe

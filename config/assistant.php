@@ -19,6 +19,19 @@ return [
     'enabled' => (bool) env('AI_FEATURES_ENABLED', false),
 
     /*
+    | Models of the OpenRouter select on the System page that we recommend,
+    | model id => key of the short note in `admin.ai.recommendations`. A
+    | model that OpenRouter no longer lists is ignored. Review the list when
+    | prices or models change (docs/superpowers/plans P4 test, 2026-12-22).
+    */
+    'openrouter' => [
+        'recommended' => [
+            'deepseek/deepseek-v4.1-flash-1214' => 'bestValue',
+            'openai/gpt-6-luna' => 'fewestTokens',
+        ],
+    ],
+
+    /*
     | Per-feature switches, keyed by App\Enums\AssistantFeature values.
     | `reply_draft` and `message_classification` send personal data and are
     | off unless enabled.

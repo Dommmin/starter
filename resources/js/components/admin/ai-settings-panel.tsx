@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
     Alert,
     Button,
@@ -25,7 +25,18 @@ type AiSettingsValues = {
 
 export type AiSettingsPanelProps = {
     ai: App.Data.Admin.System.AiSettingsData;
+    /**
+     * Models OpenRouter offers; undefined until the panel asked for them
+     * (an optional prop), an empty list when OpenRouter did not answer.
+     */
+    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[];
 };
+
+function formatPrice(value: number | null): string {
+    return value === null
+        ? '?'
+        : `$${value.toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
+}
 
 /**
  * AI provider, model and API key of the System page; the server says which
@@ -34,7 +45,10 @@ export type AiSettingsPanelProps = {
  * configuration or none). Saving and removing ask for the password (423
  * handled globally by PasswordConfirmationModal).
  */
-export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
+export function AiSettingsPanel({
+    ai,
+    openRouterModels,
+}: AiSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
@@ -53,6 +67,34 @@ export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
         ai.hasPanelKey &&
         form.data.provider === ai.provider &&
         (!option?.usesUrl || form.data.url === (ai.url ?? ''));
+    const modelsWanted = form.data.provider === 'openrouter';
+
+    // The OpenRouter list is loaded only once the provider is chosen.
+    useEffect(() => {
+        if (modelsWanted && openRouterModels === undefined) {
+            router.reload({ only: ['openRouterModels'] });
+        }
+    }, [modelsWanted, openRouterModels]);
+
+    const modelOptions = useMemo(() => {
+        const models = openRouterModels ?? [];
+        const options = models.map((model) => ({
+            value: model.id,
+            label: `${model.recommended ? '★ ' : ''}${model.name} · ${formatPrice(model.promptPerMillion)} / ${formatPrice(model.completionPerMillion)}${model.supportsTools ? '' : ` · ${t('admin.ai.noToolsSuffix')}`}`,
+        }));
+
+        // A model saved earlier that the list no longer has stays selectable.
+        return form.data.model !== '' &&
+            !models.some((model) => model.id === form.data.model)
+            ? [{ value: form.data.model, label: form.data.model }, ...options]
+            : options;
+    }, [openRouterModels, form.data.model, t]);
+    const chosenModel = openRouterModels?.find(
+        (model) => model.id === form.data.model,
+    );
+    // Only a real list makes a select; a saved model alone would hide the
+    // text field while the list loads or when OpenRouter did not answer.
+    const showModelSelect = modelsWanted && (openRouterModels?.length ?? 0) > 0;
     const keyRequired = Boolean(option?.requiresKey) && !keepsKey;
     const status = ai.hasPanelSettings
         ? t('admin.ai.statusPanel')
@@ -122,22 +164,56 @@ export function AiSettingsPanel({ ai }: AiSettingsPanelProps) {
                         error={form.errors.provider}
                         required
                     />
-                    <TextField
-                        name="model"
-                        label={t('admin.ai.model')}
-                        value={form.data.model}
-                        onChange={(value) => form.setData('model', value)}
-                        description={
-                            form.data.provider === 'azure'
-                                ? t('admin.ai.azureModelHint')
-                                : option?.requiresModel
-                                  ? t('admin.ai.modelRequiredHint')
-                                  : t('admin.ai.modelHint')
-                        }
-                        error={form.errors.model}
-                        required={option?.requiresModel}
-                        autoComplete="off"
-                    />
+                    {showModelSelect ? (
+                        <>
+                            <SelectField
+                                name="model"
+                                label={t('admin.ai.model')}
+                                value={form.data.model}
+                                onChange={(value) =>
+                                    form.setData('model', value)
+                                }
+                                options={modelOptions}
+                                placeholder={t('admin.ai.modelPlaceholder')}
+                                description={
+                                    chosenModel?.recommended
+                                        ? t(
+                                              `admin.ai.recommendations.${chosenModel.recommended}`,
+                                          )
+                                        : t('admin.ai.modelsHint')
+                                }
+                                error={form.errors.model}
+                            />
+                            {chosenModel && !chosenModel.supportsTools && (
+                                <Alert
+                                    title={t('admin.ai.noToolsTitle')}
+                                    description={t(
+                                        'admin.ai.noToolsDescription',
+                                    )}
+                                />
+                            )}
+                        </>
+                    ) : (
+                        <TextField
+                            name="model"
+                            label={t('admin.ai.model')}
+                            value={form.data.model}
+                            onChange={(value) => form.setData('model', value)}
+                            description={
+                                form.data.provider === 'azure'
+                                    ? t('admin.ai.azureModelHint')
+                                    : option?.requiresModel
+                                      ? t('admin.ai.modelRequiredHint')
+                                      : modelsWanted &&
+                                          openRouterModels !== undefined
+                                        ? t('admin.ai.modelsUnavailable')
+                                        : t('admin.ai.modelHint')
+                            }
+                            error={form.errors.model}
+                            required={option?.requiresModel}
+                            autoComplete="off"
+                        />
+                    )}
                     {option?.usesUrl && (
                         <TextField
                             name="url"

@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { AiSettingsPanel } from '@/components/admin/ai-settings-panel';
 import { I18nProvider } from '@/i18n';
 
+const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
+
 vi.mock('@inertiajs/react', () => ({
-    router: { delete: vi.fn(), on: () => () => {} },
+    router: { delete: vi.fn(), reload, on: () => () => {} },
     usePage: () => ({ props: {} }),
     useForm: <T extends Record<string, unknown>>(initial: T) => ({
         data: initial,
@@ -37,7 +39,14 @@ const initialPage = {
 const roots: Root[] = [];
 
 const providers: App.Data.Admin.System.AiProviderOptionData[] = (
-    ['anthropic', 'openai', 'ollama', 'openai-compatible', 'bedrock'] as const
+    [
+        'anthropic',
+        'openai',
+        'openrouter',
+        'ollama',
+        'openai-compatible',
+        'bedrock',
+    ] as const
 ).map((value) => ({
     value,
     requiresKey: value !== 'ollama',
@@ -55,7 +64,10 @@ type StoredSettings = Partial<App.Data.Admin.System.AiSettingsData> &
         | 'assistantEnabled'
     >;
 
-async function render(stored: StoredSettings) {
+async function render(
+    stored: StoredSettings,
+    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[],
+) {
     const ai: App.Data.Admin.System.AiSettingsData = {
         model: null,
         url: null,
@@ -72,12 +84,17 @@ async function render(stored: StoredSettings) {
     await act(async () => {
         root.render(
             <I18nProvider initialPage={initialPage}>
-                <AiSettingsPanel ai={ai} />
+                <AiSettingsPanel ai={ai} openRouterModels={openRouterModels} />
             </I18nProvider>,
         );
     });
 
     return container;
+}
+
+/** The model select trigger: the second combobox, after the provider. */
+function modelTrigger(container: HTMLElement): Element | undefined {
+    return container.querySelectorAll('button[role="combobox"]')[1];
 }
 
 function buttonLabels(container: HTMLElement): string[] {
@@ -161,5 +178,102 @@ describe('AiSettingsPanel', () => {
         expect(input('region')).toBeNull();
         expect(container.textContent).toContain('admin.ai.statusPanel');
         expect(buttonLabels(container)).toContain('admin.ai.remove');
+    });
+    describe('OpenRouter model list', () => {
+        const stored = {
+            provider: 'openrouter',
+            hasPanelKey: true,
+            environmentConfigured: false,
+            assistantEnabled: true,
+            model: 'vendor/good',
+        } as const;
+        const models: App.Data.Admin.System.OpenRouterModelData[] = [
+            {
+                id: 'vendor/good',
+                name: 'Good model',
+                promptPerMillion: 0.13,
+                completionPerMillion: 0.59,
+                supportsTools: true,
+                recommended: 'bestValue',
+            },
+            {
+                id: 'vendor/plain',
+                name: 'Plain model',
+                promptPerMillion: 0.5,
+                completionPerMillion: null,
+                supportsTools: false,
+                recommended: null,
+            },
+        ];
+
+        it('asks for the list once OpenRouter is the provider and keeps the text field meanwhile', async () => {
+            reload.mockClear();
+
+            const container = await render(stored);
+
+            expect(reload).toHaveBeenCalledWith({
+                only: ['openRouterModels'],
+            });
+            expect(
+                container.querySelector('input[name="model"]'),
+            ).not.toBeNull();
+        });
+
+        it('does not ask for the list of another provider', async () => {
+            reload.mockClear();
+
+            await render({ ...stored, provider: 'openai', model: null });
+
+            expect(reload).not.toHaveBeenCalled();
+        });
+
+        it('shows a select with prices and our recommendation', async () => {
+            const container = await render(stored, models);
+            const trigger = modelTrigger(container);
+
+            expect(container.querySelector('input[name="model"]')).toBeNull();
+            expect(trigger?.textContent).toContain(
+                '★ Good model · $0.13 / $0.59',
+            );
+            expect(container.textContent).toContain(
+                'admin.ai.recommendations.bestValue',
+            );
+            expect(container.textContent).not.toContain(
+                'admin.ai.noToolsTitle',
+            );
+        });
+
+        it('warns about a model without tool calling', async () => {
+            const container = await render(
+                { ...stored, model: 'vendor/plain' },
+                models,
+            );
+
+            expect(container.textContent).toContain('admin.ai.noToolsTitle');
+            expect(container.textContent).toContain('admin.ai.noToolsSuffix');
+            expect(container.textContent).toContain('$0.5 / ?');
+        });
+
+        it('keeps a saved model that the list no longer has selectable', async () => {
+            const container = await render(
+                { ...stored, model: 'vendor/retired' },
+                models,
+            );
+
+            expect(modelTrigger(container)?.textContent).toContain(
+                'vendor/retired',
+            );
+        });
+
+        it('falls back to the text field with a hint when OpenRouter did not answer', async () => {
+            const container = await render(stored, []);
+
+            expect(
+                container.querySelector('input[name="model"]'),
+            ).not.toBeNull();
+            expect(container.textContent).toContain(
+                'admin.ai.modelsUnavailable',
+            );
+        });
     });
 });

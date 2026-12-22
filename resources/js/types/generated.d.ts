@@ -2352,16 +2352,16 @@ declare namespace App {
             | 'services';
         export type HomeSectionType =
             | 'hero'
+            | 'services'
             | 'features'
-            | 'faq'
-            | 'testimonials'
-            | 'latest_articles'
-            | 'contact'
-            | 'cta'
             | 'portfolio'
             | 'team'
             | 'pricing'
-            | 'services';
+            | 'testimonials'
+            | 'latest_articles'
+            | 'faq'
+            | 'contact'
+            | 'cta';
         export type LaunchCheck =
             | 'admin_two_factor'
             | 'test_mail'

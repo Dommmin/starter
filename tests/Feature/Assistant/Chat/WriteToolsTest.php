@@ -64,6 +64,16 @@ test('creates a page as a draft with one create entry in the set', function () {
         ->and($entries->first()->subject_id)->toBe($page->id);
 });
 
+test('leaves out a first heading that only repeats the page title', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $repeated = saveDraft(new SavePageDraftTool($context), ['title' => 'Studio', 'body_markdown' => "## studio\n\nThree people.\n\n## Team"]);
+    $other = saveDraft(new SavePageDraftTool($context), ['title' => 'About', 'body_markdown' => "## Who we are\n\nThree people."]);
+
+    expect(PageTranslation::query()->where('page_id', $repeated['id'])->value('body_markdown'))->toBe("Three people.\n\n## Team")
+        ->and(PageTranslation::query()->where('page_id', $other['id'])->value('body_markdown'))->toBe("## Who we are\n\nThree people.");
+});
+
 test('updates a draft page in place with one update entry', function () {
     $user = User::factory()->editor()->create();
     $page = Page::factory()->create();

@@ -366,4 +366,28 @@ describe('DashboardOverview', () => {
             ).map((link) => link.textContent),
         ).toContain('admin.overview.emptyAction');
     });
+
+    it('leads to the pages when only they may be planned', async () => {
+        const container = await render(
+            makeOverview({
+                articles: null,
+                publishing: null,
+                attention: {
+                    ...makeOverview().attention!,
+                    failedMessages: null,
+                    quarantinedMedia: null,
+                    scheduledSoon: 2,
+                },
+            }),
+        );
+
+        expect(
+            Array.from(container.querySelectorAll('a')).filter((link) =>
+                link.getAttribute('href')?.startsWith('/admin/articles?'),
+            ),
+        ).toEqual([]);
+        expect(
+            container.querySelector('a[href^="/admin/pages?status=published"]'),
+        ).not.toBeNull();
+    });
 });

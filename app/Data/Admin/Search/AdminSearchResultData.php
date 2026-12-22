@@ -8,7 +8,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
  * One record found by the admin command palette. `type` selects the group
- * heading and icon; `url` opens the record in the panel.
+ * heading and icon; `url` opens the record in the panel, null when the user
+ * may only list it.
  */
 #[TypeScript]
 class AdminSearchResultData extends Data
@@ -19,6 +20,6 @@ class AdminSearchResultData extends Data
         public int $id,
         public string $label,
         public ?string $description,
-        public string $url,
+        public ?string $url,
     ) {}
 }

@@ -8,6 +8,7 @@ use App\Enums\LaunchCheck;
 use App\Enums\PublicationStatus;
 use App\Enums\UserRole;
 use App\Models\PageTranslation;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
@@ -44,6 +45,7 @@ class BuildSiteLaunchChecklist
                 new LaunchCheckData(LaunchCheck::LegalPages, $this->legalPagesPublished()),
             ],
             testMailRecipient: $viewer->email,
+            canUpdate: $viewer->can('update', SiteSetting::class),
         );
     }
 

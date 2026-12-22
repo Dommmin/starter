@@ -9,11 +9,14 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 class PanelNotificationData extends Data
 {
+    /**
+     * @param  string|null  $url  Null when the user may not open the screen.
+     */
     public function __construct(
         public string $id,
         public PanelNotificationKind $kind,
         public ?string $label,
-        public string $url,
+        public ?string $url,
         public bool $read,
         public string $createdAt,
     ) {}

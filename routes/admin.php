@@ -429,7 +429,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
 
         Route::get('/trash', [TrashController::class, 'index'])
             ->name('trash.index')
-            ->can('viewTrashed', Page::class);
+            ->can('view-trash');
         Route::put('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])
             ->whereIn('type', ['pages', 'articles'])
             ->whereNumber('id')
@@ -725,7 +725,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/redirects/not-found/{notFoundLog}', [NotFoundLogController::class, 'destroy'])
             ->whereNumber('notFoundLog')
             ->name('redirects.not-found.destroy')
-            ->can('viewAny', Redirect::class);
+            ->can('dismissNotFound', Redirect::class);
         Route::delete('/redirects', [RedirectController::class, 'destroyMany'])
             ->name('redirects.destroy-many')
             ->can('viewAny', Redirect::class);

@@ -18,6 +18,7 @@ class SiteSettingsEditorData extends Data
      * @param  array<string, string>  $themeEffects  Effect by slug, for themes that have one.
      * @param  string  $activeTheme  What visitors see now.
      * @param  string|null  $previewTheme  What this session previews.
+     * @param  bool  $canUpdate  False makes the screen read-only.
      */
     public function __construct(
         public SiteSettingsFormData $settings,
@@ -27,5 +28,6 @@ class SiteSettingsEditorData extends Data
         public array $themeEffects,
         public string $activeTheme,
         public ?string $previewTheme,
+        public bool $canUpdate,
     ) {}
 }

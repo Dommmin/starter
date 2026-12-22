@@ -21,7 +21,8 @@ type IndexProps = App.Data.Admin.Redirects.NotFoundLogIndexData;
 type Row = App.Data.Admin.Redirects.NotFoundLogItemData;
 
 export default function AdminNotFoundLogsIndex() {
-    const { items, canCreateRedirect } = usePage<IndexProps>().props;
+    const { items, canCreateRedirect, canDismiss } =
+        usePage<IndexProps>().props;
     const { t, formatDate } = useTranslation();
 
     function dismiss(row: Row) {
@@ -121,15 +122,20 @@ export default function AdminNotFoundLogsIndex() {
                                                   },
                                               ]
                                             : []),
-                                        {
-                                            id: 'dismiss',
-                                            label: t(
-                                                'admin.redirects.notFound.dismiss',
-                                            ),
-                                            icon: Trash2,
-                                            tone: 'destructive' as const,
-                                            onSelect: () => dismiss(row),
-                                        },
+                                        ...(canDismiss
+                                            ? [
+                                                  {
+                                                      id: 'dismiss',
+                                                      label: t(
+                                                          'admin.redirects.notFound.dismiss',
+                                                      ),
+                                                      icon: Trash2,
+                                                      tone: 'destructive' as const,
+                                                      onSelect: () =>
+                                                          dismiss(row),
+                                                  },
+                                              ]
+                                            : []),
                                     ]}
                                 />
                             ),

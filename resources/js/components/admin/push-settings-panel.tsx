@@ -76,27 +76,30 @@ export function PushSettingsPanel({ push }: PushSettingsPanelProps) {
                         description={t('admin.push.contactEmailHint')}
                         error={form.errors.contact_email}
                         required
+                        readOnly={!push.canUpdate}
                         autoComplete="email"
                     />
-                    <FormActions align={push.enabled ? 'between' : 'end'}>
-                        {push.enabled && (
+                    {push.canUpdate && (
+                        <FormActions align={push.enabled ? 'between' : 'end'}>
+                            {push.enabled && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setConfirmOpen(true)}
+                                >
+                                    {t('admin.push.remove')}
+                                </Button>
+                            )}
                             <Button
-                                variant="outline"
-                                onClick={() => setConfirmOpen(true)}
+                                type="submit"
+                                isPending={form.processing}
+                                disabled={form.processing}
                             >
-                                {t('admin.push.remove')}
+                                {push.enabled
+                                    ? t('admin.push.save')
+                                    : t('admin.push.enable')}
                             </Button>
-                        )}
-                        <Button
-                            type="submit"
-                            isPending={form.processing}
-                            disabled={form.processing}
-                        >
-                            {push.enabled
-                                ? t('admin.push.save')
-                                : t('admin.push.enable')}
-                        </Button>
-                    </FormActions>
+                        </FormActions>
+                    )}
                 </Stack>
             </form>
 

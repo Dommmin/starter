@@ -117,7 +117,10 @@ class ServiceController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.services.created')]);
 
-        return to_route('admin.services.edit', $service);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $user->can('update', $service)
+            ? to_route('admin.services.edit', $service)
+            : to_route('admin.services.index');
     }
 
     /**

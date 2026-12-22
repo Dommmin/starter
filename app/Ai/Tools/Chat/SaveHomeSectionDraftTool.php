@@ -192,7 +192,7 @@ final class SaveHomeSectionDraftTool implements Tool
             return $this->refused(self::FAILED);
         }
 
-        return $this->saved($section, 'admin.home-sections.edit', 'Zapisano zmiany wyłączonej sekcji strony głównej.');
+        return $this->saved($section, 'Zapisano zmiany wyłączonej sekcji strony głównej.');
     }
 
     /**

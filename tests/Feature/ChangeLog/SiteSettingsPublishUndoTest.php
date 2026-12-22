@@ -127,10 +127,10 @@ test('undoing after a later manual change reports a conflict', function () {
 
 test('the entry shows the title "Ustawienia strony" and links to the settings page', function () {
     SiteSetting::factory()->create(['site_name' => 'Stara nazwa']);
-    [$set] = settingsSet(['site_name' => 'Nowa nazwa']);
+    [$set, $user] = settingsSet(['site_name' => 'Nowa nazwa']);
     app()->setLocale('pl');
 
-    $data = ChangeEntryData::fromEntry($set->entries()->sole());
+    $data = ChangeEntryData::fromEntry($set->entries()->sole(), $user);
 
     expect($data->subjectType)->toBe('site-settings')
         ->and($data->title)->toBe('Ustawienia strony')
@@ -302,12 +302,12 @@ test('undoing a published proposal never overwrites a manual change made after t
 
 test('a settings entry carries before and after values of the allowlisted keys only', function () {
     SiteSetting::factory()->create(['site_name' => 'Stara nazwa', 'social_links' => ['x' => 'https://x.com/old']]);
-    [$set] = settingsSet(['site_name' => 'Nowa nazwa', 'tagline' => 'Hasło']);
+    [$set, $user] = settingsSet(['site_name' => 'Nowa nazwa', 'tagline' => 'Hasło']);
     $entry = $set->entries()->sole();
     // A tampered state: a key outside the list must never be shown.
     $entry->forceFill(['after' => [...$entry->after, 'maintenance' => '1', 'translations.en.secret' => 'x'], 'before' => [...$entry->before, 'maintenance' => '0']])->save();
 
-    $data = ChangeEntryData::fromEntry($entry->fresh());
+    $data = ChangeEntryData::fromEntry($entry->fresh(), $user);
 
     expect($data->settingsChanges)->toBe([
         ['field' => 'site_name', 'before' => 'Stara nazwa', 'after' => 'Nowa nazwa'],
@@ -319,7 +319,7 @@ test('an entry of a record carries no stored values', function () {
     [$set, $user] = [app(ChangeRecorder::class)->open($u = User::factory()->admin()->create(), ChangeSetSource::Assistant), $u];
     (new SavePageDraftTool(new ChatToolContext($user, $set, 'en')))->handle(new Request(['title' => 'Nowa strona', 'body_markdown' => 'Treść']));
 
-    expect(ChangeEntryData::fromEntry($set->entries()->sole())->settingsChanges)->toBe([]);
+    expect(ChangeEntryData::fromEntry($set->entries()->sole(), $user)->settingsChanges)->toBe([]);
 });
 
 test('every key the chat may propose has a label in each admin language', function (string $locale) {

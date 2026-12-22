@@ -842,6 +842,8 @@ export function ResourceForm<Values extends ResourceFormValues>({
         }
     }
 
+    const hasCancel = Boolean(labels.cancel && (cancelHref || onCancel));
+
     return (
         <form
             noValidate
@@ -894,23 +896,25 @@ export function ResourceForm<Values extends ResourceFormValues>({
                     sections.map(renderSection)
                 )}
 
-                <FormActions sticky={stickyActions}>
-                    {labels.cancel && (cancelHref || onCancel) && (
-                        <Button
-                            variant="outline"
-                            href={cancelHref}
-                            onClick={onCancel}
-                            disabled={isPending}
-                        >
-                            {labels.cancel}
-                        </Button>
-                    )}
-                    {!readOnly && (
-                        <Button type="submit" isPending={isPending}>
-                            {labels.submit}
-                        </Button>
-                    )}
-                </FormActions>
+                {(hasCancel || !readOnly) && (
+                    <FormActions sticky={stickyActions}>
+                        {hasCancel && (
+                            <Button
+                                variant="outline"
+                                href={cancelHref}
+                                onClick={onCancel}
+                                disabled={isPending}
+                            >
+                                {labels.cancel}
+                            </Button>
+                        )}
+                        {!readOnly && (
+                            <Button type="submit" isPending={isPending}>
+                                {labels.submit}
+                            </Button>
+                        )}
+                    </FormActions>
+                )}
             </Stack>
         </form>
     );

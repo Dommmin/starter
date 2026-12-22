@@ -112,7 +112,10 @@ class ProjectController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.projects.created')]);
 
-        return to_route('admin.projects.edit', $project);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $request->user()?->can('update', $project)
+            ? to_route('admin.projects.edit', $project)
+            : to_route('admin.projects.index');
     }
 
     /**

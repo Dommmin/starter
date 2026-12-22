@@ -63,6 +63,11 @@ class TagRepository implements AdminSearchSource
         return Tag::class;
     }
 
+    public function openAbility(): string
+    {
+        return 'view';
+    }
+
     /**
      * Tags whose slug or name in any language contains the term. Tags are
      * few, so names (JSON) are matched in PHP, independent of the database.

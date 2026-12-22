@@ -2474,6 +2474,7 @@ return [
         'disabled' => 'Hidden',
         'edit' => 'Edit',
         'editLabel' => 'Edit “:section”',
+        'viewLabel' => 'Open “:section”',
         'editTitle' => 'Edit section: :section',
         'editDescription' => 'Language: :locale. Content is plain text; links point to fixed destinations.',
         'emptyTitle' => 'No sections for this language',

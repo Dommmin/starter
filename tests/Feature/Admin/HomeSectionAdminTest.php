@@ -128,7 +128,7 @@ test('the list shows the sections of the selected locale in order', function () 
             ->where('items.0.anchor', 'features')
             ->where('items.1.id', $hero->id)
             ->where('items.1.title', 'Hero')
-            ->where('can', ['update' => true, 'reorder' => true])
+            ->where('can', ['view' => true, 'update' => true, 'reorder' => true])
         );
 
     $this->actingAs($editor)->get(route('admin.home-sections.index', ['locale' => 'pl']))

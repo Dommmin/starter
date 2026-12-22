@@ -146,7 +146,7 @@ final class SavePageDraftTool implements Tool
             },
         );
 
-        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic strony.', $arguments));
+        return $this->saved($page, $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic strony.', $arguments));
     }
 
     /**
@@ -192,7 +192,7 @@ final class SavePageDraftTool implements Tool
 
         app(ChangeRecorder::class)->update($this->context->set, $page, fn (): Page => $this->write($page, $input, $arguments));
 
-        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments, $existing));
+        return $this->saved($page, $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments, $existing));
     }
 
     /**
@@ -238,7 +238,7 @@ final class SavePageDraftTool implements Tool
             },
         );
 
-        return $this->saved($copy, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments, $existing));
+        return $this->saved($copy, $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments, $existing));
     }
 
     /**

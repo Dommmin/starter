@@ -13,7 +13,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * whether its settings are complete (a provider may need no key).
  * `provider` is the panel provider (null = none set). `environmentConfigured` says whether
  * the AI_PROVIDER and provider key environment values configure a fallback;
- * `assistantEnabled` mirrors AI_FEATURES_ENABLED.
+ * `assistantEnabled` mirrors AI_FEATURES_ENABLED; without `canUpdate` the
+ * page is read-only.
  */
 #[TypeScript]
 class AiSettingsData extends Data
@@ -32,5 +33,6 @@ class AiSettingsData extends Data
         public bool $assistantEnabled,
         #[DataCollectionOf(AiProviderOptionData::class)]
         public array $providers,
+        public bool $canUpdate,
     ) {}
 }

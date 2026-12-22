@@ -9,6 +9,7 @@ use App\Data\Admin\Settings\SocialNetworkOptionData;
 use App\Data\Content\ContentLocalesData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
@@ -50,6 +51,7 @@ class SiteSettingsController extends Controller
             themeEffects: array_filter(array_map(fn (Theme $theme): ?string => $theme->effect(), $themes->all())),
             activeTheme: $resolver->saved($settings?->theme)->slug(),
             previewTheme: $resolver->preview($request)?->slug(),
+            canUpdate: $request->user()?->can('update', SiteSetting::class) ?? false,
         ));
     }
 

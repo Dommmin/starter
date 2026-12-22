@@ -125,7 +125,7 @@ final class SaveArticleDraftTool implements Tool
             ),
         );
 
-        return $this->saved($article, 'admin.articles.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic artykułu.', $arguments));
+        return $this->saved($article, $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic artykułu.', $arguments));
     }
 
     /**
@@ -180,7 +180,7 @@ final class SaveArticleDraftTool implements Tool
             $this->version($article),
         ));
 
-        return $this->saved($article, 'admin.articles.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu artykułu.', $arguments, $existing));
+        return $this->saved($article, $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu artykułu.', $arguments, $existing));
     }
 
     /**
@@ -234,7 +234,7 @@ final class SaveArticleDraftTool implements Tool
             },
         );
 
-        return $this->saved($copy, 'admin.articles.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą artykułu #{$article->id}; wersja na żywo bez zmian.", $arguments, $existing));
+        return $this->saved($copy, $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą artykułu #{$article->id}; wersja na żywo bez zmian.", $arguments, $existing));
     }
 
     /**

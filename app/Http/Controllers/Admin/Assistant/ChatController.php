@@ -200,7 +200,7 @@ class ChatController extends Controller
 
         return array_values($sets
             ->filter(fn (ChangeSet $set): bool => $user->can('view', $set))
-            ->map(fn (ChangeSet $set): ChangeSetData => ChangeSetData::fromSet($set))
+            ->map(fn (ChangeSet $set): ChangeSetData => ChangeSetData::fromSet($set, $user))
             ->all());
     }
 

@@ -1,0 +1,308 @@
+import type { Page, PageProps, SharedPageProps } from '@inertiajs/core';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { PushSettingsPanel } from '@/components/admin/push-settings-panel';
+import { SiteLaunchPanel } from '@/components/admin/site-launch-panel';
+import { SmsSettingsPanel } from '@/components/admin/sms-settings-panel';
+import { TurnstileSettingsPanel } from '@/components/admin/turnstile-settings-panel';
+import { I18nProvider } from '@/i18n';
+import AdminHomeSectionsIndex from './home-sections/index';
+import AdminContentQualityIndex from './quality/index';
+import AdminNotFoundLogsIndex from './redirects/not-found';
+import AdminSystem from './system';
+
+let pageProps: Record<string, unknown> = {};
+
+vi.mock('@inertiajs/react', () => ({
+    router: { on: () => () => {}, visit: vi.fn() },
+    usePage: () => ({ props: pageProps }),
+    usePoll: () => ({ start: vi.fn(), stop: vi.fn() }),
+    useForm: <T extends Record<string, unknown>>(initial: T) => ({
+        data: initial,
+        errors: {},
+        processing: false,
+        recentlySuccessful: false,
+        setData: vi.fn(),
+        setDefaults: vi.fn(),
+        reset: vi.fn(),
+        submit: vi.fn(),
+    }),
+    Head: () => null,
+    Link: ({
+        href,
+        children,
+        prefetch: _prefetch,
+        ...props
+    }: {
+        href: string | { url: string };
+        children: ReactNode;
+        prefetch?: boolean;
+        [key: string]: unknown;
+    }) => (
+        <a href={typeof href === 'string' ? href : href.url} {...props}>
+            {children}
+        </a>
+    ),
+}));
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const initialPage = {
+    props: {
+        i18n: {
+            area: 'admin',
+            locale: 'en',
+            defaultLocale: 'en',
+            messages: {},
+            fallback: 'en',
+            dir: 'ltr',
+            availableLocales: [],
+        },
+    },
+} as unknown as Page<PageProps & SharedPageProps>;
+
+const roots: Root[] = [];
+
+async function render(node: ReactNode): Promise<HTMLElement> {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    roots.push(root);
+
+    await act(async () => {
+        root.render(
+            <I18nProvider initialPage={initialPage}>{node}</I18nProvider>,
+        );
+    });
+
+    // The settings panels are folded cards.
+    await act(async () => {
+        container
+            .querySelectorAll<HTMLButtonElement>(
+                'button[aria-expanded="false"]:not([aria-haspopup])',
+            )
+            .forEach((button) => button.click());
+    });
+
+    return container;
+}
+
+function buttonLabels(container: HTMLElement): (string | null)[] {
+    return Array.from(
+        container.querySelectorAll('button:not([aria-expanded])'),
+    ).map((button) => button.textContent);
+}
+
+/** Fields a person could still change. */
+function editable(container: HTMLElement): Element[] {
+    return Array.from(
+        container.querySelectorAll<HTMLInputElement>(
+            'input, textarea, [role="switch"], [role="combobox"]',
+        ),
+    ).filter((control) => !control.disabled && !control.readOnly);
+}
+
+afterEach(async () => {
+    await act(async () => roots.splice(0).forEach((root) => root.unmount()));
+    document.body.replaceChildren();
+    pageProps = {};
+});
+
+const launch = (canUpdate: boolean): App.Data.Admin.System.SiteLaunchData => ({
+    comingSoon: false,
+    noindex: false,
+    maintenance: true,
+    maintenanceUntil: null,
+    checklist: [{ key: 'test_mail', done: false }],
+    testMailRecipient: 'owner@example.test',
+    canUpdate,
+});
+const push = (canUpdate: boolean) => ({
+    enabled: true,
+    contactEmail: 'owner@example.test',
+    devices: 2,
+    canUpdate,
+});
+const turnstile = (canUpdate: boolean) => ({
+    siteKey: 'synthetic-site-key',
+    hasSecret: true,
+    enabled: true,
+    canUpdate,
+});
+const sms = (canUpdate: boolean) => ({
+    senderName: 'Bakery',
+    hasToken: true,
+    live: true,
+    canUpdate,
+});
+
+describe('settings panels of the system page', () => {
+    const panels = {
+        launch: (canUpdate: boolean) => (
+            <SiteLaunchPanel launch={launch(canUpdate)} />
+        ),
+        push: (canUpdate: boolean) => (
+            <PushSettingsPanel push={push(canUpdate)} />
+        ),
+        turnstile: (canUpdate: boolean) => (
+            <TurnstileSettingsPanel turnstile={turnstile(canUpdate)} />
+        ),
+        sms: (canUpdate: boolean) => <SmsSettingsPanel sms={sms(canUpdate)} />,
+    };
+
+    it.each(Object.entries(panels))(
+        '%s shows the state without a field or button to an account that only views',
+        async (_name, panel) => {
+            const viewer = await render(panel(false));
+
+            expect(editable(viewer)).toEqual([]);
+            expect(viewer.querySelector('input[type="password"]')).toBeNull();
+            expect(buttonLabels(viewer).filter(Boolean)).toEqual([]);
+
+            const editor = await render(panel(true));
+
+            expect(editable(editor).length).toBeGreaterThan(0);
+            expect(buttonLabels(editor).filter(Boolean).length).toBeGreaterThan(
+                0,
+            );
+        },
+    );
+});
+
+describe('system page', () => {
+    const props = (canUpdate: boolean, canViewPages: boolean) => ({
+        launch: launch(canUpdate),
+        push: push(canUpdate),
+        turnstile: turnstile(canUpdate),
+        sms: sms(canUpdate),
+        canViewPages,
+        system: {
+            appName: 'Starter',
+            environment: 'testing',
+            debugMode: false,
+            phpVersion: '8.5',
+            laravelVersion: '13',
+            databaseDriver: 'sqlite',
+            cacheDriver: 'array',
+            queueDriver: 'sync',
+        },
+        security: {
+            requireTwoFactorForAdmin: true,
+            sessionLifetime: 120,
+            httpsEnabled: true,
+        },
+        modules: [{ key: 'content', status: 'active' }],
+        adminSettings: { defaultAdminLocale: 'en' },
+    });
+
+    it('links the export and the pages only for an account that may open them', async () => {
+        pageProps = props(false, false);
+        const viewer = await render(<AdminSystem />);
+        expect(viewer.querySelectorAll('a')).toHaveLength(0);
+
+        pageProps = props(true, true);
+        const editor = await render(<AdminSystem />);
+        expect(
+            Array.from(editor.querySelectorAll('a')).map((link) =>
+                link.getAttribute('href'),
+            ),
+        ).toEqual(['/admin/system/export', '/admin/pages']);
+    });
+});
+
+describe('home sections', () => {
+    it('leads an account that only views to the read-only section', async () => {
+        pageProps = {
+            items: [
+                {
+                    id: 7,
+                    type: 'hero',
+                    anchor: 'hero',
+                    enabled: true,
+                    position: 1,
+                    title: 'Welcome',
+                    updatedAt: null,
+                },
+            ],
+            locale: 'en',
+            locales: { available: [], default: 'en' },
+            can: { view: true, update: false, reorder: false },
+        };
+        const container = await render(<AdminHomeSectionsIndex />);
+        const link = container.querySelector('a');
+
+        expect(link?.getAttribute('href')).toBe('/admin/home-sections/7/edit');
+        expect(link?.getAttribute('aria-label')).toBe(
+            'admin.homeSections.viewLabel',
+        );
+        expect(container.querySelector('[role="switch"]')).toBeNull();
+    });
+});
+
+describe('404 monitor', () => {
+    const items = [
+        { id: 1, path: '/old', hits: 3, lastReferer: null, lastSeenAt: null },
+    ];
+
+    async function actions(canCreateRedirect: boolean, canDismiss: boolean) {
+        pageProps = { items, canCreateRedirect, canDismiss };
+        const container = await render(<AdminNotFoundLogsIndex />);
+        const trigger = container.querySelector<HTMLButtonElement>(
+            'button[aria-label="admin.redirects.rowActionsLabel"]',
+        );
+        await act(async () => {
+            trigger?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+            );
+        });
+
+        return Array.from(document.querySelectorAll('[role="menuitem"]')).map(
+            (item) => item.textContent,
+        );
+    }
+
+    it('offers no removal without the right to delete redirects', async () => {
+        expect(await actions(true, false)).toEqual([
+            'admin.redirects.notFound.createRedirect',
+        ]);
+    });
+
+    it('offers the removal with the right to delete redirects', async () => {
+        expect(await actions(false, true)).toEqual([
+            'admin.redirects.notFound.dismiss',
+        ]);
+    });
+});
+
+describe('content quality', () => {
+    it('names a record the account may not open without a link', async () => {
+        const issue = {
+            type: 'missing_description',
+            locale: 'en',
+            detail: null,
+        };
+        pageProps = {
+            issues: [
+                { ...issue, id: 'a', label: 'Closed', editUrl: null },
+                {
+                    ...issue,
+                    id: 'b',
+                    label: 'Open',
+                    editUrl: '/admin/pages/1/edit',
+                },
+            ],
+            total: 2,
+            audit: null,
+            canRunAudit: false,
+        };
+        const container = await render(<AdminContentQualityIndex />);
+
+        expect(container.textContent).toContain('Closed');
+        expect(
+            Array.from(container.querySelectorAll('td a')).map(
+                (link) => link.textContent,
+            ),
+        ).toEqual(['Open']);
+    });
+});

@@ -134,12 +134,14 @@ export default function AdminHomeSectionsIndex() {
                                             'admin.homeSections.columnSection',
                                         ),
                                         render: (row) =>
-                                            can.update ? (
+                                            can.view ? (
                                                 <Link
                                                     href={edit(row.id)}
                                                     tone="default"
                                                     ariaLabel={t(
-                                                        'admin.homeSections.editLabel',
+                                                        can.update
+                                                            ? 'admin.homeSections.editLabel'
+                                                            : 'admin.homeSections.viewLabel',
                                                         {
                                                             section:
                                                                 typeLabel(row),

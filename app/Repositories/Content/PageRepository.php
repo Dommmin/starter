@@ -164,6 +164,11 @@ class PageRepository implements AdminSearchSource
         return Page::class;
     }
 
+    public function openAbility(): string
+    {
+        return 'view';
+    }
+
     /**
      * Pages with a translation whose title or slug contains the term,
      * named by the most recently changed matching translation.

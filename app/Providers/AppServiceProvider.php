@@ -121,6 +121,10 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('use-assistant-chat', fn (User $user): bool => $user->hasPermission(Permission::PanelAccess)
             && ($user->can('create', Page::class) || $user->can('create', Article::class)));
+
+        // One screen for both types; it lists only the types the user may see.
+        Gate::define('view-trash', fn (User $user): bool => $user->can('viewTrashed', Page::class)
+            || $user->can('viewTrashed', Article::class));
     }
 
     /**

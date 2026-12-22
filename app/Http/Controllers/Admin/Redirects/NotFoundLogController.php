@@ -32,6 +32,7 @@ class NotFoundLogController extends Controller
         return Inertia::render('admin/redirects/not-found', new NotFoundLogIndexData(
             items: $items,
             canCreateRedirect: $request->user()?->can('create', Redirect::class) ?? false,
+            canDismiss: $request->user()?->can('dismissNotFound', Redirect::class) ?? false,
         ));
     }
 

@@ -80,13 +80,13 @@ final class AuditSubjectLinks
     }
 
     /**
-     * The edit URL of one record, or null when its type is not linked or the
-     * record no longer exists.
+     * The edit URL of one record, or null when its type is not linked, the
+     * record no longer exists or the user may not open it.
      */
-    public static function urlFor(string $subjectClass, ?int $subjectId): ?string
+    public static function urlFor(string $subjectClass, ?int $subjectId, User $user): ?string
     {
         if (self::isSiteSettings($subjectClass)) {
-            return route('admin.site-settings.edit');
+            return $user->can('view', SiteSetting::class) ? route('admin.site-settings.edit') : null;
         }
 
         $type = self::typeFor($subjectClass);
@@ -98,7 +98,18 @@ final class AuditSubjectLinks
         $class = self::MAP[$type]['class'];
         $record = $class::query()->find($subjectId);
 
-        return $record === null ? null : route(self::MAP[$type]['route'], $record);
+        return $record === null ? null : self::urlOf($record, $user);
+    }
+
+    /**
+     * The edit URL of a loaded record of a linked type, or null when the user
+     * may not open it.
+     */
+    public static function urlOf(Model $record, User $user): ?string
+    {
+        $entry = self::MAP[self::typeFor($record->getMorphClass()) ?? ''] ?? null;
+
+        return $entry !== null && $user->can($entry['ability'], $record) ? route($entry['route'], $record) : null;
     }
 
     /**

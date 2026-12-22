@@ -44,28 +44,21 @@ type AdminUsersPageProps = {
 };
 
 export default function AdminUsersIndex() {
-    const { items, pagination, filters, roleOptions, can } =
+    const { items, pagination, filters, roleOptions, can, errors } =
         usePage<AdminUsersPageProps>().props;
     const { t, formatDate } = useTranslation();
     const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     function confirmDelete() {
         if (!userToDelete) {
             return;
         }
 
-        setIsDeleting(true);
-        setDeleteError(null);
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks. A refusal is shown on the page.
+        setUserToDelete(null);
         router.delete(usersDestroy.url(userToDelete.id), {
             preserveScroll: true,
-            onSuccess: () => setUserToDelete(null),
-            onError: (received) => {
-                setUserToDelete(null);
-                setDeleteError(Object.values(received)[0] ?? null);
-            },
-            onFinish: () => setIsDeleting(false),
         });
     }
 
@@ -73,9 +66,9 @@ export default function AdminUsersIndex() {
         <>
             <Head title={t('admin.users.title')} />
 
-            {deleteError && (
+            {errors.user && (
                 <Stack gap="default">
-                    <Alert tone="danger" title={deleteError} />
+                    <Alert tone="danger" title={errors.user} />
                 </Stack>
             )}
 
@@ -264,7 +257,6 @@ export default function AdminUsersIndex() {
                 cancelLabel={t('admin.users.cancel')}
                 closeLabel={t('actions.close')}
                 tone="destructive"
-                isPending={isDeleting}
                 onConfirm={confirmDelete}
             />
         </>

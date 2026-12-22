@@ -45,6 +45,14 @@ class RedirectPolicy
     }
 
     /**
+     * Determine whether the user can remove entries from the 404 monitor.
+     */
+    public function dismissNotFound(User $user): bool
+    {
+        return $user->hasPermission(Permission::RedirectsDelete);
+    }
+
+    /**
      * Determine whether the user can import redirects from CSV.
      */
     public function import(User $user): bool

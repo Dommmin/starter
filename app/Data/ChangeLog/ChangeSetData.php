@@ -8,6 +8,7 @@ use App\Enums\ChangeSetStatus;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\HomeSection;
+use App\Models\User;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -33,7 +34,7 @@ class ChangeSetData extends Data
         public array $homeSections = [],
     ) {}
 
-    public static function fromSet(ChangeSet $set): self
+    public static function fromSet(ChangeSet $set, User $viewer): self
     {
         $sectionIds = $set->entries()
             ->where('subject_type', (new HomeSection)->getMorphClass())
@@ -52,7 +53,7 @@ class ChangeSetData extends Data
             createdAt: $set->created_at?->toIso8601String(),
             undoneAt: $set->undone_at?->toIso8601String(),
             entries: array_values($set->entries()->get()
-                ->map(fn (ChangeEntry $entry): ChangeEntryData => ChangeEntryData::fromEntry($entry))
+                ->map(fn (ChangeEntry $entry): ChangeEntryData => ChangeEntryData::fromEntry($entry, $viewer))
                 ->all()),
             homeSections: array_values(HomeSection::query()->whereIn('id', $sectionIds)->orderBy('position')->get()
                 ->map(fn (HomeSection $section): array => ['id' => $section->id, 'type' => $section->type->value, 'enabled' => $section->enabled])

@@ -38,7 +38,6 @@ export default function ApiTokens({
     const [revoking, setRevoking] = useState<Props['tokens'][number] | null>(
         null,
     );
-    const [isRevoking, setIsRevoking] = useState(false);
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -68,14 +67,12 @@ export default function ApiTokens({
     };
 
     const revoke = (id: number) => {
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setRevoking(null);
         router.delete(destroy(id), {
             preserveScroll: true,
-            onStart: () => setIsRevoking(true),
-            onFinish: () => setIsRevoking(false),
-            onSuccess: () => {
-                setRevoking(null);
-                setCreatedToken(null);
-            },
+            onSuccess: () => setCreatedToken(null),
         });
     };
 
@@ -266,7 +263,6 @@ export default function ApiTokens({
                 cancelLabel={t('settings.apiTokens.cancel')}
                 closeLabel={t('actions.close')}
                 onConfirm={() => revoking && revoke(revoking.id)}
-                isPending={isRevoking}
             />
         </>
     );

@@ -51,11 +51,14 @@ export default function AdminContentQualityIndex() {
                             key: 'label',
                             priority: 'primary',
                             header: t('admin.quality.columnRecord'),
-                            render: (row) => (
-                                <Link href={row.editUrl} tone="primary">
-                                    {row.label}
-                                </Link>
-                            ),
+                            render: (row) =>
+                                row.editUrl ? (
+                                    <Link href={row.editUrl} tone="primary">
+                                        {row.label}
+                                    </Link>
+                                ) : (
+                                    row.label
+                                ),
                         },
                         {
                             key: 'type',

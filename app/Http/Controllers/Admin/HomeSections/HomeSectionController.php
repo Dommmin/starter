@@ -161,6 +161,9 @@ class HomeSectionController extends Controller
         $user = $request->user();
 
         return new HomeSectionAbilitiesData(
+            view: $section !== null
+                ? ($user?->can('view', $section) ?? false)
+                : ($user?->hasPermission(Permission::HomeSectionsView) ?? false),
             update: $section !== null
                 ? ($user?->can('update', $section) ?? false)
                 : ($user?->hasPermission(Permission::HomeSectionsUpdate) ?? false),

@@ -97,14 +97,13 @@ test('the trash offers each row only what the account may do with it', function 
 
     $this->actingAs(viewOnlyAccount(Permission::PagesViewTrashed))->get(route('admin.trash.index'))
         ->assertInertia(fn (Assert $inertia) => $inertia
-            ->has('items', 2)
+            ->has('items', 1)
+            ->where('items.0.type', 'pages')
             ->where('items.0.canRestore', false)
             ->where('items.0.canPurge', false)
-            ->where('items.1.canRestore', false)
-            ->where('items.1.canPurge', false)
         );
 
-    $this->actingAs(viewOnlyAccount(Permission::PagesViewTrashed, Permission::PagesRestore))->get(route('admin.trash.index'))
+    $this->actingAs(viewOnlyAccount(Permission::PagesViewTrashed, Permission::ArticlesViewTrashed, Permission::PagesRestore))->get(route('admin.trash.index'))
         ->assertInertia(fn (Assert $inertia) => $inertia
             ->where('items.0.type', 'pages')
             ->where('items.0.canRestore', true)

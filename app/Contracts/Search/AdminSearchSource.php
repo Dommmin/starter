@@ -21,6 +21,12 @@ interface AdminSearchSource
     public function model(): string;
 
     /**
+     * Policy ability the edit route of a found record requires. A record the
+     * user may only list is shown without a link.
+     */
+    public function openAbility(): string;
+
+    /**
      * Records matching the term (case-insensitive substring), newest first.
      *
      * @return list<AdminSearchResultData>

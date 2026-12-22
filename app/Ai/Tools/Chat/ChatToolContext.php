@@ -4,6 +4,7 @@ namespace App\Ai\Tools\Chat;
 
 use App\Models\ChangeSet;
 use App\Models\User;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * What every chat tool of one message works with: the author of the message,
@@ -25,10 +26,21 @@ final class ChatToolContext
 
     /**
      * Check the permission of the message author again, at the moment the
-     * tool runs. Null when allowed, otherwise the refusal for the model.
+     * tool runs: the author is read again and the permissions kept in memory
+     * are dropped, so a role changed while the message runs counts at once.
+     * Null when allowed, otherwise the refusal for the model.
      */
     public function authorize(string $ability, mixed $target): ?string
     {
-        return $this->user->can($ability, $target) ? null : self::DENIED;
+        $author = User::query()->find($this->user->id);
+
+        if ($author === null) {
+            return self::DENIED;
+        }
+
+        $this->user = $author;
+        app(PermissionRegistrar::class)->clearPermissionsCollection();
+
+        return $author->can($ability, $target) ? null : self::DENIED;
     }
 }

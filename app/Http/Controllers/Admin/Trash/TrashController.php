@@ -19,9 +19,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Trash of pages and articles (administrators only): restore a record or
- * remove it for good before `content:purge-trash` does after the
- * retention period.
+ * Trash of pages and articles: restore a record or remove it for good before
+ * `content:purge-trash` does after the retention period. A type is listed
+ * and handled only for an account that may see its trash.
  */
 class TrashController extends Controller
 {
@@ -39,6 +39,10 @@ class TrashController extends Controller
 
         $items = [];
         foreach (TrashedContentType::cases() as $type) {
+            if (! $user->can('viewTrashed', $type->model())) {
+                continue;
+            }
+
             foreach ($this->trash->trashed($type) as $record) {
                 $items[] = TrashItemData::fromRecord($record, $locale, $days, $user);
             }
@@ -80,6 +84,8 @@ class TrashController extends Controller
 
     private function find(TrashedContentType $type, int $id): Page|Article
     {
+        Gate::authorize('viewTrashed', $type->model());
+
         $record = $this->trash->findTrashed($type, $id);
         abort_if($record === null, 404);
 

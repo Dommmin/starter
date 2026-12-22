@@ -66,6 +66,7 @@ type SystemPageProps = {
     system: SystemProps;
     security: SecurityProps;
     modules: ModuleItem[];
+    canViewPages: boolean;
     adminSettings: AdminSettingsProps;
 };
 
@@ -82,7 +83,7 @@ function RiskBadge({ safe, label }: { safe: boolean; label: string }) {
 }
 
 /**
- * Technical status for administrators: runtime, security policy and the
+ * Technical status: runtime, security policy and the
  * platform modules, kept off the dashboard so editors see their work first.
  */
 export default function AdminSystem() {
@@ -94,6 +95,7 @@ export default function AdminSystem() {
         system,
         security,
         modules,
+        canViewPages,
         adminSettings,
     } = usePage<SystemPageProps>().props;
     const { t } = useTranslation();
@@ -123,20 +125,22 @@ export default function AdminSystem() {
 
                 <SiteLaunchPanel launch={launch} />
 
-                <Surface as="section" padding="default" border>
-                    <Stack gap="tight">
-                        <Heading level={2} variant="group">
-                            {t('admin.contentExport.title')}
-                        </Heading>
-                        <Text variant="caption" tone="muted">
-                            {t('admin.contentExport.description')}
-                        </Text>
-                        {/* A new tab keeps the panel while the file downloads. */}
-                        <Link href={exportContent.url()} external>
-                            {t('admin.contentExport.download')}
-                        </Link>
-                    </Stack>
-                </Surface>
+                {launch.canUpdate && (
+                    <Surface as="section" padding="default" border>
+                        <Stack gap="tight">
+                            <Heading level={2} variant="group">
+                                {t('admin.contentExport.title')}
+                            </Heading>
+                            <Text variant="caption" tone="muted">
+                                {t('admin.contentExport.description')}
+                            </Text>
+                            {/* A new tab keeps the panel while the file downloads. */}
+                            <Link href={exportContent.url()} external>
+                                {t('admin.contentExport.download')}
+                            </Link>
+                        </Stack>
+                    </Surface>
+                )}
 
                 <TurnstileSettingsPanel turnstile={turnstile} />
 
@@ -356,14 +360,15 @@ export default function AdminSystem() {
                                                 `admin.modules.status.${item.status}`,
                                             )}
                                         </Badge>
-                                        {item.key === 'content' && (
-                                            <Link
-                                                href={pagesIndex()}
-                                                tone="primary"
-                                            >
-                                                {t('admin.pages.navLabel')}
-                                            </Link>
-                                        )}
+                                        {item.key === 'content' &&
+                                            canViewPages && (
+                                                <Link
+                                                    href={pagesIndex()}
+                                                    tone="primary"
+                                                >
+                                                    {t('admin.pages.navLabel')}
+                                                </Link>
+                                            )}
                                     </Stack>
                                 </Surface>
                             );

@@ -113,7 +113,7 @@ final class SaveFaqDraftTool implements Tool
             $this->context->user,
         ));
 
-        return $this->saved($faq, 'admin.faqs.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nowy, nieopublikowany wpis FAQ.', $arguments));
+        return $this->saved($faq, $this->withUnverifiedWarning($this->context, 'Zapisano nowy, nieopublikowany wpis FAQ.', $arguments));
     }
 
     /**
@@ -163,6 +163,6 @@ final class SaveFaqDraftTool implements Tool
             $this->context->user,
         ));
 
-        return $this->saved($faq, 'admin.faqs.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanego wpisu FAQ.', $arguments, $existing));
+        return $this->saved($faq, $this->withUnverifiedWarning($this->context, 'Zapisano zmiany nieopublikowanego wpisu FAQ.', $arguments, $existing));
     }
 }

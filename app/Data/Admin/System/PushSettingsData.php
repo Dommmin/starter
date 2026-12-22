@@ -15,5 +15,6 @@ class PushSettingsData extends Data
         public readonly bool $enabled,
         public readonly ?string $contactEmail,
         public readonly int $devices,
+        public readonly bool $canUpdate,
     ) {}
 }

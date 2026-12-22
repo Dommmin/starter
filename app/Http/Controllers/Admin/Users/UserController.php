@@ -59,7 +59,10 @@ class UserController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.created')]);
 
-        return to_route('admin.users.edit', $user);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $actor->can('update', $user)
+            ? to_route('admin.users.edit', $user)
+            : to_route('admin.users.index');
     }
 
     /**

@@ -17,9 +17,14 @@ import {
     type CommandPaletteSearch,
 } from './command-palette';
 
+const visit = vi.fn();
+
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: {} }),
-    router: { on: () => () => {}, visit: () => {} },
+    router: {
+        on: () => () => {},
+        visit: (...args: unknown[]) => visit(...args),
+    },
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -325,5 +330,28 @@ describe('CommandPalette matching', () => {
         await waitForSearch();
 
         expect(optionLabels()).toEqual(['Bakery shop', 'Old bakery', 'Bakery']);
+    });
+
+    it('lists a record without an address, but opens nothing', async () => {
+        await render({
+            load: async () => [{ ...found[0], href: null }],
+            labels,
+        });
+        await type('bakery');
+        await waitForSearch();
+
+        const option = document.querySelector<HTMLElement>('[role="option"]')!;
+        expect(option.textContent).toContain('Bakery offer');
+        expect(option.getAttribute('aria-disabled')).toBe('true');
+
+        visit.mockClear();
+        await act(async () => option.click());
+        await act(async () => {
+            input().dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+            );
+        });
+
+        expect(visit).not.toHaveBeenCalled();
     });
 });

@@ -144,7 +144,7 @@ class PageSectionController extends Controller
             ),
             linkTargets: $this->links->availableTargets(),
             pages: $pages,
-            can: new HomeSectionAbilitiesData(update: $canUpdate, reorder: $canUpdate),
+            can: new HomeSectionAbilitiesData(view: true, update: $canUpdate, reorder: $canUpdate),
             contactForms: array_values(app(ContactFormRepository::class)->all()->map(
                 fn (ContactForm $form): HomeContactFormOptionData => new HomeContactFormOptionData(
                     key: $form->key,

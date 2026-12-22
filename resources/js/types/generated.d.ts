@@ -535,6 +535,7 @@ declare namespace App {
                     title: string;
                 };
                 export type HomeSectionAbilitiesData = {
+                    view: boolean;
                     update: boolean;
                     reorder: boolean;
                 };
@@ -802,7 +803,7 @@ declare namespace App {
                     id: string;
                     kind: App.Enums.PanelNotificationKind;
                     label: string | null;
-                    url: string;
+                    url: string | null;
                     read: boolean;
                     createdAt: string;
                 };
@@ -972,7 +973,7 @@ declare namespace App {
                     type: App.Enums.ContentIssueType;
                     label: string;
                     locale: string | null;
-                    editUrl: string;
+                    editUrl: string | null;
                     detail: string | null;
                 };
                 export type ContentQualityData = {
@@ -999,6 +1000,7 @@ declare namespace App {
                 export type NotFoundLogIndexData = {
                     items: App.Data.Admin.Redirects.NotFoundLogItemData[];
                     canCreateRedirect: boolean;
+                    canDismiss: boolean;
                 };
                 export type NotFoundLogItemData = {
                     id: number;
@@ -1147,7 +1149,7 @@ declare namespace App {
                     id: number;
                     label: string;
                     description: string | null;
-                    url: string;
+                    url: string | null;
                 };
                 export type ContentLinkSearchData = {
                     results: App.Data.Search.PublicSearchResultData[];
@@ -1254,6 +1256,7 @@ declare namespace App {
                     themeEffects: Record<string, string>;
                     activeTheme: string;
                     previewTheme: string | null;
+                    canUpdate: boolean;
                 };
                 export type SiteSettingsFormData = {
                     updatedAt: string | null;
@@ -1359,6 +1362,7 @@ declare namespace App {
                     environmentConfigured: boolean;
                     assistantEnabled: boolean;
                     providers: App.Data.Admin.System.AiProviderOptionData[];
+                    canUpdate: boolean;
                 };
                 export type LaunchCheckData = {
                     key: App.Enums.LaunchCheck;
@@ -1368,6 +1372,7 @@ declare namespace App {
                     readonly enabled: boolean;
                     readonly contactEmail: string | null;
                     readonly devices: number;
+                    readonly canUpdate: boolean;
                 };
                 export type SiteLaunchData = {
                     comingSoon: boolean;
@@ -1376,16 +1381,19 @@ declare namespace App {
                     maintenanceUntil: string | null;
                     checklist: App.Data.Admin.System.LaunchCheckData[];
                     testMailRecipient: string;
+                    canUpdate: boolean;
                 };
                 export type SmsSettingsData = {
                     senderName: string | null;
                     hasToken: boolean;
                     live: boolean;
+                    canUpdate: boolean;
                 };
                 export type TurnstileSettingsData = {
                     siteKey: string | null;
                     hasSecret: boolean;
                     enabled: boolean;
+                    canUpdate: boolean;
                 };
             }
             namespace Tags {

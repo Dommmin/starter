@@ -28,6 +28,16 @@ enum PanelNotificationKind: string
         };
     }
 
+    /** What the screen behind `url()` requires. */
+    public function screenPermission(): Permission
+    {
+        return match ($this) {
+            self::ContactReceived, self::ContactFailed, self::ContactUnanswered => Permission::ContactMessagesView,
+            self::CommentPending => Permission::CommentsViewAny,
+            self::MediaRejected => Permission::MediaAssetsView,
+        };
+    }
+
     public function isAvailable(): bool
     {
         return $this !== self::CommentPending || Module::Comments->isEnabled();

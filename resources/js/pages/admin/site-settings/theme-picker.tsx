@@ -31,6 +31,8 @@ type ThemePickerProps = {
     /** Submits the settings form with the chosen theme. */
     onSave: () => void;
     disabled?: boolean;
+    /** Shows the choice without previewing or saving it. */
+    readOnly?: boolean;
 };
 
 /**
@@ -46,6 +48,7 @@ export function ThemePicker({
     onSelect,
     onSave,
     disabled = false,
+    readOnly = false,
 }: ThemePickerProps) {
     const { t } = useTranslation();
     const selected = value === '' ? activeTheme : value;
@@ -76,15 +79,17 @@ export function ThemePicker({
                             name: t(`admin.themes.${previewTheme}.name`),
                         })}
                         description={
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                    router.delete(previewDestroy.url())
-                                }
-                            >
-                                {t('admin.themes.endPreview')}
-                            </Button>
+                            readOnly ? undefined : (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.delete(previewDestroy.url())
+                                    }
+                                >
+                                    {t('admin.themes.endPreview')}
+                                </Button>
+                            )
                         }
                     />
                 )}
@@ -97,7 +102,7 @@ export function ThemePicker({
                     darkLabel={t('admin.themes.mode.dark')}
                     value={selected}
                     onChange={onSelect}
-                    disabled={disabled}
+                    disabled={disabled || readOnly}
                     options={themes.map((theme) => ({
                         value: theme,
                         label: t(`admin.themes.${theme}.name`),
@@ -122,32 +127,34 @@ export function ThemePicker({
                             {t(`admin.themes.${selected}.description`)}
                         </Text>
                     </Stack>
-                    <Inline gap="tight">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={disabled}
-                            onClick={() =>
-                                router.post(previewStore.url(), {
-                                    theme: selected,
-                                })
-                            }
-                            ariaLabel={t('admin.themes.previewNamed', {
-                                name: selectedName,
-                            })}
-                        >
-                            {t('admin.themes.preview')}
-                        </Button>
-                        {!isSaved && (
+                    {!readOnly && (
+                        <Inline gap="tight">
                             <Button
+                                variant="outline"
                                 size="sm"
                                 disabled={disabled}
-                                onClick={onSave}
+                                onClick={() =>
+                                    router.post(previewStore.url(), {
+                                        theme: selected,
+                                    })
+                                }
+                                ariaLabel={t('admin.themes.previewNamed', {
+                                    name: selectedName,
+                                })}
                             >
-                                {t('admin.themes.save')}
+                                {t('admin.themes.preview')}
                             </Button>
-                        )}
-                    </Inline>
+                            {!isSaved && (
+                                <Button
+                                    size="sm"
+                                    disabled={disabled}
+                                    onClick={onSave}
+                                >
+                                    {t('admin.themes.save')}
+                                </Button>
+                            )}
+                        </Inline>
+                    )}
                 </Inline>
             </Stack>
         </DisclosureCard>

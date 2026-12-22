@@ -190,7 +190,7 @@ final class SaveMenuItemDraftTool implements Tool
             },
         );
 
-        return $this->saved($item, 'admin.navigation.edit', self::SAVED);
+        return $this->saved($item, self::SAVED);
     }
 
     /**

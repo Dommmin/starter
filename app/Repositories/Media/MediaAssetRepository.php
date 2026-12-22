@@ -80,6 +80,11 @@ class MediaAssetRepository implements AdminSearchSource
         return MediaAsset::class;
     }
 
+    public function openAbility(): string
+    {
+        return 'view';
+    }
+
     /**
      * Assets whose file name or alternative text contains the term.
      */

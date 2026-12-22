@@ -213,9 +213,15 @@ export function DashboardOverview({
             t('admin.overview.attention.scheduledSoon', {
                 hours: attention.soonHours,
             }),
-            articlesIndex({
-                query: { status: 'scheduled', locale: contentLocale },
-            }),
+            // The page list has no filter for planned ones: they are published
+            // with a future date.
+            articles
+                ? articlesIndex({
+                      query: { status: 'scheduled', locale: contentLocale },
+                  })
+                : pagesIndex({
+                      query: { status: 'published', locale: contentLocale },
+                  }),
             'warning',
         );
         pushRow(

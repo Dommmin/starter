@@ -17,5 +17,6 @@ class SmsSettingsData extends Data
         public ?string $senderName,
         public bool $hasToken,
         public bool $live,
+        public bool $canUpdate,
     ) {}
 }

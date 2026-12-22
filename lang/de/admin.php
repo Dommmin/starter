@@ -2474,6 +2474,7 @@ return [
         'disabled' => 'Ausgeblendet',
         'edit' => 'Bearbeiten',
         'editLabel' => '„:section“ bearbeiten',
+        'viewLabel' => '„:section“ öffnen',
         'editTitle' => 'Abschnitt bearbeiten: :section',
         'editDescription' => 'Sprache: :locale. Inhalte sind reiner Text; Links führen zu festen Zielen.',
         'emptyTitle' => 'Keine Abschnitte für diese Sprache',

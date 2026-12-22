@@ -2478,6 +2478,7 @@ return [
         'disabled' => 'Ukryta',
         'edit' => 'Edytuj',
         'editLabel' => 'Edytuj „:section”',
+        'viewLabel' => 'Otwórz „:section”',
         'editTitle' => 'Edycja sekcji: :section',
         'editDescription' => 'Język: :locale. Treść to zwykły tekst; linki prowadzą do stałych miejsc.',
         'emptyTitle' => 'Brak sekcji dla tego języka',

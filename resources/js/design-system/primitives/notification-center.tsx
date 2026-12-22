@@ -15,7 +15,8 @@ export type NotificationItem = {
     /** Already formatted for the reader, e.g. "5 minutes ago". */
     time: string;
     dateTime: string;
-    href: string;
+    /** Null when the reader may not open the screen of the event. */
+    href: string | null;
     icon: LucideIcon;
     read: boolean;
 };
@@ -45,6 +46,62 @@ export type NotificationCenterProps = {
 
 const focusRing =
     'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none';
+
+/** One event: a link to its screen, or a button that only marks it as read. */
+function NotificationEntry({
+    item,
+    unreadLabel,
+    onSelect,
+}: {
+    item: NotificationItem;
+    unreadLabel: string;
+    onSelect: () => void;
+}) {
+    const className = cn(
+        'flex w-full gap-3 px-4 py-3 text-left text-sm hover:bg-accent focus-visible:ring-inset',
+        !item.read && 'bg-muted',
+        focusRing,
+    );
+    const content = (
+        <>
+            <item.icon
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1">
+                <span className={cn('block', !item.read && 'font-medium')}>
+                    {item.title}
+                </span>
+                {item.description && (
+                    <span className="block truncate text-muted-foreground">
+                        {item.description}
+                    </span>
+                )}
+                <time
+                    dateTime={item.dateTime}
+                    className="block text-xs text-muted-foreground"
+                >
+                    {item.time}
+                </time>
+            </span>
+            {!item.read && (
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
+                    <span className="sr-only">{unreadLabel}</span>
+                </span>
+            )}
+        </>
+    );
+
+    return item.href === null ? (
+        <button type="button" onClick={onSelect} className={className}>
+            {content}
+        </button>
+    ) : (
+        <Link href={item.href} onClick={onSelect} className={className}>
+            {content}
+        </Link>
+    );
+}
 
 /**
  * Bell of the admin topbar with the unread count; opens a popover
@@ -147,52 +204,14 @@ export function NotificationCenter({
                             <ul className="divide-y divide-border">
                                 {items.map((item) => (
                                     <li key={item.id}>
-                                        <Link
-                                            href={item.href}
-                                            onClick={() => {
+                                        <NotificationEntry
+                                            item={item}
+                                            unreadLabel={labels.unread}
+                                            onSelect={() => {
                                                 onSelect(item.id);
                                                 setOpen(false);
                                             }}
-                                            className={cn(
-                                                'flex gap-3 px-4 py-3 text-sm hover:bg-accent focus-visible:ring-inset',
-                                                !item.read && 'bg-muted',
-                                                focusRing,
-                                            )}
-                                        >
-                                            <item.icon
-                                                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                                                aria-hidden="true"
-                                            />
-                                            <span className="min-w-0 flex-1">
-                                                <span
-                                                    className={cn(
-                                                        'block',
-                                                        !item.read &&
-                                                            'font-medium',
-                                                    )}
-                                                >
-                                                    {item.title}
-                                                </span>
-                                                {item.description && (
-                                                    <span className="block truncate text-muted-foreground">
-                                                        {item.description}
-                                                    </span>
-                                                )}
-                                                <time
-                                                    dateTime={item.dateTime}
-                                                    className="block text-xs text-muted-foreground"
-                                                >
-                                                    {item.time}
-                                                </time>
-                                            </span>
-                                            {!item.read && (
-                                                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
-                                                    <span className="sr-only">
-                                                        {labels.unread}
-                                                    </span>
-                                                </span>
-                                            )}
-                                        </Link>
+                                        />
                                     </li>
                                 ))}
                             </ul>

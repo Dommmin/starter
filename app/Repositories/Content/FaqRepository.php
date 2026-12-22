@@ -17,6 +17,11 @@ class FaqRepository implements AdminSearchSource
         return Faq::class;
     }
 
+    public function openAbility(): string
+    {
+        return 'view';
+    }
+
     /**
      * Faqs whose question contains the term.
      */

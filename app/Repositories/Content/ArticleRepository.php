@@ -336,6 +336,11 @@ class ArticleRepository implements AdminSearchSource
         return Article::class;
     }
 
+    public function openAbility(): string
+    {
+        return 'view';
+    }
+
     /**
      * Articles with a translation whose title or slug contains the term,
      * named by the most recently changed matching translation.

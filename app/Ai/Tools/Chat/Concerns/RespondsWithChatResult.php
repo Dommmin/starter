@@ -5,13 +5,14 @@ namespace App\Ai\Tools\Chat\Concerns;
 use App\Ai\Tools\Chat\ChatToolContext;
 use App\Models\SiteSetting;
 use App\Support\Assistant\UnverifiedFacts;
+use App\Support\Audit\AuditSubjectLinks;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
  * The answer every chat write tool hands to the model: a short JSON object
- * with the outcome, the id of the record, the address of its editor and a
- * message in Polish.
+ * with the outcome, the id of the record, the address of its editor (when the
+ * author may open it) and a message in Polish.
  */
 trait RespondsWithChatResult
 {
@@ -21,12 +22,12 @@ trait RespondsWithChatResult
 
     public const string CLOSED = 'Zestaw został już opublikowany albo odrzucony.';
 
-    protected function saved(Model $record, string $editRoute, string $message): string
+    protected function saved(Model $record, string $message): string
     {
         return $this->encode([
             'status' => 'saved',
             'id' => $record->getKey(),
-            'editUrl' => route($editRoute, $record),
+            'editUrl' => AuditSubjectLinks::urlOf($record, $this->context->user),
             'message' => $message,
         ]);
     }

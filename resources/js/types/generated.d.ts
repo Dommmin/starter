@@ -1089,11 +1089,13 @@ declare namespace App {
                     grantable: string[];
                     templates: App.Data.Admin.Roles.RoleTemplateData[];
                     can: App.Data.Admin.Roles.RoleAbilitiesData;
+                    readOnlyReason: App.Enums.RoleReadOnlyReason | null;
                 };
                 export type RoleFormData = {
                     id: number;
                     name: string;
                     builtIn: boolean;
+                    usersCount: number;
                     permissions: string[];
                     version: string;
                 };
@@ -2565,6 +2567,7 @@ declare namespace App {
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
+        export type RoleReadOnlyReason = 'built_in' | 'own' | 'broader';
         export type SearchReportError =
             | 'credentials'
             | 'access'

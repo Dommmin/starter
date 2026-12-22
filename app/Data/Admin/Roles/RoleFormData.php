@@ -22,6 +22,7 @@ class RoleFormData extends Data
         public int $id,
         public string $name,
         public bool $builtIn,
+        public int $usersCount,
         public array $permissions,
         public string $version,
     ) {}
@@ -32,6 +33,7 @@ class RoleFormData extends Data
             id: (int) $role->getKey(),
             name: $role->name,
             builtIn: UserRole::tryFrom($role->name) !== null,
+            usersCount: $role->users()->count(),
             permissions: $catalog->of($role),
             version: self::versionOf($role),
         );

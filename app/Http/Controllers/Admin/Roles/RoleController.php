@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Roles;
 
+use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Roles\DeleteRole;
 use App\Actions\Roles\SaveRole;
 use App\Data\Admin\Roles\RoleAbilitiesData;
@@ -11,10 +12,12 @@ use App\Data\Admin\Roles\RoleIndexAbilitiesData;
 use App\Data\Admin\Roles\RoleIndexData;
 use App\Data\Admin\Roles\RoleRowData;
 use App\Data\Admin\Roles\RoleTemplateData;
+use App\Enums\RoleReadOnlyReason;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Roles\SaveRoleRequest;
 use App\Models\User;
+use App\Policies\RolePolicy;
 use App\Repositories\Roles\RoleRepository;
 use App\Support\Permissions\GrantGuard;
 use App\Support\Permissions\PermissionCatalog;
@@ -88,16 +91,19 @@ class RoleController extends Controller
     /**
      * Show the role; read-only when the actor may not change it.
      */
-    public function edit(Request $request, Role $role): Response
+    public function edit(Request $request, Role $role, ShareRecordHistory $recordHistory, RolePolicy $policy): Response
     {
         /** @var User $actor */
         $actor = $request->user();
+
+        $recordHistory->handle($actor, $role);
 
         return $this->editor(
             'admin/roles/edit',
             $actor,
             RoleFormData::fromRole($role, $this->catalog),
             $this->abilities($actor, $role),
+            $policy->readOnlyReason($actor, $role),
         );
     }
 
@@ -131,7 +137,7 @@ class RoleController extends Controller
         return to_route('admin.roles.index');
     }
 
-    private function editor(string $page, User $actor, ?RoleFormData $role, RoleAbilitiesData $can): Response
+    private function editor(string $page, User $actor, ?RoleFormData $role, RoleAbilitiesData $can, ?RoleReadOnlyReason $readOnlyReason = null): Response
     {
         $templates = [];
 
@@ -156,6 +162,7 @@ class RoleController extends Controller
             grantable: $grantable,
             templates: $templates,
             can: $can,
+            readOnlyReason: $readOnlyReason,
         ));
     }
 

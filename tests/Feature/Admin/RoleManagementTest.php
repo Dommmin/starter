@@ -18,6 +18,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -25,11 +26,8 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
-/**
- * The React pages of the role screens come with Task 4 of the roles plan; set
- * to true then, so the component names are checked against the files.
- */
-const ROLE_PAGES_EXIST = false;
+/** Checks the component names against the page files. */
+const ROLE_PAGES_EXIST = true;
 
 beforeEach(function () {
     config(['fortify.require_two_factor_for_admin' => false]);
@@ -235,6 +233,61 @@ test('nobody edits the role they hold', function () {
 
     expect(roleMatrix())->toBe($before);
 });
+
+test('a role that cannot be changed says why', function () {
+    $client = accountWith(['roles.manage', 'tags.view_any']);
+    panelRole('Stronger', ['tags.view_any', 'users.view_any']);
+    panelRole('Readers', ['tags.view_any']);
+
+    foreach ([
+        'viewer' => 'built_in',
+        'Client' => 'own',
+        'Stronger' => 'broader',
+        'Readers' => null,
+    ] as $name => $reason) {
+        $this->actingAs($client)->get(route('admin.roles.edit', Role::findByName($name)))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('readOnlyReason', $reason)
+                ->where('can.update', $reason === null));
+    }
+});
+
+test('the edit screen shows how many accounts use the role', function () {
+    $admin = User::factory()->admin()->create();
+    $holder = accountWith(['tags.view_any'], 'Readers');
+
+    $this->actingAs($admin)->get(route('admin.roles.edit', $holder->roles->first()))
+        ->assertInertia(fn (Assert $page) => $page->where('role.usersCount', 1));
+});
+
+test('the edit screen shares the history only with those who may read the audit log', function () {
+    $admin = User::factory()->admin()->create();
+    $client = accountWith(['roles.manage', 'tags.view_any']);
+    asConfirmed($admin)->post(route('admin.roles.store'), ['name' => 'Readers', 'permissions' => ['tags.view_any']]);
+    $role = Role::findByName('Readers');
+
+    $this->actingAs($client)->get(route('admin.roles.edit', $role))
+        ->assertInertia(fn (Assert $page) => $page->missing('recordHistory'));
+    $this->actingAs($admin)->get(route('admin.roles.edit', $role))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('recordHistory.entries', 1)
+            ->where('recordHistory.entries.0.changes.2', [
+                'field' => 'permissions.tags', 'old' => null, 'new' => 'view, view_any', 'redacted' => false,
+            ]));
+});
+
+test('every permission has a label in the role editor', function (string $locale) {
+    config(['permissions.resources' => ['price_lists' => ['owned' => true, 'export' => true]]]);
+
+    $abilities = array_unique(array_map(
+        fn (string $name): string => Str::after($name, '.'),
+        array_diff(app(PermissionCatalog::class)->names(), [Permission::PanelAccess->value]),
+    ));
+    $missing = array_filter($abilities, fn (string $ability): bool => ! Lang::hasForLocale("admin.roles.abilities.{$ability}", $locale));
+
+    expect($abilities)->toContain('view_any', 'export', 'manage')->and($missing)->toBe([]);
+})->with(['en', 'pl', 'de']);
 
 test('a role with more permissions than the actor cannot be changed or deleted', function () {
     $client = accountWith(['roles.manage', 'tags.view_any']);

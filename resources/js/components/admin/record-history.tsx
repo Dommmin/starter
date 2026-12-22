@@ -8,6 +8,7 @@ import {
     Text,
 } from '@/design-system/primitives';
 import { useTranslation, type TranslationFunction } from '@/i18n';
+import { abilityLabel } from '@/lib/ability-label';
 import { auditFieldLabel } from '@/lib/audit-field-label';
 import { index as auditIndex } from '@/routes/admin/audit';
 
@@ -37,6 +38,27 @@ function changeValue(t: TranslationFunction, value: string | null): string {
     return value;
 }
 
+/** The abilities a role lost (old) and gained (new) in one section. */
+function permissionChanges(
+    t: TranslationFunction,
+    change: App.Data.Admin.Audit.AuditChangeData,
+): string {
+    const labels = (value: string) =>
+        value
+            .split(', ')
+            .map((ability) => abilityLabel(t, ability))
+            .join(', ');
+
+    return [
+        change.new &&
+            t('admin.history.permissionsAdded', { list: labels(change.new) }),
+        change.old &&
+            t('admin.history.permissionsRemoved', { list: labels(change.old) }),
+    ]
+        .filter(Boolean)
+        .join('; ');
+}
+
 /**
  * One line of an entry: the sentence of a restore, or the old and the new
  * value of a field (only the fact of the change for a redacted one).
@@ -57,6 +79,13 @@ function changeLine(
     }
 
     const field = auditFieldLabel(t, change.field);
+
+    if (change.field.startsWith('permissions.') && !change.redacted) {
+        return t('admin.history.permissions', {
+            field,
+            changes: permissionChanges(t, change),
+        });
+    }
 
     return change.redacted
         ? t('admin.history.changedOnly', { field })

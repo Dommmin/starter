@@ -29,6 +29,9 @@ const initialPage = {
                         change: ':field: :old → :new',
                         changedOnly: ':field: zmieniono',
                         restored: 'Przywrócono wersję #:revision',
+                        permissions: ':field (:changes)',
+                        permissionsAdded: 'nadano: :list',
+                        permissionsRemoved: 'odebrano: :list',
                     },
                     revisions: {
                         diff: {
@@ -37,8 +40,12 @@ const initialPage = {
                                 body: 'Treść',
                                 published: 'Opublikowany',
                                 revision: 'Wersja',
+                                permissions: { tags: 'Uprawnienia: Tagi' },
                             },
                         },
+                    },
+                    roles: {
+                        abilities: { create: 'Dodawanie', delete: 'Usuwanie' },
                     },
                 },
                 answers: { yes: 'Tak', no: 'Nie' },
@@ -219,5 +226,38 @@ describe('RecordHistory', () => {
 
         expect(container.textContent).toContain('Opublikowany: Nie → Tak');
         expect(container.textContent).toContain('custom_thing: — → Nowa');
+    });
+
+    it('shows role permissions as given and taken away, not as old and new', async () => {
+        const change = {
+            field: 'permissions.tags',
+            old: 'delete',
+            new: 'create, print_labels',
+            redacted: false,
+        };
+        pageProps = {
+            recordHistory: {
+                limit: 10,
+                entries: [
+                    {
+                        id: 7,
+                        createdAt: '2026-10-16T09:00:00+00:00',
+                        actorName: 'Ada',
+                        action: 'role.updated',
+                        subjectType: 'role',
+                        subjectId: 1,
+                        changedFields: ['permissions.tags'],
+                        changes: [change],
+                    },
+                ],
+            },
+        };
+
+        const container = await render();
+
+        // An ability without a label is shown readably.
+        expect(container.textContent).toContain(
+            'Uprawnienia: Tagi (nadano: Dodawanie, Print labels; odebrano: Usuwanie)',
+        );
     });
 });

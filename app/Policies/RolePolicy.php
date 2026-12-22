@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\Permission;
+use App\Enums\RoleReadOnlyReason;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\Permissions\GrantGuard;
@@ -63,12 +64,24 @@ class RolePolicy
         return $this->canChange($user, $role);
     }
 
+    /**
+     * What keeps the user from changing the role, apart from `roles.manage`;
+     * null when nothing does.
+     */
+    public function readOnlyReason(User $user, Role $role): ?RoleReadOnlyReason
+    {
+        return match (true) {
+            UserRole::tryFrom($role->name) !== null => RoleReadOnlyReason::BuiltIn,
+            $user->roles->contains(fn (mixed $held): bool => $role->is($held)) => RoleReadOnlyReason::Own,
+            ! $this->grantGuard->covers($user, $role->permissions->pluck('name')->all())
+                && ! $this->grantGuard->covers($user, $this->catalog->names()) => RoleReadOnlyReason::Broader,
+            default => null,
+        };
+    }
+
     private function canChange(User $user, Role $role): bool
     {
         return $user->hasPermission(Permission::RolesManage)
-            && UserRole::tryFrom($role->name) === null
-            && ! $user->roles->contains(fn (mixed $held): bool => $role->is($held))
-            && ($this->grantGuard->covers($user, $role->permissions->pluck('name')->all())
-                || $this->grantGuard->covers($user, $this->catalog->names()));
+            && $this->readOnlyReason($user, $role) === null;
     }
 }

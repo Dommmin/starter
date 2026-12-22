@@ -198,7 +198,9 @@ return [
         /*
          * The cache is flushed when permissions or roles change, but a request
          * that read the old rows before the commit can write them back after
-         * the flush. One minute bounds how long a revoked permission survives.
+         * the flush. One minute bounds how long a revoked permission survives
+         * there. A process also keeps the matrix in memory: a web request until
+         * it ends, a queue worker until its next job (AppServiceProvider).
          */
 
         'expiration_time' => DateInterval::createFromDateString('1 minute'),

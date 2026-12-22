@@ -35,12 +35,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Spatie\LaravelTypeScriptTransformer\TypeScriptTransformerApplicationServiceProvider;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -94,6 +96,17 @@ class AppServiceProvider extends ServiceProvider
         $this->forgetSiteSettingsWhenMediaChanges();
         $this->configureNavigationCache();
         $this->clearPageCacheWhenContentChanges();
+        $this->reloadPermissionsForEveryJob();
+    }
+
+    /**
+     * spatie keeps the permission matrix in memory in a singleton, which a
+     * queue worker never rebuilds: a revoked permission would last as long as
+     * the worker. Only the memory is dropped, so a job reads the shared cache.
+     */
+    protected function reloadPermissionsForEveryJob(): void
+    {
+        Queue::before(fn () => $this->app->make(PermissionRegistrar::class)->clearPermissionsCollection());
     }
 
     /**

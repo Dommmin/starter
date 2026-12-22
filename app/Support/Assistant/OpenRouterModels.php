@@ -2,7 +2,7 @@
 
 namespace App\Support\Assistant;
 
-use App\Data\Admin\System\OpenRouterModelData;
+use App\Data\Admin\System\AiModelData;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -31,13 +31,13 @@ final class OpenRouterModels
      * Models for the select: recommended ones first, then models that call
      * tools by name, then the rest (the chat needs tools to work).
      *
-     * @return list<OpenRouterModelData>
+     * @return list<AiModelData>
      */
     public function options(): array
     {
         $recommended = $this->recommended();
         $models = collect($this->all())->map(
-            fn (array $model): OpenRouterModelData => new OpenRouterModelData(
+            fn (array $model): AiModelData => new AiModelData(
                 $model['id'],
                 $model['name'],
                 $model['prompt'],
@@ -49,9 +49,9 @@ final class OpenRouterModels
 
         return array_values($models
             ->sortBy([
-                fn (OpenRouterModelData $a, OpenRouterModelData $b): int => ($b->recommended !== null) <=> ($a->recommended !== null),
-                fn (OpenRouterModelData $a, OpenRouterModelData $b): int => $b->supportsTools <=> $a->supportsTools,
-                fn (OpenRouterModelData $a, OpenRouterModelData $b): int => strcasecmp($a->name, $b->name),
+                fn (AiModelData $a, AiModelData $b): int => ($b->recommended !== null) <=> ($a->recommended !== null),
+                fn (AiModelData $a, AiModelData $b): int => $b->supportsTools <=> $a->supportsTools,
+                fn (AiModelData $a, AiModelData $b): int => strcasecmp($a->name, $b->name),
             ])
             ->all());
     }

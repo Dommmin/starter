@@ -6,13 +6,13 @@ import { chat, settings } from '@/routes/admin/assistant';
 
 type AiSettingsPageProps = {
     ai: App.Data.Admin.System.AiSettingsData;
-    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[];
+    providerModels?: App.Data.Admin.System.AiModelListData | null;
     auth: { can: { useAssistantChat: boolean } };
 };
 
 /** The AI page: providers, their keys and the model in use. */
 export default function AiSettings() {
-    const { ai, openRouterModels, auth } = usePage<AiSettingsPageProps>().props;
+    const { ai, providerModels, auth } = usePage<AiSettingsPageProps>().props;
     const { t } = useTranslation();
 
     return (
@@ -29,7 +29,7 @@ export default function AiSettings() {
                         )
                     }
                 />
-                <AiSettingsPanel ai={ai} openRouterModels={openRouterModels} />
+                <AiSettingsPanel ai={ai} providerModels={providerModels} />
             </Stack>
         </>
     );

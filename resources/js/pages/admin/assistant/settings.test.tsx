@@ -62,6 +62,7 @@ const providers: App.Data.Admin.System.AiProviderOptionData[] = (
     model: null,
     url: null,
     region: null,
+    listsModels: value === 'openrouter',
 }));
 
 type StoredSettings = Partial<App.Data.Admin.System.AiSettingsData> &
@@ -75,7 +76,8 @@ type StoredSettings = Partial<App.Data.Admin.System.AiSettingsData> &
 
 async function render(
     stored: StoredSettings,
-    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[],
+    models?: App.Data.Admin.System.AiModelData[],
+    modelsOf: App.Enums.AiProvider = 'openrouter',
 ) {
     const ai: App.Data.Admin.System.AiSettingsData = {
         model: null,
@@ -91,6 +93,9 @@ async function render(
                       hasKey: stored.hasPanelKey,
                       model: stored.model ?? null,
                       url: stored.url ?? null,
+                      listsModels:
+                          item.listsModels ||
+                          (stored.hasPanelKey && item.value === 'anthropic'),
                   }
                 : (stored.providers?.find(
                       (other) => other.value === item.value,
@@ -105,7 +110,10 @@ async function render(
     await act(async () => {
         root.render(
             <I18nProvider initialPage={initialPage}>
-                <AiSettingsPanel ai={ai} openRouterModels={openRouterModels} />
+                <AiSettingsPanel
+                    ai={ai}
+                    providerModels={models && { provider: modelsOf, models }}
+                />
             </I18nProvider>,
         );
     });
@@ -243,6 +251,32 @@ describe('AiSettingsPanel', () => {
         );
     });
 
+    it('offers the models of another provider without prices', async () => {
+        const container = await render(
+            {
+                provider: 'anthropic',
+                hasPanelKey: true,
+                environmentConfigured: false,
+                assistantEnabled: true,
+                model: 'claude-x',
+            },
+            [
+                {
+                    id: 'claude-x',
+                    name: 'Claude X',
+                    promptPerMillion: null,
+                    completionPerMillion: null,
+                    supportsTools: true,
+                    recommended: null,
+                },
+            ],
+            'anthropic',
+        );
+
+        expect(modelTrigger(container)?.textContent).toBe('Claude X');
+        expect(container.textContent).toContain('admin.ai.modelsHintNoPrices');
+    });
+
     describe('OpenRouter model list', () => {
         const stored = {
             provider: 'openrouter',
@@ -251,7 +285,7 @@ describe('AiSettingsPanel', () => {
             assistantEnabled: true,
             model: 'vendor/good',
         } as const;
-        const models: App.Data.Admin.System.OpenRouterModelData[] = [
+        const models: App.Data.Admin.System.AiModelData[] = [
             {
                 id: 'vendor/good',
                 name: 'Good model',
@@ -276,7 +310,8 @@ describe('AiSettingsPanel', () => {
             const container = await render(stored);
 
             expect(reload).toHaveBeenCalledWith({
-                only: ['openRouterModels'],
+                only: ['providerModels'],
+                data: { provider: 'openrouter' },
             });
             expect(
                 container.querySelector('input[name="model"]'),

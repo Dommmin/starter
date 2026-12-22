@@ -10,7 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 /**
- * HTTP middleware for requests to the AI address set in the panel; other
+ * HTTP middleware for requests to the AI addresses set in the panel; other
  * requests pass through. Right before sending, the host is resolved and
  * checked again and the connection is pinned to those addresses, so a name
  * that starts pointing inside after saving (DNS rebinding) reaches nothing.
@@ -20,10 +20,13 @@ use RuntimeException;
  */
 class GuardAiEndpointRequests
 {
+    /** Request option that asks for the same checks for any address set in the panel. */
+    public const string OPTION = 'ai_panel_endpoint';
+
     public function __invoke(callable $handler): Closure
     {
         return function (RequestInterface $request, array $options) use ($handler): PromiseInterface {
-            if (! $this->targetsPanelEndpoint($request)) {
+            if (($options[self::OPTION] ?? false) !== true && ! $this->targetsPanelEndpoint($request)) {
                 return $handler($request, $options);
             }
 

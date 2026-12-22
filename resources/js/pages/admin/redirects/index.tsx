@@ -153,11 +153,14 @@ export default function AdminRedirectsIndex() {
                         priority: 'primary',
                         label: t('admin.redirects.fields.source_path'),
                         sortable: true,
-                        render: (row) => (
-                            <Link href={edit(row.id)} tone="primary">
-                                {rowTitle(row)}
-                            </Link>
-                        ),
+                        render: (row) =>
+                            can.update ? (
+                                <Link href={edit(row.id)} tone="primary">
+                                    {rowTitle(row)}
+                                </Link>
+                            ) : (
+                                rowTitle(row)
+                            ),
                     },
                     {
                         key: 'target',
@@ -258,12 +261,17 @@ export default function AdminRedirectsIndex() {
                             title: rowTitle(row),
                         }),
                     items: (row) => [
-                        {
-                            id: 'edit',
-                            label: t('admin.redirects.actionEdit'),
-                            icon: Pencil,
-                            onSelect: () => router.visit(edit.url(row.id)),
-                        },
+                        ...(can.update
+                            ? [
+                                  {
+                                      id: 'edit',
+                                      label: t('admin.redirects.actionEdit'),
+                                      icon: Pencil,
+                                      onSelect: () =>
+                                          router.visit(edit.url(row.id)),
+                                  },
+                              ]
+                            : []),
                         ...(can.delete
                             ? [
                                   {

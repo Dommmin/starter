@@ -159,6 +159,9 @@ class RedirectController extends Controller
 
         return new RedirectAbilitiesData(
             create: $user?->can('create', Redirect::class) ?? false,
+            update: $redirect !== null
+                ? ($user?->can('update', $redirect) ?? false)
+                : ($user?->hasPermission(Permission::RedirectsUpdate) ?? false),
             import: $user?->can('import', Redirect::class) ?? false,
             delete: $redirect !== null
                 ? ($user?->can('delete', $redirect) ?? false)

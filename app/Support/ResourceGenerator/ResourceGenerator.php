@@ -21,7 +21,7 @@ final class ResourceGenerator
 {
     public const array LOCALES = ['en', 'pl', 'de'];
 
-    private const string NAVIGATION_FILE = 'resources/js/layouts/admin-layout.tsx';
+    private const string NAVIGATION_FILE = 'app/Support/AdminMenu/AdminMenu.php';
 
     private const string NAVIGATION_MARKER = '// app:make-resource: new navigation items';
 
@@ -376,8 +376,8 @@ final class ResourceGenerator
     }
 
     /**
-     * Adds the sidebar entry of the resource to the panel layout, before the
-     * marker comment inside the content group.
+     * Adds the panel menu entry of the resource to the menu definition, before
+     * the marker comment inside the content group.
      *
      * @return array{0: PlannedChange|null, 1: list<string>}
      */
@@ -392,40 +392,30 @@ final class ResourceGenerator
 
         $original = $this->files->get($target);
         $kebab = $resource->kebabPlural();
-        $camel = $resource->camelPlural();
 
-        if (str_contains($original, "@/routes/admin/{$kebab}'")) {
+        if (str_contains($original, "'admin.{$kebab}.index'")) {
             return [null, ["{$relative} already links to the {$kebab} routes."]];
         }
 
-        $markerPosition = strpos($original, self::NAVIGATION_MARKER);
-        $routeImportAnchor = strrpos($original, "from '@/routes/admin");
-        $iconImportAnchor = strpos($original, "} from 'lucide-react';");
-
-        if ($markerPosition === false || $routeImportAnchor === false || $iconImportAnchor === false) {
-            return [null, ["{$relative}: the navigation marker `".self::NAVIGATION_MARKER.'` or its imports were not found.']];
+        $marker = strpos($original, self::NAVIGATION_MARKER);
+        if ($marker === false) {
+            return [null, ["{$relative}: the navigation marker `".self::NAVIGATION_MARKER.'` was not found.']];
         }
 
-        $markerLineStart = strrpos(substr($original, 0, $markerPosition), "\n") + 1;
-        $indent = str_repeat(' ', 16);
-        $entry = implode("\n", [
-            "{$indent}section(",
-            "{$indent}    '{$kebab}',",
-            "{$indent}    t('admin.{$camel}.navLabel'),",
-            "{$indent}    {$camel}Index(),",
-            "{$indent}    Boxes,",
-            "{$indent}),",
-        ])."\n";
-        $routeImport = "import { index as {$camel}Index } from '@/routes/admin/{$kebab}';\n";
-        $routeImportLineEnd = strpos($original, "\n", $routeImportAnchor) + 1;
+        $markerLineStart = strrpos(substr($original, 0, $marker), "\n") + 1;
+        $entry = sprintf(
+            "%sMenuNode::make('%s', 'admin.%s.navLabel', 'admin.%s.index', 'boxes'),\n",
+            substr($original, $markerLineStart, $marker - $markerLineStart),
+            $kebab,
+            $resource->camelPlural(),
+            $kebab,
+        );
 
-        $contents = substr($original, 0, $iconImportAnchor)
-            .(preg_match('/\bBoxes,/', $original) === 1 ? '' : "    Boxes,\n")
-            .substr($original, $iconImportAnchor, $routeImportLineEnd - $iconImportAnchor)
-            .$routeImport
-            .substr($original, $routeImportLineEnd, $markerLineStart - $routeImportLineEnd)
-            .$entry
-            .substr($original, $markerLineStart);
+        $contents = substr($original, 0, $markerLineStart).$entry.substr($original, $markerLineStart);
+
+        if (! $this->isValidPhp($contents)) {
+            return [null, ["{$relative} would not be valid PHP after the change."]];
+        }
 
         return [new PlannedChange($relative, $contents, $original), []];
     }

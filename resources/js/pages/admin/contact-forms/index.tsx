@@ -20,7 +20,7 @@ type Row = App.Data.Admin.ContactForms.ContactFormListItemData;
  * and e.g. a quote form, each with its extra fields.
  */
 export default function AdminContactFormsIndex() {
-    const { items, canCreate } = usePage<IndexProps>().props;
+    const { items, canCreate, canUpdate } = usePage<IndexProps>().props;
     const { t } = useTranslation();
 
     return (
@@ -57,11 +57,14 @@ export default function AdminContactFormsIndex() {
                             key: 'title',
                             priority: 'primary',
                             header: t('admin.contactForms.columnTitle'),
-                            render: (row) => (
-                                <Link href={edit(row.id)} tone="default">
-                                    {row.title}
-                                </Link>
-                            ),
+                            render: (row) =>
+                                canUpdate ? (
+                                    <Link href={edit(row.id)} tone="default">
+                                        {row.title}
+                                    </Link>
+                                ) : (
+                                    row.title
+                                ),
                         },
                         {
                             key: 'key',

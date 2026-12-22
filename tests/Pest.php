@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 /*
@@ -47,4 +48,24 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Assertion for the shared `adminMenu` prop: whether the sidebar draws the
+ * entry, at any level or in the footer. The parts of a screen that only the
+ * search lists (`searchOnly`) are not entries.
+ */
+function menuHasEntry(string $id, bool $expected = true): Closure
+{
+    return function (Collection $menu) use ($id, $expected): bool {
+        $ids = function (array $items) use (&$ids): array {
+            $drawn = array_filter($items, fn (array $item): bool => ! $item['searchOnly']);
+
+            return array_merge(array_column($drawn, 'id'), ...array_map(fn (array $item): array => $ids($item['children']), array_values($drawn)));
+        };
+
+        $items = array_merge(...array_column($menu['groups'], 'items'), ...[$menu['footer']]);
+
+        return in_array($id, $ids($items), true) === $expected;
+    };
 }

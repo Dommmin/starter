@@ -15,7 +15,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['fortify.require_two_factor_for_admin' => false]);
+    config(['fortify.require_two_factor_for_admin' => false, 'modules.comments' => true, 'modules.newsletter' => true]);
 });
 
 test('a viewer opens the dashboard and every content list', function (string $routeName) {
@@ -31,6 +31,35 @@ test('a viewer opens the dashboard and every content list', function (string $ro
     'admin.media.index',
     'admin.navigation.index',
     'admin.home-sections.index',
+    'admin.services.index',
+    'admin.services.order',
+    'admin.projects.index',
+    'admin.projects.order',
+    'admin.article-series.index',
+    'admin.article-ctas.index',
+    'admin.comments.index',
+    'admin.search-stats.index',
+    'admin.quality.index',
+]);
+
+test('a viewer gets no edit links for services and projects', function (string $routeName) {
+    $viewer = User::factory()->viewer()->create();
+
+    $this->actingAs($viewer)->get(route($routeName))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('can.update', false)->where('can.delete', false));
+})->with([
+    'admin.services.index',
+    'admin.projects.index',
+]);
+
+test('an editor gets edit links for services and projects', function (string $routeName) {
+    $editor = User::factory()->editor()->create();
+
+    $this->actingAs($editor)->get(route($routeName))
+        ->assertInertia(fn (Assert $inertia) => $inertia->where('can.update', true));
+})->with([
+    'admin.services.index',
+    'admin.projects.index',
 ]);
 
 test('a viewer opens editors read-only and without create shortcuts', function () {
@@ -66,7 +95,7 @@ test('a viewer opens editors read-only and without create shortcuts', function (
             ->where('overview.canCreateArticles', false)
             ->where('overview.canCreatePages', false)
             ->where('overview.contact', null)
-            ->where('auth.can.viewContactMessages', false)
+            ->where('adminMenu', menuHasEntry('contact', false))
         );
 });
 
@@ -154,6 +183,6 @@ test('an editor keeps the right to change content', function () {
     $this->actingAs($editor)->get(route('admin.index'))
         ->assertInertia(fn (Assert $inertia) => $inertia
             ->where('overview.canCreateArticles', true)
-            ->where('auth.can.viewContactMessages', true)
+            ->where('adminMenu', menuHasEntry('contact'))
         );
 });

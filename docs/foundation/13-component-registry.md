@@ -243,7 +243,7 @@ ImportWizard, ExportDialog, mapowanie kolumn, JobProgress i zaznaczenie całego 
 
 ResourceList/Create/Edit/Show, RelationManager, generator CRUD — to wzorzec architektoniczny (thin controller + FormRequest + Action + Resource, per [.ai/rules/app.md](../../.ai/rules/app.md)), nie pojedynczy komponent do zbudowania w izolacji. Ustalić przy pierwszym realnym zasobie domenowym, korzystając z już gotowych ADM-03/08/09/12.
 
-Pierwszy przykład ResourceList (2026-09-11): [UserIndexController](../../app/Http/Controllers/Admin/UserIndexController.php) + [ListAdminUsersRequest](../../app/Http/Requests/ListAdminUsersRequest.php) + [admin/users/index.tsx](../../resources/js/pages/admin/users/index.tsx) — tylko odczyt (bez Create/Edit/Show), bo rozbudowa o mutacje wymaga modelu ról/uprawnień, którego jeszcze nie ma (`User::isAdmin()` to tymczasowe allow-all, patrz `@todo` w modelu). Nie generalizować tego jednego przypadku do generatora CRUD bez kolejnego zasobu.
+Pierwszy przykład ResourceList (2026-09-11): [UserIndexController](../../app/Http/Controllers/Admin/UserIndexController.php) + [ListAdminUsersRequest](../../app/Http/Requests/ListAdminUsersRequest.php) + [admin/users/index.tsx](../../resources/js/pages/admin/users/index.tsx) — tylko odczyt (bez Create/Edit/Show), bo w tamtym czasie nie było jeszcze modelu ról/uprawnień, którego wymagały mutacje. Nie generalizować tego jednego przypadku do generatora CRUD bez kolejnego zasobu.
 
 ### ADM-15 — Nawigacja panelu (P0 shell; P1 search; P2 organizacje) — P0 shell `verified` 2026-09-30; search i organizacje `planned`
 

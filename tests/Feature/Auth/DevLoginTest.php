@@ -1,8 +1,13 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoContent;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -37,6 +42,22 @@ test('a guest signs in as the first administrator in the local environment', fun
     $this->post('/_dev/login-as-admin')->assertRedirect(route('admin.index'));
 
     $this->assertAuthenticatedAs($administrator);
+});
+
+test('the seeded administrator of the one-click login opens the panel', function () {
+    Queue::fake();
+    Notification::fake();
+    Storage::fake('media');
+    Storage::fake((string) config('media.public_disk'));
+    // The local default: the sample administrator has no second factor.
+    config(['fortify.require_two_factor_for_admin' => false]);
+    registerLocalDevLogin();
+    $this->seed(DatabaseSeeder::class);
+
+    $this->post('/_dev/login-as-admin')->assertRedirect(route('admin.index'));
+
+    $this->assertAuthenticatedAs(User::query()->where('email', DemoContent::USER_EMAIL)->sole());
+    $this->get(route('admin.index'))->assertOk();
 });
 
 test('the login page offers the dev login only in the local environment', function () {

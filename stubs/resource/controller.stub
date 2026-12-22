@@ -147,6 +147,9 @@ class {{ Model }}Controller extends Controller
 
         return new {{ Model }}AbilitiesData(
             create: $user?->can('create', {{ Model }}::class) ?? false,
+            update: ${{ variable }} !== null
+                ? ($user?->can('update', ${{ variable }}) ?? false)
+                : ({{ listUpdateAbility }}),
             delete: ${{ variable }} !== null
                 ? ($user?->can('delete', ${{ variable }}) ?? false)
                 : ({{ listDeleteAbility }}),

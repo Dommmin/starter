@@ -67,9 +67,11 @@ export default function AdminFaqsIndex() {
                     actions: (
                         <Inline gap="tight">
                             <SavedViewsMenu list="admin.faqs.index" />
-                            <Button variant="outline" href={order()}>
-                                {t('admin.faqs.order')}
-                            </Button>
+                            {can.update && (
+                                <Button variant="outline" href={order()}>
+                                    {t('admin.faqs.order')}
+                                </Button>
+                            )}
                             {can.import && (
                                 <Button
                                     variant="outline"

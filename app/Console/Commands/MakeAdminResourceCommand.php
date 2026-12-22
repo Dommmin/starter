@@ -102,7 +102,7 @@ class MakeAdminResourceCommand extends Command
         $this->line("  2. make artisan ARGS='migrate --no-interaction' and make artisan ARGS='db:seed --class=RolePermissionSeeder --no-interaction' (the permissions of the resource were registered in config/permissions.php)");
         $this->line("  3. make composer ARGS='types:generate'");
         $this->line("  4. make artisan ARGS='wayfinder:generate --with-form --no-interaction'");
-        $this->line('  5. A sidebar entry was added to the Content group in resources/js/layouts/admin-layout.tsx; move it or change its icon if needed.');
+        $this->line('  5. A sidebar entry was added to the Content group in app/Support/AdminMenu/AdminMenu.php; move it or change its icon if needed.');
         $this->line("  6. Optional local sample data: call {$resource->model}Seeder from database/seeders/DatabaseSeeder.php (it is not registered automatically).");
         $this->line("  7. make test ARGS='--compact tests/Feature/Admin/{$resource->model}CrudTest.php' and make npm ARGS='run check'");
 

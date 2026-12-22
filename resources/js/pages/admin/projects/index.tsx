@@ -73,9 +73,11 @@ export default function AdminProjectsIndex() {
                     description: t('admin.projects.description'),
                     actions: (
                         <Inline gap="tight">
-                            <Button variant="outline" href={order()}>
-                                {t('admin.catalogOrder.open')}
-                            </Button>
+                            {can.update && (
+                                <Button variant="outline" href={order()}>
+                                    {t('admin.catalogOrder.open')}
+                                </Button>
+                            )}
                             {can.create && (
                                 <Button href={create()}>
                                     {t('admin.projects.create')}
@@ -122,11 +124,14 @@ export default function AdminProjectsIndex() {
                         sortable: true,
                         priority: 'primary',
                         label: t('admin.projects.fields.name'),
-                        render: (row) => (
-                            <Link href={edit(row.id)} tone="primary">
-                                {rowTitle(row)}
-                            </Link>
-                        ),
+                        render: (row) =>
+                            can.update ? (
+                                <Link href={edit(row.id)} tone="primary">
+                                    {rowTitle(row)}
+                                </Link>
+                            ) : (
+                                rowTitle(row)
+                            ),
                     },
                     {
                         key: 'slug',
@@ -203,12 +208,17 @@ export default function AdminProjectsIndex() {
                             title: rowTitle(row),
                         }),
                     items: (row) => [
-                        {
-                            id: 'edit',
-                            label: t('admin.projects.actionEdit'),
-                            icon: Pencil,
-                            onSelect: () => router.visit(edit.url(row.id)),
-                        },
+                        ...(can.update
+                            ? [
+                                  {
+                                      id: 'edit',
+                                      label: t('admin.projects.actionEdit'),
+                                      icon: Pencil,
+                                      onSelect: () =>
+                                          router.visit(edit.url(row.id)),
+                                  },
+                              ]
+                            : []),
                         ...(can.delete
                             ? [
                                   {

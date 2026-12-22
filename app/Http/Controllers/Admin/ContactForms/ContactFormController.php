@@ -9,6 +9,7 @@ use App\Data\Admin\ContactForms\ContactFormFormData;
 use App\Data\Admin\ContactForms\ContactFormIndexData;
 use App\Data\Admin\ContactForms\ContactFormListItemData;
 use App\Data\Content\ContentLocalesData;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ContactForms\SaveContactFormRequest;
 use App\Models\ContactForm;
@@ -41,6 +42,7 @@ class ContactFormController extends Controller
                 fn (ContactForm $form): ContactFormListItemData => ContactFormListItemData::fromModel($form, $locale, $fallback),
             )->all()),
             canCreate: $request->user()?->can('create', ContactForm::class) ?? false,
+            canUpdate: $request->user()?->hasPermission(Permission::ContactFormsUpdate) ?? false,
         ));
     }
 

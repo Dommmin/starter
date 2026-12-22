@@ -6,24 +6,28 @@ import { Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from '@/i18n';
+import { foldText } from '@/lib/fold-text';
 import { cn, toUrl } from '@/lib/utils';
 import { useReturnFocus } from './return-focus';
 
 export type CommandPaletteItem = {
     id: string;
     label: string;
-    /** Visible group heading, e.g. "Navigation". Items are shown in order. */
+    /** Visible group heading, e.g. "Navigation"; a query does not match it. */
     group: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon: LucideIcon;
-    /** Secondary line, e.g. the slug or e-mail of a found record. */
+    /**
+     * Secondary line, e.g. the parent of a sub-entry or the e-mail of a found
+     * record; matched by the query like the label.
+     */
     description?: string | null;
     /**
      * Index-only entry (e.g. a sub-section of a screen): hidden until the user
      * types a query, then matched like any other item.
      */
     searchOnly?: boolean;
-    /** Extra words the query is matched against, besides label and group. */
+    /** Extra words the query is matched against, besides label and description. */
     keywords?: string[];
 };
 
@@ -69,10 +73,50 @@ function Kbd({ children }: { children: string }) {
     );
 }
 
-function matches(item: CommandPaletteItem, query: string): boolean {
-    return `${item.label} ${item.group} ${item.description ?? ''} ${(item.keywords ?? []).join(' ')}`
-        .toLocaleLowerCase()
-        .includes(query.toLocaleLowerCase());
+/** Label matches first: at its start, then anywhere in it, then the rest. */
+function rankOf(label: string, query: string): number {
+    if (label.startsWith(query)) {
+        return 0;
+    }
+
+    return label.includes(query) ? 1 : 2;
+}
+
+/**
+ * Local entries matching every word of the query, best first; equal ranks keep
+ * the given order. Entries of one group stay together under one heading.
+ */
+function searchItems(
+    items: CommandPaletteItem[],
+    query: string,
+): CommandPaletteItem[] {
+    const words = foldText(query).split(/\s+/);
+    const phrase = words.join(' ');
+
+    const ranked = items
+        .flatMap((item) => {
+            const label = foldText(item.label);
+            const text = foldText(
+                [
+                    item.label,
+                    item.description ?? '',
+                    ...(item.keywords ?? []),
+                ].join(' '),
+            );
+
+            return words.every((word) => text.includes(word))
+                ? [{ item, rank: rankOf(label, phrase) }]
+                : [];
+        })
+        .sort((first, second) => first.rank - second.rank);
+
+    const groups = new Map<string, CommandPaletteItem[]>();
+
+    for (const { item } of ranked) {
+        groups.set(item.group, [...(groups.get(item.group) ?? []), item]);
+    }
+
+    return [...groups.values()].flat();
 }
 
 /**
@@ -140,7 +184,7 @@ export function CommandPalette({
         () => [
             ...(trimmedQuery === ''
                 ? items.filter((item) => item.searchOnly !== true)
-                : items.filter((item) => matches(item, trimmedQuery))),
+                : searchItems(items, trimmedQuery)),
             ...(current?.items ?? []),
         ],
         [items, trimmedQuery, current],

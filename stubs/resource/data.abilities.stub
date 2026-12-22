@@ -13,6 +13,7 @@ class {{ Model }}AbilitiesData extends Data
 {
     public function __construct(
         public bool $create,
+        public bool $update,
         public bool $delete,
 {{ exportAbility }}
 {{ duplicateAbility }}

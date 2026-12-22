@@ -132,6 +132,15 @@ describe('Admin{{ Plural }}Index', () => {
         container = await render();
 
         expect(container.textContent).not.toContain('admin.{{ camelPlural }}.create');
+        expect(container.textContent).toContain('{{ firstRowTitle }}');
+        expect(
+            Array.from(container.querySelectorAll('a')).map(
+                (link) => link.textContent,
+            ),
+        ).not.toContain('{{ firstRowTitle }}');
+        expect(
+            container.querySelectorAll('button[aria-haspopup="menu"]'),
+        ).toHaveLength(0);
     });
 {{ exportTest }}
 {{ filterTest }}

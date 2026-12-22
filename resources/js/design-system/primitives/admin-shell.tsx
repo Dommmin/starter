@@ -15,7 +15,7 @@ import {
     User as UserIcon,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
     DropdownMenu,
@@ -44,12 +44,15 @@ import type { NotificationCenterProps } from './notification-center';
 
 type Href = NonNullable<InertiaLinkProps['href']>;
 
-/** A sub-section of a nav item: indexed by the command palette, not drawn in the sidebar. */
+/** A sub-entry of a nav item. Its `id` is unique only among its siblings. */
 export type AdminNavChild = {
     id: string;
     label: string;
     href: Href;
     keywords?: string[];
+    isCurrent: boolean;
+    /** A part of the screen: indexed by the command palette, never drawn. */
+    searchOnly?: boolean;
 };
 
 export type AdminNavItem = {
@@ -57,8 +60,9 @@ export type AdminNavItem = {
     label: string;
     href: Href;
     icon: LucideIcon;
+    /** Extra words the command palette matches. */
+    keywords?: string[];
     isCurrent: boolean;
-    /** Found only by searching the command palette. */
     children?: AdminNavChild[];
 };
 
@@ -154,6 +158,79 @@ function NavLink({
     );
 }
 
+const drawnChildren = (item: AdminNavItem) =>
+    (item.children ?? []).filter((child) => !child.searchOnly);
+
+/** An item with sub-entries: the link navigates, a button of its own folds them. */
+function NavEntry({
+    item,
+    isOpen,
+    onToggle,
+    onNavigate,
+}: {
+    item: AdminNavItem;
+    isOpen: boolean;
+    onToggle: () => void;
+    onNavigate?: () => void;
+}) {
+    const { t } = useTranslation();
+    // The sidebar and the drawer draw the same tree: ids must differ.
+    const listId = useId();
+    const children = drawnChildren(item);
+
+    if (children.length === 0) {
+        return <NavLink item={item} onNavigate={onNavigate} />;
+    }
+
+    return (
+        <div className="grid gap-px">
+            <div className="flex items-center gap-px">
+                <div className="grid min-w-0 flex-1">
+                    <NavLink item={item} onNavigate={onNavigate} />
+                </div>
+                <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={listId}
+                    aria-label={`${t('admin.shell.submenu')}: ${item.label}`}
+                    onClick={onToggle}
+                    className={cn(
+                        'grid size-9.5 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:size-11 pointer-coarse:size-11',
+                        focusRing,
+                    )}
+                >
+                    <ChevronRight
+                        className={cn(
+                            'size-3.5 transition-transform motion-reduce:transition-none',
+                            isOpen && 'rotate-90',
+                        )}
+                        aria-hidden="true"
+                    />
+                </button>
+            </div>
+            <div id={listId} className="grid gap-px">
+                {isOpen &&
+                    children.map((child) => (
+                        <Link
+                            key={`${item.id}-${child.id}`}
+                            href={child.href}
+                            prefetch
+                            onClick={onNavigate}
+                            aria-current={child.isCurrent ? 'page' : undefined}
+                            className={cn(
+                                'flex h-9.5 items-center rounded-md pr-3 pl-10.5 font-[450] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11 pointer-coarse:h-11',
+                                'aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground',
+                                focusRing,
+                            )}
+                        >
+                            <span className="truncate">{child.label}</span>
+                        </Link>
+                    ))}
+            </div>
+        </div>
+    );
+}
+
 const NAV_GROUPS_KEY = 'admin-nav-groups';
 
 function storedNavGroups(): Record<string, boolean> {
@@ -166,45 +243,122 @@ function storedNavGroups(): Record<string, boolean> {
     }
 }
 
-/** Which groups the administrator folded or unfolded, kept per browser. */
+const itemKey = (item: AdminNavItem) => `item:${item.id}`;
+
+const holdsCurrentChild = (item: AdminNavItem) =>
+    drawnChildren(item).some((child) => child.isCurrent);
+
+function withoutChoice(
+    choices: Record<string, boolean>,
+    key: string,
+): Record<string, boolean> {
+    return Object.fromEntries(
+        Object.entries(choices).filter(([id]) => id !== key),
+    );
+}
+
+/** Which groups and items the administrator folded or unfolded, kept per browser. */
 function useNavGroups(navGroups: AdminNavGroup[]) {
     const [choices, setChoices] = useState<Record<string, boolean>>({});
+    const [isRestored, setIsRestored] = useState(false);
     const currentGroupId = navGroups.find((group) =>
-        group.items.some((item) => item.isCurrent),
+        group.items.some((item) => item.isCurrent || holdsCurrentChild(item)),
     )?.id;
+    const currentParent = navGroups
+        .flatMap((group) => group.items)
+        .find(holdsCurrentChild);
+    const currentParentKey = currentParent && itemKey(currentParent);
 
-    useEffect(() => setChoices(storedNavGroups()), []);
+    useEffect(() => {
+        setChoices(storedNavGroups());
+        setIsRestored(true);
+    }, []);
 
-    // Arriving on a page unfolds its group, even one folded earlier.
+    // Arriving on a page unfolds its group and its parent, even ones folded
+    // earlier.
     useEffect(() => {
         if (currentGroupId) {
-            setChoices((previous) =>
-                Object.fromEntries(
-                    Object.entries(previous).filter(
-                        ([id]) => id !== currentGroupId,
-                    ),
-                ),
-            );
+            setChoices((previous) => withoutChoice(previous, currentGroupId));
         }
     }, [currentGroupId]);
 
+    useEffect(() => {
+        if (currentParentKey) {
+            setChoices((previous) => withoutChoice(previous, currentParentKey));
+        }
+    }, [currentParentKey]);
+
     return {
+        /** The stored choices are applied: the tree has its final layout. */
+        isRestored,
         isOpen: (group: AdminNavGroup) =>
             choices[group.id] ??
             (group.defaultOpen === true || group.id === currentGroupId),
-        setOpen: (id: string, open: boolean) => {
-            setChoices((previous) => ({ ...previous, [id]: open }));
+        isItemOpen: (item: AdminNavItem) =>
+            choices[itemKey(item)] ?? holdsCurrentChild(item),
+        setOpen: (key: string, open: boolean) => {
+            setChoices((previous) => ({ ...previous, [key]: open }));
 
             try {
                 window.localStorage.setItem(
                     NAV_GROUPS_KEY,
-                    JSON.stringify({ ...storedNavGroups(), [id]: open }),
+                    JSON.stringify({ ...storedNavGroups(), [key]: open }),
                 );
             } catch {
                 // Private mode: the choice lasts until the page is reloaded.
             }
         },
     };
+}
+
+/**
+ * Keeps the current entry visible in the scrolling nav: on mount and when it
+ * changes. Only the nav scrolls (as `block: 'nearest'` would), so the page and
+ * the focus stay where they are.
+ */
+function useCurrentInView(navGroups: AdminNavGroup[], isReady: boolean) {
+    const navRef = useRef<HTMLElement>(null);
+    const shownRef = useRef<string>(undefined);
+    const currentKey = navGroups
+        .flatMap((group) => group.items)
+        .flatMap((item) => [
+            ...(item.isCurrent ? [item.id] : []),
+            ...drawnChildren(item)
+                .filter((child) => child.isCurrent)
+                .map((child) => `${item.id}/${child.id}`),
+        ])[0];
+
+    // Every render: a folded group draws its current link one render later.
+    useEffect(() => {
+        const nav = navRef.current;
+
+        if (!isReady || !nav || shownRef.current === currentKey) {
+            return;
+        }
+
+        const link = nav.querySelector('[aria-current="page"]');
+
+        if (currentKey && !link) {
+            return;
+        }
+
+        shownRef.current = currentKey;
+
+        if (!link) {
+            return;
+        }
+
+        const view = nav.getBoundingClientRect();
+        const target = link.getBoundingClientRect();
+
+        if (target.top < view.top) {
+            nav.scrollTop -= view.top - target.top;
+        } else if (target.bottom > view.bottom) {
+            nav.scrollTop += target.bottom - view.bottom;
+        }
+    });
+
+    return navRef;
 }
 
 type SidebarContentProps = Pick<
@@ -228,6 +382,20 @@ function SidebarContent({
 }: SidebarContentProps) {
     const { t } = useTranslation();
     const groups = useNavGroups(navGroups);
+    const idPrefix = useId();
+    const navRef = useCurrentInView(navGroups, groups.isRestored);
+
+    const entry = (item: AdminNavItem) => (
+        <NavEntry
+            key={item.id}
+            item={item}
+            isOpen={groups.isItemOpen(item)}
+            onToggle={() =>
+                groups.setOpen(itemKey(item), !groups.isItemOpen(item))
+            }
+            onNavigate={onNavigate}
+        />
+    );
 
     return (
         <>
@@ -281,11 +449,12 @@ function SidebarContent({
             </button>
 
             <nav
+                ref={navRef}
                 aria-label={t('admin.shell.modulesLabel')}
                 className="grid flex-1 content-start gap-2 overflow-y-auto px-3 pt-1 pb-3"
             >
                 {navGroups.map((group) => {
-                    const labelId = `admin-nav-${group.id}`;
+                    const labelId = `${idPrefix}-${group.id}`;
                     const isOpen = !group.label || groups.isOpen(group);
 
                     return (
@@ -318,14 +487,7 @@ function SidebarContent({
                                     />
                                 </button>
                             )}
-                            {isOpen &&
-                                group.items.map((item) => (
-                                    <NavLink
-                                        key={item.id}
-                                        item={item}
-                                        onNavigate={onNavigate}
-                                    />
-                                ))}
+                            {isOpen && group.items.map(entry)}
                         </div>
                     );
                 })}
@@ -333,13 +495,7 @@ function SidebarContent({
 
             {footerItems.length > 0 && (
                 <div className="grid shrink-0 gap-px border-t border-sidebar-border px-3 py-2">
-                    {footerItems.map((item) => (
-                        <NavLink
-                            key={item.id}
-                            item={item}
-                            onNavigate={onNavigate}
-                        />
-                    ))}
+                    {footerItems.map(entry)}
                 </div>
             )}
         </>
@@ -588,15 +744,17 @@ export function AdminShell({
             group: navigationGroupLabel,
             href: item.href,
             icon: item.icon,
+            keywords: item.keywords,
         },
         ...(item.children ?? []).map((child) => ({
             id: `${item.id}-${child.id}`,
             label: child.label,
-            group: item.label,
+            group: navigationGroupLabel,
+            description: item.label,
             href: child.href,
             icon: item.icon,
             keywords: child.keywords,
-            searchOnly: true,
+            searchOnly: child.searchOnly,
         })),
     ]);
     commandItems.push(...extraCommandItems);

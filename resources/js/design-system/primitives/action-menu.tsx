@@ -34,6 +34,11 @@ export function ActionMenu({
 }: ActionMenuProps) {
     const pendingAction = useRef<(() => void) | null>(null);
 
+    // A trigger that opens nothing is noise: a row without actions has none.
+    if (items.length === 0) {
+        return null;
+    }
+
     return (
         <DropdownMenuPrimitive.Root>
             <DropdownMenuPrimitive.Trigger asChild disabled={disabled}>

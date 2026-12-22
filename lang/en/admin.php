@@ -247,8 +247,7 @@ return [
         'openSearch' => 'Search and jump to a module',
         'theme' => 'Theme',
         'language' => 'Language',
-        'roleAdmin' => 'Administrator',
-        'roleEditor' => 'Editor',
+        'submenu' => 'Submenu',
         'viewSite' => 'View site',
     ],
 
@@ -275,6 +274,7 @@ return [
     ],
 
     'users' => [
+        'keywords' => 'accounts, roles',
         'title' => 'Users',
         'description' => 'Search, filter, and review the accounts registered on this platform.',
         'searchLabel' => 'Search users',
@@ -937,6 +937,7 @@ return [
     ],
 
     'media' => [
+        'keywords' => 'images, files',
         'title' => 'Media library',
         'navLabel' => 'Media',
         'description' => 'Upload, scan and describe images and documents. Files stay private until the malware scan passes.',
@@ -1283,6 +1284,7 @@ return [
     ],
 
     'trash' => [
+        'keywords' => 'deleted, restore',
         'title' => 'Trash',
         'navLabel' => 'Trash',
         'description' => 'Deleted pages and articles. They are removed for good after :days days.',
@@ -2487,6 +2489,7 @@ return [
     ],
 
     'redirects' => [
+        'keywords' => '404',
         'title' => 'Redirects',
         'navLabel' => 'Redirects',
         'description' => 'Send visitors and search engines from old addresses, e.g. of the previous site, to the right page.',

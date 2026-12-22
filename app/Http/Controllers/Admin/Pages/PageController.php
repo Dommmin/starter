@@ -81,7 +81,7 @@ class PageController extends Controller
         return Inertia::render('admin/pages/create', new PageEditorData(
             page: PageFormData::blank($this->localization->getPublicLocales()),
             locales: ContentLocalesData::fromConfig($this->localization),
-            can: $this->abilities($request, null),
+            can: $this->abilities($request, null, creating: true),
             trashDays: (int) config('content.trash_days'),
             defaultContentFormat: $this->settings->defaultContentFormat(),
         ));
@@ -176,7 +176,11 @@ class PageController extends Controller
         return to_route('admin.pages.index');
     }
 
-    private function abilities(Request $request, ?Page $page): PageAbilitiesData
+    /**
+     * Without a record `update` answers for the list, or with `$creating` for
+     * the create form, which stays editable for whoever may create.
+     */
+    private function abilities(Request $request, ?Page $page, bool $creating = false): PageAbilitiesData
     {
         $user = $request->user();
 
@@ -184,7 +188,7 @@ class PageController extends Controller
             create: $user?->can('create', Page::class) ?? false,
             update: $page !== null
                 ? ($user?->can('update', $page) ?? false)
-                : ($user?->can('create', Page::class) ?? false),
+                : ($user?->hasPermission($creating ? Permission::PagesCreate : Permission::PagesUpdate) ?? false),
             publish: $user?->can('publish', Page::class) ?? false,
             delete: $page !== null
                 ? ($user?->can('delete', $page) ?? false)

@@ -49,6 +49,12 @@ Glob: `resources/js/**`, `resources/css/**`
 - Toast nie zastępuje komunikatu przy polu.
 - Dialog: focus trap, zamknięcie Escape, powrót focus, potwierdzenie akcji destrukcyjnej.
 
+## Uprawnienia w panelu
+
+- Brak uprawnienia → akcja ukryta (link, przycisk, pozycja menu wiersza), nie `disabled`; link do ekranu, na który konto nie wejdzie, staje się zwykłym tekstem. Flagi pochodzą z propsa `can` z backendu i odpowiadają wymaganiu trasy.
+- Sam podgląd → ekran tylko do odczytu.
+- `disabled` z wyjaśnieniem wyłącznie dla blokad, które użytkownik sam usunie (np. nic nie zaznaczono).
+
 ## Dostępność
 
 - Cel: WCAG 2.2 AA. Semantyczne nagłówki, landmarki, skip link, label, widoczny focus, klawiatura, kontrast.

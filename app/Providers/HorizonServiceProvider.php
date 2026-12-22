@@ -17,8 +17,8 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
     /**
      * Only the gate decides, in every environment. Horizon's default also
-     * lets guests in locally; here local behaves like the rest of the panel
-     * (every signed-in user has every permission there, see User::hasPermission()).
+     * lets guests in locally; here local requires the role, like the rest of
+     * the panel.
      */
     protected function authorization(): void
     {

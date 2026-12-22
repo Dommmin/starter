@@ -107,7 +107,7 @@ class ArticleController extends Controller
         return Inertia::render('admin/articles/create', new ArticleEditorData(
             article: ArticleFormData::blank($this->localization->getPublicLocales()),
             locales: ContentLocalesData::fromConfig($this->localization),
-            can: $this->abilities($request, null),
+            can: $this->abilities($request, null, creating: true),
             tagOptions: $this->tagOptions(),
             seriesOptions: $this->seriesOptions(),
             maxTags: ArticleInputRules::MAX_TAGS,
@@ -235,7 +235,11 @@ class ArticleController extends Controller
         )->all());
     }
 
-    private function abilities(Request $request, ?Article $article): ArticleAbilitiesData
+    /**
+     * Without a record `update` answers for the list, or with `$creating` for
+     * the create form, which stays editable for whoever may create.
+     */
+    private function abilities(Request $request, ?Article $article, bool $creating = false): ArticleAbilitiesData
     {
         $user = $request->user();
 
@@ -243,7 +247,7 @@ class ArticleController extends Controller
             create: $user?->can('create', Article::class) ?? false,
             update: $article !== null
                 ? ($user?->can('update', $article) ?? false)
-                : ($user?->can('create', Article::class) ?? false),
+                : ($user?->hasPermission($creating ? Permission::ArticlesCreate : Permission::ArticlesUpdate) ?? false),
             publish: $user?->can('publish', Article::class) ?? false,
             delete: $article !== null
                 ? ($user?->can('delete', $article) ?? false)

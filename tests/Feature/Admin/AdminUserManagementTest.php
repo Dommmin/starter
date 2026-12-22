@@ -1,13 +1,13 @@
 <?php
 
 use App\Enums\AuditAction;
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Page;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
 use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -213,12 +213,10 @@ test('administrators cannot delete their own account from the panel', function (
 });
 
 test('the last administrator can be neither demoted nor deleted', function () {
-    // Locally every account acts as an administrator, so a user without a
-    // role can reach the only account that holds the administrator role.
-    // CSRF verification is only skipped for the `testing` environment.
-    $this->app['env'] = 'local';
-    $this->withoutMiddleware(PreventRequestForgery::class);
+    // Direct grants let an account without the administrator role reach the
+    // only account that holds it, so the guard is what refuses the change.
     $actor = User::factory()->create();
+    $actor->givePermissionTo(Permission::PanelAccess->value, Permission::UsersUpdate->value, Permission::UsersDelete->value);
     $onlyAdmin = User::factory()->admin()->create();
 
     confirmedAs($actor)->put(route('admin.users.update', $onlyAdmin), [

@@ -8,6 +8,7 @@ import {
     type KeyboardEvent,
     type Ref,
 } from 'react';
+import { foldText } from '@/lib/fold-text';
 import { cn } from '@/lib/utils';
 
 export type MultiSelectOption = {
@@ -50,13 +51,6 @@ export type MultiSelectFieldProps = {
     className?: never;
     style?: never;
 };
-
-function normalize(text: string): string {
-    return text
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .toLocaleLowerCase();
-}
 
 /**
  * Searchable multiple choice (WAI-ARIA combobox with a multi-selectable
@@ -101,12 +95,12 @@ export function MultiSelectField({
         [options],
     );
     const visibleOptions = useMemo(() => {
-        const needle = normalize(query.trim());
+        const needle = foldText(query.trim());
 
         return needle === ''
             ? options
             : options.filter((option) =>
-                  normalize(option.label).includes(needle),
+                  foldText(option.label).includes(needle),
               );
     }, [options, query]);
     const isFull = max !== undefined && value.length >= max;

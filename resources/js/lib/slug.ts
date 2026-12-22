@@ -1,14 +1,4 @@
-/** Latin letters that Unicode NFD does not decompose into base + diacritic. */
-const TRANSLITERATIONS: Record<string, string> = {
-    ł: 'l',
-    đ: 'd',
-    ð: 'd',
-    ø: 'o',
-    æ: 'ae',
-    œ: 'oe',
-    ß: 'ss',
-    þ: 'th',
-};
+import { foldText } from './fold-text';
 
 /** Same limit as the `slug` validation rule (`max:200`). */
 const MAX_SLUG_LENGTH = 200;
@@ -20,11 +10,7 @@ const MAX_SLUG_LENGTH = 200;
  * or returns an empty string; the server stays the source of validation.
  */
 export function slugify(value: string): string {
-    return value
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/\p{M}+/gu, '')
-        .replace(/[łđðøæœßþ]/g, (letter) => TRANSLITERATIONS[letter] ?? '')
+    return foldText(value)
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .slice(0, MAX_SLUG_LENGTH)

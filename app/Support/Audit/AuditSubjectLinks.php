@@ -10,24 +10,26 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Service;
 use App\Models\SiteSetting;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * The audited record types the admin audit log can filter by and link to:
- * the type key used in the query string, its model and its edit route.
+ * the type key used in the query string, its model, its edit route and the
+ * policy ability that route requires.
  */
 final class AuditSubjectLinks
 {
     /**
-     * @var array<string, array{class: class-string<Model>, route: string}>
+     * @var array<string, array{class: class-string<Model>, route: string, ability: string}>
      */
     public const array MAP = [
-        'page' => ['class' => Page::class, 'route' => 'admin.pages.edit'],
-        'article' => ['class' => Article::class, 'route' => 'admin.articles.edit'],
-        'service' => ['class' => Service::class, 'route' => 'admin.services.edit'],
-        'faq' => ['class' => Faq::class, 'route' => 'admin.faqs.edit'],
-        'menu-item' => ['class' => MenuItem::class, 'route' => 'admin.navigation.edit'],
-        'home-section' => ['class' => HomeSection::class, 'route' => 'admin.home-sections.edit'],
+        'page' => ['class' => Page::class, 'route' => 'admin.pages.edit', 'ability' => 'view'],
+        'article' => ['class' => Article::class, 'route' => 'admin.articles.edit', 'ability' => 'view'],
+        'service' => ['class' => Service::class, 'route' => 'admin.services.edit', 'ability' => 'update'],
+        'faq' => ['class' => Faq::class, 'route' => 'admin.faqs.edit', 'ability' => 'view'],
+        'menu-item' => ['class' => MenuItem::class, 'route' => 'admin.navigation.edit', 'ability' => 'view'],
+        'home-section' => ['class' => HomeSection::class, 'route' => 'admin.home-sections.edit', 'ability' => 'view'],
     ];
 
     /** Type key of the site settings in the change log; not an audit log filter. */
@@ -100,13 +102,13 @@ final class AuditSubjectLinks
     }
 
     /**
-     * The edit URL of every entry's record, keyed by audit entry id; one query
-     * per record type instead of one per entry.
+     * The edit URL of every entry's record the user may open, keyed by audit
+     * entry id; one query per record type instead of one per entry.
      *
      * @param  iterable<AuditLog>  $logs
      * @return array<int, string|null>
      */
-    public static function urls(iterable $logs): array
+    public static function urls(iterable $logs, User $user): array
     {
         $subjects = [];
         $idsByType = [];
@@ -135,7 +137,9 @@ final class AuditSubjectLinks
 
         foreach ($subjects as $id => [$type, $subjectId]) {
             $record = $type === null || $subjectId === null ? null : ($records[$type][$subjectId] ?? null);
-            $urls[$id] = $record === null ? null : route(self::MAP[$type]['route'], $record);
+            $urls[$id] = $record !== null && $user->can(self::MAP[$type]['ability'], $record)
+                ? route(self::MAP[$type]['route'], $record)
+                : null;
         }
 
         return $urls;

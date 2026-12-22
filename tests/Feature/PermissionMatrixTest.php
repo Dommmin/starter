@@ -88,3 +88,11 @@ test('assigning a role replaces the previous one', function () {
     expect($user->fresh()->panelRole())->toBe(UserRole::Editor)
         ->and($user->fresh()->getRoleNames()->all())->toBe([UserRole::Editor->value]);
 });
+
+test('the local environment follows the role too', function () {
+    app()->detectEnvironment(fn (): string => 'local');
+
+    expect(User::factory()->viewer()->create()->hasPermission(Permission::PagesUpdate))->toBeFalse()
+        ->and(User::factory()->create()->hasPermission(Permission::PanelAccess))->toBeFalse()
+        ->and(User::factory()->admin()->create()->hasPermission(Permission::PagesUpdate))->toBeTrue();
+});

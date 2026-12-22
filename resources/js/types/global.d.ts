@@ -28,14 +28,17 @@ declare module '@inertiajs/core' {
             consent?: App.Data.Consent.ConsentData;
             /** Public area, only when the contact dialog asks for it. */
             contactModal?: App.Data.Contact.ContactFormData;
-            /** Admin area in the local environment only (design-system showcase). */
-            designSystemUrl?: string;
             /** Public area with a configured provider: show the sign-up form. */
             newsletter?: boolean;
             /** Public area, Turnstile on in the panel: public site key of the form challenge. */
             turnstile?: { siteKey: string };
             /** Public area, module on: addresses of the results page and the suggestions. */
             search?: { url: string; suggestionsUrl: string };
+            /** Admin area, signed in: the panel menu the user may see. */
+            adminMenu?: {
+                groups: App.Data.Admin.Menu.AdminMenuGroupData[];
+                footer: App.Data.Admin.Menu.AdminMenuItemData[];
+            };
             /** Admin area only, when config/modules.php turns something off. */
             disabledModules?: string[];
             /** Present (true) only on the public demo. */

@@ -27,7 +27,7 @@ test('editors can open the panel but not the user list', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.role', 'editor')
-            ->where('auth.can.manageUsers', false)
+            ->where('adminMenu', menuHasEntry('users', false))
         );
 
     $this->actingAs($editor)->get(route('admin.users.index'))->assertForbidden();
@@ -40,24 +40,18 @@ test('admins can open the panel and the user list', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.role', 'admin')
-            ->where('auth.can.manageUsers', true)
+            ->where('adminMenu', menuHasEntry('users'))
         );
 
     $this->actingAs($admin)->get(route('admin.users.index'))->assertOk();
 });
 
-test('the local environment grants panel access to users without a role', function () {
+test('the local environment gives no panel access to users without a role', function () {
     $this->app['env'] = 'local';
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get(route('admin.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('auth.user.role', null)
-            ->where('auth.can.manageUsers', true)
-        );
-
-    $this->actingAs($user)->get(route('admin.users.index'))->assertOk();
+    $this->actingAs($user)->get(route('admin.index'))->assertForbidden();
+    $this->actingAs($user)->get(route('admin.users.index'))->assertForbidden();
 });
 
 test('the role attribute is not mass assignable', function () {

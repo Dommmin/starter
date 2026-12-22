@@ -34,6 +34,7 @@ type NewsletterPageProps = {
     items: SubscriberRow[];
     pagination: ResourceListPagination;
     filters: ResourceListFilters;
+    can: { export: boolean; updateSettings: boolean; delete: boolean };
 };
 
 const STATUS_TONE = {
@@ -45,7 +46,8 @@ const STATUS_TONE = {
 } as const;
 
 export default function AdminNewsletterIndex() {
-    const { items, pagination, filters } = usePage<NewsletterPageProps>().props;
+    const { items, pagination, filters, can } =
+        usePage<NewsletterPageProps>().props;
     const { t, formatDate } = useTranslation();
     const [toDelete, setToDelete] = useState<SubscriberRow | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -62,16 +64,22 @@ export default function AdminNewsletterIndex() {
                     actions: (
                         <Inline gap="tight">
                             <SavedViewsMenu list="admin.newsletter.index" />
-                            <Button
-                                variant="outline"
-                                href={exportMethod({ query: { ...filters } })}
-                                download
-                            >
-                                {t('admin.newsletter.export')}
-                            </Button>
-                            <Button variant="outline" href={editSettings()}>
-                                {t('admin.newsletter.settings')}
-                            </Button>
+                            {can.export && (
+                                <Button
+                                    variant="outline"
+                                    href={exportMethod({
+                                        query: { ...filters },
+                                    })}
+                                    download
+                                >
+                                    {t('admin.newsletter.export')}
+                                </Button>
+                            )}
+                            {can.updateSettings && (
+                                <Button variant="outline" href={editSettings()}>
+                                    {t('admin.newsletter.settings')}
+                                </Button>
+                            )}
                         </Inline>
                     ),
                 }}
@@ -153,15 +161,18 @@ export default function AdminNewsletterIndex() {
                 rowActions={{
                     label: (row) =>
                         t('admin.newsletter.actionsFor', { name: row.email }),
-                    items: (row) => [
-                        {
-                            id: 'delete',
-                            label: t('admin.newsletter.delete'),
-                            icon: Trash2,
-                            tone: 'destructive' as const,
-                            onSelect: () => setToDelete(row),
-                        },
-                    ],
+                    items: (row) =>
+                        can.delete
+                            ? [
+                                  {
+                                      id: 'delete',
+                                      label: t('admin.newsletter.delete'),
+                                      icon: Trash2,
+                                      tone: 'destructive' as const,
+                                      onSelect: () => setToDelete(row),
+                                  },
+                              ]
+                            : [],
                 }}
             />
 

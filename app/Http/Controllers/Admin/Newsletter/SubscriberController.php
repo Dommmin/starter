@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Newsletter;
 use App\Actions\Audit\RecordAuditEvent;
 use App\Actions\Newsletter\DeleteSubscriber;
 use App\Enums\AuditAction;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Newsletter\ListSubscribersRequest;
 use App\Models\NewsletterSubscriber;
@@ -26,18 +27,28 @@ class SubscriberController extends Controller
         $listQuery = $request->listQuery();
         $validated = $request->validated();
 
-        return Inertia::render('admin/newsletter/index', $listQuery->payload(
-            $listQuery->paginate(NewsletterSubscriber::query(), $validated),
-            fn (NewsletterSubscriber $subscriber): array => [
-                'id' => $subscriber->id,
-                'email' => $subscriber->email,
-                'locale' => $subscriber->locale,
-                'status' => $subscriber->status->value,
-                'source' => $subscriber->source,
-                'createdAt' => $subscriber->created_at?->toIso8601String(),
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('admin/newsletter/index', [
+            ...$listQuery->payload(
+                $listQuery->paginate(NewsletterSubscriber::query(), $validated),
+                fn (NewsletterSubscriber $subscriber): array => [
+                    'id' => $subscriber->id,
+                    'email' => $subscriber->email,
+                    'locale' => $subscriber->locale,
+                    'status' => $subscriber->status->value,
+                    'source' => $subscriber->source,
+                    'createdAt' => $subscriber->created_at?->toIso8601String(),
+                ],
+                $validated,
+            ),
+            'can' => [
+                'export' => $user->can('export', NewsletterSubscriber::class),
+                'updateSettings' => $user->can('updateSettings', NewsletterSubscriber::class),
+                'delete' => $user->hasPermission(Permission::NewsletterDelete),
             ],
-            $validated,
-        ));
+        ]);
     }
 
     public function export(ListSubscribersRequest $request, RecordAuditEvent $audit): StreamedResponse

@@ -15,13 +15,7 @@ export type User = {
 
 export type AuthAbilities = {
     accessAdminPanel: boolean;
-    manageUsers: boolean;
-    viewAudit: boolean;
     manageSiteSettings: boolean;
-    viewContactMessages: boolean;
-    manageTrash: boolean;
-    manageRedirects: boolean;
-    manageNewsletter: boolean;
     manageApiTokens: boolean;
     /** Gate `use-assistant-chat`: the author may open the assistant chat. */
     useAssistantChat: boolean;

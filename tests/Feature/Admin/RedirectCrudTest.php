@@ -57,7 +57,7 @@ test('the list exposes the typed list payload with the visit counter', function 
                 'direction' => 'asc',
                 'is_active' => 'all',
             ])
-            ->where('can', ['create' => true, 'delete' => true, 'import' => true])
+            ->where('can', ['create' => true, 'update' => true, 'delete' => true, 'import' => true])
         );
 });
 
@@ -253,10 +253,10 @@ test('editors and viewers can neither open nor mutate redirects', function (stri
 
 test('the panel navigation offers redirects to administrators only', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('admin.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('auth.can.manageRedirects', true));
+        ->assertInertia(fn (Assert $page) => $page->where('adminMenu', menuHasEntry('redirects')));
 
     $this->actingAs(User::factory()->editor()->create())->get(route('admin.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('auth.can.manageRedirects', false));
+        ->assertInertia(fn (Assert $page) => $page->where('adminMenu', menuHasEntry('redirects', false)));
 });
 
 test('an admin deletes a redirect, audited', function () {

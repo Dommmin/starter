@@ -110,23 +110,103 @@ const shellProps: Omit<AdminShellProps, 'children'> = {
     logoutHref: '/logout',
 };
 
-async function render(): Promise<HTMLElement> {
+const treeProps: Partial<AdminShellProps> = {
+    navGroups: [
+        {
+            id: 'communication',
+            label: 'Communication',
+            defaultOpen: true,
+            items: [
+                {
+                    id: 'newsletter',
+                    label: 'Newsletter',
+                    href: '/admin/newsletter',
+                    icon: FileText,
+                    isCurrent: false,
+                    children: [
+                        {
+                            id: 'newsletter-settings',
+                            label: 'Newsletter settings',
+                            href: '/admin/newsletter/settings',
+                            isCurrent: false,
+                        },
+                        {
+                            id: 'contact',
+                            label: 'Hidden section',
+                            href: '/admin/newsletter#section-contact',
+                            isCurrent: false,
+                            searchOnly: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+    footerItems: [],
+    breadcrumbs: [],
+};
+
+/** The same tree with the sub-entry as the current page. */
+const currentChildProps: Partial<AdminShellProps> = {
+    ...treeProps,
+    navGroups: treeProps.navGroups!.map((group) => ({
+        ...group,
+        defaultOpen: false,
+        items: group.items.map((item) => ({
+            ...item,
+            children: item.children?.map((child) => ({
+                ...child,
+                isCurrent: child.id === 'newsletter-settings',
+            })),
+        })),
+    })),
+};
+
+function sidebar(container: HTMLElement): HTMLElement {
+    return container.querySelector('aside') as HTMLElement;
+}
+
+function toggle(container: HTMLElement): HTMLButtonElement {
+    return sidebar(container).querySelector(
+        'button[aria-label="admin.shell.submenu: Newsletter"]',
+    ) as HTMLButtonElement;
+}
+
+async function click(element: HTMLElement): Promise<void> {
+    await act(async () => element.click());
+}
+
+async function render(
+    overrides: Partial<AdminShellProps> = {},
+): Promise<HTMLElement> {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
     mountedRoots.push(root);
 
+    await draw(root, overrides);
+
+    return container;
+}
+
+async function draw(
+    root: Root,
+    overrides: Partial<AdminShellProps>,
+): Promise<void> {
     await act(async () => {
         root.render(
             <I18nProvider initialPage={initialPage}>
-                <AdminShell {...shellProps}>
+                <AdminShell {...shellProps} {...overrides}>
                     <h1>Pages</h1>
                 </AdminShell>
             </I18nProvider>,
         );
     });
+}
 
-    return container;
+/** New props for the shell rendered last, as after a visit. */
+async function rerender(overrides: Partial<AdminShellProps>): Promise<void> {
+    await draw(mountedRoots[mountedRoots.length - 1], overrides);
 }
 
 async function pressKey(
@@ -168,6 +248,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+    window.localStorage.clear();
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -297,5 +378,189 @@ describe('AdminShell', () => {
             drawer?.querySelector('button[aria-label="a11y.closeMenu"]'),
         ).not.toBeNull();
         expect(drawer?.querySelector('a[href="/admin/pages"]')).not.toBeNull();
+    });
+
+    it('lists drawn sub-entries with their parent before a query', async () => {
+        await render(treeProps);
+        await pressKey(document, 'k', { ctrlKey: true });
+
+        const options = Array.from(
+            palette()?.querySelectorAll('[role="option"]') ?? [],
+        ).map((option) => option.textContent);
+        expect(options).toEqual([
+            'Newsletter',
+            'Newsletter settingsNewsletter',
+        ]);
+    });
+
+    it('draws children below their parent when the parent is expanded', async () => {
+        const container = await render(treeProps);
+        const child = () =>
+            sidebar(container).querySelector(
+                'a[href="/admin/newsletter/settings"]',
+            );
+
+        expect(child()).toBeNull();
+
+        await click(toggle(container));
+
+        const list = document.getElementById(
+            toggle(container).getAttribute('aria-controls') as string,
+        );
+        expect(list?.contains(child())).toBe(true);
+        expect(child()?.textContent).toBe('Newsletter settings');
+        expect(
+            sidebar(container)
+                .querySelector('a[href="/admin/newsletter"]')
+                ?.compareDocumentPosition(child() as Node),
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('expands the parent of the current page and marks only the child as current', async () => {
+        window.localStorage.setItem(
+            'admin-nav-groups',
+            JSON.stringify({ 'item:newsletter': false }),
+        );
+        const container = await render(currentChildProps);
+
+        expect(toggle(container).getAttribute('aria-expanded')).toBe('true');
+        const current = sidebar(container).querySelectorAll(
+            '[aria-current="page"]',
+        );
+        expect(current).toHaveLength(1);
+        expect(current[0].getAttribute('href')).toBe(
+            '/admin/newsletter/settings',
+        );
+    });
+
+    it('toggles children with a separate button', async () => {
+        const container = await render(treeProps);
+        const parent = sidebar(container).querySelector(
+            'a[href="/admin/newsletter"]',
+        ) as HTMLAnchorElement;
+        const button = toggle(container);
+
+        // The parent stays a plain link: it navigates and toggles nothing.
+        expect(parent.contains(button)).toBe(false);
+        expect(parent.hasAttribute('aria-expanded')).toBe(false);
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(
+            document.getElementById(
+                button.getAttribute('aria-controls') as string,
+            ),
+        ).not.toBeNull();
+
+        await click(button);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+        expect(
+            JSON.parse(
+                window.localStorage.getItem('admin-nav-groups') as string,
+            ),
+        ).toEqual({ 'item:newsletter': true });
+
+        await click(button);
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('does not draw searchOnly children', async () => {
+        const container = await render(treeProps);
+        await click(toggle(container));
+
+        expect(sidebar(container).textContent).not.toContain('Hidden section');
+    });
+
+    it('gives the sidebar and the drawer their own submenu ids', async () => {
+        const container = await render(currentChildProps);
+        await click(
+            container.querySelector(
+                'button[aria-label="a11y.openMenu"]',
+            ) as HTMLButtonElement,
+        );
+
+        const ids = Array.from(document.querySelectorAll('[id]')).map(
+            (element) => element.id,
+        );
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(
+            palette()?.querySelector('a[href="/admin/newsletter/settings"]'),
+        ).not.toBeNull();
+    });
+
+    describe('scrolling to the current entry', () => {
+        /** A 100px tall nav whose current link lies at `top`. */
+        function layOut(top: number): void {
+            vi.spyOn(
+                HTMLElement.prototype,
+                'getBoundingClientRect',
+            ).mockImplementation(function (this: HTMLElement) {
+                const isCurrent = this.getAttribute('aria-current') === 'page';
+
+                return (
+                    isCurrent
+                        ? { top, bottom: top + 40 }
+                        : { top: 0, bottom: 100 }
+                ) as DOMRect;
+            });
+        }
+
+        const nav = (root: ParentNode) =>
+            root.querySelector('nav') as HTMLElement;
+
+        afterEach(() => vi.restoreAllMocks());
+
+        it('brings a current link below the fold into the nav on mount', async () => {
+            layOut(150);
+            const focused = document.activeElement;
+            const container = await render(currentChildProps);
+
+            expect(nav(sidebar(container)).scrollTop).toBe(90);
+            expect(document.documentElement.scrollTop).toBe(0);
+            expect(document.activeElement).toBe(focused);
+        });
+
+        it('leaves a visible current link where it is', async () => {
+            layOut(30);
+            const container = await render(currentChildProps);
+
+            expect(nav(sidebar(container)).scrollTop).toBe(0);
+        });
+
+        it('does the same in the drawer', async () => {
+            layOut(150);
+            const container = await render(currentChildProps);
+
+            await click(
+                container.querySelector(
+                    'button[aria-label="a11y.openMenu"]',
+                ) as HTMLButtonElement,
+            );
+
+            expect(nav(palette() as HTMLElement).scrollTop).toBe(90);
+        });
+
+        it('follows the current entry into a folded group', async () => {
+            layOut(150);
+            window.localStorage.setItem(
+                'admin-nav-groups',
+                JSON.stringify({ communication: false }),
+            );
+            const container = await render(treeProps);
+            expect(nav(sidebar(container)).scrollTop).toBe(0);
+
+            await rerender(currentChildProps);
+
+            expect(nav(sidebar(container)).scrollTop).toBe(90);
+        });
+
+        it('does not scroll again while the current entry stays', async () => {
+            layOut(150);
+            const container = await render(currentChildProps);
+            nav(sidebar(container)).scrollTop = 0;
+
+            await click(toggle(container));
+            await click(toggle(container));
+
+            expect(nav(sidebar(container)).scrollTop).toBe(0);
+        });
     });
 });

@@ -99,14 +99,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * Determine whether the user has the given panel permission.
      *
-     * A permission that does not exist in the database is denied. The local
-     * environment grants every permission to every signed-in user, which is
-     * the behaviour of the former static roles.
+     * A permission that does not exist in the database is denied. Every
+     * environment follows the role of the account.
      */
     public function hasPermission(Permission|string $permission): bool
     {
-        return app()->environment('local')
-            || $this->checkPermissionTo($permission instanceof Permission ? $permission->value : $permission);
+        return $this->checkPermissionTo($permission instanceof Permission ? $permission->value : $permission);
     }
 
     /**

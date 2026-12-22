@@ -82,7 +82,7 @@ class FaqController extends Controller
     {
         return Inertia::render('admin/faqs/create', new FaqEditorData(
             faq: FaqFormData::blank(),
-            can: $this->abilities($request, null),
+            can: $this->abilities($request, null, creating: true),
             locales: ContentLocalesData::fromConfig($this->localization),
         ));
     }
@@ -216,7 +216,11 @@ class FaqController extends Controller
         return to_route('admin.faqs.index');
     }
 
-    private function abilities(Request $request, ?Faq $faq): FaqAbilitiesData
+    /**
+     * Without a record `update` answers for the list, or with `$creating` for
+     * the create form, which stays editable for whoever may create.
+     */
+    private function abilities(Request $request, ?Faq $faq, bool $creating = false): FaqAbilitiesData
     {
         $user = $request->user();
 
@@ -224,7 +228,7 @@ class FaqController extends Controller
             create: $user?->can('create', Faq::class) ?? false,
             update: $faq !== null
                 ? ($user?->can('update', $faq) ?? false)
-                : ($user?->can('create', Faq::class) ?? false),
+                : ($user?->hasPermission($creating ? Permission::FaqsCreate : Permission::FaqsUpdate) ?? false),
             delete: $faq !== null
                 ? ($user?->can('delete', $faq) ?? false)
                 : ($user?->hasPermission(Permission::FaqsDelete) ?? false),

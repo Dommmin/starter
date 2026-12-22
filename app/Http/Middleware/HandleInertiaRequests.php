@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Actions\Seo\BuildFeed;
+use App\Data\Admin\Menu\AdminMenuGroupData;
+use App\Data\Admin\Menu\AdminMenuItemData;
 use App\Data\Consent\ConsentData;
 use App\Data\Contact\ContactFormData;
 use App\Data\Navigation\NavigationData;
@@ -11,11 +13,7 @@ use App\Data\Seo\SeoOrganizationData;
 use App\Enums\Module;
 use App\Enums\Permission;
 use App\Models\Article;
-use App\Models\AuditLog;
-use App\Models\ContactMessage;
-use App\Models\NewsletterSubscriber;
 use App\Models\Page;
-use App\Models\Redirect;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Contact\ContactFormRepository;
@@ -26,6 +24,7 @@ use App\Services\Localization\LocalizedUrlGenerator;
 use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
 use App\Services\Turnstile\TurnstileVerifier;
+use App\Support\AdminMenu\BuildAdminMenu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -59,6 +58,7 @@ class HandleInertiaRequests extends Middleware
         protected CookieConsent $consent,
         protected BuildFeed $feed,
         protected TurnstileVerifier $turnstile,
+        protected BuildAdminMenu $adminMenu,
     ) {}
 
     /**
@@ -115,13 +115,7 @@ class HandleInertiaRequests extends Middleware
                 'registerUrl' => Route::has('register') ? $this->urlGenerator->url('register') : null,
                 'can' => [
                     'accessAdminPanel' => $request->user()?->hasPermission(Permission::PanelAccess) ?? false,
-                    'manageUsers' => $request->user()?->can('viewAny', User::class) ?? false,
-                    'viewAudit' => $request->user()?->can('viewAny', AuditLog::class) ?? false,
                     'manageSiteSettings' => $request->user()?->can('update', SiteSetting::class) ?? false,
-                    'manageTrash' => $request->user()?->can('viewTrashed', Page::class) ?? false,
-                    'viewContactMessages' => $request->user()?->can('viewAny', ContactMessage::class) ?? false,
-                    'manageRedirects' => $request->user()?->can('viewAny', Redirect::class) ?? false,
-                    'manageNewsletter' => $request->user()?->can('viewAny', NewsletterSubscriber::class) ?? false,
                     'useAssistantChat' => $request->user()?->can('use-assistant-chat') ?? false,
                     'manageApiTokens' => Module::ArticleApi->isEnabled() && ($request->user()?->can('create', Article::class) ?? false),
                 ],
@@ -135,7 +129,7 @@ class HandleInertiaRequests extends Middleware
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
-            ...$this->designSystemShowcase($i18n['area']),
+            ...$this->panelMenu($request, $i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
             ...($i18n['area'] === 'public' && $this->turnstile->siteKey() !== null ? ['turnstile' => ['siteKey' => $this->turnstile->siteKey()]] : []),
             ...($i18n['area'] === 'admin' && Module::disabled() !== [] ? ['disabledModules' => Module::disabled()] : []),
@@ -148,19 +142,19 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * URL of the local-only design-system showcase for the panel sidebar.
-     * The route exists only in the `local` environment, so the link (and
-     * this prop) is absent everywhere else.
+     * The panel menu the signed-in user may see.
      *
-     * @return array{designSystemUrl?: string}
+     * @return array{adminMenu?: \Closure(): array{groups: list<AdminMenuGroupData>, footer: list<AdminMenuItemData>}}
      */
-    protected function designSystemShowcase(string $area): array
+    protected function panelMenu(Request $request, string $area): array
     {
-        if ($area !== 'admin' || ! Route::has('admin.design-system')) {
+        $user = $request->user();
+
+        if ($area !== 'admin' || $user === null) {
             return [];
         }
 
-        return ['designSystemUrl' => route('admin.design-system', absolute: false)];
+        return ['adminMenu' => fn (): array => $this->adminMenu->handle($user)];
     }
 
     /**

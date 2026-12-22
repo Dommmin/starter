@@ -59,6 +59,22 @@ final class SaveHomeSectionDraftTool implements Tool
     ];
 
     /**
+     * An empty item of the lists the model may add to. Testimonials and
+     * figures are absent on purpose: the model must not invent them.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private const array NEW_ITEMS = [
+        'features' => ['title' => null, 'description' => null, 'icon' => null],
+        'portfolio' => ['title' => null, 'category' => null, 'description' => null, 'imageId' => null, 'url' => null],
+        'team' => ['name' => null, 'role' => null, 'bio' => null, 'photoId' => null, 'skills' => []],
+        'pricing' => [
+            'name' => null, 'priceMinor' => null, 'currency' => 'PLN', 'priceFrom' => false, 'period' => null,
+            'description' => null, 'features' => [], 'highlighted' => false, 'action' => null, 'serviceId' => null,
+        ],
+    ];
+
+    /**
      * The only link targets the model may give a button, and only in the
      * section types that have buttons. Everything else (login, pages by id,
      * addresses) stays a manual panel decision.
@@ -120,6 +136,8 @@ final class SaveHomeSectionDraftTool implements Tool
     {
         return 'Saves the text fields of one home page section, given its id and the new texts as a JSON object. '
             .'A section that is switched on is refused: hide it first or edit it by hand. '
+            .'To add items to the list of a features, team, portfolio or pricing section, give the whole list: {"items":[{...},{...}]}. '
+            .'Item fields: features title, description; team name, role, bio; portfolio title, category, description; pricing name, period, description. '
             .'Hero and cta buttons: {"primaryAction":{"label":"...","target":"contact|services|articles|projects"}}.';
     }
 
@@ -220,6 +238,8 @@ final class SaveHomeSectionDraftTool implements Tool
             $this->button($section, $stored, $flat, $button);
         }
 
+        $stored = $this->withNewItems($section->type->value, $stored, $flat);
+
         foreach ($flat as $field => $value) {
             if (! is_string($value) || ! self::isWritable($writable, $field) || ! Arr::has($stored, $field)) {
                 throw ValidationException::withMessages(['content' => self::FIELD_UNSUPPORTED]);
@@ -245,6 +265,32 @@ final class SaveHomeSectionDraftTool implements Tool
         } catch (Throwable) {
             throw ValidationException::withMessages(['content' => self::FAILED]);
         }
+    }
+
+    /**
+     * The content with an empty item appended for every position that follows
+     * the last stored one without a gap; a position beyond that stays unknown
+     * and is refused.
+     *
+     * @param  array<string, mixed>  $stored
+     * @param  array<string, mixed>  $flat
+     * @return array<string, mixed>
+     */
+    private function withNewItems(string $type, array $stored, array $flat): array
+    {
+        $item = self::NEW_ITEMS[$type] ?? null;
+
+        if ($item === null || ! is_array($stored['items'] ?? null)) {
+            return $stored;
+        }
+
+        $fields = array_keys($flat);
+
+        for ($index = count($stored['items']); preg_grep("/^items\\.{$index}\\./", $fields) !== []; $index++) {
+            $stored['items'][] = $item;
+        }
+
+        return $stored;
     }
 
     /**

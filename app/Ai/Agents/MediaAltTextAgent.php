@@ -16,7 +16,7 @@ use Stringable;
  * `media_assets` has no caption column, so only the alt text is requested.
  */
 #[UseCheapestModel]
-#[MaxTokens(300)]
+#[MaxTokens(4000)]
 #[Temperature(0.2)]
 class MediaAltTextAgent implements Agent, HasStructuredOutput
 {

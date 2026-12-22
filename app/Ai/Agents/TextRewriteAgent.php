@@ -17,7 +17,7 @@ use Stringable;
  * {@see TextRewriteMode} modes, in the language of the input text.
  */
 #[UseCheapestModel]
-#[MaxTokens(2000)]
+#[MaxTokens(8000)]
 #[Temperature(0.3)]
 class TextRewriteAgent implements Agent, HasStructuredOutput
 {

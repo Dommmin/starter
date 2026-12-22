@@ -8,6 +8,8 @@ use App\Enums\HomeLinkTarget;
 use App\Enums\HomeSectionAnchor;
 use App\Enums\Permission;
 use App\Models\PageTranslation;
+use App\Models\Project;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\Booking\BookingProvider;
 use App\Services\Localization\LocalizedUrlGenerator;
@@ -63,6 +65,10 @@ class HomeLinkResolver
             return null;
         }
 
+        if ($this->leadsToEmptyCatalog($action->target)) {
+            return null;
+        }
+
         if ($viewer !== null && in_array($action->target, [HomeLinkTarget::Login, HomeLinkTarget::Register], true)) {
             return $action->target === HomeLinkTarget::Login && $viewer->hasPermission(Permission::PanelAccess)
                 ? new HomeLinkData(label: __('common.nav.openAdmin', [], $locale), url: route('admin.index'))
@@ -84,5 +90,15 @@ class HomeLinkResolver
         };
 
         return $url === null ? null : new HomeLinkData(label: $action->label, url: $url);
+    }
+
+    /** A button must not send a visitor to a list with nothing on it. */
+    private function leadsToEmptyCatalog(HomeLinkTarget $target): bool
+    {
+        return match ($target) {
+            HomeLinkTarget::Services => ! Service::query()->where('published', true)->exists(),
+            HomeLinkTarget::Projects => ! Project::query()->where('published', true)->exists(),
+            default => false,
+        };
     }
 }

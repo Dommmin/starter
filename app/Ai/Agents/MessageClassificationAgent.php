@@ -19,7 +19,7 @@ use Stringable;
  * never sent.
  */
 #[UseCheapestModel]
-#[MaxTokens(50)]
+#[MaxTokens(2000)]
 #[Temperature(0)]
 class MessageClassificationAgent implements Agent, HasStructuredOutput
 {

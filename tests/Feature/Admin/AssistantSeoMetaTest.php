@@ -100,6 +100,17 @@ test('a suggestion longer than the column limits is cut to them', function () {
         ->and(AuditLog::query()->sole()->subject_type)->toBe((new Page)->getMorphClass());
 });
 
+test('an empty answer of the model is reported instead of an empty suggestion', function () {
+    SeoMetaAgent::fake([seoMetaResponse(['meta_description' => '', 'slug' => ''], outputTokens: 400)]);
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->postJson(route('admin.assistant.seo-meta'), seoMetaInput())
+        ->assertStatus(503);
+
+    // The tokens were spent, so they still count against the budget.
+    expect(Cache::get('assistant:tokens:'.now()->format('Y-m')))->toBe(520);
+});
+
 test('the endpoint does not exist while the feature is unavailable', function (array $config) {
     config($config);
     SeoMetaAgent::fake();

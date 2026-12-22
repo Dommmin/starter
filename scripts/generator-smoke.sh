@@ -142,9 +142,9 @@ generate SmokePost \
     --public \
     --operations=clone
 
-step "Pint (generated files, routes, catalogs and the sitemap provider)"
+step "Pint (generated files, routes, menu, catalogs and the sitemap provider)"
 # shellcheck disable=SC2086
-vendor/bin/pint --test $GENERATED_PHP $GENERATED_TESTS routes/admin.php routes/front.php app/Providers/SitemapServiceProvider.php lang/en/admin.php lang/pl/admin.php lang/de/admin.php lang/en/public.php lang/pl/public.php lang/de/public.php
+vendor/bin/pint --test $GENERATED_PHP $GENERATED_TESTS routes/admin.php routes/front.php app/Support/AdminMenu/AdminMenu.php app/Providers/SitemapServiceProvider.php lang/en/admin.php lang/pl/admin.php lang/de/admin.php lang/en/public.php lang/pl/public.php lang/de/public.php
 
 step "PHPStan (generated application code)"
 # shellcheck disable=SC2086

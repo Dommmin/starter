@@ -19,6 +19,9 @@ beforeEach(function () {
     $this->files->makeDirectory($this->sandbox.'/routes', 0755, true);
     $this->files->copy(base_path('routes/admin.php'), $this->sandbox.'/routes/admin.php');
 
+    $this->files->makeDirectory($this->sandbox.'/app/Support/AdminMenu', 0755, true);
+    $this->files->copy(app_path('Support/AdminMenu/AdminMenu.php'), $this->sandbox.'/app/Support/AdminMenu/AdminMenu.php');
+
     $this->files->makeDirectory($this->sandbox.'/resources/js/layouts', 0755, true);
     $this->files->copy(base_path('resources/js/layouts/admin-layout.tsx'), $this->sandbox.'/resources/js/layouts/admin-layout.tsx');
 
@@ -137,12 +140,11 @@ test('generation writes plain files and extends routes and catalogs', function (
         ->toContain("->name('products.destroy')")
         ->toContain("->can('delete', 'product');");
 
-    $layout = $this->files->get("{$this->sandbox}/resources/js/layouts/admin-layout.tsx");
-    expect($layout)->toContain("import { index as productsIndex } from '@/routes/admin/products';")
-        ->toContain("t('admin.products.navLabel'),\n                    productsIndex(),")
-        ->toContain("    Boxes,\n")
-        ->toContain('// app:make-resource: new navigation items');
-    expect(strpos($layout, "'products',"))->toBeLessThan(strpos($layout, '// app:make-resource: new navigation items'));
+    $menu = $this->files->get("{$this->sandbox}/app/Support/AdminMenu/AdminMenu.php");
+    $entry = "MenuNode::make('products', 'admin.products.navLabel', 'admin.products.index', 'boxes'),";
+    expect($menu)->toContain("                    {$entry}\n                    // app:make-resource: new navigation items")
+        ->and($this->files->get("{$this->sandbox}/resources/js/layouts/admin-layout.tsx"))
+        ->toBe($this->files->get(base_path('resources/js/layouts/admin-layout.tsx')));
 
     foreach (ResourceGenerator::LOCALES as $locale) {
         $catalog = require "{$this->sandbox}/lang/{$locale}/admin.php";
@@ -193,7 +195,7 @@ test('an existing route, catalog key or migration blocks the whole generation', 
     ],
     'navigation marker' => [
         function (Filesystem $files, string $sandbox): void {
-            $path = "{$sandbox}/resources/js/layouts/admin-layout.tsx";
+            $path = "{$sandbox}/app/Support/AdminMenu/AdminMenu.php";
             $files->put($path, str_replace('// app:make-resource: new navigation items', '', $files->get($path)));
         },
         'the navigation marker',
@@ -221,7 +223,8 @@ test('a failing write rolls back every file already written', function () {
         ->toThrow(RuntimeException::class, 'lang/de/admin.php changed while writing');
 
     expect(sandboxSnapshot($this->files, $this->sandbox))->toBe($before)
-        ->and($this->files->isDirectory("{$this->sandbox}/app"))->toBeFalse()
+        ->and($this->files->isDirectory("{$this->sandbox}/app/Models"))->toBeFalse()
+        ->and($this->files->isDirectory("{$this->sandbox}/app/Http"))->toBeFalse()
         ->and(collect($plan->changes)->filter(fn (PlannedChange $change) => $change->isNew())->count())->toBeGreaterThan(20);
 });
 

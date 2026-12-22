@@ -52,6 +52,13 @@ Schedule::command('assistant:prune-conversations')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Daily list of OpenRouter models for the AI settings select; a failure only
+// keeps the previous list.
+Schedule::command('assistant:refresh-openrouter-models')
+    ->dailyAt('03:25')
+    ->onOneServer()
+    ->withoutOverlapping();
+
 // A chat run whose job was lost would keep its conversation busy for good.
 Schedule::command('assistant:expire-chat-runs')
     ->everyFiveMinutes()

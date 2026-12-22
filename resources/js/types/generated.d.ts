@@ -1276,6 +1276,14 @@ declare namespace App {
                     key: App.Enums.LaunchCheck;
                     done: boolean;
                 };
+                export type OpenRouterModelData = {
+                    id: string;
+                    name: string;
+                    promptPerMillion: number | null;
+                    completionPerMillion: number | null;
+                    supportsTools: boolean;
+                    recommended: string | null;
+                };
                 export type PushSettingsData = {
                     readonly enabled: boolean;
                     readonly contactEmail: string | null;

@@ -16,8 +16,8 @@ klientom, więc musi dać się wyłączyć bez śladu w UI i trasach.
 - Starter: nowe projekty mają rejestrację wyłączoną (`app:init-project` i `.env.example`
   ustawiają `APP_REGISTRATION_ENABLED=false`; sam `config/fortify.php` bez zmiennej ją włącza,
   więc kod i testy sprawdzają funkcję Fortify). Konto bez roli
-  nie ma dostępu do panelu, po zalogowaniu trafia na `/`. Wyjątek (usunięty 2026-12-22): w `local` każdy zalogowany
-  ma wszystkie uprawnienia.
+  nie ma dostępu do panelu, po zalogowaniu trafia na `/`. Do 2026-12-22 wyjątkiem było `local`, gdzie każdy zalogowany
+  miał wszystkie uprawnienia.
 - Moduły wyłącza się w `config/modules.php` (env, per wdrożenie), nigdy w panelu.
 - Lista użytkowników w panelu pokazuje wszystkie konta.
 - Konto usuwa się dwiema drogami: `DeleteUser` (panel) i `ProfileController::destroy` (sam

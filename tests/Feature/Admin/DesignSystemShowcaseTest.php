@@ -100,10 +100,6 @@ test('unverified accounts are sent to email verification', function () {
     $this->actingAs($user)->get('/admin/design-system')->assertRedirect(route('verification.notice'));
 });
 
-/*
-| In `local`, User::hasPermission() grants every permission to every account,
-| so the panel guard is exercised with the route loaded outside `local`.
-*/
 test('accounts without panel access are forbidden by the panel guard', function () {
     loadDesignSystemShowcaseRoutes();
     $user = User::factory()->create();

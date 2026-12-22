@@ -17,7 +17,7 @@ use Stringable;
  * the FAQ entries to create.
  */
 #[UseCheapestModel]
-#[MaxTokens(2000)]
+#[MaxTokens(8000)]
 #[Temperature(0.3)]
 class FaqGeneratorAgent implements Agent, HasStructuredOutput
 {

@@ -180,3 +180,36 @@ test('refuses a button on a section type without buttons', function () {
     expect($output['status'])->toBe('refused')
         ->and(HomeSection::query()->findOrFail($section->id)->content->toArray())->toEqual($before);
 });
+
+test('adds items to an empty list, one after another', function (string $type, array $items, array $expected) {
+    $section = seededSection(HomeSectionType::from($type));
+    $section->update(['content' => $section->type->contentClass()::from(['title' => 'Title', 'items' => []])]);
+
+    $output = saveSection($section->refresh(), ['items' => $items]);
+
+    $stored = HomeSection::query()->findOrFail($section->id)->content->toArray()['items'];
+
+    expect($output['status'])->toBe('saved')
+        ->and($stored)->toHaveCount(count($items))
+        ->and($stored[0])->toMatchArray($expected);
+})->with([
+    'features' => ['features', [['title' => 'Measure', 'description' => 'We visit.'], ['title' => 'Draw', 'description' => 'Two layouts.']], ['title' => 'Measure', 'icon' => null]],
+    'team' => ['team', [['name' => 'Lena', 'role' => 'Designer']], ['name' => 'Lena', 'bio' => null, 'photoId' => null, 'skills' => []]],
+    'portfolio' => ['portfolio', [['title' => 'House', 'description' => '186 m2']], ['title' => 'House', 'imageId' => null, 'url' => null]],
+    'pricing' => ['pricing', [['name' => 'Consultation']], ['name' => 'Consultation', 'priceMinor' => null, 'currency' => 'PLN', 'highlighted' => false]],
+]);
+
+test('refuses a new item that leaves a gap, lacks a required field or invents a quote', function (string $type, array $content) {
+    $section = seededSection(HomeSectionType::from($type));
+    $section->update(['content' => $section->type->contentClass()::from(['title' => 'Title', 'items' => []])]);
+    $before = $section->refresh()->content->toArray();
+
+    $output = saveSection($section, $content);
+
+    expect($output['status'])->toBe('refused')
+        ->and(HomeSection::query()->findOrFail($section->id)->content->toArray())->toBe($before);
+})->with([
+    'gap' => ['team', ['items.1.name' => 'Lena', 'items.1.role' => 'Designer']],
+    'no role' => ['team', ['items' => [['name' => 'Lena']]]],
+    'testimonial' => ['testimonials', ['items' => [['author' => 'Ann', 'quote' => 'Great.']]]],
+]);

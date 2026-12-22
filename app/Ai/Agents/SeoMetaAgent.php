@@ -16,7 +16,7 @@ use Stringable;
  * from its title and plain text, in the language of the translation.
  */
 #[UseCheapestModel]
-#[MaxTokens(400)]
+#[MaxTokens(4000)]
 #[Temperature(0.3)]
 class SeoMetaAgent implements Agent, HasStructuredOutput
 {

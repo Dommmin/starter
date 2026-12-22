@@ -366,12 +366,32 @@ test('hero actions link to the service and project lists', function () {
             secondaryAction: new HomeActionData(label: 'Projects', target: HomeLinkTarget::Projects),
         ),
     ]);
+    Service::factory()->create(['published' => true]);
+    Project::factory()->create(['published' => true]);
 
     $this->get('/')
         ->assertOk()
         ->assertInertia(fn (Assert $inertia) => $inertia
             ->where('sections.0.content.primaryAction', ['label' => 'Services', 'url' => app(LocalizedUrlGenerator::class)->url('services.index', [], 'en')])
             ->where('sections.0.content.secondaryAction', ['label' => 'Projects', 'url' => app(LocalizedUrlGenerator::class)->url('projects.index', [], 'en')])
+        );
+});
+
+test('an action to an empty catalog is left out until something is published there', function () {
+    HomeSection::factory()->ofType(HomeSectionType::Hero)->enabled()->create([
+        'content' => new HeroContentData(
+            title: 'Hero',
+            primaryAction: new HomeActionData(label: 'Services', target: HomeLinkTarget::Services),
+            secondaryAction: new HomeActionData(label: 'Projects', target: HomeLinkTarget::Projects),
+        ),
+    ]);
+    Project::factory()->create(['published' => false]);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('sections.0.content.primaryAction', null)
+            ->where('sections.0.content.secondaryAction', null)
         );
 });
 

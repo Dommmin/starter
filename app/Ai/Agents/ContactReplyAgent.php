@@ -16,7 +16,7 @@ use Stringable;
  * sender's language, grounded in the site name and provided context.
  */
 #[UseCheapestModel]
-#[MaxTokens(600)]
+#[MaxTokens(4000)]
 #[Temperature(0.4)]
 class ContactReplyAgent implements Agent, HasStructuredOutput
 {

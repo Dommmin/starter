@@ -74,6 +74,11 @@ class RunAssistantPrompt
             'tokens' => RecordAuditEvent::change(null, $tokens),
         ]);
 
+        // A reasoning model can spend the whole output limit before the answer.
+        if (array_filter($response->structured, filled(...)) === []) {
+            throw new AssistantUnavailable;
+        }
+
         return $response->structured;
     }
 }

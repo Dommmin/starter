@@ -13,7 +13,7 @@ function activeCatalogs(): array
     /** @var LocalizationConfig $config */
     $config = app(LocalizationConfig::class);
     $locales = array_unique(array_merge($config->getPublicLocales(), $config->getAdminLocales()));
-    $groups = ['common', 'public', 'auth', 'settings', 'admin', 'errors', 'validation', 'showcase'];
+    $groups = ['common', 'public', 'auth', 'settings', 'admin', 'errors', 'validation', 'passwords', 'showcase'];
     $catalogs = [];
 
     foreach ($locales as $locale) {
@@ -37,7 +37,7 @@ test('all registered locales have required catalog groups', function () {
     $config = app(LocalizationConfig::class);
     $allLocales = array_unique(array_merge($config->getPublicLocales(), $config->getAdminLocales()));
 
-    $requiredGroups = ['common', 'public', 'auth', 'settings', 'admin', 'errors', 'validation', 'showcase'];
+    $requiredGroups = ['common', 'public', 'auth', 'settings', 'admin', 'errors', 'validation', 'passwords', 'showcase'];
 
     foreach ($allLocales as $locale) {
         $localePath = lang_path($locale);

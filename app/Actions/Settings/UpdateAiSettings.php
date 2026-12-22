@@ -22,7 +22,8 @@ class UpdateAiSettings
     public function __construct(private readonly RecordAuditEvent $audit) {}
 
     /**
-     * Save the provider's settings and make it the active one. A null key
+     * Save the provider's settings and make it the active one, unless its
+     * required model is still missing. A null key
      * keeps the key stored for this provider only while its address stays the
      * same; otherwise it is dropped (the request requires a new one where the
      * provider needs a key).
@@ -44,7 +45,11 @@ class UpdateAiSettings
             $credential ??= new AiProviderCredential;
             $changes = [];
 
-            if ($setting->provider !== $provider) {
+            // A provider still missing its model is only stored: an active but
+            // incomplete one would leave the assistant on the server's own.
+            $activates = ! $provider->requiresModel() || filled($model);
+
+            if ($activates && $setting->provider !== $provider) {
                 $changes['provider'] = RecordAuditEvent::change($setting->provider?->value, $provider->value);
             }
 
@@ -70,13 +75,15 @@ class UpdateAiSettings
             $credential->updated_by = $actor->id;
             $credential->save();
 
-            $setting->provider = $provider;
-            $setting->model = $credential->model;
-            $setting->url = $credential->url;
-            $setting->region = $credential->region;
-            $setting->api_key = $credential->api_key;
-            $setting->updated_by = $actor->id;
-            $setting->save();
+            if ($activates) {
+                $setting->provider = $provider;
+                $setting->model = $credential->model;
+                $setting->url = $credential->url;
+                $setting->region = $credential->region;
+                $setting->api_key = $credential->api_key;
+                $setting->updated_by = $actor->id;
+                $setting->save();
+            }
 
             $this->audit->handle(AuditAction::AiSettingsUpdated, $setting, $actor, $changes);
 

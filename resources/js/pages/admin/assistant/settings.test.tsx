@@ -78,6 +78,7 @@ async function render(
     stored: StoredSettings,
     models?: App.Data.Admin.System.AiModelData[],
     modelsOf: App.Enums.AiProvider = 'openrouter',
+    unfold: App.Enums.AiProvider | null = stored.provider ?? 'anthropic',
 ) {
     const ai: App.Data.Admin.System.AiSettingsData = {
         model: null,
@@ -118,7 +119,25 @@ async function render(
         );
     });
 
+    if (unfold) {
+        await act(async () => row(container, unfold)?.click());
+    }
+
     return container;
+}
+
+/** The folding row of one provider. */
+function row(
+    container: HTMLElement,
+    value: App.Enums.AiProvider,
+): HTMLButtonElement | undefined {
+    return Array.from(
+        container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]'),
+    ).find(
+        (button) =>
+            (button.textContent ?? '').split('admin.ai.badge')[0] ===
+            `admin.ai.providers.${value}`,
+    );
 }
 
 /** The model select trigger: the only combobox of the form. */
@@ -138,6 +157,25 @@ afterEach(async () => {
 });
 
 describe('AiSettingsPanel', () => {
+    it('starts with every provider folded', async () => {
+        const container = await render(
+            {
+                provider: 'openai',
+                hasPanelKey: true,
+                environmentConfigured: false,
+                assistantEnabled: true,
+            },
+            undefined,
+            'openrouter',
+            null,
+        );
+
+        expect(row(container, 'openai')?.getAttribute('aria-expanded')).toBe(
+            'false',
+        );
+        expect(container.querySelector('input')).toBeNull();
+    });
+
     it('requires a key and offers no removal when the panel stores none', async () => {
         const container = await render({
             provider: null,
@@ -202,7 +240,8 @@ describe('AiSettingsPanel', () => {
 
         expect(input('url')?.value).toBe('https://api.example.com');
         expect(input('url')?.required).toBe(true);
-        expect(input('model')?.value).toBe('synthetic-model');
+        expect(input('model')).toBeNull();
+        expect(container.textContent).toContain('admin.ai.modelsSaveFirst');
         expect(input('api_key')?.required).toBe(false);
         expect(input('region')).toBeNull();
         expect(container.textContent).toContain('admin.ai.activeLabel');
@@ -225,6 +264,8 @@ describe('AiSettingsPanel', () => {
                 },
             ],
         });
+        await act(async () => row(container, 'anthropic')?.click());
+
         const use = container.querySelector<HTMLButtonElement>(
             'button[aria-label="admin.ai.use: admin.ai.providers.anthropic"]',
         );
@@ -304,7 +345,7 @@ describe('AiSettingsPanel', () => {
             },
         ];
 
-        it('asks for the list once OpenRouter is the provider and keeps the text field meanwhile', async () => {
+        it('asks for the list once OpenRouter is unfolded and never shows a text field', async () => {
             reload.mockClear();
 
             const container = await render(stored);
@@ -313,9 +354,8 @@ describe('AiSettingsPanel', () => {
                 only: ['providerModels'],
                 data: { provider: 'openrouter' },
             });
-            expect(
-                container.querySelector('input[name="model"]'),
-            ).not.toBeNull();
+            expect(container.querySelector('input[name="model"]')).toBeNull();
+            expect(container.textContent).toContain('admin.ai.modelsLoading');
         });
 
         it('does not ask for the list of another provider', async () => {
@@ -364,15 +404,27 @@ describe('AiSettingsPanel', () => {
             );
         });
 
-        it('falls back to the text field with a hint when OpenRouter did not answer', async () => {
-            const container = await render(stored, []);
+        it('offers a retry and no text field when OpenRouter did not answer', async () => {
+            const container = await render({ ...stored, model: null }, []);
+
+            expect(container.querySelector('input[name="model"]')).toBeNull();
+            expect(modelTrigger(container)).toBeUndefined();
+            expect(container.textContent).toContain(
+                'admin.ai.modelsUnavailable',
+            );
+            expect(buttonLabels(container)).toContain('admin.ai.modelsRetry');
+        });
+
+        it('types the model only where no list exists', async () => {
+            const container = await render({
+                ...stored,
+                provider: 'bedrock',
+                model: null,
+            });
 
             expect(
                 container.querySelector('input[name="model"]'),
             ).not.toBeNull();
-            expect(container.textContent).toContain(
-                'admin.ai.modelsUnavailable',
-            );
         });
     });
 });

@@ -70,7 +70,7 @@ class AiSettingsController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $updateAiSettings->update(
+        $setting = $updateAiSettings->update(
             $request->provider(),
             $request->apiKey(),
             $user,
@@ -79,7 +79,8 @@ class AiSettingsController extends Controller
             region: $request->region(),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.ai.saved')]);
+        $message = $setting->provider === $request->provider() ? 'admin.ai.saved' : 'admin.ai.savedNotActive';
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($message)]);
 
         return to_route('admin.assistant.settings');
     }

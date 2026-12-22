@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Settings;
 
 use App\Enums\AiProvider;
 use App\Models\AiProviderCredential;
+use App\Models\AiSetting;
 use App\Models\SiteSetting;
 use App\Support\Assistant\AiEndpointUrl;
 use Closure;
@@ -42,7 +43,7 @@ class UpdateAiSettingsRequest extends FormRequest
             // The name ends up in request paths, so no spaces, `?`, `#` or `..`.
             'model' => [
                 'nullable',
-                Rule::requiredIf(fn (): bool => $provider?->requiresModel() === true),
+                Rule::requiredIf(fn (): bool => $this->modelIsRequired($provider)),
                 'string',
                 'max:191',
                 'regex:/^(?!.*\.\.)[A-Za-z0-9~][A-Za-z0-9._:@\/+~-]*$/',
@@ -90,6 +91,30 @@ class UpdateAiSettingsRequest extends FormRequest
         $value = $this->string($field)->trim()->toString();
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * The model is picked from a list that needs saved settings, so a provider
+     * that is not active yet may be stored without it. Azure has no list: its
+     * name is typed at once.
+     */
+    private function modelIsRequired(?AiProvider $provider): bool
+    {
+        if ($provider === null || ! $provider->requiresModel()) {
+            return false;
+        }
+
+        if ($provider === AiProvider::Azure) {
+            return true;
+        }
+
+        if (AiSetting::query()->find(AiSetting::SINGLETON_ID)?->provider === $provider) {
+            return true;
+        }
+
+        $saved = AiProviderCredential::byProvider()[$provider->value] ?? null;
+
+        return $saved !== null && $saved->url === $this->optional('url');
     }
 
     private function keyIsRequired(?AiProvider $provider): bool

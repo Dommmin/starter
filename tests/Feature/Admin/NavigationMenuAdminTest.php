@@ -444,7 +444,7 @@ test('the form lists every home section anchor and marks the ones hidden in the 
         ->assertInertia(fn (Assert $inertia) => $inertia
             ->has('homeAnchors', count(HomeSectionType::cases()))
             ->where('homeAnchors.0', ['anchor' => 'hero', 'sectionType' => 'hero', 'enabled' => true])
-            ->where('homeAnchors.2', ['anchor' => 'faq', 'sectionType' => 'faq', 'enabled' => false])
+            ->where('homeAnchors.8', ['anchor' => 'faq', 'sectionType' => 'faq', 'enabled' => false])
         );
 });
 

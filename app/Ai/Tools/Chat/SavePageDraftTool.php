@@ -377,7 +377,7 @@ final class SavePageDraftTool implements Tool
             }
 
             $markdown = array_key_exists('body_markdown', $target)
-                ? $this->text($target, 'body_markdown')
+                ? $this->withoutRepeatedTitle($this->text($target, 'body_markdown'), $title)
                 : $translation?->body_markdown;
 
             $translations[$locale] = [
@@ -398,6 +398,19 @@ final class SavePageDraftTool implements Tool
         }
 
         return ['translations' => $translations];
+    }
+
+    /**
+     * The page shows its title as the heading, so a body that opens with the
+     * same words would show them twice.
+     */
+    private function withoutRepeatedTitle(?string $markdown, string $title): ?string
+    {
+        if ($markdown === null) {
+            return null;
+        }
+
+        return preg_replace('/\A\s*#{1,6}[ \t]+'.preg_quote($title, '/').'[ \t]*#*[ \t]*(\R+|\z)/iu', '', $markdown) ?? $markdown;
     }
 
     /**

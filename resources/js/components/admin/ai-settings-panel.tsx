@@ -31,10 +31,10 @@ type AiSettingsValues = {
 export type AiSettingsPanelProps = {
     ai: App.Data.Admin.System.AiSettingsData;
     /**
-     * Models OpenRouter offers; undefined until the panel asked for them
-     * (an optional prop), an empty list when OpenRouter did not answer.
+     * Models of the provider asked about; undefined until the form asked (an
+     * optional prop), an empty list when the provider did not answer.
      */
-    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[];
+    providerModels?: App.Data.Admin.System.AiModelListData | null;
 };
 
 function formatPrice(value: number | null): string {
@@ -50,10 +50,7 @@ function formatPrice(value: number | null): string {
  * removing ask for the password (423 handled globally by
  * PasswordConfirmationModal).
  */
-export function AiSettingsPanel({
-    ai,
-    openRouterModels,
-}: AiSettingsPanelProps) {
+export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
@@ -71,34 +68,48 @@ export function AiSettingsPanel({
     const keepsKey =
         Boolean(option?.hasKey) &&
         (!option?.usesUrl || form.data.url === (option.url ?? ''));
-    const modelsWanted = form.data.provider === 'openrouter';
+    const listsModels = Boolean(option?.listsModels);
+    const models =
+        providerModels?.provider === form.data.provider
+            ? providerModels.models
+            : undefined;
 
-    // The OpenRouter list is loaded only once the provider is chosen.
+    // A list is loaded only for the provider whose form is open.
     useEffect(() => {
-        if (modelsWanted && openRouterModels === undefined) {
-            router.reload({ only: ['openRouterModels'] });
+        if (listsModels && models === undefined) {
+            router.reload({
+                only: ['providerModels'],
+                data: { provider: form.data.provider },
+            });
         }
-    }, [modelsWanted, openRouterModels]);
+    }, [listsModels, models, form.data.provider]);
 
     const modelOptions = useMemo(() => {
-        const models = openRouterModels ?? [];
-        const options = models.map((model) => ({
-            value: model.id,
-            label: `${model.recommended ? '★ ' : ''}${model.name} · ${formatPrice(model.promptPerMillion)} / ${formatPrice(model.completionPerMillion)}${model.supportsTools ? '' : ` · ${t('admin.ai.noToolsSuffix')}`}`,
-        }));
+        const list = models ?? [];
+        const options = list.map((model) => {
+            const price =
+                model.promptPerMillion === null &&
+                model.completionPerMillion === null
+                    ? ''
+                    : ` · ${formatPrice(model.promptPerMillion)} / ${formatPrice(model.completionPerMillion)}`;
+
+            return {
+                value: model.id,
+                label: `${model.recommended ? '★ ' : ''}${model.name}${price}${model.supportsTools ? '' : ` · ${t('admin.ai.noToolsSuffix')}`}`,
+            };
+        });
 
         // A model saved earlier that the list no longer has stays selectable.
         return form.data.model !== '' &&
-            !models.some((model) => model.id === form.data.model)
+            !list.some((model) => model.id === form.data.model)
             ? [{ value: form.data.model, label: form.data.model }, ...options]
             : options;
-    }, [openRouterModels, form.data.model, t]);
-    const chosenModel = openRouterModels?.find(
-        (model) => model.id === form.data.model,
-    );
+    }, [models, form.data.model, t]);
+    const chosenModel = models?.find((model) => model.id === form.data.model);
+    const priced = models?.some((model) => model.promptPerMillion !== null);
     // Only a real list makes a select; a saved model alone would hide the
-    // text field while the list loads or when OpenRouter did not answer.
-    const showModelSelect = modelsWanted && (openRouterModels?.length ?? 0) > 0;
+    // text field while the list loads or when the provider did not answer.
+    const showModelSelect = listsModels && (models?.length ?? 0) > 0;
     const keyRequired = Boolean(option?.requiresKey) && !keepsKey;
     const status = ai.hasPanelSettings
         ? t('admin.ai.statusPanel')
@@ -184,7 +195,9 @@ export function AiSettingsPanel({
                                     ? t(
                                           `admin.ai.recommendations.${chosenModel.recommended}`,
                                       )
-                                    : t('admin.ai.modelsHint')
+                                    : priced
+                                      ? t('admin.ai.modelsHint')
+                                      : t('admin.ai.modelsHintNoPrices')
                             }
                             error={form.errors.model}
                         />
@@ -204,11 +217,10 @@ export function AiSettingsPanel({
                         description={
                             form.data.provider === 'azure'
                                 ? t('admin.ai.azureModelHint')
-                                : option?.requiresModel
-                                  ? t('admin.ai.modelRequiredHint')
-                                  : modelsWanted &&
-                                      openRouterModels !== undefined
-                                    ? t('admin.ai.modelsUnavailable')
+                                : listsModels && models !== undefined
+                                  ? t('admin.ai.modelsUnavailable')
+                                  : option?.requiresModel
+                                    ? t('admin.ai.modelRequiredHint')
                                     : t('admin.ai.modelHint')
                         }
                         error={form.errors.model}

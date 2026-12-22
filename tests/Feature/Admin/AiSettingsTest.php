@@ -196,13 +196,13 @@ test('the AI page loads the OpenRouter model list only when the panel asks for i
     Cache::flush();
     aiSettingsAdmin();
 
-    $this->get(route('admin.assistant.settings'))
+    $this->get(route('admin.assistant.settings', ['provider' => 'openrouter']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/assistant/settings')
-            ->missing('openRouterModels')
-            ->reloadOnly('openRouterModels', fn (Assert $reload) => $reload
-                ->has('openRouterModels', 1, fn (Assert $model) => $model
+            ->missing('providerModels')
+            ->reloadOnly('providerModels', fn (Assert $reload) => $reload
+                ->has('providerModels.models', 1, fn (Assert $model) => $model
                     ->where('id', 'vendor/good')
                     ->where('promptPerMillion', 0.1)
                     ->where('completionPerMillion', 0.5)

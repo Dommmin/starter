@@ -356,6 +356,19 @@ return [
     ],
 
     'roles' => [
+        'navLabel' => 'Rollen',
+        'created' => 'Rolle erstellt.',
+        'updated' => 'Rolle gespeichert.',
+        'deleted' => 'Rolle gelöscht.',
+        'nameLength' => 'Der Rollenname muss 2 bis 50 Zeichen lang sein.',
+        'nameCharacters' => 'Der Rollenname enthält Zeichen, die nicht angezeigt werden können.',
+        'nameReserved' => 'Dieser Name ist reserviert. Wählen Sie einen anderen.',
+        'nameTaken' => 'Eine Rolle mit diesem Namen existiert bereits.',
+        'permissionsUnknown' => 'Die Auswahl enthält unbekannte Berechtigungen. Laden Sie die Seite neu und versuchen Sie es erneut.',
+        'permissionsEmpty' => 'Geben Sie der Rolle Zugriff auf mindestens einen Bereich.',
+        'permissionsNotHeld' => 'Sie können einer Rolle nicht mehr Zugriff geben, als Sie selbst haben.',
+        'inUse' => 'Diese Rolle kann nicht gelöscht werden. Konten, die sie verwenden: :count.',
+        'conflict' => 'Diese Rolle wurde von jemand anderem geändert. Laden Sie die Seite neu und nehmen Sie Ihre Änderungen erneut vor.',
         'sections' => [
             'system' => 'Warteschlangen-Monitor (Horizon)',
             'roles' => 'Rollen',
@@ -1119,6 +1132,11 @@ return [
                 'revision_restored' => 'Artikelversion wiederhergestellt',
                 'preview_shared' => 'Artikelvorschau geteilt',
             ],
+            'role' => [
+                'created' => 'Rolle erstellt',
+                'updated' => 'Rolle geändert',
+                'deleted' => 'Rolle gelöscht',
+            ],
             'user' => [
                 'role_changed' => 'Benutzerrolle geändert',
                 'created' => 'Benutzer angelegt',
@@ -1211,6 +1229,7 @@ return [
             ],
         ],
         'subjects' => [
+            'role' => 'Rolle',
             'service' => 'Leistung',
             'contactform' => 'Kontaktformular',
             'article' => 'Artikel',
@@ -1471,6 +1490,8 @@ return [
             'formatting' => 'Nur die Formatierung wurde geändert.',
             'hidden' => 'ausgeblendet',
             'fields' => [
+                'permissions_added' => 'Hinzugefügte Berechtigungen',
+                'permissions_removed' => 'Entzogene Berechtigungen',
                 'site_name' => 'Name der Website',
                 'contact_email' => 'Kontakt-E-Mail',
                 'contact_phone' => 'Kontakttelefon',

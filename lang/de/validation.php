@@ -176,6 +176,8 @@ return [
         'current_password' => 'aktuelles Passwort',
         'verified' => 'E-Mail-Bestätigung',
         'role' => 'Rolle',
+        'permissions' => 'Berechtigungen',
+        'permissions.*' => 'Berechtigung',
         'action' => 'Aktion',
         'force' => 'erzwungenes Rückgängigmachen',
         'force.*' => 'erzwungener Eintrag',

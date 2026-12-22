@@ -356,6 +356,19 @@ return [
     ],
 
     'roles' => [
+        'navLabel' => 'Roles',
+        'created' => 'Role created.',
+        'updated' => 'Role saved.',
+        'deleted' => 'Role deleted.',
+        'nameLength' => 'The role name must have 2 to 50 characters.',
+        'nameCharacters' => 'The role name contains characters that cannot be shown.',
+        'nameReserved' => 'This name is reserved. Choose another one.',
+        'nameTaken' => 'A role with this name already exists.',
+        'permissionsUnknown' => 'The selection contains unknown permissions. Reload the page and try again.',
+        'permissionsEmpty' => 'Give the role access to at least one section.',
+        'permissionsNotHeld' => 'You cannot give a role more access than you have yourself.',
+        'inUse' => 'This role cannot be deleted. Accounts that use it: :count.',
+        'conflict' => 'This role was changed by someone else. Reload the page and apply your changes again.',
         'sections' => [
             'system' => 'Queue monitor (Horizon)',
             'roles' => 'Roles',
@@ -1119,6 +1132,11 @@ return [
                 'revision_restored' => 'Restored an article version',
                 'preview_shared' => 'Shared an article preview link',
             ],
+            'role' => [
+                'created' => 'Role created',
+                'updated' => 'Role changed',
+                'deleted' => 'Role deleted',
+            ],
             'user' => [
                 'role_changed' => 'User role changed',
                 'created' => 'User created',
@@ -1211,6 +1229,7 @@ return [
             ],
         ],
         'subjects' => [
+            'role' => 'Role',
             'service' => 'Service',
             'contactform' => 'Contact form',
             'article' => 'Article',
@@ -1471,6 +1490,8 @@ return [
             'formatting' => 'Only the formatting changed.',
             'hidden' => 'hidden',
             'fields' => [
+                'permissions_added' => 'Added permissions',
+                'permissions_removed' => 'Removed permissions',
                 'site_name' => 'Site name',
                 'contact_email' => 'Contact e-mail',
                 'contact_phone' => 'Contact phone',

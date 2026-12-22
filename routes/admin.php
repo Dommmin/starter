@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\Quality\ContentQualityController;
 use App\Http\Controllers\Admin\Quality\SeoAuditController;
 use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
+use App\Http\Controllers\Admin\Roles\RoleController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
 use App\Http\Controllers\Admin\Search\AdminSearchController;
 use App\Http\Controllers\Admin\Search\ContentLinkSearchController;
@@ -80,6 +81,7 @@ use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Models\Role;
 
 Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
     ->prefix('admin')
@@ -222,6 +224,30 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/users/{user}', [UserController::class, 'destroy'])
             ->name('users.destroy')
             ->can('delete', 'user')
+            ->middleware('password.confirm');
+        Route::get('/roles', [RoleController::class, 'index'])
+            ->name('roles.index')
+            ->can('viewAny', Role::class);
+        Route::get('/roles/create', [RoleController::class, 'create'])
+            ->name('roles.create')
+            ->can('create', Role::class);
+        Route::post('/roles', [RoleController::class, 'store'])
+            ->name('roles.store')
+            ->can('create', Role::class)
+            ->middleware('password.confirm');
+        Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])
+            ->name('roles.edit')
+            ->whereNumber('role')
+            ->can('view', 'role');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])
+            ->name('roles.update')
+            ->whereNumber('role')
+            ->can('update', 'role')
+            ->middleware('password.confirm');
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+            ->name('roles.destroy')
+            ->whereNumber('role')
+            ->can('delete', 'role')
             ->middleware('password.confirm');
         Route::get('/audit', [AuditLogController::class, 'index'])
             ->name('audit.index')

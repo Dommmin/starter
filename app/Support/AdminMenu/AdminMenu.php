@@ -104,7 +104,10 @@ final class AdminMenu
                             'article' => 'admin.siteSettings.sections.article.title',
                             'announcement' => 'admin.siteSettings.sections.announcement.title',
                         ]),
-                    MenuNode::make('users', 'admin.users.title', 'admin.users.index', 'users')->keywords('admin.users.keywords'),
+                    MenuNode::make('users', 'admin.users.title', 'admin.users.index', 'users')->keywords('admin.users.keywords')
+                        ->children(
+                            MenuNode::make('roles', 'admin.roles.navLabel', 'admin.roles.index', 'shield-check'),
+                        ),
                     MenuNode::make('audit', 'admin.audit.navLabel', 'admin.audit.index', 'history'),
                     MenuNode::make('system', 'admin.platformBadge', 'admin.system.index', 'server-cog'),
                     MenuNode::make('design-system', 'admin.designSystem.navLabel', 'admin.design-system', 'palette'),

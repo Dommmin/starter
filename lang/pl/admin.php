@@ -356,6 +356,19 @@ return [
     ],
 
     'roles' => [
+        'navLabel' => 'Role',
+        'created' => 'Utworzono rolę.',
+        'updated' => 'Zapisano rolę.',
+        'deleted' => 'Usunięto rolę.',
+        'nameLength' => 'Nazwa roli musi mieć od 2 do 50 znaków.',
+        'nameCharacters' => 'Nazwa roli zawiera znaki, których nie da się wyświetlić.',
+        'nameReserved' => 'Ta nazwa jest zarezerwowana. Wybierz inną.',
+        'nameTaken' => 'Rola o tej nazwie już istnieje.',
+        'permissionsUnknown' => 'Wybór zawiera nieznane uprawnienia. Odśwież stronę i spróbuj ponownie.',
+        'permissionsEmpty' => 'Daj roli dostęp do co najmniej jednej sekcji.',
+        'permissionsNotHeld' => 'Nie możesz nadać roli większego dostępu, niż sam masz.',
+        'inUse' => 'Nie można usunąć tej roli. Liczba kont, które z niej korzystają: :count.',
+        'conflict' => 'Ktoś inny zmienił tę rolę. Odśwież stronę i wprowadź zmiany ponownie.',
         'sections' => [
             'system' => 'Monitor kolejek (Horizon)',
             'roles' => 'Role',
@@ -1119,6 +1132,11 @@ return [
                 'revision_restored' => 'Przywrócono wersję artykułu',
                 'preview_shared' => 'Utworzono link do podglądu artykułu',
             ],
+            'role' => [
+                'created' => 'Utworzono rolę',
+                'updated' => 'Zmieniono rolę',
+                'deleted' => 'Usunięto rolę',
+            ],
             'user' => [
                 'role_changed' => 'Zmieniono rolę użytkownika',
                 'created' => 'Utworzono użytkownika',
@@ -1211,6 +1229,7 @@ return [
             ],
         ],
         'subjects' => [
+            'role' => 'Rola',
             'service' => 'Usługa',
             'contactform' => 'Formularz kontaktowy',
             'article' => 'Artykuł',
@@ -1471,6 +1490,8 @@ return [
             'formatting' => 'Zmieniło się tylko formatowanie.',
             'hidden' => 'ukryta',
             'fields' => [
+                'permissions_added' => 'Dodane uprawnienia',
+                'permissions_removed' => 'Odebrane uprawnienia',
                 'site_name' => 'Nazwa strony',
                 'contact_email' => 'E-mail kontaktowy',
                 'contact_phone' => 'Telefon kontaktowy',

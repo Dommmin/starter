@@ -1079,6 +1079,44 @@ declare namespace App {
                     edit: string[];
                     full: string[];
                 };
+                export type RoleAbilitiesData = {
+                    update: boolean;
+                    delete: boolean;
+                };
+                export type RoleEditorData = {
+                    role: App.Data.Admin.Roles.RoleFormData | null;
+                    sections: App.Data.Admin.Roles.PermissionSectionData[];
+                    grantable: string[];
+                    templates: App.Data.Admin.Roles.RoleTemplateData[];
+                    can: App.Data.Admin.Roles.RoleAbilitiesData;
+                };
+                export type RoleFormData = {
+                    id: number;
+                    name: string;
+                    builtIn: boolean;
+                    permissions: string[];
+                    version: string;
+                };
+                export type RoleIndexAbilitiesData = {
+                    create: boolean;
+                };
+                export type RoleIndexData = {
+                    items: App.Data.Admin.Roles.RoleRowData[];
+                    can: App.Data.Admin.Roles.RoleIndexAbilitiesData;
+                };
+                export type RoleRowData = {
+                    id: number;
+                    name: string;
+                    label: string;
+                    builtIn: boolean;
+                    usersCount: number;
+                    can: App.Data.Admin.Roles.RoleAbilitiesData;
+                };
+                export type RoleTemplateData = {
+                    value: string;
+                    label: string;
+                    permissions: string[];
+                };
             }
             namespace SavedViews {
                 export type SavedListViewData = {
@@ -2222,6 +2260,9 @@ declare namespace App {
             | 'user.updated'
             | 'user.role_changed'
             | 'user.deleted'
+            | 'role.created'
+            | 'role.updated'
+            | 'role.deleted'
             | 'media.uploaded'
             | 'media.cleaned'
             | 'media.rejected'

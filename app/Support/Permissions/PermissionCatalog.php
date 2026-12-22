@@ -5,6 +5,7 @@ namespace App\Support\Permissions;
 use App\Data\Admin\Roles\PermissionSectionData;
 use App\Enums\Permission;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 /**
  * The closed set of permissions (and the generated resources) grouped into
@@ -96,6 +97,31 @@ final class PermissionCatalog
         sort($normalized);
 
         return $normalized;
+    }
+
+    /**
+     * The closed set: every name a role may hold.
+     *
+     * @return list<string>
+     */
+    public function names(): array
+    {
+        return [Permission::PanelAccess->value, ...array_merge(...array_values($this->grouped()))];
+    }
+
+    /**
+     * What the role grants: its permissions within the closed set. A name left
+     * behind by a removed resource is checked by nothing, so it neither shows
+     * up in the editor nor counts in the grant check.
+     *
+     * @return list<string> Sorted.
+     */
+    public function of(Role $role): array
+    {
+        $names = array_values(array_intersect($role->permissions->pluck('name')->all(), $this->names()));
+        sort($names);
+
+        return $names;
     }
 
     /**

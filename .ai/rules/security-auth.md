@@ -14,7 +14,9 @@ Glob: `app/Http/Middleware/**`, `app/Policies/**`, `app/Actions/Fortify/**`, `ap
 - FormRequest nie zastępuje policy. Policy nie zastępuje walidacji.
 - Role `admin`, `editor`, `viewer` i uprawnienia `{resource}.{ability}` są w bazie (`spatie/laravel-permission`, ADR-024 w `docs/foundation/02-security-and-access.md`). Polityki sprawdzają `User::hasPermission(Permission::…)`; własne metody ról (`isAdmin()`, `canEditContent()`) są zakazane.
 - Zestaw uprawnień jest zamknięty w `App\Enums\Permission`; zasoby z `app:make-resource` rejestrują się w `config/permissions.php`. Po zmianie któregokolwiek z tych miejsc uruchom `RolePermissionSeeder`.
-- Nie dodawaj edytora ról ani dowolnych uprawnień w panelu bez osobnej decyzji właściciela.
+- Role własne tworzy się w panelu (decyzja właściciela 2026-12-22): `roles.manage` ma `admin`, także klient może tworzyć role, ale nikt nie nadaje więcej, niż sam ma (`GrantGuard::covers` na efektywnych uprawnieniach, bez wyjątków dla nazw ról). Role wbudowane i rola aktora są tylko do odczytu. Zasady egzekwują akcje `SaveRole`/`DeleteRole`, nie tylko request i policy.
+- Role przypisuj po modelu lub id, nie po nazwie z wejścia: nazwy ról własnych są dowolnym tekstem.
+- Nie dodawaj dowolnych uprawnień spoza zamkniętego zestawu bez osobnej decyzji właściciela.
 
 ## Auth i sesje
 

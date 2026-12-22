@@ -56,6 +56,7 @@ export default function AdminLayout({
         label: item.label,
         href: item.href,
         icon: adminMenuIcon(item.icon),
+        keywords: item.keywords,
         isCurrent: item === current,
         children: item.children.map((child) => ({
             id: child.id,

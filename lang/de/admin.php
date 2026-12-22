@@ -274,6 +274,7 @@ return [
     ],
 
     'users' => [
+        'keywords' => 'Konten, Rollen',
         'title' => 'Benutzer',
         'description' => 'Durchsuchen, filtern und überprüfen Sie die auf dieser Plattform registrierten Konten.',
         'searchLabel' => 'Benutzer suchen',
@@ -936,6 +937,7 @@ return [
     ],
 
     'media' => [
+        'keywords' => 'Bilder, Dateien',
         'title' => 'Mediathek',
         'navLabel' => 'Medien',
         'description' => 'Bilder und Dokumente hochladen, prüfen und beschreiben. Dateien bleiben privat, bis die Virenprüfung bestanden ist.',
@@ -1282,6 +1284,7 @@ return [
     ],
 
     'trash' => [
+        'keywords' => 'gelöscht, wiederherstellen',
         'title' => 'Papierkorb',
         'navLabel' => 'Papierkorb',
         'description' => 'Gelöschte Seiten und Artikel. Nach :days Tagen werden sie endgültig entfernt.',
@@ -2486,6 +2489,7 @@ return [
     ],
 
     'redirects' => [
+        'keywords' => '404',
         'title' => 'Weiterleitungen',
         'navLabel' => 'Weiterleitungen',
         'description' => 'Leiten Sie Besucher und Suchmaschinen von alten Adressen, z. B. der bisherigen Website, auf die richtige Seite.',

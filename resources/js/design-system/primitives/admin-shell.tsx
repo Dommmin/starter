@@ -60,6 +60,8 @@ export type AdminNavItem = {
     label: string;
     href: Href;
     icon: LucideIcon;
+    /** Extra words the command palette matches. */
+    keywords?: string[];
     isCurrent: boolean;
     children?: AdminNavChild[];
 };
@@ -742,15 +744,17 @@ export function AdminShell({
             group: navigationGroupLabel,
             href: item.href,
             icon: item.icon,
+            keywords: item.keywords,
         },
         ...(item.children ?? []).map((child) => ({
             id: `${item.id}-${child.id}`,
             label: child.label,
-            group: item.label,
+            group: navigationGroupLabel,
+            description: item.label,
             href: child.href,
             icon: item.icon,
             keywords: child.keywords,
-            searchOnly: true,
+            searchOnly: child.searchOnly,
         })),
     ]);
     commandItems.push(...extraCommandItems);

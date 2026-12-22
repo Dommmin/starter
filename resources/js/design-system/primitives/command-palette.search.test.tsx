@@ -52,7 +52,8 @@ const indexOnly: CommandPaletteItem[] = [
     {
         id: 'settings-theme',
         label: 'Theme',
-        group: 'Site settings',
+        group: 'Navigation',
+        description: 'Site settings',
         href: '/admin/site-settings#section-theme',
         icon: LayoutGrid,
         searchOnly: true,
@@ -146,10 +147,10 @@ describe('CommandPalette search', () => {
         expect(optionLabels()).toEqual(['Dashboard']);
 
         await type('site settings');
-        expect(optionLabels()).toEqual(['Theme']);
+        expect(optionLabels()).toEqual(['ThemeSite settings']);
 
         await type('colours');
-        expect(optionLabels()).toEqual(['Theme']);
+        expect(optionLabels()).toEqual(['ThemeSite settings']);
 
         await type('nothing-like-this');
         expect(optionLabels()).toEqual([]);
@@ -202,5 +203,127 @@ describe('CommandPalette search', () => {
         expect(load).toHaveBeenCalledTimes(2);
         expect(signals[0].aborted).toBe(true);
         expect(signals[1].aborted).toBe(false);
+    });
+});
+
+function entry(
+    label: string,
+    extra: Partial<CommandPaletteItem> = {},
+): CommandPaletteItem {
+    return {
+        id: label,
+        label,
+        group: 'Navigation',
+        href: '/admin',
+        icon: LayoutGrid,
+        ...extra,
+    };
+}
+
+function headings(): string[] {
+    return Array.from(
+        document.querySelectorAll('[role="listbox"] [role="presentation"]'),
+    )
+        .filter((node) => !node.querySelector('[role="option"]'))
+        .map((node) => node.textContent ?? '');
+}
+
+describe('CommandPalette matching', () => {
+    const search = { load: vi.fn().mockResolvedValue([]), labels };
+
+    it('finds entries without diacritics', async () => {
+        await render(search, [entry('Strony'), entry('Użytkownicy')]);
+
+        await type('uzytk');
+        expect(optionLabels()).toEqual(['Użytkownicy']);
+
+        await type('UŻYTK');
+        expect(optionLabels()).toEqual(['Użytkownicy']);
+    });
+
+    it('matches words in any order', async () => {
+        await render(search, [
+            entry('Motyw', { description: 'Ustawienia strony' }),
+            entry('Ustawienia AI'),
+        ]);
+
+        await type('  ustaw   motyw ');
+        expect(optionLabels()).toEqual(['MotywUstawienia strony']);
+    });
+
+    it('puts label matches before keyword matches', async () => {
+        await render(search, [
+            entry('Trash', { keywords: ['user files'] }),
+            entry('All users'),
+            entry('Audit', { keywords: ['user actions'] }),
+            entry('Users'),
+        ]);
+
+        await type('user');
+        expect(optionLabels()).toEqual([
+            'Users',
+            'All users',
+            'Trash',
+            'Audit',
+        ]);
+    });
+
+    it('shows the parent of a sub-entry', async () => {
+        await render(search, [
+            entry('Newsletter'),
+            entry('Sending settings', { description: 'Newsletter' }),
+        ]);
+
+        await type('sending');
+        expect(optionLabels()).toEqual(['Sending settingsNewsletter']);
+    });
+
+    it('shows the navigation heading once', async () => {
+        await render(search, [
+            entry('Alpha site'),
+            entry('Site help', { group: 'Help' }),
+            entry('Site'),
+        ]);
+
+        await type('site');
+        expect(headings()).toEqual(['Help', 'Navigation']);
+        expect(optionLabels()).toEqual(['Site help', 'Site', 'Alpha site']);
+    });
+
+    it('shows children of the matched parent', async () => {
+        await render(search, [
+            entry('Newsletter'),
+            entry('Sending settings', {
+                description: 'Newsletter',
+                searchOnly: true,
+            }),
+            entry('Pages'),
+        ]);
+
+        await type('newsletter');
+        expect(optionLabels()).toEqual([
+            'Newsletter',
+            'Sending settingsNewsletter',
+        ]);
+    });
+
+    it('does not match the group heading', async () => {
+        await render(search, [entry('Pages')]);
+
+        await type('navig');
+        expect(optionLabels()).toEqual([]);
+    });
+
+    it('keeps the order of loaded records after the local entries', async () => {
+        const load = vi.fn().mockResolvedValue([
+            { ...found[0], id: 'a', label: 'Old bakery', description: null },
+            { ...found[0], id: 'b', label: 'Bakery', description: null },
+        ]);
+        await render({ load, labels }, [entry('Bakery shop')]);
+
+        await type('bakery');
+        await waitForSearch();
+
+        expect(optionLabels()).toEqual(['Bakery shop', 'Old bakery', 'Bakery']);
     });
 });

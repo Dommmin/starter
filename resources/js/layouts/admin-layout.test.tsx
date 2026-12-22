@@ -199,6 +199,41 @@ describe('AdminLayout', () => {
         expect(currentLinks(sidebar)).toEqual([]);
     });
 
+    it('finds a menu entry in the palette by its keywords', async () => {
+        await render('/admin', {
+            adminMenu: {
+                groups: [],
+                footer: [
+                    {
+                        ...entry('trash', 'Trash', '/admin/trash'),
+                        keywords: ['deleted'],
+                    },
+                ],
+            },
+        });
+        await act(async () => {
+            document.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }),
+            );
+        });
+
+        const input =
+            document.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        await act(async () => {
+            Object.getOwnPropertyDescriptor(
+                HTMLInputElement.prototype,
+                'value',
+            )!.set!.call(input, 'deleted');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        expect(
+            Array.from(document.querySelectorAll('[role="option"]')).map(
+                (option) => option.textContent,
+            ),
+        ).toEqual(['Trash']);
+    });
+
     it('renders an empty menu when the page shares none', async () => {
         const sidebar = await render('/admin', {});
 

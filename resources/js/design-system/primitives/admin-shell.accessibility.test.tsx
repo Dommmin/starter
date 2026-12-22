@@ -380,6 +380,19 @@ describe('AdminShell', () => {
         expect(drawer?.querySelector('a[href="/admin/pages"]')).not.toBeNull();
     });
 
+    it('lists drawn sub-entries with their parent before a query', async () => {
+        await render(treeProps);
+        await pressKey(document, 'k', { ctrlKey: true });
+
+        const options = Array.from(
+            palette()?.querySelectorAll('[role="option"]') ?? [],
+        ).map((option) => option.textContent);
+        expect(options).toEqual([
+            'Newsletter',
+            'Newsletter settingsNewsletter',
+        ]);
+    });
+
     it('draws children below their parent when the parent is expanded', async () => {
         const container = await render(treeProps);
         const child = () =>

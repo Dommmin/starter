@@ -182,3 +182,19 @@ test('every icon of the menu is mapped', function () {
 
     expect(array_values(array_diff($used, $mapped[1])))->toBe([]);
 });
+
+test('keywords are split from one comma-separated translation', function () {
+    __('admin.dashboard');
+    app('translator')->addLines(['admin.users.keywords' => ' accounts, user roles ,,logins '], 'en');
+
+    $users = collect(menuEntries(User::factory()->admin()->create()))->firstWhere('id', 'users');
+
+    expect($users->keywords)->toBe(['accounts', 'user roles', 'logins']);
+});
+
+test('a menu route authorised against a record is refused', function () {
+    Route::get('/menu-probe/{user}', fn () => null)->middleware('can:update,user')->name('menu.probe');
+    Route::getRoutes()->refreshNameLookups();
+
+    app(RouteAccess::class)->allows(User::factory()->admin()->create(), 'menu.probe');
+})->throws(LogicException::class, 'menu.probe');

@@ -52,7 +52,7 @@ final class AdminMenu
                     MenuNode::make('pages', 'admin.pages.navLabel', 'admin.pages.index', 'file-text'),
                     MenuNode::make('home-sections', 'admin.homeSections.navLabel', 'admin.home-sections.index', 'layout-template'),
                     MenuNode::make('navigation', 'admin.navigation.navLabel', 'admin.navigation.index', 'list-tree'),
-                    MenuNode::make('media', 'admin.media.navLabel', 'admin.media.index', 'images'),
+                    MenuNode::make('media', 'admin.media.navLabel', 'admin.media.index', 'images')->keywords('admin.media.keywords'),
                     MenuNode::make('services', 'admin.services.navLabel', 'admin.services.index', 'boxes'),
                     MenuNode::make('projects', 'admin.projects.navLabel', 'admin.projects.index', 'briefcase'),
                     MenuNode::make('faqs', 'admin.faqs.navLabel', 'admin.faqs.index', 'circle-help'),
@@ -80,7 +80,7 @@ final class AdminMenu
                 'nodes' => [
                     MenuNode::make('search-stats', 'admin.searchStats.navLabel', 'admin.search-stats.index', 'chart-no-axes-column'),
                     MenuNode::make('quality', 'admin.quality.navLabel', 'admin.quality.index', 'list-checks'),
-                    MenuNode::make('redirects', 'admin.redirects.navLabel', 'admin.redirects.index', 'waypoints')
+                    MenuNode::make('redirects', 'admin.redirects.navLabel', 'admin.redirects.index', 'waypoints')->keywords('admin.redirects.keywords')
                         ->children(
                             MenuNode::make('not-found', 'admin.redirects.notFound.open', 'admin.redirects.not-found.index', 'file-question'),
                         ),
@@ -104,7 +104,7 @@ final class AdminMenu
                             'article' => 'admin.siteSettings.sections.article.title',
                             'announcement' => 'admin.siteSettings.sections.announcement.title',
                         ]),
-                    MenuNode::make('users', 'admin.users.title', 'admin.users.index', 'users'),
+                    MenuNode::make('users', 'admin.users.title', 'admin.users.index', 'users')->keywords('admin.users.keywords'),
                     MenuNode::make('audit', 'admin.audit.navLabel', 'admin.audit.index', 'history'),
                     MenuNode::make('system', 'admin.platformBadge', 'admin.system.index', 'server-cog'),
                     MenuNode::make('design-system', 'admin.designSystem.navLabel', 'admin.design-system', 'palette'),
@@ -119,7 +119,7 @@ final class AdminMenu
     public static function footer(): array
     {
         return [
-            MenuNode::make('trash', 'admin.trash.navLabel', 'admin.trash.index', 'trash-2'),
+            MenuNode::make('trash', 'admin.trash.navLabel', 'admin.trash.index', 'trash-2')->keywords('admin.trash.keywords'),
         ];
     }
 }

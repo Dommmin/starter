@@ -274,6 +274,7 @@ return [
     ],
 
     'users' => [
+        'keywords' => 'konta, role',
         'title' => 'Użytkownicy',
         'description' => 'Wyszukuj, filtruj i przeglądaj konta zarejestrowane na platformie.',
         'searchLabel' => 'Szukaj użytkowników',
@@ -936,6 +937,7 @@ return [
     ],
 
     'media' => [
+        'keywords' => 'obrazy, zdjęcia, pliki',
         'title' => 'Biblioteka mediów',
         'navLabel' => 'Media',
         'description' => 'Przesyłaj, skanuj i opisuj obrazy oraz dokumenty. Pliki pozostają prywatne do czasu pozytywnego skanu antywirusowego.',
@@ -1282,6 +1284,7 @@ return [
     ],
 
     'trash' => [
+        'keywords' => 'usunięte, przywracanie',
         'title' => 'Kosz',
         'navLabel' => 'Kosz',
         'description' => 'Usunięte strony i artykuły. Po :days dniach znikają na stałe.',
@@ -2488,6 +2491,7 @@ return [
     ],
 
     'redirects' => [
+        'keywords' => '404',
         'title' => 'Przekierowania',
         'navLabel' => 'Przekierowania',
         'description' => 'Kieruj odwiedzających i wyszukiwarki ze starych adresów, np. poprzedniej strony, na właściwą podstronę.',

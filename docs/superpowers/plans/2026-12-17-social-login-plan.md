@@ -47,9 +47,12 @@ zweryfikowanych kont), [plan bloga](2026-12-17-demo-showcase-and-blog-migration-
 
 1. Dostawca zwraca **niezweryfikowany** albo pusty e-mail (GitHub bez publicznego e-maila: pobierać główny zweryfikowany z `/user/emails`, zakres `user:email`) → konto nie powstaje, komunikat.
 2. E-mail z dostawcy **zgadza się z istniejącym kontem administratora** → brak auto-linku, brak logowania.
-3. Użytkownik bez hasła **odłącza ostatni** sposób logowania → odmowa (zostaje bez dostępu).
+3. Konto utworzone przez dostawcę ma losowe, nieznane hasło (kolumna `users.password` jest NOT NULL); odłączenie dostawcy nie zamyka dostępu, bo zweryfikowany e-mail pozwala ustawić hasło przez „Nie pamiętam hasła” — reguły „nie ostatni sposób logowania” nie potrzeba, w zadaniu 5 tylko test, że odłączenie + reset hasła działa.
 4. Dwa konta lokalne i jedna tożsamość dostawcy (próba ponownego linku) → unikalny `(provider, provider_user_id)`.
-5. Wygasły/podmieniony `state`, anulowanie na ekranie dostawcy, błąd sieci → powrót do `/login` z komunikatem, bez 500.
+5. Przejęta sesja podpina cudzego dostawcę (stały dostęp): linkowanie i **odłączanie** wymagają świeżego potwierdzenia hasła
+   (okno `auth.password_timeout`, jak `password.confirm`); sprawdzane na starcie i w callbacku (przegląd bezpieczeństwa 2026-12-17).
+   Powiadomienie e-mail o podpięciu dostawcy: **propozycja do decyzji**, nie zrobione.
+6. Wygasły/podmieniony `state`, anulowanie na ekranie dostawcy, błąd sieci → powrót do `/login` z komunikatem, bez 500.
 
 ---
 
@@ -95,7 +98,7 @@ zweryfikowanych kont), [plan bloga](2026-12-17-demo-showcase-and-blog-migration-
 - Reguły: (1) tożsamość istnieje → `LoggedIn`; (2) zalogowany użytkownik → `Linked` (jedna tożsamość na dostawcę);
   (3) brak zweryfikowanego e-maila u dostawcy → `Rejected`; (4) e-mail zgadza się z istniejącym kontem →
   `NeedsPasswordLogin` (bez logowania i bez linku; także zawsze dla kont z rolą panelu); (5) w przeciwnym razie
-  `Created` czytelnik z `email_verified_at = now()`, losowe niezgadywalne hasło nie jest ustawiane.
+  `Created` konto z `email_verified_at = now()`, losowym hasłem `Str::random(64)` (nikt go nie zna) i bez ról panelu.
 
 - [ ] **Krok 1:** pięć testów, po jednym na regułę, plus test z Review Focus 2 (e-mail admina → `NeedsPasswordLogin`, brak sesji); czerwone.
 - [ ] **Krok 2:** implementacja w jednej transakcji; `Created` nie nadaje ról; zielone.
@@ -143,11 +146,23 @@ Test: `tests/Feature/Comments/SocialAccountCommentTest.php`.
 - [ ] **Krok 3:** konwerter bazy (`blog:import-legacy`) **nie** przenosi kolumn `*_token`/`*_id` (0 rekordów, wszystkie puste).
 - [ ] **Krok 4:** ręczny smoke po wdrożeniu: logowanie Google i GitHub, powiązanie, odłączenie, odmowa dla e-maila admina.
 
+### Stan zadania 7 (2026-12-17)
+
+- Próbny merge `upstream/feat/social-login-foundation` do gałęzi bloga `chore/sync-starter-2026-12`
+  przeszedł bez konfliktów (przerwany, blog bez zmian). Blog nie ma własnego kodu social ani
+  tras `/auth/*`, więc nic nie koliduje.
+- Kolejność: (1) scalenie #274 do `develop` startera, (2) ponowny `merge upstream/develop` w blogu
+  + `make check`, (3) migracja `social_identities` na kopii bazy (addytywna), (4) człowiek: aplikacje
+  OAuth, sekrety `GOOGLE_*`/`GITHUB_*` w `shared/.env`, `MODULE_SOCIAL_LOGIN=true`, (5) smoke z kroku 4.
+- Krok 3 (importer) to ograniczenie dla `blog:import-legacy`: nie czytać `google_id`/`facebook_id`/
+  `github_id` ani `*_token` ze starej bazy (0 rekordów, wszystkie puste).
+- Do przepięcia na produkcji: stary blog ma te same adresy zwrotne, więc konsole dostawców zostają.
+
 ---
 
 ## Samoocena
 
-- **Pokrycie:** przepływ (Z3–Z4), model danych (Z2), UI (Z5), integracja z komentarzami (Z6), blog (Z7), moduł i zależność (Z1).
+- **Pokrycie:** przepływ (Z3 zrobione 2026-12-17, Z4), model danych (Z2), UI (Z5), integracja z komentarzami (Z6), blog (Z7), moduł i zależność (Z1).
 - **Nowe względem starego bloga:** brak auto-linku po e-mailu, brak zapisu tokenów, tożsamości w osobnej tabeli, moduł domyślnie wyłączony.
 - **Decyzje właściciela:** (a) dostawcy: **Google i GitHub** (decyzja 2026-12-17; Facebook odpada — niezweryfikowane e-maile, osobna aplikacja Meta); (b) konto powstające z social: rola „czytelnik” bez dostępu do panelu;
   (c) do potwierdzenia: etap 2 — wpisywanie kluczy dostawców w panelu zamiast `.env` (szyfrowana tabela jak `ai_settings`) — osobna migracja i zgoda.

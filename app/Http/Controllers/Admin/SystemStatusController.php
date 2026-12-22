@@ -17,6 +17,7 @@ use App\Models\TurnstileSetting;
 use App\Models\User;
 use App\Services\Sms\SmsSender;
 use App\Support\Assistant\AiCredentials;
+use App\Support\Assistant\OpenRouterModels;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,7 +30,7 @@ class SystemStatusController extends Controller
      * platform modules (moved off the dashboard, which every panel user sees)
      * and the AI provider, Turnstile and SMS settings (the keys themselves are never sent).
      */
-    public function index(Request $request, BuildSiteLaunchChecklist $launchChecklist, AiCredentials $aiCredentials, SmsSender $smsSender): Response
+    public function index(Request $request, BuildSiteLaunchChecklist $launchChecklist, AiCredentials $aiCredentials, SmsSender $smsSender, OpenRouterModels $openRouterModels): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -77,6 +78,9 @@ class SystemStatusController extends Controller
                 assistantEnabled: config('assistant.enabled') === true,
                 providers: array_map(AiProviderOptionData::fromProvider(...), AiProvider::cases()),
             ),
+            // The OpenRouter model list loads only when the panel asks for it
+            // (provider OpenRouter chosen), so other sites never call OpenRouter.
+            'openRouterModels' => Inertia::optional(fn (): array => $openRouterModels->options()),
             'push' => new PushSettingsData(
                 enabled: $pushSetting?->isEnabled() ?? false,
                 contactEmail: $pushSetting?->contact_email,

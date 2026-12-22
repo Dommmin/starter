@@ -62,6 +62,7 @@ type AdminSettingsProps = {
 type SystemPageProps = {
     launch: App.Data.Admin.System.SiteLaunchData;
     ai: App.Data.Admin.System.AiSettingsData;
+    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[];
     turnstile: App.Data.Admin.System.TurnstileSettingsData;
     push: App.Data.Admin.System.PushSettingsData;
     sms: App.Data.Admin.System.SmsSettingsData;
@@ -91,6 +92,7 @@ export default function AdminSystem() {
     const {
         launch,
         ai,
+        openRouterModels,
         turnstile,
         push,
         sms,
@@ -141,7 +143,7 @@ export default function AdminSystem() {
                     </Stack>
                 </Surface>
 
-                <AiSettingsPanel ai={ai} />
+                <AiSettingsPanel ai={ai} openRouterModels={openRouterModels} />
 
                 <TurnstileSettingsPanel turnstile={turnstile} />
 

@@ -6,7 +6,10 @@ use App\Enums\AuditAction;
 use App\Models\AiSetting;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Assistant\OpenRouterModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -177,4 +180,43 @@ test('a panel key makes the assistant available without an environment key', fun
 
     expect(AssistantFeature::SeoMeta->isAvailable())->toBeTrue()
         ->and(config('ai.default'))->toBe('gemini');
+});
+
+test('the System page loads the OpenRouter model list only when the panel asks for it', function () {
+    Http::fake([OpenRouterModels::URL => Http::response(['data' => [
+        [
+            'id' => 'vendor/good',
+            'name' => 'Good model',
+            'pricing' => ['prompt' => '0.0000001', 'completion' => '0.0000005'],
+            'supported_parameters' => ['tools'],
+            'architecture' => ['output_modalities' => ['text']],
+        ],
+    ]])]);
+    config(['assistant.openrouter.recommended' => ['vendor/good' => 'bestValue']]);
+    Cache::flush();
+    aiSettingsAdmin();
+
+    $this->get(route('admin.system.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/system')
+            ->missing('openRouterModels')
+            ->reloadOnly('openRouterModels', fn (Assert $reload) => $reload
+                ->has('openRouterModels', 1, fn (Assert $model) => $model
+                    ->where('id', 'vendor/good')
+                    ->where('promptPerMillion', 0.1)
+                    ->where('completionPerMillion', 0.5)
+                    ->where('supportsTools', true)
+                    ->where('recommended', 'bestValue')
+                    ->etc())));
+});
+
+test('a plain visit of the System page never calls OpenRouter', function () {
+    Http::fake();
+    Cache::flush();
+    aiSettingsAdmin();
+
+    $this->get(route('admin.system.index'))->assertOk();
+
+    Http::assertNotSent(fn ($request) => str_starts_with($request->url(), OpenRouterModels::URL));
 });

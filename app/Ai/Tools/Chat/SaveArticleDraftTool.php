@@ -38,6 +38,8 @@ final class SaveArticleDraftTool implements Tool
 
     public const string SLUG_TAKEN = 'Podany slug jest już zajęty.';
 
+    public const string SLUG_LOCKED = 'Adres opublikowanej treści zostaje bez zmian i kopia robocza go nie zmienia. Zapisz ponownie bez pola slug.';
+
     public function __construct(private readonly ChatToolContext $context) {}
 
     /**
@@ -85,7 +87,7 @@ final class SaveArticleDraftTool implements Tool
                 ->description('Title of the article in the language of the message.')
                 ->required(),
             'slug' => $schema->string()
-                ->description('Address of the article; derived from the title when left out.'),
+                ->description('Address of the article; derived from the title when left out. Leave it out when changing an existing record: a published record keeps its address.'),
             'excerpt' => $schema->string()
                 ->description('Short lead of the article shown on lists.'),
             'meta_description' => $schema->string()
@@ -190,6 +192,16 @@ final class SaveArticleDraftTool implements Tool
      */
     private function changeWorkingCopy(Article $article, array $arguments): string
     {
+        $slug = trim((string) ($arguments['slug'] ?? ''));
+
+        if ($slug !== '') {
+            if (! $this->isOwnSlug($article, $slug)) {
+                return $this->refused(self::SLUG_LOCKED);
+            }
+
+            unset($arguments['slug']);
+        }
+
         $existing = $this->storedText($article);
 
         if (($denied = $this->context->authorize('duplicate', $article)) !== null) {
@@ -318,6 +330,18 @@ final class SaveArticleDraftTool implements Tool
         return ! ArticleTranslation::query()
             ->withoutGlobalScope(ArticleTranslation::LIVE_PARENT_SCOPE)
             ->where('locale', $this->context->locale)
+            ->where('slug', $slug)
+            ->exists();
+    }
+
+    /**
+     * Whether the address is one the article already has: a published article
+     * keeps its address, so the model repeating it is not a change.
+     */
+    private function isOwnSlug(Article $article, string $slug): bool
+    {
+        return $article->translations()
+            ->withoutGlobalScope(ArticleTranslation::LIVE_PARENT_SCOPE)
             ->where('slug', $slug)
             ->exists();
     }

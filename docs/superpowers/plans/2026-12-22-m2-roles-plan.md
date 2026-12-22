@@ -81,6 +81,7 @@ test('generated resources get their own section', function () { /* config permis
   - edycja: wszystkie pozostałe.
 
   `horizon.view` trafia do sekcji `system` jako pełny. Etykieta sekcji to istniejący `navLabel` pozycji menu, a gdy go brak, `admin.roles.sections.{id}`.
+  Każdy poziom daje `view_any` razem z `view` i zawsze `panel.access`: ekrany i linki zakładają, że kto widzi listę, otworzy rekord.
 - [ ] **Step 4:** Testy → PASS, commit `feat(roles): group permissions into sections`.
 
 ### Task 2: Tworzenie, edycja i usuwanie ról
@@ -112,7 +113,8 @@ test('generated resources get their own section', function () { /* config permis
 - [ ] **Step 2:** `make test ARGS='--filter=RoleManagementTest'` → FAIL.
 - [ ] **Step 3: Implementacja.** Policy: `roles.manage` dla każdej operacji; `update` i `delete` dodatkowo wymagają, że rola nie jest wbudowana, nie jest rolą aktora i `GrantGuard::covers` jej obecnych uprawnień. Zapis i audyt w jednej transakcji z blokadą wiersza; po niej `PermissionRegistrar::forgetCachedPermissions()`.
 - [ ] **Step 4:** W `AdminMenu` dodaj `roles` jako dziecko `users` (`admin.roles.index`).
-- [ ] **Step 5:** Testy, także `AdminMenuTest` → PASS; commit `feat(roles): manage panel roles`.
+- [ ] **Step 5:** Zaktualizuj `.ai/rules/security-auth.md` i ADR-009: dziś zabraniają edytora ról w panelu.
+- [ ] **Step 6:** Testy, także `AdminMenuTest` → PASS; commit `feat(roles): manage panel roles`.
 
 ### Task 3: Własne role na kontach
 
@@ -137,6 +139,7 @@ test('generated resources get their own section', function () { /* config permis
   - komenda: `app:user-role email Sklep` nadaje własną rolę; nieznana nazwa kończy się kodem `INVALID`
 - [ ] **Step 2:** Uruchom te trzy pliki → FAIL.
 - [ ] **Step 3: Implementacja.** `UserPolicy::update` i `delete` dodają `GrantGuard::covers($user, uprawnienia konta)`, licząc role i uprawnienia nadane bezpośrednio. Walidacja roli: istnieje w tabeli `roles` i mieści się w `GrantGuard`. `GuardLastAdministrator` bez zmian.
+  Lista kont: `can.update` i `can.delete` przenieś z poziomu strony do wiersza, bo odpowiedź `UserPolicy` zależy od konta, którego dotyczy.
 - [ ] **Step 4:** `grep -rn "panelRole\|UserRole" app` i sprawdź każde pozostałe użycie: ma dotyczyć wyłącznie ról wbudowanych.
 - [ ] **Step 5:** Testy → PASS; commit `feat(users): assign custom roles`.
 
@@ -176,6 +179,14 @@ Użytkownicy       [ Brak         v ]   Szczegóły v
 Dotąd istniały trzy zestawy uprawnień, więc część ekranów nie zna przypadku „podgląd bez edycji”.
 
 **Files:** Test: `tests/Feature/Admin/CustomRoleAccessTest.php`; Modify: ekrany, które test wskaże
+
+Znane z przeglądu M1 (przypadki niemożliwe przy trzech wbudowanych rolach):
+
+- „Usuń” w monitorze 404 (`redirects.not-found.destroy`) wymaga tylko `redirects.view_any`. Zanim powstanie poziom „podgląd”, trasa potrzebuje własnego wymagania — za zgodą właściciela.
+- Kosz wpuszcza tylko z `pages.view_trashed` i pokazuje także artykuły: bramka ma przepuszczać przy prawie do któregokolwiek typu, a lista filtrować po typie.
+- Wyniki wyszukiwarki panelu i ekran jakości prowadzą do tras edycji bez sprawdzania uprawnień.
+- Ustawienia strony, ustawienia AI i status systemu pokazują „Zapisz”/„Usuń” przy samym podglądzie.
+
 
 - [ ] **Step 1: Test** z datasetem wszystkich sekcji katalogu:
   - rola z samym podglądem sekcji: każda widoczna pozycja menu daje 200, a trasy zapisu tej sekcji 403

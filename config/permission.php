@@ -196,11 +196,12 @@ return [
     'cache' => [
 
         /*
-         * By default all permissions are cached for 24 hours to speed up performance.
-         * When permissions or roles are updated the cache is flushed automatically.
+         * The cache is flushed when permissions or roles change, but a request
+         * that read the old rows before the commit can write them back after
+         * the flush. One minute bounds how long a revoked permission survives.
          */
 
-        'expiration_time' => DateInterval::createFromDateString('24 hours'),
+        'expiration_time' => DateInterval::createFromDateString('1 minute'),
 
         /*
          * The cache key used to store all permissions.

@@ -12,7 +12,9 @@ use Spatie\Permission\Models\Role;
 /**
  * Panel roles need `roles.manage`. Changing or deleting one is further limited
  * to roles made in the panel that the user does not hold and whose current
- * permissions the user holds.
+ * permissions the user holds. Names outside the closed set count too, as code
+ * may still check them; whoever holds the whole closed set may change such a
+ * role anyway, so it can be repaired.
  */
 class RolePolicy
 {
@@ -66,6 +68,7 @@ class RolePolicy
         return $user->hasPermission(Permission::RolesManage)
             && UserRole::tryFrom($role->name) === null
             && ! $user->roles->contains(fn (mixed $held): bool => $role->is($held))
-            && $this->grantGuard->covers($user, $this->catalog->of($role));
+            && ($this->grantGuard->covers($user, $role->permissions->pluck('name')->all())
+                || $this->grantGuard->covers($user, $this->catalog->names()));
     }
 }

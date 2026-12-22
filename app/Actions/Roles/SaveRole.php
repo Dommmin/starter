@@ -3,6 +3,7 @@
 namespace App\Actions\Roles;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Users\LockAccounts;
 use App\Data\Admin\Roles\RoleFormData;
 use App\Enums\AuditAction;
 use App\Enums\Permission;
@@ -38,6 +39,7 @@ class SaveRole
     private const array LOCALES = ['en', 'pl', 'de'];
 
     public function __construct(
+        private readonly LockAccounts $lockAccounts,
         private readonly RoleWriteLock $lock,
         private readonly PermissionCatalog $catalog,
         private readonly GrantGuard $grantGuard,
@@ -57,25 +59,20 @@ class SaveRole
     {
         $name = Str::squish($name);
 
-        try {
-            return DB::transaction(function () use ($actor, $role, $name, $permissions, $expectedVersion): Role {
-                $this->lock->acquire();
+        return DB::transaction(function () use ($actor, $role, $name, $permissions, $expectedVersion): Role {
+            // Users rows before role rows; also reloads the actor's permissions.
+            $this->lockAccounts->handle($actor);
+            $this->lock->acquire();
 
-                // Permissions of the actor as they are now, not as loaded earlier.
-                $actor->unsetRelation('roles')->unsetRelation('permissions');
+            $locked = $role === null ? $this->authorizeCreation($actor) : $this->lockForChange($actor, $role, $expectedVersion);
+            $granted = $this->validate($actor, $locked, $name, $permissions);
 
-                $locked = $role === null ? $this->authorizeCreation($actor) : $this->lockForChange($actor, $role, $expectedVersion);
-                $granted = $this->validate($actor, $locked, $name, $permissions);
+            $saved = $this->write($actor, $locked, $name, $granted);
 
-                $saved = $this->write($actor, $locked, $name, $granted);
+            DB::afterCommit(fn () => $this->registrar->forgetCachedPermissions());
 
-                DB::afterCommit(fn () => $this->registrar->forgetCachedPermissions());
-
-                return $saved;
-            });
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['name' => __('admin.roles.nameTaken')]);
-        }
+            return $saved;
+        });
     }
 
     private function authorizeCreation(User $actor): null
@@ -175,35 +172,43 @@ class SaveRole
         $previousName = $role?->name;
         $previous = $role === null ? [] : array_values($role->permissions->pluck('name')->all());
 
-        $added = array_values(array_diff($permissions, $previous));
-        $removed = array_values(array_diff($previous, $permissions));
-        sort($removed);
+        $permissionChanges = RolePermissionChanges::between($previous, $permissions);
 
-        if ($role !== null && $previousName === $name && $added === [] && $removed === []) {
+        if ($role !== null && $previousName === $name && $permissionChanges === []) {
             return $role;
         }
 
-        if ($role === null) {
-            $role = Role::query()->create(['name' => $name, 'guard_name' => 'web']);
-        } else {
-            $role->fill(['name' => $name])->save();
-            $role->touch();
-        }
+        $role = $this->writeRow($role, $name);
 
         $role->syncPermissions($permissions);
 
-        $changes = ['name' => RecordAuditEvent::change($previousName, $name)];
-
-        if ($added !== []) {
-            $changes['permissions_added'] = RecordAuditEvent::change(null, implode(', ', $added));
-        }
-
-        if ($removed !== []) {
-            $changes['permissions_removed'] = RecordAuditEvent::change(implode(', ', $removed), null);
-        }
+        $changes = $previousName === $name ? [] : ['name' => RecordAuditEvent::change($previousName, $name)];
+        $changes += $permissionChanges;
 
         $this->audit->handle($previousName === null ? AuditAction::RoleCreated : AuditAction::RoleUpdated, $role, $actor, $changes);
 
         return $role;
+    }
+
+    /**
+     * Create or rename the row. A concurrent request that took the name after
+     * the check is caught by the unique index.
+     *
+     * @throws ValidationException When the name is taken (`name`).
+     */
+    private function writeRow(?Role $role, string $name): Role
+    {
+        try {
+            if ($role === null) {
+                return Role::query()->create(['name' => $name, 'guard_name' => 'web']);
+            }
+
+            $role->fill(['name' => $name])->save();
+            $role->touch();
+
+            return $role;
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => __('admin.roles.nameTaken')]);
+        }
     }
 }

@@ -110,9 +110,9 @@ final class PermissionCatalog
     }
 
     /**
-     * What the role grants: its permissions within the closed set. A name left
-     * behind by a removed resource is checked by nothing, so it neither shows
-     * up in the editor nor counts in the grant check.
+     * What the editor shows of a role: its permissions within the closed set. A
+     * name left behind by a removed resource cannot be selected or saved; the
+     * grant check of RolePolicy counts it nevertheless.
      *
      * @return list<string> Sorted.
      */

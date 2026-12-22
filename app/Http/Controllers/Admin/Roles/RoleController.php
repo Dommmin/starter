@@ -143,7 +143,11 @@ class RoleController extends Controller
             }
         }
 
-        $grantable = array_values(array_intersect($this->grantGuard->held($actor), $this->catalog->names()));
+        // Saving a permission brings its view permissions, which count too.
+        $grantable = array_values(array_filter(
+            $this->catalog->names(),
+            fn (string $name): bool => $this->grantGuard->covers($actor, $this->catalog->normalize([$name])),
+        ));
         sort($grantable);
 
         return Inertia::render($page, new RoleEditorData(

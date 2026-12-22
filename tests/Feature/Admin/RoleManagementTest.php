@@ -12,8 +12,13 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\AdminMenu\BuildAdminMenu;
 use App\Support\Permissions\GrantGuard;
+use App\Support\Permissions\PermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
@@ -369,25 +374,29 @@ test('role changes are audited', function () {
     asConfirmed($admin)->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => ['panel.access', 'faqs.view_any']]));
     // An unchanged role leaves no entry.
     asConfirmed($admin)->put(route('admin.roles.update', $role), roleForm($role));
+    asConfirmed($admin)->put(route('admin.roles.update', $role), roleForm($role, ['name' => 'Writers']));
     asConfirmed($admin)->delete(route('admin.roles.destroy', $role));
 
     $entries = AuditLog::query()->orderBy('id')->get();
 
-    expect($entries->pluck('action')->all())->toBe([AuditAction::RoleCreated, AuditAction::RoleUpdated, AuditAction::RoleDeleted])
+    expect($entries->pluck('action')->all())->toBe([AuditAction::RoleCreated, AuditAction::RoleUpdated, AuditAction::RoleUpdated, AuditAction::RoleDeleted])
         ->and($entries->pluck('actor_id')->unique()->all())->toBe([$admin->id])
         // MySQL reorders the keys of a JSON column.
         ->and($entries[0]->changes)->toEqual([
             'name' => ['old' => null, 'new' => 'Readers'],
-            'permissions_added' => ['old' => null, 'new' => 'panel.access, tags.view, tags.view_any'],
+            'permissions.panel' => ['old' => null, 'new' => 'access'],
+            'permissions.tags' => ['old' => null, 'new' => 'view, view_any'],
         ])
+        // The name is recorded only when it changes.
         ->and($entries[1]->changes)->toEqual([
-            'name' => ['old' => 'Readers', 'new' => 'Readers'],
-            'permissions_added' => ['old' => null, 'new' => 'faqs.view, faqs.view_any'],
-            'permissions_removed' => ['old' => 'tags.view, tags.view_any', 'new' => null],
+            'permissions.faqs' => ['old' => null, 'new' => 'view, view_any'],
+            'permissions.tags' => ['old' => 'view, view_any', 'new' => null],
         ])
-        ->and($entries[2]->changes)->toEqual([
-            'name' => ['old' => 'Readers', 'new' => null],
-            'permissions_removed' => ['old' => 'faqs.view, faqs.view_any, panel.access', 'new' => null],
+        ->and($entries[2]->changes)->toEqual(['name' => ['old' => 'Readers', 'new' => 'Writers']])
+        ->and($entries[3]->changes)->toEqual([
+            'name' => ['old' => 'Writers', 'new' => null],
+            'permissions.faqs' => ['old' => 'view, view_any', 'new' => null],
+            'permissions.panel' => ['old' => 'access', 'new' => null],
         ]);
 });
 
@@ -463,14 +472,62 @@ test('the actions enforce the rules without the request and the policy middlewar
         ->and(roleMatrix())->toBe($before);
 });
 
-test('the actions read the permissions of the actor anew', function () {
-    $client = accountWith(['roles.manage', 'tags.view_any']);
+/**
+ * An actor whose loaded relations still grant the tag permissions that the
+ * database has just taken away.
+ */
+function actorWithStaleGrant(string $relation): User
+{
+    $tags = ['tags.view', 'tags.view_any'];
+    $client = accountWith($relation === 'roles' ? ['roles.manage', ...$tags] : ['roles.manage']);
+
+    if ($relation === 'permissions') {
+        $client->givePermissionTo($tags);
+    }
+
     $client->load('roles.permissions', 'permissions');
-    Role::findByName('Client')->revokePermissionTo('tags.view_any');
+    $current = User::query()->findOrFail($client->id);
+
+    $relation === 'roles'
+        ? $current->syncRoles([panelRole('Weaker', ['roles.manage'])])
+        : $current->revokePermissionTo($tags);
+
+    return $client;
+}
+
+test('saving a role reads the grants of the actor anew', function (string $relation) {
+    $client = actorWithStaleGrant($relation);
+    $before = roleMatrix();
 
     expect(fn () => app(SaveRole::class)->handle($client, null, 'Late', ['tags.view_any']))
-        ->toThrow(ValidationException::class);
-});
+        ->toThrow(ValidationException::class)
+        ->and(roleMatrix())->toBe($before);
+})->with(['roles', 'permissions']);
+
+test('deleting a role reads the grants of the actor anew', function (string $relation) {
+    $role = panelRole('Readers', ['tags.view_any']);
+    $client = actorWithStaleGrant($relation);
+
+    expect(fn () => app(DeleteRole::class)->handle($client, $role))
+        ->toThrow(AuthorizationException::class)
+        ->and(Role::query()->whereKey($role->id)->exists())->toBeTrue();
+})->with(['roles', 'permissions']);
+
+test('a change of the roles locks the account of the actor before the roles', function (string $change) {
+    $admin = User::factory()->admin()->create();
+    $role = panelRole('Readers', ['tags.view_any']);
+    $tables = [];
+    DB::listen(function (QueryExecuted $query) use (&$tables): void {
+        preg_match('/^select .+? from [`"](\w+)[`"]/i', $query->sql, $from);
+        $tables[] = $from[1] ?? $query->sql;
+    });
+
+    $change === 'save'
+        ? app(SaveRole::class)->handle($admin, null, 'Ordered', ['tags.view_any'])
+        : app(DeleteRole::class)->handle($admin, $role);
+
+    expect(array_slice($tables, 0, 2))->toBe(['users', 'roles']);
+})->with(['save', 'delete']);
 
 test('a permission that left the closed set does not lock a role', function () {
     config(['permissions.resources' => []]);
@@ -483,6 +540,105 @@ test('a permission that left the closed set does not lock a role', function () {
             ->component('admin/roles/edit', ROLE_PAGES_EXIST)
             ->where('role.permissions', ['panel.access', 'tags.view_any'])
             ->where('can.update', true));
+});
+
+test('a leftover permission is kept from an actor who does not hold it', function () {
+    $client = accountWith(['roles.manage', 'tags.view', 'tags.view_any']);
+    $role = panelRole('Old', ['tags.view_any']);
+    $role->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('widgets.view_any'));
+    $before = roleMatrix();
+
+    asConfirmed($client)
+        ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => ['tags.view_any']]))
+        ->assertForbidden();
+    asConfirmed($client)->delete(route('admin.roles.destroy', $role))->assertForbidden();
+
+    expect(roleMatrix())->toBe($before);
+});
+
+test('an actor holding the whole closed set repairs a role with a leftover permission', function () {
+    $admin = User::factory()->admin()->create();
+    $role = panelRole('Old', ['tags.view_any']);
+    $role->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('widgets.view_any'));
+
+    asConfirmed($admin)
+        ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => ['tags.view_any']]))
+        ->assertSessionHasNoErrors();
+
+    expect(permissionsOfRole('Old'))->toBe(['panel.access', 'tags.view', 'tags.view_any']);
+});
+
+test('a permission is offered only with the view permissions it brings', function () {
+    $client = accountWith(['roles.manage', 'tags.update', 'faqs.view', 'faqs.view_any', 'faqs.update']);
+
+    $this->actingAs($client)->get(route('admin.roles.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/roles/create', ROLE_PAGES_EXIST)
+            ->where('grantable', ['faqs.update', 'faqs.view', 'faqs.view_any', 'panel.access', 'roles.manage']));
+});
+
+test('the permission cache lives at most a minute', function () {
+    $now = now();
+    $expiry = $now->add(app(PermissionRegistrar::class)->cacheExpirationTime);
+
+    expect($expiry->getTimestamp() - $now->getTimestamp())->toBeGreaterThan(0)->toBeLessThanOrEqual(60);
+});
+
+test('the audit view shows every permission of a broad role', function () {
+    $admin = User::factory()->admin()->create();
+    $all = app(PermissionCatalog::class)->names();
+    sort($all);
+
+    app(SaveRole::class)->handle($admin, null, 'Everything', $all);
+    app(DeleteRole::class)->handle($admin, Role::findByName('Everything'));
+
+    $this->actingAs($admin)->get(route('admin.audit.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('items', function (Collection $items) use ($all): bool {
+            expect($items)->toHaveCount(2);
+
+            foreach ($items as $item) {
+                $side = $item['action'] === AuditAction::RoleCreated->value ? 'new' : 'old';
+                $shown = [];
+
+                foreach ($item['changes'] as $change) {
+                    if (str_starts_with($change['field'], 'permissions.')) {
+                        expect($change['redacted'])->toBeFalse();
+
+                        foreach (explode(', ', $change[$side]) as $ability) {
+                            $shown[] = Str::after($change['field'], 'permissions.').'.'.$ability;
+                        }
+                    }
+                }
+
+                sort($shown);
+                expect($shown)->toBe($all)->toContain('users.update', 'roles.manage');
+            }
+
+            return true;
+        }));
+});
+
+test('every permission section of the audit has a label', function (string $locale) {
+    app()->setLocale($locale);
+
+    foreach (app(PermissionCatalog::class)->names() as $name) {
+        $key = 'admin.revisions.diff.fields.permissions.'.Str::before($name, '.');
+
+        expect(__($key))->not->toBe($key);
+    }
+})->with(['pl', 'en', 'de']);
+
+test('only a clash of role names is reported as a taken name', function () {
+    $admin = User::factory()->admin()->create();
+    // A unique violation that has nothing to do with the name.
+    AuditLog::creating(function (): void {
+        DB::table('roles')->insert(['name' => 'admin', 'guard_name' => 'web']);
+    });
+
+    expect(fn () => app(SaveRole::class)->handle($admin, null, 'Readers', ['tags.view_any']))
+        ->toThrow(UniqueConstraintViolationException::class);
 });
 
 test('the list shows the usage and what the actor may do with each role', function () {
@@ -508,7 +664,7 @@ test('the list shows the usage and what the actor may do with each role', functi
 });
 
 test('the create screen offers only what the actor can grant', function () {
-    $client = accountWith(['roles.manage', 'tags.view_any']);
+    $client = accountWith(['roles.manage', 'tags.view', 'tags.view_any']);
     panelRole('Readers', ['tags.view_any']);
 
     $this->actingAs($client)->get(route('admin.roles.create'))
@@ -517,7 +673,7 @@ test('the create screen offers only what the actor can grant', function () {
             ->component('admin/roles/create', ROLE_PAGES_EXIST)
             ->where('role', null)
             ->where('can', ['update' => true, 'delete' => false])
-            ->where('grantable', ['panel.access', 'roles.manage', 'tags.view_any'])
+            ->where('grantable', ['panel.access', 'roles.manage', 'tags.view', 'tags.view_any'])
             ->has('sections')
             ->has('templates', 2)
             ->where('templates.0.label', 'Client')

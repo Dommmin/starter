@@ -3,6 +3,7 @@
 namespace App\Actions\Roles;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Users\LockAccounts;
 use App\Enums\AuditAction;
 use App\Models\User;
 use App\Support\Permissions\RoleWriteLock;
@@ -21,6 +22,7 @@ use Spatie\Permission\PermissionRegistrar;
 class DeleteRole
 {
     public function __construct(
+        private readonly LockAccounts $lockAccounts,
         private readonly RoleWriteLock $lock,
         private readonly RecordAuditEvent $audit,
         private readonly PermissionRegistrar $registrar,
@@ -33,8 +35,9 @@ class DeleteRole
     public function handle(User $actor, Role $role): void
     {
         DB::transaction(function () use ($actor, $role): void {
+            // Users rows before role rows; also reloads the actor's permissions.
+            $this->lockAccounts->handle($actor);
             $this->lock->acquire();
-            $actor->unsetRelation('roles')->unsetRelation('permissions');
 
             $locked = Role::query()->whereKey($role->getKey())->lockForUpdate()->firstOrFail();
 
@@ -50,11 +53,9 @@ class DeleteRole
                 ]);
             }
 
-            $permissions = $locked->permissions->pluck('name')->sort()->implode(', ');
-
             $this->audit->handle(AuditAction::RoleDeleted, $locked, $actor, [
                 'name' => RecordAuditEvent::change($locked->name, null),
-                'permissions_removed' => RecordAuditEvent::change($permissions, null),
+                ...RolePermissionChanges::between($locked->permissions->pluck('name')->all(), []),
             ]);
 
             $locked->delete();

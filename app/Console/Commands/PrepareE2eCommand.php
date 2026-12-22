@@ -27,7 +27,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
-#[Signature('app:e2e-prepare {--client-host= : Host name of the E2E browser container whose contact rate limit is reset} {--accounts-only : Prepare only the admin and editor accounts and leave the content alone (demo sets)}')]
+#[Signature('app:e2e-prepare {--client-host= : Host name of the E2E browser container whose contact rate limit is reset} {--accounts-only : Prepare only the admin and editor accounts and leave the content alone (demo sets)} {--admin-name= : Display name of the admin account (screenshots of a demo)} {--admin-locale= : Admin panel language of the admin account (screenshots of a demo)}')]
 #[Description('Prepare synthetic accounts and clean data of previous browser E2E runs (local/testing only)')]
 class PrepareE2eCommand extends Command
 {
@@ -58,7 +58,12 @@ class PrepareE2eCommand extends Command
             return self::FAILURE;
         }
 
-        $admin = $this->prepareUser((string) config('e2e.admin_email'), 'E2E Admin', $password);
+        $admin = $this->prepareUser(
+            (string) config('e2e.admin_email'),
+            (string) ($this->option('admin-name') ?: 'E2E Admin'),
+            $password,
+            $this->option('admin-locale') ?: null,
+        );
         $editor = $this->prepareUser((string) config('e2e.editor_email'), 'E2E Editor', $password);
 
         $assignUserRole->handle($admin, UserRole::Admin, actor: null);
@@ -153,7 +158,7 @@ class PrepareE2eCommand extends Command
         ])->save();
     }
 
-    private function prepareUser(string $email, string $name, string $password): User
+    private function prepareUser(string $email, string $name, string $password, ?string $adminLocale = null): User
     {
         $user = User::query()->firstOrNew(['email' => $email]);
 
@@ -164,7 +169,7 @@ class PrepareE2eCommand extends Command
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
-            'admin_locale' => null,
+            'admin_locale' => $adminLocale,
         ])->save();
 
         return $user;

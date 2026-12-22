@@ -33,7 +33,7 @@ else
 E2E_SET_RUN = $(E2E_COMPOSE) run --rm --no-deps -e APP_ENV=local -e E2E_PASSWORD -e DEMO_SEEDER=$(SET) app
 E2E_SEED = $(E2E_SET_RUN) php artisan cache:clear --no-interaction \
 	&& $(E2E_SET_RUN) php artisan migrate:fresh --force --seed --no-interaction \
-	&& $(E2E_SET_RUN) php artisan app:e2e-prepare --accounts-only --no-interaction \
+	&& $(E2E_SET_RUN) php artisan app:e2e-prepare --accounts-only $(E2E_ADMIN_ARGS) --no-interaction \
 	&& $(E2E_SET_RUN) php artisan cache:clear --no-interaction
 E2E_SPECS = demo-set.spec.ts demo-screens.spec.ts demo-panel.spec.ts --project=chromium --no-deps
 endif
@@ -179,7 +179,7 @@ e2e: env ## E2E Playwright na buildzie produkcyjnym + SSR, APP_ENV=e2e (zatrzymu
 	@E2E_PASSWORD="$${E2E_PASSWORD:-$$(od -An -tx1 -N18 /dev/urandom | tr -d ' \n')}"; export E2E_PASSWORD; \
 	$(E2E_CREATE_DATABASE) \
 	&& $(E2E_SEED) \
-	&& $(E2E_COMPOSE) exec -T -e E2E_PASSWORD -e E2E_DEMO_SET=$(SET) playwright npx playwright test $(E2E_SPECS) $(ARGS); \
+	&& $(E2E_COMPOSE) exec -T -e E2E_PASSWORD -e E2E_PANEL_VIEWPORT -e E2E_DEMO_SET=$(SET) playwright npx playwright test $(E2E_SPECS) $(ARGS); \
 	status=$$?; $(E2E_COMPOSE) rm --stop --force ssr playwright; \
 	$(COMPOSE) up -d --wait --wait-timeout 180 web queue; $(RELOAD_WEB); \
 	echo 'Usługi wróciły do APP_ENV=local; serwer Vite dev pozostaje zatrzymany (`make up`).'; exit $$status

@@ -22,6 +22,9 @@ const screens = [
     ['audit', '/admin/audit'],
 ] as const;
 const widths = [1440, 390] as const;
+// E2E_PANEL_VIEWPORT=1: one screen-sized shot per page (no full-page stitching,
+// so the sticky sidebar and header stay in place), for pages that show the panel.
+const screenOnly = process.env.E2E_PANEL_VIEWPORT === '1';
 const schemes = ['light', 'dark'] as const;
 
 if (chosenDemoSet) {
@@ -46,7 +49,7 @@ if (chosenDemoSet) {
                         storageState: statePath,
                         colorScheme: scheme,
                         reducedMotion: 'reduce',
-                        viewport: { width, height: 900 },
+                        viewport: { width, height: screenOnly ? 1100 : 900 },
                     });
                     await context.addInitScript((value) => {
                         localStorage.setItem('appearance', value);
@@ -79,17 +82,27 @@ if (chosenDemoSet) {
                         if (name === 'site-settings') {
                             await page
                                 .getByRole('button', {
-                                    name: /^Contact details/,
+                                    name: /^(Contact details|Dane kontaktowe)/,
                                 })
                                 .click();
                             await expect(
-                                page.getByLabel(/^Latitude/),
+                                page.getByLabel(
+                                    /^(Latitude|Szerokość geograficzna)/,
+                                ),
                             ).toBeVisible();
+
+                            if (screenOnly) {
+                                await page
+                                    .getByLabel(
+                                        /^(Latitude|Szerokość geograficzna)/,
+                                    )
+                                    .scrollIntoViewIfNeeded();
+                            }
                         }
 
                         await page.screenshot({
                             path: testInfo.outputPath(`${name}.png`),
-                            fullPage: true,
+                            fullPage: !screenOnly,
                         });
                         await page.close();
                     }

@@ -47,6 +47,31 @@ test('the command prepares verified synthetic admin and editor accounts without 
         ->and($editor->two_factor_secret)->toBeNull();
 });
 
+test('accounts-only prepares the two accounts and leaves the content of a demo alone', function () {
+    $page = Page::factory()->create();
+    $sectionsBefore = HomeSection::query()->count();
+
+    $this->artisan('app:e2e-prepare --accounts-only')->assertSuccessful();
+
+    expect(User::query()->where('email', 'e2e-admin@example.test')->sole()->role)->toBe(UserRole::Admin)
+        ->and(User::query()->where('email', 'e2e-editor@example.test')->sole()->role)->toBe(UserRole::Editor)
+        ->and(User::query()->where('email', 'e2e-reader@example.test')->exists())->toBeFalse()
+        ->and(Page::query()->whereKey($page->id)->exists())->toBeTrue()
+        ->and(HomeSection::query()->count())->toBe($sectionsBefore);
+});
+
+test('the admin account can get a neutral name and an admin panel language for screenshots', function () {
+    $this->artisan('app:e2e-prepare --accounts-only --admin-name=Administrator --admin-locale=pl')->assertSuccessful();
+
+    $admin = User::query()->where('email', 'e2e-admin@example.test')->sole();
+    $editor = User::query()->where('email', 'e2e-editor@example.test')->sole();
+
+    expect($admin->name)->toBe('Administrator')
+        ->and($admin->admin_locale)->toBe('pl')
+        ->and($editor->name)->toBe('E2E Editor')
+        ->and($editor->admin_locale)->toBeNull();
+});
+
 test('the command removes only pages and contact messages of previous E2E runs', function () {
     $e2ePage = Page::factory()
         ->has(PageTranslation::factory()->published()->state(['slug' => 'e2e-previous-run']), 'translations')

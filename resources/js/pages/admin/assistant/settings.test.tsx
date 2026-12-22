@@ -5,16 +5,20 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { AiSettingsPanel } from '@/components/admin/ai-settings-panel';
 import { I18nProvider } from '@/i18n';
 
-const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
+const { reload, put } = vi.hoisted(() => ({
+    reload: vi.fn(),
+    put: vi.fn(),
+}));
 
 vi.mock('@inertiajs/react', () => ({
-    router: { delete: vi.fn(), reload, on: () => () => {} },
+    router: { delete: vi.fn(), put, reload, on: () => () => {} },
     usePage: () => ({ props: {} }),
     useForm: <T extends Record<string, unknown>>(initial: T) => ({
         data: initial,
         errors: {},
         processing: false,
         setData: vi.fn(),
+        clearErrors: vi.fn(),
         reset: vi.fn(),
         submit: vi.fn(),
     }),
@@ -53,6 +57,11 @@ const providers: App.Data.Admin.System.AiProviderOptionData[] = (
     requiresModel: value === 'openai-compatible',
     usesUrl: value === 'ollama' || value === 'openai-compatible',
     usesRegion: value === 'bedrock',
+    saved: false,
+    hasKey: false,
+    model: null,
+    url: null,
+    region: null,
 }));
 
 type StoredSettings = Partial<App.Data.Admin.System.AiSettingsData> &
@@ -73,8 +82,20 @@ async function render(
         url: null,
         region: null,
         hasPanelSettings: stored.hasPanelKey,
-        providers,
         ...stored,
+        providers: providers.map((item) =>
+            item.value === stored.provider
+                ? {
+                      ...item,
+                      saved: true,
+                      hasKey: stored.hasPanelKey,
+                      model: stored.model ?? null,
+                      url: stored.url ?? null,
+                  }
+                : (stored.providers?.find(
+                      (other) => other.value === item.value,
+                  ) ?? item),
+        ),
     };
     const container = document.createElement('div');
     document.body.append(container);
@@ -92,9 +113,9 @@ async function render(
     return container;
 }
 
-/** The model select trigger: the second combobox, after the provider. */
+/** The model select trigger: the only combobox of the form. */
 function modelTrigger(container: HTMLElement): Element | undefined {
-    return container.querySelectorAll('button[role="combobox"]')[1];
+    return container.querySelectorAll('button[role="combobox"]')[0];
 }
 
 function buttonLabels(container: HTMLElement): string[] {
@@ -140,7 +161,7 @@ describe('AiSettingsPanel', () => {
 
         expect(keyInput?.required).toBe(false);
         expect(keyInput?.type).toBe('password');
-        expect(container.textContent).toContain('admin.ai.statusPanel');
+        expect(container.textContent).toContain('admin.ai.activeLabel');
         expect(container.textContent).not.toContain(
             'admin.ai.assistantDisabled',
         );
@@ -176,9 +197,52 @@ describe('AiSettingsPanel', () => {
         expect(input('model')?.value).toBe('synthetic-model');
         expect(input('api_key')?.required).toBe(false);
         expect(input('region')).toBeNull();
-        expect(container.textContent).toContain('admin.ai.statusPanel');
+        expect(container.textContent).toContain('admin.ai.activeLabel');
         expect(buttonLabels(container)).toContain('admin.ai.remove');
     });
+    it('lists saved keys and switches to one without typing it again', async () => {
+        put.mockClear();
+
+        const container = await render({
+            provider: 'openai',
+            hasPanelKey: true,
+            environmentConfigured: false,
+            assistantEnabled: true,
+            providers: [
+                {
+                    ...providers[0],
+                    saved: true,
+                    hasKey: true,
+                    model: 'synthetic-model',
+                },
+            ],
+        });
+        const use = container.querySelector<HTMLButtonElement>(
+            'button[aria-label="admin.ai.use: admin.ai.providers.anthropic"]',
+        );
+
+        expect(use).not.toBeNull();
+        expect(
+            container.querySelector(
+                'button[aria-label="admin.ai.use: admin.ai.providers.openai"]',
+            ),
+        ).toBeNull();
+
+        await act(async () => use?.click());
+
+        expect(put).toHaveBeenCalledWith(
+            expect.stringContaining('/admin/system/ai'),
+            {
+                provider: 'anthropic',
+                model: 'synthetic-model',
+                url: '',
+                region: '',
+                api_key: '',
+            },
+            { preserveScroll: true },
+        );
+    });
+
     describe('OpenRouter model list', () => {
         const stored = {
             provider: 'openrouter',

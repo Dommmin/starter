@@ -1260,6 +1260,11 @@ declare namespace App {
                     requiresModel: boolean;
                     usesUrl: boolean;
                     usesRegion: boolean;
+                    saved: boolean;
+                    hasKey: boolean;
+                    model: string | null;
+                    url: string | null;
+                    region: string | null;
                 };
                 export type AiSettingsData = {
                     provider: App.Enums.AiProvider | null;

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\Settings;
 
 use App\Enums\AiProvider;
-use App\Models\AiSetting;
+use App\Models\AiProviderCredential;
 use App\Models\SiteSetting;
 use App\Support\Assistant\AiEndpointUrl;
 use Closure;
@@ -11,9 +11,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * AI provider settings from the System page. A required key must be given
- * when none is stored, or when the provider or its address changes; the
- * stored key is never carried over to them.
+ * AI provider settings from the AI page. A required key must be given when
+ * none is stored for the provider, or when its address changes; a stored key
+ * is never carried over to another provider or address.
  */
 class UpdateAiSettingsRequest extends FormRequest
 {
@@ -98,11 +98,10 @@ class UpdateAiSettingsRequest extends FormRequest
             return false;
         }
 
-        $setting = AiSetting::query()->find(AiSetting::SINGLETON_ID);
+        $saved = AiProviderCredential::byProvider()[$provider->value] ?? null;
 
-        return $setting === null
-            || blank($setting->api_key)
-            || $setting->provider !== $provider
-            || ($provider->usesUrl() && $setting->url !== $this->optional('url'));
+        return $saved === null
+            || blank($saved->api_key)
+            || ($provider->usesUrl() && $saved->url !== $this->optional('url'));
     }
 }

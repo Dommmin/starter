@@ -3,6 +3,7 @@ import {
     Briefcase,
     CircleHelp,
     Inbox,
+    KeyRound,
     ClipboardList,
     Newspaper,
     Palette,
@@ -41,7 +42,10 @@ import { useNotificationCenter } from '@/hooks/use-notification-center';
 import { useTranslation } from '@/i18n';
 import { home, logout } from '@/routes';
 import { index as adminIndex } from '@/routes/admin';
-import { chat as assistantChat } from '@/routes/admin/assistant';
+import {
+    chat as assistantChat,
+    settings as assistantSettings,
+} from '@/routes/admin/assistant';
 import { index as articlesIndex } from '@/routes/admin/articles';
 import { index as auditIndex } from '@/routes/admin/audit';
 import { index as contactIndex } from '@/routes/admin/contact';
@@ -140,6 +144,8 @@ export default function AdminLayout({
         },
         {
             id: 'assistant',
+            label: t('admin.nav.ai'),
+            defaultOpen: true,
             items: [
                 ...when(
                     auth.can.useAssistantChat,
@@ -148,6 +154,15 @@ export default function AdminLayout({
                         t('admin.assistant.chat.navLabel'),
                         assistantChat(),
                         Sparkles,
+                    ),
+                ),
+                ...when(
+                    auth.can.manageSiteSettings,
+                    section(
+                        'assistant-settings',
+                        t('admin.ai.navLabel'),
+                        assistantSettings(),
+                        KeyRound,
                     ),
                 ),
             ],

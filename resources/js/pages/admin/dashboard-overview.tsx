@@ -30,6 +30,7 @@ import {
     SwitchField,
     Text,
 } from '@/design-system/primitives';
+import { settings as assistantSettings } from '@/routes/admin/assistant';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import {
@@ -68,6 +69,7 @@ type ActivityEntry = App.Data.Admin.Audit.AuditLogListItemData;
 export type SystemWarnings = {
     debugOutsideLocal: boolean;
     twoFactorOptional: boolean;
+    aiNotConfigured?: boolean;
 } | null;
 
 export type DashboardOverviewProps = {
@@ -740,6 +742,22 @@ export function DashboardOverview({
 
     return (
         <Stack gap="relaxed">
+            {systemWarnings?.aiNotConfigured && (
+                <Surface as="section" padding="default" border>
+                    <Stack gap="tight" align="start">
+                        <Badge tone="primary">{t('admin.nav.ai')}</Badge>
+                        <Heading level={2} variant="group">
+                            {t('admin.ai.bannerTitle')}
+                        </Heading>
+                        <Text tone="muted">
+                            {t('admin.ai.bannerDescription')}
+                        </Text>
+                        <Link href={assistantSettings()} tone="primary">
+                            {t('admin.ai.bannerLink')}
+                        </Link>
+                    </Stack>
+                </Surface>
+            )}
             <PageHeader
                 density="compact"
                 title={siteName}

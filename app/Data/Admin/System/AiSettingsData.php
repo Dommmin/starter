@@ -8,7 +8,7 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * `ai` prop of the System page. The API key itself is never sent:
+ * `ai` prop of the AI page. No API key is ever sent:
  * `hasPanelKey` only says whether the panel stores one, `hasPanelSettings`
  * whether its settings are complete (a provider may need no key).
  * `provider` is the panel provider (null = none set). `environmentConfigured` says whether

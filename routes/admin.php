@@ -135,6 +135,9 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('assistant.chat.send')
             ->can('use-assistant-chat')
             ->middleware('throttle:assistant');
+        Route::get('/assistant/settings', [AiSettingsController::class, 'index'])
+            ->name('assistant.settings')
+            ->can('view', SiteSetting::class);
         Route::get('/system', [SystemStatusController::class, 'index'])
             ->name('system.index')
             ->can('view', SiteSetting::class);
@@ -152,7 +155,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('system.ai.update')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');
-        Route::delete('/system/ai', [AiSettingsController::class, 'destroy'])
+        Route::delete('/system/ai/{provider}', [AiSettingsController::class, 'destroy'])
             ->name('system.ai.destroy')
             ->can('update', SiteSetting::class)
             ->middleware('password.confirm');

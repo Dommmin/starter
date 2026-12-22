@@ -40,7 +40,7 @@ test('an administrator saves the provider and key, stored encrypted and audited 
     aiSettingsAdmin();
 
     $this->put(route('admin.system.ai.update'), ['provider' => 'openai', 'api_key' => SYNTHETIC_AI_KEY])
-        ->assertRedirect(route('admin.system.index'))
+        ->assertRedirect(route('admin.assistant.settings'))
         ->assertSessionHasNoErrors();
 
     $setting = AiSetting::query()->sole();
@@ -103,7 +103,7 @@ test('saving and removing require a recently confirmed password', function () {
         ->put(route('admin.system.ai.update'), ['provider' => 'gemini', 'api_key' => 'synthetic-other-key'], ['X-Inertia' => 'true'])
         ->assertStatus(423);
     $this->actingAs($admin)
-        ->delete(route('admin.system.ai.destroy'), [], ['X-Inertia' => 'true'])
+        ->delete(route('admin.system.ai.destroy', AiProvider::OpenAi), [], ['X-Inertia' => 'true'])
         ->assertStatus(423);
 
     $setting = AiSetting::query()->sole();
@@ -116,10 +116,10 @@ test('editors cannot see, save or remove the AI settings', function () {
     AiSetting::factory()->create(['api_key' => SYNTHETIC_AI_KEY]);
     $this->actingAs($editor)->withSession(['auth.password_confirmed_at' => time()]);
 
-    $this->get(route('admin.system.index'))->assertForbidden();
+    $this->get(route('admin.assistant.settings'))->assertForbidden();
     $this->put(route('admin.system.ai.update'), ['provider' => 'gemini', 'api_key' => 'synthetic-other-key'])
         ->assertForbidden();
-    $this->delete(route('admin.system.ai.destroy'))->assertForbidden();
+    $this->delete(route('admin.system.ai.destroy', AiProvider::OpenAi))->assertForbidden();
 
     $setting = AiSetting::query()->sole();
     expect($setting->provider)->toBe(AiProvider::OpenAi)
@@ -127,11 +127,11 @@ test('editors cannot see, save or remove the AI settings', function () {
     expect(AuditLog::query()->exists())->toBeFalse();
 });
 
-test('the System page tells where the key comes from and never sends it', function () {
+test('the AI page tells where the key comes from and never sends it', function () {
     aiSettingsAdmin();
     AiSetting::factory()->create(['api_key' => SYNTHETIC_AI_KEY]);
 
-    $response = $this->get(route('admin.system.index'))
+    $response = $this->get(route('admin.assistant.settings'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('ai.provider', 'openai')
             ->where('ai.model', null)
@@ -157,8 +157,8 @@ test('the panel key takes precedence over the environment and removing it restor
         ->and(config('ai.providers.openai.key'))->toBe(SYNTHETIC_AI_KEY);
 
     aiSettingsAdmin();
-    $this->delete(route('admin.system.ai.destroy'))
-        ->assertRedirect(route('admin.system.index'));
+    $this->delete(route('admin.system.ai.destroy', AiProvider::OpenAi))
+        ->assertRedirect(route('admin.assistant.settings'));
 
     $setting = AiSetting::query()->sole();
     expect($setting->provider)->toBeNull()
@@ -182,7 +182,7 @@ test('a panel key makes the assistant available without an environment key', fun
         ->and(config('ai.default'))->toBe('gemini');
 });
 
-test('the System page loads the OpenRouter model list only when the panel asks for it', function () {
+test('the AI page loads the OpenRouter model list only when the panel asks for it', function () {
     Http::fake([OpenRouterModels::URL => Http::response(['data' => [
         [
             'id' => 'vendor/good',
@@ -196,10 +196,10 @@ test('the System page loads the OpenRouter model list only when the panel asks f
     Cache::flush();
     aiSettingsAdmin();
 
-    $this->get(route('admin.system.index'))
+    $this->get(route('admin.assistant.settings'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/system')
+            ->component('admin/assistant/settings')
             ->missing('openRouterModels')
             ->reloadOnly('openRouterModels', fn (Assert $reload) => $reload
                 ->has('openRouterModels', 1, fn (Assert $model) => $model
@@ -211,12 +211,12 @@ test('the System page loads the OpenRouter model list only when the panel asks f
                     ->etc())));
 });
 
-test('a plain visit of the System page never calls OpenRouter', function () {
+test('a plain visit of the AI page never calls OpenRouter', function () {
     Http::fake();
     Cache::flush();
     aiSettingsAdmin();
 
-    $this->get(route('admin.system.index'))->assertOk();
+    $this->get(route('admin.assistant.settings'))->assertOk();
 
     Http::assertNotSent(fn ($request) => str_starts_with($request->url(), OpenRouterModels::URL));
 });

@@ -23,7 +23,6 @@ import {
     DisclosureCard,
 } from '@/design-system/primitives';
 import { exportMethod as exportContent } from '@/routes/admin/system';
-import { AiSettingsPanel } from '@/components/admin/ai-settings-panel';
 import { PushSettingsPanel } from '@/components/admin/push-settings-panel';
 import { SmsSettingsPanel } from '@/components/admin/sms-settings-panel';
 import { TurnstileSettingsPanel } from '@/components/admin/turnstile-settings-panel';
@@ -61,8 +60,6 @@ type AdminSettingsProps = {
 
 type SystemPageProps = {
     launch: App.Data.Admin.System.SiteLaunchData;
-    ai: App.Data.Admin.System.AiSettingsData;
-    openRouterModels?: App.Data.Admin.System.OpenRouterModelData[];
     turnstile: App.Data.Admin.System.TurnstileSettingsData;
     push: App.Data.Admin.System.PushSettingsData;
     sms: App.Data.Admin.System.SmsSettingsData;
@@ -91,8 +88,6 @@ function RiskBadge({ safe, label }: { safe: boolean; label: string }) {
 export default function AdminSystem() {
     const {
         launch,
-        ai,
-        openRouterModels,
         turnstile,
         push,
         sms,
@@ -142,8 +137,6 @@ export default function AdminSystem() {
                         </Link>
                     </Stack>
                 </Surface>
-
-                <AiSettingsPanel ai={ai} openRouterModels={openRouterModels} />
 
                 <TurnstileSettingsPanel turnstile={turnstile} />
 

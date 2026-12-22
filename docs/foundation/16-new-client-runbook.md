@@ -51,7 +51,15 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
 - [ ] Wyłącz tryb „wkrótce” i `noindex`; sitemap `/sitemap.xml` zgłoszona w Search Console.
 - [ ] Po deployu `php artisan app:seo-audit` (domyślnie `APP_URL`) kończy się bez blokad; raport `--json=` dołącz do dowodów startu.
 - [ ] Plausible: cele `contact_form_submitted`, `phone_clicked`, `email_clicked`; testowe zgłoszenie przy zgodzie analitycznej daje jedno zdarzenie, bez zgody żadnego.
-- [ ] Monitor dostępności `/health/ready`, kanał alertów, backup poza hostem (dokument 10, „Wymaga operatora”).
+- [ ] Monitoring klienta (podział sygnałów S1–S3: dokument 06, „Obserwowalność i reakcja”; zadania operatora: dokument 10, „Wymaga operatora”):
+  - [ ] slug klienta (małe litery, cyfry i myślniki, do 40 znaków) w `OPS_CLIENT_ID` i w rejestrze wersji niżej;
+  - [ ] projekt Sentry klienta w organizacji agencji (albo własny dostawca klienta, D1), DSN jako sekret `SENTRY_LARAVEL_DSN`, `SENTRY_ENVIRONMENT=production`;
+  - [ ] monitor dostępności `/health/ready` (słowo kluczowe `"status":"ok"`, alert po dwóch nieudanych próbach) i TLS w usłudze wybranej w D3;
+  - [ ] heartbeaty jako sekrety: `OPS_HEARTBEAT_PING_URL` (scheduler) i `BACKUP_PING_URL` (backup);
+  - [ ] kanał alertów: `OPS_ALERT_EMAIL` oraz `OPS_ALERT_WEBHOOK_URL` (Slack, sekret);
+  - [ ] backup poza hostem (dokument 10, „Wymaga operatora”);
+  - [ ] wpis w rejestrze floty z linkami do projektu Sentry i monitorów;
+  - [ ] próba na stagingu: `php artisan sentry:test` pokazuje zdarzenie z tagami `client` i `starter_version` bez danych osobowych, a kontrolowany alert (np. zatrzymany testowy worker) dociera na kanał.
 - [ ] Konta klienta z właściwymi rolami; przekazanie: jak edytować treści, gdzie są leady, kontakt serwisowy.
 - [ ] Wpis w rejestrze wersji klientów (sekcja niżej): domena, wersja startera, data startu.
 

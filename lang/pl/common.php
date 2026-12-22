@@ -66,6 +66,14 @@ return [
         ],
     ],
 
+    'lead_magnets' => [
+        'email' => 'Adres e-mail',
+        'consent' => 'Chcę otrzymywać newsletter i wiem, że mogę zrezygnować w każdej chwili.',
+        'privacy' => 'Polityka prywatności',
+        'done' => 'Dziękujemy. Sprawdź skrzynkę: czeka tam wiadomość z materiałem.',
+        'note' => 'Będziesz otrzymywać także nasz newsletter. W każdej chwili możesz zrezygnować.',
+    ],
+
     'share' => [
         'label' => 'Udostępnij',
         'device' => 'Udostępnij',

@@ -11,6 +11,7 @@ type EditorProps = App.Data.Admin.Navigation.MenuItemEditorData;
 type TreeItem = App.Data.Admin.Navigation.MenuTreeItemData;
 
 const putMock = vi.fn();
+const patchMock = vi.fn();
 
 let pageProps: IndexProps;
 
@@ -25,6 +26,7 @@ vi.mock('@inertiajs/react', async () => {
         usePage: () => ({ props: pageProps }),
         router: {
             put: (...args: unknown[]) => putMock(...args),
+            patch: (...args: unknown[]) => patchMock(...args),
             visit: vi.fn(),
             delete: vi.fn(),
             on: () => () => {},
@@ -83,6 +85,7 @@ function treeItem(overrides: Partial<TreeItem> & { id: number }): TreeItem {
         openInNewTab: false,
         targetMissing: false,
         draftTarget: false,
+        hidden: false,
         children: [],
         ...overrides,
     };
@@ -105,6 +108,7 @@ async function render(node: ReactNode): Promise<HTMLElement> {
 
 afterEach(async () => {
     putMock.mockClear();
+    patchMock.mockClear();
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -141,6 +145,11 @@ describe('AdminNavigationIndex', () => {
                     url: null,
                     targetMissing: true,
                 }),
+                treeItem({
+                    id: 4,
+                    label: 'Hidden link',
+                    hidden: true,
+                }),
             ],
         };
 
@@ -150,10 +159,14 @@ describe('AdminNavigationIndex', () => {
         expect(container.querySelector('table caption')?.textContent).toBe(
             'admin.navigation.tableCaption',
         );
-        expect(rows).toHaveLength(3);
+        expect(rows).toHaveLength(4);
         expect(rows[1].textContent).toContain('admin.navigation.childMarker');
         expect(rows[1].textContent).toContain('admin.navigation.draftTarget');
         expect(rows[2].textContent).toContain('admin.navigation.targetMissing');
+        // An item the chat created stays hidden until its set is published.
+        expect(rows[3].textContent).toContain('admin.navigation.hidden');
+        expect(rows[3].textContent).not.toContain('admin.navigation.visible');
+        expect(rows[0].textContent).not.toContain('admin.navigation.hidden');
         expect(
             container.querySelector('a[href="/admin/navigation/2/edit"]'),
         ).not.toBeNull();
@@ -162,6 +175,78 @@ describe('AdminNavigationIndex', () => {
                 'a[href="/admin/navigation/create?location=header&locale=en"]',
             ),
         ).not.toBeNull();
+    });
+
+    it('offers "show" only on hidden items and reports a refusal at the item', async () => {
+        pageProps = {
+            location: 'header',
+            locale: 'en',
+            locales,
+            can: { create: true, update: true, reorder: true, delete: true },
+            items: [
+                treeItem({ id: 1, label: 'Visible link' }),
+                treeItem({ id: 2, label: 'Hidden link', hidden: true }),
+            ],
+        };
+
+        const container = await render(<AdminNavigationIndex />);
+        const rows = container.querySelectorAll('tbody tr');
+        const showButtons = () =>
+            Array.from(container.querySelectorAll('button')).filter(
+                (button) =>
+                    button.textContent === 'admin.navigation.items.show',
+            );
+
+        expect(showButtons()).toHaveLength(1);
+        expect(rows[0].textContent).not.toContain(
+            'admin.navigation.items.show',
+        );
+        expect(showButtons()[0].getAttribute('aria-label')).toBe(
+            'admin.navigation.items.showNamed',
+        );
+
+        await act(async () => {
+            showButtons()[0].click();
+        });
+
+        expect(patchMock).toHaveBeenCalledTimes(1);
+        expect(patchMock.mock.calls[0][0]).toBe('/admin/navigation/2/show');
+
+        const options = patchMock.mock.calls[0][2] as {
+            onError: (errors: Record<string, string>) => void;
+        };
+
+        await act(async () => {
+            options.onError({ hidden: 'Target unpublished' });
+        });
+
+        // The refusal is shown in the row of the item, next to its badge.
+        const hiddenRow = Array.from(
+            container.querySelectorAll('tbody tr'),
+        ).find((row) => row.textContent?.includes('Hidden link'));
+
+        expect(hiddenRow?.textContent).toContain('Target unpublished');
+    });
+
+    it('offers no "show" without the update permission', async () => {
+        pageProps = {
+            location: 'header',
+            locale: 'en',
+            locales,
+            can: {
+                create: false,
+                update: false,
+                reorder: false,
+                delete: false,
+            },
+            items: [treeItem({ id: 2, label: 'Hidden link', hidden: true })],
+        };
+
+        const container = await render(<AdminNavigationIndex />);
+
+        expect(container.textContent).not.toContain(
+            'admin.navigation.items.show',
+        );
     });
 
     it('saves a new first-level order', async () => {

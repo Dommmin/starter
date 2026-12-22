@@ -23,6 +23,8 @@ export type AuthAbilities = {
     manageRedirects: boolean;
     manageNewsletter: boolean;
     manageApiTokens: boolean;
+    /** Gate `use-assistant-chat`: the author may open the assistant chat. */
+    useAssistantChat: boolean;
 };
 
 export type Auth = {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\NewsletterStatus;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\AuditLog;
@@ -27,7 +28,7 @@ test('editors and viewers reach nothing of the newsletter', function (string $ro
     $this->get(route('admin.newsletter.export'))->assertForbidden();
     $this->delete(route('admin.newsletter.destroy', $this->subscriber))->assertForbidden();
     $this->get(route('admin.newsletter.settings.edit'))->assertForbidden();
-    $this->put(route('admin.newsletter.settings.update'), ['mailerlite_group_id' => '1'])->assertForbidden();
+    $this->put(route('admin.newsletter.settings.update'), ['delivery' => 'app', 'mailerlite_group_id' => '1'])->assertForbidden();
     $this->post(route('admin.articles.newsletter.store', $translation->article_id), ['locale' => $translation->locale])->assertForbidden();
 
     expect(NewsletterSubscriber::query()->count())->toBe(1)
@@ -57,6 +58,7 @@ test('the keys are stored encrypted and never sent back', function () {
     $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()]);
 
     $this->put(route('admin.newsletter.settings.update'), [
+        'delivery' => 'app',
         'mailerlite_api_key' => 'secret-api-key',
         'mailerlite_webhook_secret' => 'secret-hook',
         'mailerlite_group_id' => '42',
@@ -68,14 +70,14 @@ test('the keys are stored encrypted and never sent back', function () {
         ->and($this->get(route('admin.newsletter.settings.edit'))->getContent())->not->toContain('secret-api-key', 'secret-hook');
 
     // An empty key field keeps the stored one.
-    $this->put(route('admin.newsletter.settings.update'), ['mailerlite_api_key' => '', 'mailerlite_group_id' => '43']);
+    $this->put(route('admin.newsletter.settings.update'), ['delivery' => 'app', 'mailerlite_api_key' => '', 'mailerlite_group_id' => '43']);
 
     expect(NewsletterSetting::query()->sole()->mailerlite_api_key)->toBe('secret-api-key');
 });
 
 test('settings need a recently confirmed password', function () {
     $this->actingAs($this->admin)
-        ->put(route('admin.newsletter.settings.update'), ['mailerlite_group_id' => '1'])
+        ->put(route('admin.newsletter.settings.update'), ['delivery' => 'app', 'mailerlite_group_id' => '1'])
         ->assertRedirect(route('password.confirm'));
 
     expect(NewsletterSetting::query()->count())->toBe(0);
@@ -101,3 +103,14 @@ test('the article editor offers sending only to those who may send', function (s
             ? $page->where('newsletterSend', [['locale' => $translation->locale, 'sentAt' => null]])
             : $page->missing('newsletterSend'));
 })->with([['admin', true], ['editor', false]]);
+
+test('an administrator can filter suppressed newsletter subscribers', function (NewsletterStatus $status) {
+    $subscriber = NewsletterSubscriber::factory()->create(['status' => $status]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.newsletter.index', ['status' => $status->value]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('items', 1)
+            ->where('items.0.id', $subscriber->id)
+            ->where('items.0.status', $status->value));
+})->with([NewsletterStatus::Bounced, NewsletterStatus::Complained]);

@@ -73,6 +73,22 @@ return [
             'after_commit' => false,
         ],
 
+        /*
+         * Assistant chat messages (App\Jobs\RunChatMessage). One message may
+         * take up to assistant.chat.max_steps provider requests, so it needs a
+         * far longer window than the application jobs of the redis connection;
+         * keeping it apart stops one long chat run from changing the retry
+         * window of every other job.
+         */
+        'redis-assistant' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'assistant',
+            'retry_after' => (int) env('ASSISTANT_QUEUE_RETRY_AFTER', 660),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

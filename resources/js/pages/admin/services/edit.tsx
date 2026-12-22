@@ -1,4 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
+import { ContentRevisions } from '@/components/admin/content-revisions';
+import { RecordHistory } from '@/components/admin/record-history';
+import { Stack } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { index } from '@/routes/admin/services';
@@ -11,7 +14,11 @@ export default function AdminServicesEdit() {
     return (
         <>
             <Head title={t('admin.services.editTitle')} />
-            <ServiceForm key={editor.service.id} editor={editor} />
+            <Stack gap="relaxed">
+                <ServiceForm key={editor.service.id} editor={editor} />
+                <ContentRevisions />
+                <RecordHistory />
+            </Stack>
         </>
     );
 }

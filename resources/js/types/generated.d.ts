@@ -1,11 +1,49 @@
 declare namespace App {
     namespace Data {
         namespace Admin {
+            export type LeadMagnetData = {
+                id: number | null;
+                updatedAt: string | null;
+                slug: string;
+                content: Record<
+                    string,
+                    {
+                        title: string;
+                        description: string;
+                        cta_label: string;
+                    }
+                >;
+                mediaAssetId: number | null;
+                coverMediaId: number | null;
+                enabled: boolean;
+            };
+            export type LeadMagnetEditorData = {
+                magnet: App.Data.Admin.LeadMagnetData;
+                locales: App.Data.Content.ContentLocalesData;
+                fileOptions: App.Data.Listing.RecordOptionData[];
+                coverOptions: App.Data.Listing.RecordOptionData[];
+                canDelete: boolean;
+                canUpdate: boolean;
+            };
+            export type LeadMagnetIndexData = {
+                items: App.Data.Admin.LeadMagnetListItemData[];
+                canCreate: boolean;
+            };
+            export type LeadMagnetListItemData = {
+                id: number;
+                title: string;
+                slug: string;
+                enabled: boolean;
+                requests: number;
+                confirmed: number;
+                downloads: number;
+            };
             namespace ArticleCtas {
                 export type ArticleCtaEditorData = {
                     cta: App.Data.Admin.ArticleCtas.ArticleCtaFormData;
                     locales: App.Data.Content.ContentLocalesData;
                     tagOptions: App.Data.Listing.RecordOptionData[];
+                    magnetOptions: App.Data.Listing.RecordOptionData[];
                     canDelete: boolean;
                     canUpdate: boolean;
                 };
@@ -25,6 +63,7 @@ declare namespace App {
                     enabled: boolean;
                     isDefault: boolean;
                     sortOrder: number;
+                    leadMagnetId: number | null;
                 };
                 export type ArticleCtaIndexData = {
                     items: App.Data.Admin.ArticleCtas.ArticleCtaListItemData[];
@@ -137,6 +176,31 @@ declare namespace App {
                 };
             }
             namespace Assistant {
+                export type ChatConversationData = {
+                    id: string;
+                    title: string;
+                    updatedAt: string | null;
+                };
+                export type ChatMessageData = {
+                    role: string;
+                    content: string;
+                    createdAt: string | null;
+                };
+                export type ChatPageData = {
+                    conversations: App.Data.Admin.Assistant.ChatConversationData[];
+                    conversationId: string | null;
+                    messages: App.Data.Admin.Assistant.ChatMessageData[];
+                    run: App.Data.Admin.Assistant.ChatRunData | null;
+                    changeSets: App.Data.ChangeLog.ChangeSetData[];
+                    available: boolean;
+                    reason: string | null;
+                };
+                export type ChatRunData = {
+                    id: number;
+                    status: App.Enums.ChatRunStatus;
+                    error: string | null;
+                    updatedAt: string | null;
+                };
                 export type FaqSuggestionData = {
                     items: App.Data.Admin.Assistant.FaqSuggestionItemData[];
                 };
@@ -162,17 +226,34 @@ declare namespace App {
                 };
             }
             namespace Audit {
+                export type AuditActorOptionData = {
+                    id: number;
+                    name: string;
+                };
+                export type AuditChangeData = {
+                    field: string;
+                    old: string | null;
+                    new: string | null;
+                    redacted: boolean;
+                };
                 export type AuditLogIndexData = {
                     items: App.Data.Admin.Audit.AuditLogListItemData[];
                     pagination: App.Data.Listing.ListPaginationData;
                     filters: App.Data.Admin.Audit.AuditLogListFiltersData;
                     actions: App.Enums.AuditAction[];
+                    subjectTypes: string[];
+                    actors: App.Data.Admin.Audit.AuditActorOptionData[];
                 };
                 export type AuditLogListFiltersData = {
                     search: string;
                     sort: 'created_at';
                     direction: 'asc' | 'desc';
                     action: 'all' | App.Enums.AuditAction;
+                    subject_type: string;
+                    subject_id: string;
+                    actor: string;
+                    from: string;
+                    to: string;
                 };
                 export type AuditLogListItemData = {
                     id: number;
@@ -181,11 +262,15 @@ declare namespace App {
                     action: App.Enums.AuditAction;
                     subjectType: string;
                     subjectId: number | null;
+                    subjectUrl: string | null;
                     changedFields: string[];
+                    changes: App.Data.Admin.Audit.AuditChangeData[];
                 };
                 export type RecordHistoryData = {
                     entries: App.Data.Admin.Audit.AuditLogListItemData[];
                     limit: number;
+                    subjectType: string | null;
+                    subjectId: number | null;
                 };
             }
             namespace Contact {
@@ -686,6 +771,7 @@ declare namespace App {
                     openInNewTab: boolean;
                     targetMissing: boolean;
                     draftTarget: boolean;
+                    hidden: boolean;
                     children: App.Data.Admin.Navigation.MenuTreeItemData[];
                 };
             }
@@ -961,6 +1047,8 @@ declare namespace App {
                     createdAt: string;
                     authorName: string | null;
                     titles: string[];
+                    showUrl: string;
+                    restoreUrl: string;
                 };
             }
             namespace SavedViews {
@@ -1138,6 +1226,8 @@ declare namespace App {
                     defaultContentFormat: App.Enums.ContentFormat;
                     showLoginLink: boolean;
                     stickyHeader: boolean;
+                    opsAlertEmails: string | null;
+                    opsReportEmails: string | null;
                     announcementEnabled: boolean;
                     articleDisplay: {
                         reading_time: boolean;
@@ -1275,6 +1365,63 @@ declare namespace App {
                 providerHost: string;
             };
         }
+        namespace ChangeLog {
+            export type ChangeEntryData = {
+                id: number;
+                position: number;
+                subjectType: string | null;
+                subjectId: number;
+                operation: App.Enums.ChangeOperation;
+                title: string;
+                changedFields: string[];
+                undoneAt: string | null;
+                pruned: boolean;
+                editUrl: string | null;
+                settingsChanges: {
+                    field: string;
+                    before: string | null;
+                    after: string | null;
+                }[];
+            };
+            export type ChangeSetData = {
+                id: number;
+                source: App.Enums.ChangeSetSource;
+                status: App.Enums.ChangeSetStatus;
+                summary: string | null;
+                createdAt: string | null;
+                undoneAt: string | null;
+                entries: App.Data.ChangeLog.ChangeEntryData[];
+                homeSections: {
+                    id: number;
+                    type: string;
+                    enabled: boolean;
+                }[];
+            };
+            export type PublishOutcomeData = {
+                published: number[];
+                conflicts: {
+                    entryId: number;
+                    fields: string[];
+                }[];
+                refused: {
+                    entryId: number;
+                    reason: string;
+                }[];
+                kept: number[];
+            };
+            export type UndoOutcomeData = {
+                undone: number[];
+                conflicts: {
+                    entryId: number;
+                    fields: string[];
+                }[];
+                refused: {
+                    entryId: number;
+                    reason: string;
+                }[];
+                undoSetId: number | null;
+            };
+        }
         namespace Comments {
             export type ArticleCommentsData = {
                 items: App.Data.Comments.CommentData[];
@@ -1363,6 +1510,7 @@ declare namespace App {
                 text: string;
                 buttonLabel: string;
                 url: string;
+                magnet: App.Data.Content.LeadMagnetOfferData | null;
             };
             export type ArticleExtrasData = {
                 readingMinutes: number | null;
@@ -1417,6 +1565,22 @@ declare namespace App {
                 state: App.Enums.ContentPreviewState;
                 publishAt: string | null;
                 editUrl: string | null;
+            };
+            export type LeadMagnetOfferData = {
+                slug: string;
+                title: string;
+                description: string;
+                ctaLabel: string;
+                coverUrl: string | null;
+            };
+            export type LeadMagnetPageData = {
+                offer: App.Data.Content.LeadMagnetOfferData;
+                canonical: string;
+                locale: string;
+                alternates: Record<string, string>;
+                cover: App.Data.Media.MediaImageData | null;
+                coverAlt: string;
+                ogImage: string | null;
             };
             export type MaintenancePageData = {
                 contactEmail: string | null;
@@ -1979,7 +2143,8 @@ declare namespace App {
             | 'text_rewrite'
             | 'message_classification'
             | 'faq_generator'
-            | 'reply_draft';
+            | 'reply_draft'
+            | 'chat';
         export type AuditAction =
             | 'page.created'
             | 'page.updated'
@@ -2029,6 +2194,9 @@ declare namespace App {
             | 'article_series.created'
             | 'article_series.updated'
             | 'article_series.deleted'
+            | 'lead_magnet.created'
+            | 'lead_magnet.updated'
+            | 'lead_magnet.deleted'
             | 'article_cta.created'
             | 'article_cta.updated'
             | 'article_cta.deleted'
@@ -2038,6 +2206,12 @@ declare namespace App {
             | 'redirect.created'
             | 'redirect.updated'
             | 'redirect.deleted'
+            | 'service.created'
+            | 'service.updated'
+            | 'service.deleted'
+            | 'faq.created'
+            | 'faq.updated'
+            | 'faq.deleted'
             | 'faq.duplicated'
             | 'faq.reordered'
             | 'assistant.suggested'
@@ -2052,16 +2226,25 @@ declare namespace App {
             | 'content_block.created'
             | 'content_block.updated'
             | 'content_block.deleted'
+            | 'content.revision_restored'
+            | 'change_set.undone'
+            | 'change_set.published'
+            | 'change_set.discarded'
             | 'comment.approved'
             | 'comment.hidden'
             | 'comment.deleted';
+        export type ChangeOperation = 'create' | 'update';
+        export type ChangeSetSource = 'assistant' | 'undo';
+        export type ChangeSetStatus = 'open' | 'published' | 'discarded';
+        export type ChatRunStatus = 'queued' | 'running' | 'done' | 'failed';
         export type CommentStatus = 'pending' | 'approved' | 'hidden';
         export type ConsentCategory = 'analytics' | 'marketing';
         export type ContactFieldType =
             | 'text'
             | 'textarea'
             | 'select'
-            | 'checkbox';
+            | 'checkbox'
+            | 'date';
         export type ContactMessageCategory =
             | 'lead'
             | 'question'
@@ -2176,10 +2359,17 @@ declare namespace App {
             | 'comments'
             | 'reactions'
             | 'newsletter'
+            | 'lead_magnets'
             | 'search'
             | 'article_api'
             | 'social_login';
-        export type NewsletterStatus = 'pending' | 'active' | 'unsubscribed';
+        export type NewsletterDelivery = 'app' | 'ses';
+        export type NewsletterStatus =
+            | 'pending'
+            | 'active'
+            | 'unsubscribed'
+            | 'bounced'
+            | 'complained';
         export type PanelNotificationKind =
             | 'contactReceived'
             | 'contactFailed'
@@ -2288,6 +2478,16 @@ declare namespace App {
             | 'project'
             | 'service';
         export type SeoAuditStatus = 'running' | 'finished' | 'failed';
+        export type SesRegion =
+            | 'eu-central-1'
+            | 'eu-west-1'
+            | 'eu-west-2'
+            | 'eu-west-3'
+            | 'eu-north-1'
+            | 'eu-south-1'
+            | 'us-east-1'
+            | 'us-east-2'
+            | 'us-west-2';
         export type SocialLoginOutcome =
             | 'logged_in'
             | 'linked'

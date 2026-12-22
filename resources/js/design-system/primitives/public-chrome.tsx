@@ -46,6 +46,11 @@ export type PublicChromeProps = {
      * the header becomes transparent over it.
      */
     headerOverlay?: boolean;
+    /**
+     * Shows the newsletter sign-up above the footer (when the server enables
+     * it). Off on a page whose own form already signs up for the newsletter.
+     */
+    newsletterSignup?: boolean;
     /** Page content, rendered inside `<main id="main-content">`. */
     children: ReactNode;
     className?: never;
@@ -77,6 +82,7 @@ export function PublicChrome({
     footer,
     logo,
     headerOverlay = false,
+    newsletterSignup = true,
     children,
 }: PublicChromeProps) {
     useSpaLinks();
@@ -186,14 +192,16 @@ export function PublicChrome({
                     {children}
                 </main>
 
-                <NewsletterSignup
-                    privacyUrl={consent?.policyUrl}
-                    localePrefix={
-                        i18n && i18n.locale !== i18n.defaultLocale
-                            ? i18n.locale
-                            : null
-                    }
-                />
+                {newsletterSignup && (
+                    <NewsletterSignup
+                        privacyUrl={consent?.policyUrl}
+                        localePrefix={
+                            i18n && i18n.locale !== i18n.defaultLocale
+                                ? i18n.locale
+                                : null
+                        }
+                    />
+                )}
 
                 <Footer
                     layout={

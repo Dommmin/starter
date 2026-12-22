@@ -19,8 +19,12 @@ return [
 
     // Off by default for the same reason as comments.
     'reactions' => (bool) env('MODULE_REACTIONS', false),
-    // Own subscriber list. Off: the footer only forwards to MailerLite.
-    'newsletter' => (bool) env('MODULE_NEWSLETTER', false),
+    // Own subscriber list. Always shown on the read-only public demo.
+    // On other installations, off means the footer only forwards to MailerLite.
+    'newsletter' => (bool) env('APP_DEMO', false) || (bool) env('MODULE_NEWSLETTER', false),
+
+    // Materials offered for a sign-up. Works only together with `newsletter`.
+    'lead_magnets' => (bool) env('MODULE_LEAD_MAGNETS', false),
 
     // Public search of pages, articles, projects and services. On by default.
     'search' => (bool) env('MODULE_SEARCH', true),

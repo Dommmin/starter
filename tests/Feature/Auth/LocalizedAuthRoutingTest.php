@@ -170,7 +170,7 @@ test('users can logout from localized route and redirect to home', function () {
 test('rate limiting on localized login works as expected', function () {
     $user = User::factory()->create();
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    RateLimiter::increment(md5('login'.'user:'.$user->id.'|127.0.0.1'), amount: 5);
 
     $response = $this->post('/pl/login', [
         'email' => $user->email,

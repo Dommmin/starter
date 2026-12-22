@@ -408,6 +408,13 @@ describe('ContactSection', () => {
                         onChange: vi.fn(),
                     },
                     {
+                        name: 'fields[visit_on]',
+                        type: 'date',
+                        label: 'Preferred day',
+                        value: '2030-03-05',
+                        onChange: vi.fn(),
+                    },
+                    {
                         name: 'fields[phone_ok]',
                         type: 'checkbox',
                         error: 'Tick the box.',
@@ -432,6 +439,11 @@ describe('ContactSection', () => {
         const message = container.querySelector('textarea[name="message"]');
 
         expect(deadline?.value).toBe('March');
+        const visitOn = container.querySelector<HTMLInputElement>(
+            'input[name="fields[visit_on]"]',
+        );
+        expect(visitOn?.type).toBe('date');
+        expect(visitOn?.value).toBe('2030-03-05');
         expect(message).not.toBeNull();
         expect(
             (message as Node).compareDocumentPosition(deadline as Node) &

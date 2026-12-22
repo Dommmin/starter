@@ -180,14 +180,14 @@ class AiConfigurationTest(unittest.TestCase):
         self.assertNotIn("toJSON(secrets)", deploy)
         template = (ROOT / "deploy/env/production.env.example").read_text()
         optional = (ROOT / "deploy/env/optional.keys").read_text()
-        secret_suffix = r"(?:_KEY|_PASSWORD|_SECRET|_TOKEN)"
+        secret_suffix = r"(?:_KEY|_PASSWORD|_SECRET|_TOKEN|_WEBHOOK_URL|_PING_URL)"
         template_keys = re.findall(rf"^([A-Z][A-Z0-9_]*{secret_suffix})=", template, re.M)
         optional_keys = re.findall(rf"^([A-Z][A-Z0-9_]*{secret_suffix})$", optional, re.M)
         for key in sorted(set(template_keys + optional_keys)):
             self.assertIn(f"MANAGED_ENV_SECRET_{key}: ${{{{ secrets.{key} }}}}", render)
 
         script = (ROOT / "scripts/deploy/managed-env.php").read_text()
-        self.assertIn("(_KEY|_PASSWORD|_SECRET|_TOKEN)", script)
+        self.assertIn("(_KEY|_PASSWORD|_SECRET|_TOKEN|_WEBHOOK_URL|_PING_URL)", script)
         self.assertIn("Dotenv::parse", script)
 
     def test_production_templates_keep_limits_headers_and_timeout_chain(self):
@@ -208,12 +208,26 @@ class AiConfigurationTest(unittest.TestCase):
 
         horizon_config = (ROOT / "config/horizon.php").read_text()
         queue_config = (ROOT / "config/queue.php").read_text()
+        # The default supervisor comes first in the file; the assistant
+        # supervisor runs long chat jobs on its own connection and has its own
+        # chain (job < supervisor < ASSISTANT_QUEUE_RETRY_AFTER).
         supervisor_timeout = int(re.search(r"'timeout' => (\d+)", horizon_config).group(1))
         retry_after = int(re.search(r"REDIS_QUEUE_RETRY_AFTER', (\d+)", queue_config).group(1))
+        assistant_timeout = int(
+            re.search(r"'supervisor-assistant' => \[.*?'timeout' => (\d+)", horizon_config, re.S).group(1)
+        )
+        assistant_retry_after = int(re.search(r"ASSISTANT_QUEUE_RETRY_AFTER', (\d+)", queue_config).group(1))
+        assistant_jobs = {"RunChatMessage.php"}
         job_timeouts = [
             int(value)
             for job in (ROOT / "app/Jobs").glob("*.php")
+            if job.name not in assistant_jobs
             for value in re.findall(r"public int \$timeout = (\d+);", job.read_text())
+        ]
+        assistant_job_timeouts = [
+            int(value)
+            for name in assistant_jobs
+            for value in re.findall(r"public int \$timeout = (\d+);", (ROOT / "app/Jobs" / name).read_text())
         ]
         unit = (ROOT / "deploy/systemd/starter-horizon.service").read_text()
         stop_timeout = int(re.search(r"TimeoutStopSec=(\d+)", unit).group(1))
@@ -221,6 +235,9 @@ class AiConfigurationTest(unittest.TestCase):
         self.assertLess(max(job_timeouts), supervisor_timeout)
         self.assertLess(supervisor_timeout, retry_after)
         self.assertLess(retry_after, stop_timeout)
+        self.assertTrue(assistant_job_timeouts)
+        self.assertLess(max(assistant_job_timeouts), assistant_timeout)
+        self.assertLess(assistant_timeout, assistant_retry_after)
         self.assertIn("artisan horizon", unit)
 
         compose = (ROOT / "compose.yaml").read_text()

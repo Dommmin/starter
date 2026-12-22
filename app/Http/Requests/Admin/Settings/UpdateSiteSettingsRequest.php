@@ -18,8 +18,11 @@ use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
 use App\Themes\ThemeRegistry;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 
@@ -80,6 +83,37 @@ class UpdateSiteSettingsRequest extends FormRequest
     }
 
     /**
+     * Rules of the settings the assistant may propose, keyed by the input
+     * name (`tagline`, `footer_text`, `seo_title` and `seo_description` are the texts of one language).
+     * The form uses the same rules, so a proposal can never hold a value the
+     * form would refuse.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function fieldRules(): array
+    {
+        $singleLine = 'not_regex:'.self::CONTROL_CHARACTERS;
+        $rules = [
+            'site_name' => self::siteNameRules(),
+            'contact_email' => ['nullable', 'string', 'max:254', $singleLine, 'email:rfc,strict'],
+            'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^\+?[0-9 ()\/.\-]+$/'],
+            'address_line' => ['nullable', 'string', 'max:200', $singleLine],
+            'postal_code' => ['nullable', 'string', 'max:20', $singleLine],
+            'city' => ['nullable', 'string', 'max:100', $singleLine],
+            'tagline' => ['nullable', 'string', 'max:200', $singleLine],
+            'footer_text' => ['nullable', 'string', 'max:500'],
+            'seo_title' => ['nullable', 'string', 'max:70', $singleLine],
+            'seo_description' => ['nullable', 'string', 'max:320'],
+        ];
+
+        foreach (SocialNetwork::values() as $network) {
+            $rules["social_links.{$network}"] = ['nullable', 'string', 'max:2048', $singleLine, 'starts_with:https://', 'url:https'];
+        }
+
+        return $rules;
+    }
+
+    /**
      * `updated_at` is the version the form was loaded with (optimistic
      * locking); null when the settings were never saved.
      *
@@ -90,14 +124,9 @@ class UpdateSiteSettingsRequest extends FormRequest
         $singleLine = 'not_regex:'.self::CONTROL_CHARACTERS;
         $rules = [
             'updated_at' => ['nullable', 'string', 'date'],
-            'site_name' => self::siteNameRules(),
+            ...Arr::only(self::fieldRules(), ['site_name', 'contact_email', 'contact_phone', 'address_line', 'postal_code', 'city']),
             'logo_media_id' => ['nullable', 'integer', $this->cleanImage()],
             'og_image_media_id' => ['nullable', 'integer', $this->cleanImage()],
-            'contact_email' => ['nullable', 'string', 'max:254', $singleLine, 'email:rfc,strict'],
-            'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^\+?[0-9 ()\/.\-]+$/'],
-            'address_line' => ['nullable', 'string', 'max:200', $singleLine],
-            'postal_code' => ['nullable', 'string', 'max:20', $singleLine],
-            'city' => ['nullable', 'string', 'max:100', $singleLine],
             'country_code' => ['nullable', 'string', 'regex:/^[A-Z]{2}$/'],
             'contact_recipient_email' => ['nullable', 'string', 'max:254', $singleLine, 'email:rfc,strict'],
             'social_links' => ['nullable', 'array:'.implode(',', SocialNetwork::values())],
@@ -125,6 +154,8 @@ class UpdateSiteSettingsRequest extends FormRequest
             'default_content_format' => ['sometimes', 'required', Rule::enum(ContentFormat::class)],
             'show_login_link' => ['sometimes', 'required', 'boolean'],
             'sticky_header' => ['sometimes', 'required', 'boolean'],
+            'ops_alert_emails' => ['sometimes', 'nullable', 'string', 'max:500', $singleLine, $this->emailList()],
+            'ops_report_emails' => ['sometimes', 'nullable', 'string', 'max:500', $singleLine, $this->emailList()],
             'announcement_enabled' => ['required', 'boolean'],
             'article_display' => ['sometimes', 'array:'.implode(',', SiteSetting::ARTICLE_DISPLAY)],
             'article_display.*' => ['boolean'],
@@ -142,19 +173,17 @@ class UpdateSiteSettingsRequest extends FormRequest
             $rules["{$prefix}.closes"] = ['nullable', 'date_format:H:i', "required_with:{$prefix}.opens", "after:{$prefix}.opens"];
         }
 
-        foreach (SocialNetwork::values() as $network) {
-            $rules["social_links.{$network}"] = ['nullable', 'string', 'max:2048', $singleLine, 'starts_with:https://', 'url:https'];
-        }
+        $rules += Arr::except(self::fieldRules(), ['site_name', 'contact_email', 'contact_phone', 'address_line', 'postal_code', 'city', 'tagline', 'footer_text', 'seo_title', 'seo_description']);
 
         $fallback = app(LocalizationConfig::class)->getPublicFallback();
 
         foreach ($this->locales() as $locale) {
             $prefix = "translations.{$locale}";
             $rules[$prefix] = ['nullable', 'array'];
-            $rules["{$prefix}.tagline"] = ['nullable', 'string', 'max:200', $singleLine];
-            $rules["{$prefix}.footer_text"] = ['nullable', 'string', 'max:500'];
-            $rules["{$prefix}.seo_title"] = ['nullable', 'string', 'max:70', $singleLine];
-            $rules["{$prefix}.seo_description"] = ['nullable', 'string', 'max:320'];
+            $rules["{$prefix}.tagline"] = self::fieldRules()['tagline'];
+            $rules["{$prefix}.footer_text"] = self::fieldRules()['footer_text'];
+            $rules["{$prefix}.seo_title"] = self::fieldRules()['seo_title'];
+            $rules["{$prefix}.seo_description"] = self::fieldRules()['seo_description'];
             $rules["{$prefix}.auto_reply_text"] = ['nullable', 'string', 'max:1000'];
             $rules["{$prefix}.announcement_text"] = [
                 Rule::requiredIf(fn (): bool => $locale === $fallback && $this->boolean('announcement_enabled')),
@@ -276,6 +305,8 @@ class UpdateSiteSettingsRequest extends FormRequest
                 : null,
             showLoginLink: isset($validated['show_login_link']) ? (bool) $validated['show_login_link'] : null,
             stickyHeader: isset($validated['sticky_header']) ? (bool) $validated['sticky_header'] : null,
+            opsAlertEmails: $this->has('ops_alert_emails') ? self::emails($validated['ops_alert_emails'] ?? null) : null,
+            opsReportEmails: $this->has('ops_report_emails') ? self::emails($validated['ops_report_emails'] ?? null) : null,
             announcementEnabled: (bool) $validated['announcement_enabled'],
             announcementTone: AnnouncementTone::from((string) $validated['announcement_tone']),
             announcementDisplay: AnnouncementDisplay::tryFrom((string) ($validated['announcement_display'] ?? '')) ?? AnnouncementDisplay::Bar,
@@ -361,6 +392,52 @@ class UpdateSiteSettingsRequest extends FormRequest
     private static function coordinate(mixed $value): ?float
     {
         return is_numeric($value) ? round((float) $value, 6) : null;
+    }
+
+    /**
+     * Up to five distinct, valid addresses separated by commas; an empty
+     * value is allowed and means "use the server setting".
+     */
+    private function emailList(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_string($value) || trim($value) === '') {
+                return;
+            }
+
+            $addresses = array_map(trim(...), explode(',', $value));
+
+            if (count($addresses) > self::MAX_RECIPIENTS) {
+                $fail(__('admin.siteSettings.errors.opsEmailsTooMany', ['max' => self::MAX_RECIPIENTS]));
+
+                return;
+            }
+
+            foreach ($addresses as $address) {
+                if (Validator::make(['email' => $address], ['email' => ['required', 'string', 'max:254', 'email:rfc,strict']])->fails()) {
+                    $fail(__('admin.siteSettings.errors.opsEmailsInvalid'));
+
+                    return;
+                }
+            }
+
+            if (count(array_unique(array_map(mb_strtolower(...), $addresses))) !== count($addresses)) {
+                $fail(__('admin.siteSettings.errors.opsEmailsDuplicate'));
+            }
+        };
+    }
+
+    /**
+     * The list as stored: trimmed addresses joined by ", "; empty means
+     * cleared.
+     */
+    private static function emails(mixed $value): string
+    {
+        if (! is_string($value)) {
+            return '';
+        }
+
+        return implode(', ', array_filter(array_map(trim(...), explode(',', $value)), fn (string $address): bool => $address !== ''));
     }
 
     private static function text(mixed $value): ?string

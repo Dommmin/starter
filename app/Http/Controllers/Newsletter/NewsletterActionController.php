@@ -37,8 +37,13 @@ class NewsletterActionController extends Controller
     public function showUnsubscribe(Request $request): Response
     {
         $subscriber = $this->subscriber($request);
+        $left = in_array($subscriber->status, [
+            NewsletterStatus::Unsubscribed,
+            NewsletterStatus::Bounced,
+            NewsletterStatus::Complained,
+        ], true);
 
-        return $this->page($request, 'unsubscribe', $subscriber->status === NewsletterStatus::Unsubscribed ? null : $subscriber->status);
+        return $this->page($request, 'unsubscribe', $left ? null : $subscriber->status);
     }
 
     public function unsubscribe(Request $request, Unsubscribe $unsubscribe): RedirectResponse

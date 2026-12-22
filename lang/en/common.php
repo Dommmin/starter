@@ -66,6 +66,14 @@ return [
         ],
     ],
 
+    'lead_magnets' => [
+        'email' => 'E-mail address',
+        'consent' => 'I want to receive the newsletter and know I can unsubscribe at any time.',
+        'privacy' => 'Privacy policy',
+        'done' => 'Thank you. Check your inbox for a message with the material.',
+        'note' => 'You will also receive our newsletter. You can unsubscribe at any time.',
+    ],
+
     'share' => [
         'label' => 'Share',
         'device' => 'Share',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Audit;
 
+use App\Data\Admin\Audit\AuditActorOptionData;
 use App\Data\Admin\Audit\AuditLogIndexData;
 use App\Data\Admin\Audit\AuditLogListFiltersData;
 use App\Data\Admin\Audit\AuditLogListItemData;
@@ -9,7 +10,9 @@ use App\Data\Listing\ListPaginationData;
 use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Audit\ListAuditLogsRequest;
+use App\Models\User;
 use App\Repositories\Audit\AuditLogRepository;
+use App\Support\Audit\AuditSubjectLinks;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,18 +31,30 @@ class AuditLogController extends Controller
         $listQuery = $request->listQuery();
         $validated = $request->validated();
 
-        $paginator = $listQuery->paginate($this->auditLogs->adminListQuery(), $validated);
+        $paginator = $listQuery->paginate(
+            $request->applyRecordFilters($this->auditLogs->adminListQuery(), $validated),
+            $validated,
+        );
+
+        $subjectUrls = AuditSubjectLinks::urls($paginator->items());
 
         $items = [];
         foreach ($paginator->items() as $log) {
-            $items[] = AuditLogListItemData::fromAuditLog($log);
+            $items[] = AuditLogListItemData::fromAuditLog($log, $subjectUrls[$log->id] ?? null);
         }
 
         return Inertia::render('admin/audit/index', new AuditLogIndexData(
             items: $items,
             pagination: ListPaginationData::from($listQuery->paginationPayload($paginator)),
-            filters: AuditLogListFiltersData::from($listQuery->filtersPayload($validated)),
+            filters: AuditLogListFiltersData::from([
+                ...$listQuery->filtersPayload($validated),
+                ...$request->recordFilters($validated),
+            ]),
             actions: AuditAction::cases(),
+            subjectTypes: AuditSubjectLinks::types(),
+            actors: array_values($this->auditLogs->actors()
+                ->map(fn (User $actor): AuditActorOptionData => new AuditActorOptionData(id: $actor->id, name: $actor->name))
+                ->all()),
         ));
     }
 }

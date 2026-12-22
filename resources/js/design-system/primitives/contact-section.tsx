@@ -52,7 +52,7 @@ export type ContactSectionLabels = {
 export type ContactSectionExtraField =
     | {
           name: string;
-          type: 'text' | 'textarea' | 'select';
+          type: 'text' | 'textarea' | 'select' | 'date';
           label: string;
           value: string;
           onChange: (value: string) => void;

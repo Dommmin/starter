@@ -6,12 +6,12 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * One model of the OpenRouter select on the System page. Prices are USD per
- * million tokens (null when OpenRouter gives no fixed price); `recommended`
- * is the key of our short note for a model we recommend, null otherwise.
+ * One model of the select on the AI page. Prices are USD per million tokens
+ * (only OpenRouter gives them; null otherwise); `recommended` is the key of
+ * our short note for a model we recommend, null otherwise.
  */
 #[TypeScript]
-class OpenRouterModelData extends Data
+class AiModelData extends Data
 {
     public function __construct(
         public string $id,

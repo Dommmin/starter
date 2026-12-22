@@ -1254,6 +1254,18 @@ declare namespace App {
                 };
             }
             namespace System {
+                export type AiModelData = {
+                    id: string;
+                    name: string;
+                    promptPerMillion: number | null;
+                    completionPerMillion: number | null;
+                    supportsTools: boolean;
+                    recommended: string | null;
+                };
+                export type AiModelListData = {
+                    provider: App.Enums.AiProvider;
+                    models: App.Data.Admin.System.AiModelData[];
+                };
                 export type AiProviderOptionData = {
                     value: App.Enums.AiProvider;
                     requiresKey: boolean;
@@ -1265,6 +1277,7 @@ declare namespace App {
                     model: string | null;
                     url: string | null;
                     region: string | null;
+                    listsModels: boolean;
                 };
                 export type AiSettingsData = {
                     provider: App.Enums.AiProvider | null;
@@ -1280,14 +1293,6 @@ declare namespace App {
                 export type LaunchCheckData = {
                     key: App.Enums.LaunchCheck;
                     done: boolean;
-                };
-                export type OpenRouterModelData = {
-                    id: string;
-                    name: string;
-                    promptPerMillion: number | null;
-                    completionPerMillion: number | null;
-                    supportsTools: boolean;
-                    recommended: string | null;
                 };
                 export type PushSettingsData = {
                     readonly enabled: boolean;

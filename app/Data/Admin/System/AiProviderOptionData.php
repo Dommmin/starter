@@ -9,7 +9,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
  * One provider of the AI page: the fields it asks for and what is saved for
- * it (`saved` = it has settings, `hasKey` = a key is stored, never sent).
+ * it (`saved` = it has settings, `hasKey` = a key is stored, never sent;
+ * `listsModels` = a model list can be asked for).
  */
 #[TypeScript]
 class AiProviderOptionData extends Data
@@ -25,9 +26,10 @@ class AiProviderOptionData extends Data
         public ?string $model = null,
         public ?string $url = null,
         public ?string $region = null,
+        public bool $listsModels = false,
     ) {}
 
-    public static function fromProvider(AiProvider $provider, ?AiProviderCredential $credential = null): self
+    public static function fromProvider(AiProvider $provider, ?AiProviderCredential $credential = null, bool $listsModels = false): self
     {
         return new self(
             $provider,
@@ -40,6 +42,7 @@ class AiProviderOptionData extends Data
             model: $credential?->model,
             url: $credential?->url,
             region: $credential?->region,
+            listsModels: $listsModels,
         );
     }
 }

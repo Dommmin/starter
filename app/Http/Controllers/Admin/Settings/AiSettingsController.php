@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Actions\Settings\UpdateAiSettings;
+use App\Data\Admin\System\AiModelListData;
 use App\Data\Admin\System\AiProviderOptionData;
 use App\Data\Admin\System\AiSettingsData;
 use App\Enums\AiProvider;
@@ -12,7 +13,7 @@ use App\Models\AiProviderCredential;
 use App\Models\AiSetting;
 use App\Models\User;
 use App\Support\Assistant\AiCredentials;
-use App\Support\Assistant\OpenRouterModels;
+use App\Support\Assistant\ProviderModels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,7 +28,7 @@ class AiSettingsController extends Controller
     /**
      * The AI page: the providers, what is saved for each and the active one.
      */
-    public function index(AiCredentials $aiCredentials, OpenRouterModels $openRouterModels): Response
+    public function index(Request $request, AiCredentials $aiCredentials, ProviderModels $providerModels): Response
     {
         $setting = AiSetting::query()->find(AiSetting::SINGLETON_ID);
         $saved = AiProviderCredential::byProvider($setting);
@@ -43,13 +44,21 @@ class AiSettingsController extends Controller
                 environmentConfigured: $aiCredentials->environmentConfigured(),
                 assistantEnabled: config('assistant.enabled') === true,
                 providers: array_map(
-                    fn (AiProvider $provider): AiProviderOptionData => AiProviderOptionData::fromProvider($provider, $saved[$provider->value] ?? null),
+                    fn (AiProvider $provider): AiProviderOptionData => AiProviderOptionData::fromProvider(
+                        $provider,
+                        $saved[$provider->value] ?? null,
+                        $providerModels->canList($provider, $saved[$provider->value] ?? null),
+                    ),
                     AiProvider::cases(),
                 ),
             ),
-            // The OpenRouter model list loads only when the form asks for it
-            // (provider OpenRouter chosen), so other sites never call OpenRouter.
-            'openRouterModels' => Inertia::optional(fn (): array => $openRouterModels->options()),
+            // A model list loads only when the form asks for it, so no provider
+            // is called just by opening the page.
+            'providerModels' => Inertia::optional(function () use ($request, $providerModels): ?AiModelListData {
+                $provider = AiProvider::tryFrom($request->string('provider')->toString());
+
+                return $provider === null ? null : new AiModelListData($provider, $providerModels->options($provider));
+            }),
         ]);
     }
 

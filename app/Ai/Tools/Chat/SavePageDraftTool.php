@@ -8,9 +8,12 @@ use App\Actions\Content\UpdatePage;
 use App\Ai\Tools\Chat\Concerns\RespondsWithChatResult;
 use App\Ai\Tools\Chat\Concerns\SavesWorkingCopy;
 use App\Ai\Tools\Chat\Concerns\ValidatesChatInput;
+use App\Data\Home\ContactContentData;
+use App\Enums\HomeSectionType;
 use App\Enums\PublicationStatus;
 use App\Exceptions\ChangeSetClosed;
 use App\Exceptions\ChangeSetFull;
+use App\Http\Requests\Admin\HomeSections\HomeSectionContentRules;
 use App\Http\Requests\Admin\Pages\PageTranslationRules;
 use App\Models\Page;
 use App\Models\PageTranslation;
@@ -40,6 +43,8 @@ final class SavePageDraftTool implements Tool
 
     public const string SLUG_LOCKED = 'Adres opublikowanej treści zostaje bez zmian i kopia robocza go nie zmienia. Zapisz ponownie bez pola slug.';
 
+    public const string NO_BODY_ON_SECTIONS = 'Strona z formularzem nie wyświetla treści body. Pomiń body_markdown, a wstęp podaj w form_intro.';
+
     public function __construct(private readonly ChatToolContext $context) {}
 
     /**
@@ -49,7 +54,8 @@ final class SavePageDraftTool implements Tool
     {
         return 'Saves the texts of one page as a draft in the language of the message. '
             .'Without an id a new draft page is created; with the id of a draft page the page is updated; '
-            .'with the id of a published page a draft working copy is created and changed, and the live page stays as it is.';
+            .'with the id of a published page a draft working copy is created and changed, and the live page stays as it is. '
+            .'With contact_form the page shows a real contact form under a short intro instead of a text body.';
     }
 
     /**
@@ -92,6 +98,10 @@ final class SavePageDraftTool implements Tool
                 ->description('Short description for search engines.'),
             'body_markdown' => $schema->string()
                 ->description('Body of the page as Markdown text.'),
+            'contact_form' => $schema->boolean()
+                ->description('True for the contact page: it shows the site contact form. Leave body_markdown out.'),
+            'form_intro' => $schema->string()
+                ->description('Plain text above the contact form, at most 500 characters.'),
         ];
     }
 
@@ -114,9 +124,26 @@ final class SavePageDraftTool implements Tool
             return $this->refused($error);
         }
 
+        $form = ($arguments['contact_form'] ?? false) === true;
+
+        if ($form && filled($arguments['body_markdown'] ?? null)) {
+            return $this->refused(self::NO_BODY_ON_SECTIONS);
+        }
+
+        $sections = $form ? $this->contactSections(null, $input, $arguments) : [];
+
         $page = app(ChangeRecorder::class)->create(
             $this->context->set,
-            fn (): Page => app(CreatePage::class)->handle($this->context->user, app(PageTranslationRules::class)->toInput($input)),
+            function () use ($input, $form, $sections): Page {
+                $page = app(CreatePage::class)->handle(
+                    $this->context->user,
+                    app(PageTranslationRules::class)->toInput($input),
+                    $form ? 'sections' : 'rich_text',
+                );
+                $this->putContactSections($page, $sections);
+
+                return $page;
+            },
         );
 
         return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic strony.', $arguments));
@@ -163,15 +190,7 @@ final class SavePageDraftTool implements Tool
             return $this->refused($error);
         }
 
-        $translations = app(PageTranslationRules::class)->toInput($input);
-
-        app(ChangeRecorder::class)->update($this->context->set, $page, fn (): Page => app(UpdatePage::class)->handle(
-            $page,
-            $this->context->user,
-            $translations,
-            $this->activeLocales(),
-            $this->version($page),
-        ));
+        app(ChangeRecorder::class)->update($this->context->set, $page, fn (): Page => $this->write($page, $input, $arguments));
 
         return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments, $existing));
     }
@@ -215,17 +234,105 @@ final class SavePageDraftTool implements Tool
                     throw ValidationException::withMessages(['content' => $error]);
                 }
 
-                return app(UpdatePage::class)->handle(
-                    $copy,
-                    $this->context->user,
-                    app(PageTranslationRules::class)->toInput($input),
-                    $this->activeLocales(),
-                    $this->version($copy),
-                );
+                return $this->write($copy, $input, $arguments);
             },
         );
 
         return $this->saved($copy, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments, $existing));
+    }
+
+    /**
+     * Stores the texts of an existing page and, when asked for, its contact
+     * form, which turns a text page into a page of sections.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $arguments
+     */
+    private function write(Page $page, array $input, array $arguments): Page
+    {
+        $form = ($arguments['contact_form'] ?? false) === true;
+
+        if (($form || $page->layout_mode === 'sections') && filled($arguments['body_markdown'] ?? null)) {
+            throw ValidationException::withMessages(['body_markdown' => self::NO_BODY_ON_SECTIONS]);
+        }
+
+        $sections = $form ? $this->contactSections($page, $input, $arguments) : [];
+
+        $saved = app(UpdatePage::class)->handle(
+            $page,
+            $this->context->user,
+            app(PageTranslationRules::class)->toInput($input),
+            $this->activeLocales(),
+            $this->version($page),
+            $form ? 'sections' : null,
+        );
+        $this->putContactSections($saved, $sections);
+
+        return $saved;
+    }
+
+    /**
+     * The contact section to store per language, checked with the rules of
+     * the panel form. A text page shows nothing but sections once converted,
+     * so every language it has gets one.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, ContactContentData>
+     */
+    private function contactSections(?Page $page, array $input, array $arguments): array
+    {
+        $locales = $page?->layout_mode === 'sections'
+            ? [$this->context->locale]
+            : array_map(strval(...), array_keys($input['translations']));
+        $intro = trim((string) ($arguments['form_intro'] ?? ''));
+        $sections = [];
+
+        foreach ($locales as $locale) {
+            $stored = $page?->sections()->where('locale', $locale)->where('type', HomeSectionType::Contact->value)->first();
+            /** @var ContactContentData|null $current */
+            $current = $stored?->content;
+            $content = [
+                ...($current?->toArray() ?? (new ContactContentData(
+                    title: mb_substr((string) $input['translations'][$locale]['title'], 0, 120),
+                    showSteps: false,
+                    showDetails: true,
+                ))->toArray()),
+                ...($locale === $this->context->locale && $intro !== '' ? ['description' => $intro] : []),
+            ];
+
+            if (($error = $this->firstError(['content' => $content], app(HomeSectionContentRules::class)->rules(HomeSectionType::Contact, $locale))) !== null) {
+                throw ValidationException::withMessages(['form_intro' => $error]);
+            }
+
+            $sections[$locale] = ContactContentData::from($content);
+        }
+
+        return $sections;
+    }
+
+    /**
+     * @param  array<string, ContactContentData>  $sections
+     */
+    private function putContactSections(Page $page, array $sections): void
+    {
+        foreach ($sections as $locale => $content) {
+            $section = $page->sections()->where('locale', $locale)->where('type', HomeSectionType::Contact->value)->first();
+
+            if ($section !== null) {
+                $section->update(['content' => $content]);
+
+                continue;
+            }
+
+            $page->sections()->create([
+                'locale' => $locale,
+                'type' => HomeSectionType::Contact,
+                'position' => (int) $page->sections()->where('locale', $locale)->max('position') + 1,
+                'enabled' => true,
+                'content' => $content,
+            ]);
+        }
     }
 
     /**

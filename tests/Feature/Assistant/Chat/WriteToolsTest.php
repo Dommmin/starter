@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\ChangeLog\PublishChangeSet;
 use App\Actions\ChangeLog\UndoChangeEntry;
 use App\Ai\Tools\Chat\ChatToolContext;
 use App\Ai\Tools\Chat\SaveArticleDraftTool;
@@ -472,4 +473,54 @@ test('edits a live page again once the set holding its working copy is closed', 
 
     expect($output['status'])->toBe('saved')
         ->and($second->set->entries()->sole()->after['_working_copy_of'])->toBe($page->id);
+});
+
+test('creates a contact page with a real form instead of a text body', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $output = saveDraft(new SavePageDraftTool($context), [
+        'title' => 'Contact',
+        'contact_form' => true,
+        'form_intro' => 'Tell us what you are planning.',
+    ]);
+
+    $page = Page::query()->findOrFail($output['id']);
+    $section = $page->sections()->sole();
+
+    expect($output['status'])->toBe('saved')
+        ->and($page->layout_mode)->toBe('sections')
+        ->and($section->type)->toBe(HomeSectionType::Contact)
+        ->and($section->enabled)->toBeTrue()
+        ->and($section->content->title)->toBe('Contact')
+        ->and($section->content->description)->toBe('Tell us what you are planning.');
+});
+
+test('gives a published page a form through a working copy that keeps it after publishing', function () {
+    $user = User::factory()->admin()->create();
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create(['locale' => 'en', 'title' => 'Contact', 'slug' => 'contact', 'body_markdown' => 'Write to us.']);
+    $context = writeToolsContext($user);
+
+    $output = saveDraft(new SavePageDraftTool($context), ['id' => $page->id, 'title' => 'Contact', 'contact_form' => true]);
+
+    expect($page->refresh()->layout_mode)->toBe('rich_text')
+        ->and($page->sections()->count())->toBe(0);
+
+    app(PublishChangeSet::class)->handle($context->set, $user);
+
+    expect($output['status'])->toBe('saved')
+        ->and($page->refresh()->layout_mode)->toBe('sections')
+        ->and($page->sections()->sole()->type)->toBe(HomeSectionType::Contact);
+});
+
+test('refuses a text body on a page that shows sections', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+
+    $together = saveDraft(new SavePageDraftTool($context), ['title' => 'Contact', 'contact_form' => true, 'body_markdown' => 'Write to us.']);
+    $created = saveDraft(new SavePageDraftTool($context), ['title' => 'Contact', 'contact_form' => true]);
+    $later = saveDraft(new SavePageDraftTool($context), ['id' => $created['id'], 'title' => 'Contact', 'body_markdown' => 'Write to us.']);
+
+    expect($together['status'])->toBe('refused')
+        ->and($later['status'])->toBe('refused')
+        ->and(Page::query()->count())->toBe(1);
 });

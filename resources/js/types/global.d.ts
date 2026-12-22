@@ -28,8 +28,6 @@ declare module '@inertiajs/core' {
             consent?: App.Data.Consent.ConsentData;
             /** Public area, only when the contact dialog asks for it. */
             contactModal?: App.Data.Contact.ContactFormData;
-            /** Admin area in the local environment only (design-system showcase). */
-            designSystemUrl?: string;
             /** Public area with a configured provider: show the sign-up form. */
             newsletter?: boolean;
             /** Public area, Turnstile on in the panel: public site key of the form challenge. */

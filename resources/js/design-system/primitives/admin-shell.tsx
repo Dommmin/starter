@@ -15,7 +15,7 @@ import {
     User as UserIcon,
     X,
 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
     DropdownMenu,
@@ -258,6 +258,7 @@ function withoutChoice(
 /** Which groups and items the administrator folded or unfolded, kept per browser. */
 function useNavGroups(navGroups: AdminNavGroup[]) {
     const [choices, setChoices] = useState<Record<string, boolean>>({});
+    const [isRestored, setIsRestored] = useState(false);
     const currentGroupId = navGroups.find((group) =>
         group.items.some((item) => item.isCurrent || holdsCurrentChild(item)),
     )?.id;
@@ -266,7 +267,10 @@ function useNavGroups(navGroups: AdminNavGroup[]) {
         .find(holdsCurrentChild);
     const currentParentKey = currentParent && itemKey(currentParent);
 
-    useEffect(() => setChoices(storedNavGroups()), []);
+    useEffect(() => {
+        setChoices(storedNavGroups());
+        setIsRestored(true);
+    }, []);
 
     // Arriving on a page unfolds its group and its parent, even ones folded
     // earlier.
@@ -283,6 +287,8 @@ function useNavGroups(navGroups: AdminNavGroup[]) {
     }, [currentParentKey]);
 
     return {
+        /** The stored choices are applied: the tree has its final layout. */
+        isRestored,
         isOpen: (group: AdminNavGroup) =>
             choices[group.id] ??
             (group.defaultOpen === true || group.id === currentGroupId),
@@ -301,6 +307,56 @@ function useNavGroups(navGroups: AdminNavGroup[]) {
             }
         },
     };
+}
+
+/**
+ * Keeps the current entry visible in the scrolling nav: on mount and when it
+ * changes. Only the nav scrolls (as `block: 'nearest'` would), so the page and
+ * the focus stay where they are.
+ */
+function useCurrentInView(navGroups: AdminNavGroup[], isReady: boolean) {
+    const navRef = useRef<HTMLElement>(null);
+    const shownRef = useRef<string>(undefined);
+    const currentKey = navGroups
+        .flatMap((group) => group.items)
+        .flatMap((item) => [
+            ...(item.isCurrent ? [item.id] : []),
+            ...drawnChildren(item)
+                .filter((child) => child.isCurrent)
+                .map((child) => `${item.id}/${child.id}`),
+        ])[0];
+
+    // Every render: a folded group draws its current link one render later.
+    useEffect(() => {
+        const nav = navRef.current;
+
+        if (!isReady || !nav || shownRef.current === currentKey) {
+            return;
+        }
+
+        const link = nav.querySelector('[aria-current="page"]');
+
+        if (currentKey && !link) {
+            return;
+        }
+
+        shownRef.current = currentKey;
+
+        if (!link) {
+            return;
+        }
+
+        const view = nav.getBoundingClientRect();
+        const target = link.getBoundingClientRect();
+
+        if (target.top < view.top) {
+            nav.scrollTop -= view.top - target.top;
+        } else if (target.bottom > view.bottom) {
+            nav.scrollTop += target.bottom - view.bottom;
+        }
+    });
+
+    return navRef;
 }
 
 type SidebarContentProps = Pick<
@@ -325,6 +381,7 @@ function SidebarContent({
     const { t } = useTranslation();
     const groups = useNavGroups(navGroups);
     const idPrefix = useId();
+    const navRef = useCurrentInView(navGroups, groups.isRestored);
 
     const entry = (item: AdminNavItem) => (
         <NavEntry
@@ -390,6 +447,7 @@ function SidebarContent({
             </button>
 
             <nav
+                ref={navRef}
                 aria-label={t('admin.shell.modulesLabel')}
                 className="grid flex-1 content-start gap-2 overflow-y-auto px-3 pt-1 pb-3"
             >

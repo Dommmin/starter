@@ -66,7 +66,7 @@ test('a viewer opens editors read-only and without create shortcuts', function (
             ->where('overview.canCreateArticles', false)
             ->where('overview.canCreatePages', false)
             ->where('overview.contact', null)
-            ->where('adminMenu.groups', menuHasEntry('contact', false))
+            ->where('adminMenu', menuHasEntry('contact', false))
         );
 });
 
@@ -154,6 +154,6 @@ test('an editor keeps the right to change content', function () {
     $this->actingAs($editor)->get(route('admin.index'))
         ->assertInertia(fn (Assert $inertia) => $inertia
             ->where('overview.canCreateArticles', true)
-            ->where('adminMenu.groups', menuHasEntry('contact'))
+            ->where('adminMenu', menuHasEntry('contact'))
         );
 });

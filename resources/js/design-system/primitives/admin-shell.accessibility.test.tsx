@@ -184,6 +184,15 @@ async function render(
     const root = createRoot(container);
     mountedRoots.push(root);
 
+    await draw(root, overrides);
+
+    return container;
+}
+
+async function draw(
+    root: Root,
+    overrides: Partial<AdminShellProps>,
+): Promise<void> {
     await act(async () => {
         root.render(
             <I18nProvider initialPage={initialPage}>
@@ -193,8 +202,11 @@ async function render(
             </I18nProvider>,
         );
     });
+}
 
-    return container;
+/** New props for the shell rendered last, as after a visit. */
+async function rerender(overrides: Partial<AdminShellProps>): Promise<void> {
+    await draw(mountedRoots[mountedRoots.length - 1], overrides);
 }
 
 async function pressKey(
@@ -459,5 +471,83 @@ describe('AdminShell', () => {
         expect(
             palette()?.querySelector('a[href="/admin/newsletter/settings"]'),
         ).not.toBeNull();
+    });
+
+    describe('scrolling to the current entry', () => {
+        /** A 100px tall nav whose current link lies at `top`. */
+        function layOut(top: number): void {
+            vi.spyOn(
+                HTMLElement.prototype,
+                'getBoundingClientRect',
+            ).mockImplementation(function (this: HTMLElement) {
+                const isCurrent = this.getAttribute('aria-current') === 'page';
+
+                return (
+                    isCurrent
+                        ? { top, bottom: top + 40 }
+                        : { top: 0, bottom: 100 }
+                ) as DOMRect;
+            });
+        }
+
+        const nav = (root: ParentNode) =>
+            root.querySelector('nav') as HTMLElement;
+
+        afterEach(() => vi.restoreAllMocks());
+
+        it('brings a current link below the fold into the nav on mount', async () => {
+            layOut(150);
+            const focused = document.activeElement;
+            const container = await render(currentChildProps);
+
+            expect(nav(sidebar(container)).scrollTop).toBe(90);
+            expect(document.documentElement.scrollTop).toBe(0);
+            expect(document.activeElement).toBe(focused);
+        });
+
+        it('leaves a visible current link where it is', async () => {
+            layOut(30);
+            const container = await render(currentChildProps);
+
+            expect(nav(sidebar(container)).scrollTop).toBe(0);
+        });
+
+        it('does the same in the drawer', async () => {
+            layOut(150);
+            const container = await render(currentChildProps);
+
+            await click(
+                container.querySelector(
+                    'button[aria-label="a11y.openMenu"]',
+                ) as HTMLButtonElement,
+            );
+
+            expect(nav(palette() as HTMLElement).scrollTop).toBe(90);
+        });
+
+        it('follows the current entry into a folded group', async () => {
+            layOut(150);
+            window.localStorage.setItem(
+                'admin-nav-groups',
+                JSON.stringify({ communication: false }),
+            );
+            const container = await render(treeProps);
+            expect(nav(sidebar(container)).scrollTop).toBe(0);
+
+            await rerender(currentChildProps);
+
+            expect(nav(sidebar(container)).scrollTop).toBe(90);
+        });
+
+        it('does not scroll again while the current entry stays', async () => {
+            layOut(150);
+            const container = await render(currentChildProps);
+            nav(sidebar(container)).scrollTop = 0;
+
+            await click(toggle(container));
+            await click(toggle(container));
+
+            expect(nav(sidebar(container)).scrollTop).toBe(0);
+        });
     });
 });

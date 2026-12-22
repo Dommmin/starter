@@ -253,10 +253,10 @@ test('editors and viewers can neither open nor mutate redirects', function (stri
 
 test('the panel navigation offers redirects to administrators only', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('admin.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('adminMenu.groups', menuHasEntry('redirects')));
+        ->assertInertia(fn (Assert $page) => $page->where('adminMenu', menuHasEntry('redirects')));
 
     $this->actingAs(User::factory()->editor()->create())->get(route('admin.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('adminMenu.groups', menuHasEntry('redirects', false)));
+        ->assertInertia(fn (Assert $page) => $page->where('adminMenu', menuHasEntry('redirects', false)));
 });
 
 test('an admin deletes a redirect, audited', function () {

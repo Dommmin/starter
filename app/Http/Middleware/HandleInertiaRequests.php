@@ -129,7 +129,6 @@ class HandleInertiaRequests extends Middleware
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),
-            ...$this->designSystemShowcase($i18n['area']),
             ...$this->panelMenu($request, $i18n['area']),
             ...($i18n['area'] === 'public' && NewsletterSignup::isOffered() ? ['newsletter' => true] : []),
             ...($i18n['area'] === 'public' && $this->turnstile->siteKey() !== null ? ['turnstile' => ['siteKey' => $this->turnstile->siteKey()]] : []),
@@ -140,22 +139,6 @@ class HandleInertiaRequests extends Middleware
             ]] : []),
             ...(config('demo.enabled') ? ['demo' => true] : []),
         ];
-    }
-
-    /**
-     * URL of the local-only design-system showcase for the panel sidebar.
-     * The route exists only in the `local` environment, so the link (and
-     * this prop) is absent everywhere else.
-     *
-     * @return array{designSystemUrl?: string}
-     */
-    protected function designSystemShowcase(string $area): array
-    {
-        if ($area !== 'admin' || ! Route::has('admin.design-system')) {
-            return [];
-        }
-
-        return ['designSystemUrl' => route('admin.design-system', absolute: false)];
     }
 
     /**

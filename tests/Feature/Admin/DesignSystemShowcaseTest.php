@@ -32,7 +32,7 @@ test('an admin opens the showcase in the local environment', function () {
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/design-system/index')
-            ->where('designSystemUrl', '/admin/design-system')
+            ->where('adminMenu', menuHasEntry('design-system'))
             ->where('i18n.messages.showcase.title', 'Design system')
             ->has('i18n.messages.showcase.forms')
             ->where('i18n.messages.admin.designSystem', ['navLabel' => 'Design system']),
@@ -60,7 +60,7 @@ test('other panel pages do not receive the showcase catalog', function () {
         ->get(route('admin.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('designSystemUrl', '/admin/design-system')
+            ->where('adminMenu', menuHasEntry('design-system'))
             ->has('i18n.messages.admin.designSystem.navLabel')
             ->missing('i18n.messages.showcase')
             ->missing('i18n.messages.admin.designSystem.title'),
@@ -77,7 +77,7 @@ test('the showcase does not exist outside the local environment', function () {
     $this->actingAs($admin)
         ->get(route('admin.index'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->missing('designSystemUrl'));
+        ->assertInertia(fn (Assert $page) => $page->where('adminMenu', menuHasEntry('design-system', false)));
 });
 
 test('the showcase controller refuses to render outside local even when the route is loaded', function () {

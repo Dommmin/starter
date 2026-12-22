@@ -27,7 +27,7 @@ test('editors can open the panel but not the user list', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.role', 'editor')
-            ->where('adminMenu.groups', menuHasEntry('users', false))
+            ->where('adminMenu', menuHasEntry('users', false))
         );
 
     $this->actingAs($editor)->get(route('admin.users.index'))->assertForbidden();
@@ -40,7 +40,7 @@ test('admins can open the panel and the user list', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.role', 'admin')
-            ->where('adminMenu.groups', menuHasEntry('users'))
+            ->where('adminMenu', menuHasEntry('users'))
         );
 
     $this->actingAs($admin)->get(route('admin.users.index'))->assertOk();
@@ -54,7 +54,7 @@ test('the local environment grants panel access to users without a role', functi
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.role', null)
-            ->where('adminMenu.groups', menuHasEntry('users'))
+            ->where('adminMenu', menuHasEntry('users'))
         );
 
     $this->actingAs($user)->get(route('admin.users.index'))->assertOk();

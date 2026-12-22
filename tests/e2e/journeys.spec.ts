@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
     e2ePassword,
@@ -227,6 +228,35 @@ test.describe('administration', () => {
         expect(html).toMatch(
             new RegExp(`<link rel="canonical" href="[^"]*/${published.slug}"`),
         );
+        await page.close();
+    });
+
+    test('the sidebar opens the parent of the current sub-entry and passes axe', async ({
+        browser,
+    }) => {
+        const page = await signedInPage(browser, 'admin');
+        await page.goto('/admin/redirects/not-found');
+
+        const sidebar = page.locator('aside');
+        await expect(
+            sidebar.getByRole('button', { name: 'Submenu: Redirects' }),
+        ).toHaveAttribute('aria-expanded', 'true');
+        const current = sidebar.locator('[aria-current="page"]');
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveAttribute(
+            'href',
+            '/admin/redirects/not-found',
+        );
+        await expect(current).toBeInViewport();
+
+        // axe types its `page` from a newer playwright-core than the runner's.
+        type AxeOptions = ConstructorParameters<typeof AxeBuilder>[0];
+        const { violations } = await new AxeBuilder({
+            page,
+        } as unknown as AxeOptions)
+            .include('aside')
+            .analyze();
+        expect(violations).toEqual([]);
         await page.close();
     });
 

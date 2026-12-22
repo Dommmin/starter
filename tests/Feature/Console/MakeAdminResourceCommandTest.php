@@ -223,8 +223,11 @@ test('a failing write rolls back every file already written', function () {
         ->toThrow(RuntimeException::class, 'lang/de/admin.php changed while writing');
 
     expect(sandboxSnapshot($this->files, $this->sandbox))->toBe($before)
-        ->and($this->files->isDirectory("{$this->sandbox}/app/Models"))->toBeFalse()
-        ->and($this->files->isDirectory("{$this->sandbox}/app/Http"))->toBeFalse()
+        // Every directory the generator created is gone again.
+        ->and($this->files->directories("{$this->sandbox}/app"))->toBe(["{$this->sandbox}/app/Support"])
+        ->and($this->files->files("{$this->sandbox}/app"))->toBe([])
+        ->and($this->files->directories("{$this->sandbox}/app/Support"))->toBe(["{$this->sandbox}/app/Support/AdminMenu"])
+        ->and($this->files->files("{$this->sandbox}/app/Support"))->toBe([])
         ->and(collect($plan->changes)->filter(fn (PlannedChange $change) => $change->isNew())->count())->toBeGreaterThan(20);
 });
 

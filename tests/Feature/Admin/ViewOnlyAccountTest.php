@@ -55,6 +55,26 @@ test('a view-only account is offered no action the section routes refuse', funct
     'pages' => ['admin.pages.index', Permission::PagesViewAny, ['can.create', 'can.update', 'can.publish', 'can.delete']],
 ]);
 
+test('a view-only account may neither edit nor delete a row of the user list', function () {
+    $viewer = viewOnlyAccount(Permission::UsersViewAny);
+    $administrator = User::factory()->admin()->create();
+    // The newest account is listed first.
+    $target = User::factory()->create(['created_at' => now()->addMinute()]);
+
+    $this->actingAs($viewer)->get(route('admin.users.index'))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('items.0.id', $target->id)
+            ->where('items.0.role', null)
+            ->where('items.0.can.update', false)
+            ->where('items.0.can.delete', false));
+
+    $this->actingAs($administrator)->get(route('admin.users.index'))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('items.0.id', $target->id)
+            ->where('items.0.can.update', true)
+            ->where('items.0.can.delete', true));
+});
+
 test('creating does not imply updating on a list, and the create form stays editable', function (string $section, Permission $viewAny, Permission $create, Permission $update) {
     $creator = viewOnlyAccount($viewAny, $create);
 

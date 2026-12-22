@@ -18,8 +18,8 @@ vi.mock('@inertiajs/react', () => ({
                     id: 1,
                     name: 'Ada Lovelace',
                     email: 'ada@example.com',
-                    role: 'Sklep',
-                    roleLabel: 'Sklep',
+                    role: 'shop',
+                    roleLabel: 'Shop assistant',
                     verified: true,
                     isSelf: false,
                     createdAt: '2026-01-01T00:00:00Z',
@@ -33,7 +33,10 @@ vi.mock('@inertiajs/react', () => ({
                 sort: 'created_at',
                 direction: 'desc',
             },
-            roleOptions: [{ value: 'Sklep', label: 'Sklep' }],
+            roleOptions: [
+                { value: 'admin', label: 'Administrator' },
+                { value: 'shop', label: 'Shop assistant' },
+            ],
             can,
         },
     }),
@@ -236,5 +239,58 @@ describe('AdminUsersIndex', () => {
             'admin.users.actionCopyEmail',
             'admin.users.actionEmailUser',
         ]);
+    });
+
+    it('offers the filter exactly the roles the server sends', async () => {
+        const container = await render(<AdminUsersIndex />);
+        const label = Array.from(container.querySelectorAll('label')).find(
+            (node) => node.textContent === 'admin.users.filterRoleLabel',
+        );
+        const trigger = container.querySelector<HTMLButtonElement>(
+            `[id="${label?.htmlFor}"]`,
+        );
+
+        await act(async () => {
+            trigger?.focus();
+            trigger?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+            );
+        });
+
+        expect(
+            Array.from(document.querySelectorAll('[role="option"]')).map(
+                (option) => option.textContent,
+            ),
+        ).toEqual([
+            'admin.users.filterRoleAll',
+            'admin.users.role.none',
+            'Administrator',
+            'Shop assistant',
+        ]);
+    });
+
+    it('shows the role of an account as the server labels it', async () => {
+        const container = await render(<AdminUsersIndex />);
+
+        expect(container.querySelector('tbody')?.textContent).toContain(
+            'Shop assistant',
+        );
+        expect(container.querySelector('tbody')?.textContent).not.toContain(
+            'admin.users.role',
+        );
+    });
+
+    it.each([
+        { allowed: { update: true, delete: false }, action: 'actionEdit' },
+        { allowed: { update: false, delete: true }, action: 'actionDelete' },
+    ])('offers only $action when only that is allowed', async (row) => {
+        rowCan = row.allowed;
+        const container = await render(<AdminUsersIndex />);
+
+        expect(
+            (await menuLabels(container, 'admin.users.rowActionsLabel')).filter(
+                (label) => /action(Edit|Delete)$/.test(label ?? ''),
+            ),
+        ).toEqual([`admin.users.${row.action}`]);
     });
 });

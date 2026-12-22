@@ -20,6 +20,11 @@ class RoleOptionData extends Data
 
     public static function of(Role $role): self
     {
-        return new self($role->name, RoleLabel::of($role->name));
+        return self::named($role->name);
+    }
+
+    public static function named(string $name): self
+    {
+        return new self($name, RoleLabel::of($name));
     }
 }

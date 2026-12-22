@@ -31,7 +31,11 @@ class RoleRepository
      */
     public function names(): array
     {
-        return array_values($this->all()->map(fn (Role $role): string => $role->name)->all());
+        return array_values(Role::query()
+            ->where('guard_name', 'web')
+            ->pluck('name')
+            ->sortBy($this->order(...))
+            ->all());
     }
 
     /**
@@ -42,15 +46,23 @@ class RoleRepository
      */
     public function all(): Collection
     {
-        $builtIn = array_flip(array_column(UserRole::cases(), 'value'));
-
         return Role::query()
             ->where('guard_name', 'web')
             ->with('permissions')
             ->withCount('users')
             ->get()
-            ->sortBy(fn (Role $role): array => [$builtIn[$role->name] ?? count($builtIn), mb_strtolower($role->name)])
+            ->sortBy(fn (Role $role): array => $this->order($role->name))
             ->values()
             ->toBase();
+    }
+
+    /**
+     * @return array{int, string}
+     */
+    private function order(string $name): array
+    {
+        $builtIn = array_flip(array_column(UserRole::cases(), 'value'));
+
+        return [$builtIn[$name] ?? count($builtIn), mb_strtolower($name)];
     }
 }

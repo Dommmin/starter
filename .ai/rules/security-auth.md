@@ -18,7 +18,7 @@ Glob: `app/Http/Middleware/**`, `app/Policies/**`, `app/Actions/Fortify/**`, `ap
 - Cache uprawnień spatie żyje minutę (`config/permission.php`): to granica czasu, przez który odebrane uprawnienie może jeszcze działać po wyścigu z unieważnieniem. Nie wydłużaj jej.
 - Role przypisuj po modelu lub id, nie po nazwie z wejścia: nazwy ról własnych są dowolnym tekstem.
 - Konta: nie edytujesz ani nie usuwasz konta, które ma uprawnienie, którego sam nie masz (`GrantGuard::coversAccount`), i nie nadajesz takiej roli (`ResolveAssignableRole`). Porównuj surowe nazwy uprawnień, także spoza zamkniętego zestawu. Każda nowa operacja na cudzym koncie przechodzi przez `UserPolicy`.
-- Kolejność blokad: najpierw wiersze `users` (`LockAccounts`), potem wiersze ról.
+- Kolejność blokad: najpierw wiersze `users` po id (`LockAccounts`; przy odbieraniu roli `admin` razem z pozostałymi administratorami), potem wiersze ról.
 - Nie dodawaj dowolnych uprawnień spoza zamkniętego zestawu bez osobnej decyzji właściciela.
 
 ## Auth i sesje

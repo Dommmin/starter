@@ -312,7 +312,7 @@ test('reserved and duplicate names are rejected', function (string $name) {
 
     expect(roleMatrix())->toBe($before);
 })->with([
-    'Admin', 'EDITOR', 'viewer', 'none', 'Administrator', 'redaktor', 'Betrachter (nur lesen)',
+    'Admin', 'EDITOR', 'viewer', 'none', 'all', 'ALL', 'Administrator', 'redaktor', 'Betrachter (nur lesen)',
     'Podgląd (tylko odczyt)', 'PODGLĄD (TYLKO ODCZYT)', 'Brak  dostępu do panelu', 'no panel access',
     'sklep', ' SKLEP ', 'ŁÓDŹ', 'a', str_repeat('a', 51), "Ad\u{200B}min",
 ]);

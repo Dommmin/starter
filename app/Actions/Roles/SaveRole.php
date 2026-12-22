@@ -153,7 +153,8 @@ class SaveRole
      */
     private function reservedNames(): array
     {
-        $names = [...self::RESERVED, ...array_column(UserRole::cases(), 'value')];
+        // `all` is the value of the list filter that means every role.
+        $names = ['all', ...self::RESERVED, ...array_column(UserRole::cases(), 'value')];
 
         foreach (self::LOCALES as $locale) {
             foreach (self::RESERVED as $reserved) {

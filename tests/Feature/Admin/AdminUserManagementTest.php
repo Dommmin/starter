@@ -512,3 +512,111 @@ test('the last administrator cannot be moved to a custom role', function () {
 
     expect($onlyAdmin->refresh()->role)->toBe('admin');
 });
+
+/**
+ * The statements the callback runs, in order.
+ *
+ * @return list<string>
+ */
+function statementsOf(Closure $callback): array
+{
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $callback();
+    DB::disableQueryLog();
+
+    return array_column(DB::getQueryLog(), 'query');
+}
+
+/**
+ * The ids of the first lock of `users` rows of an account change. Keys are
+ * written into the statement itself, on every database engine.
+ *
+ * @param  list<string>  $statements
+ * @return list<int>
+ */
+function lockedAccountIds(array $statements): array
+{
+    foreach ($statements as $statement) {
+        if (preg_match('/from .users. where .users.\..id. in \(([\d, ]+)\) order by .id./', $statement, $found) === 1) {
+            return array_map(intval(...), explode(', ', $found[1]));
+        }
+    }
+
+    return [];
+}
+
+/**
+ * Whether the statements looked for the holders of the administrator role,
+ * as the last-administrator guard does.
+ *
+ * @param  list<string>  $statements
+ */
+function lookedForAdministrators(array $statements): bool
+{
+    return collect($statements)->contains(
+        fn (string $statement): bool => preg_match('/from .users. where exists \(select \* from .roles./', $statement) === 1,
+    );
+}
+
+test('changing an ordinary account locks only the actor and that account', function (Closure $change) {
+    $other = User::factory()->admin()->create();
+    $actor = User::factory()->admin()->create();
+    $target = User::factory()->editor()->create();
+
+    $statements = statementsOf(fn () => $change($actor, $target));
+
+    expect(lockedAccountIds($statements))->toEqualCanonicalizing([$actor->id, $target->id])
+        ->and(lookedForAdministrators($statements))->toBeFalse();
+})->with([
+    'deletion' => [fn (User $actor, User $target) => app(DeleteUser::class)->handle($actor, $target)],
+    'role change' => [fn (User $actor, User $target) => app(UpdateUser::class)
+        ->handle($actor, $target, $target->name, $target->email, 'viewer', $target->updated_at->toIso8601String())],
+]);
+
+test('removing an administrator locks every administrator in one statement, by id', function (Closure $change) {
+    $target = User::factory()->admin()->create();
+    $bystander = User::factory()->editor()->create();
+    $other = User::factory()->admin()->create();
+    $actor = User::factory()->admin()->create();
+
+    $statements = statementsOf(fn () => $change($actor, $target));
+
+    expect(lockedAccountIds($statements))->toEqualCanonicalizing([$target->id, $other->id, $actor->id])
+        ->and(lookedForAdministrators($statements))->toBeTrue();
+})->with([
+    'deletion' => [fn (User $actor, User $target) => app(DeleteUser::class)->handle($actor, $target)],
+    'demotion' => [fn (User $actor, User $target) => app(UpdateUser::class)
+        ->handle($actor, $target, $target->name, $target->email, 'viewer', $target->updated_at->toIso8601String())],
+]);
+
+test('the shared account carries neither its roles nor its permissions', function (string $routeName) {
+    $manager = accountManager();
+    $manager->givePermissionTo('tags.view_any');
+    $target = User::factory()->create();
+
+    $this->actingAs($manager)->get(route($routeName, $routeName === 'admin.users.edit' ? $target : []))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('auth.user.role', 'Manager')
+            ->missing('auth.user.roles')
+            ->missing('auth.user.permissions'));
+})->with(['admin.users.index', 'admin.users.create', 'admin.users.edit']);
+
+test('a built-in role is shared with its label in the language of the panel', function () {
+    $admin = User::factory()->admin()->create(['admin_locale' => 'pl']);
+
+    $this->actingAs($admin)->get(route('admin.users.index'))->assertInertia(fn (Assert $inertia) => $inertia
+        ->where('auth.user.role', 'admin')
+        ->where('auth.user.roleLabel', trans('admin.users.role.admin', [], 'pl')));
+});
+
+test('the list reads the role names once', function () {
+    $admin = User::factory()->admin()->create();
+
+    $statements = statementsOf(fn () => $this->actingAs($admin)->get(route('admin.users.index'))->assertOk());
+
+    expect(array_values(array_filter(
+        $statements,
+        fn (string $statement): bool => preg_match('/^select .name. from .roles./', $statement) === 1,
+    )))->toHaveCount(1);
+});

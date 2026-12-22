@@ -6,10 +6,8 @@ use App\Data\Admin\Users\RoleOptionData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ListAdminUsersRequest;
 use App\Models\User;
-use App\Repositories\Roles\RoleRepository;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Permission\Models\Role;
 
 class UserIndexController extends Controller
 {
@@ -17,7 +15,7 @@ class UserIndexController extends Controller
      * Display a searchable, sortable, filtered, paginated list of platform
      * users with their role.
      */
-    public function index(ListAdminUsersRequest $request, RoleRepository $roles): Response
+    public function index(ListAdminUsersRequest $request): Response
     {
         $listQuery = $request->listQuery();
         $validated = $request->validated();
@@ -46,7 +44,7 @@ class UserIndexController extends Controller
                 ],
                 $validated,
             ),
-            'roleOptions' => $roles->all()->map(fn (Role $role): RoleOptionData => RoleOptionData::of($role))->all(),
+            'roleOptions' => array_map(RoleOptionData::named(...), $request->roleNames()),
             'can' => [
                 'create' => $actor->can('create', User::class),
             ],

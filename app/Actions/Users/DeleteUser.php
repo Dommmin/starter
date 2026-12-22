@@ -31,13 +31,17 @@ class DeleteUser
      */
     public function handle(User $actor, User $user): void
     {
-        DB::transaction(function () use ($actor, $user): void {
+        $administrators = $this->guardLastAdministrator->rowsToLock($user);
+
+        DB::transaction(function () use ($actor, $user, $administrators): void {
             /** @var User $locked */
-            $locked = $this->lockAccounts->handle($actor, $user);
+            $locked = $this->lockAccounts->handle($actor, $user, $administrators);
 
             Gate::forUser($actor)->authorize('delete', $locked);
 
-            $this->guardLastAdministrator->handle($locked, 'user');
+            if ($this->guardLastAdministrator->holds($locked)) {
+                $this->guardLastAdministrator->handle($locked, 'user');
+            }
 
             $this->audit->handle(AuditAction::UserDeleted, $locked, $actor, [
                 'role' => RecordAuditEvent::change($locked->panelRoleName(), null),

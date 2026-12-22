@@ -15,12 +15,13 @@ class LockAccounts
     /**
      * @param  User|null  $actor  Null when the change comes from the console.
      * @param  User|null  $target  Null when the account does not exist yet.
+     * @param  array<int, int>  $others  Further rows the caller's checks need, such as the administrators.
      * @return User|null The target as it is now.
      */
-    public function handle(?User $actor, ?User $target = null): ?User
+    public function handle(?User $actor, ?User $target = null, array $others = []): ?User
     {
         User::query()
-            ->whereKey(array_filter([$actor?->getKey(), $target?->getKey()]))
+            ->whereKey(array_values(array_unique(array_filter([$actor?->getKey(), $target?->getKey(), ...$others]))))
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['id']);

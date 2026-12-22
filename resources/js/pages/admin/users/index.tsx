@@ -137,10 +137,7 @@ export default function AdminUsersIndex() {
                                 value: 'none',
                                 label: t('admin.users.role.none'),
                             },
-                            ...roleOptions.filter(
-                                ({ value }) =>
-                                    value !== 'all' && value !== 'none',
-                            ),
+                            ...roleOptions,
                         ],
                     },
                     {

@@ -35,10 +35,12 @@ class UpdateUser
     public function handle(User $actor, User $user, string $name, string $email, ?string $role, string $expectedUpdatedAt): User
     {
         $emailChanged = false;
+        // Only a change that may take the administrator role away needs them.
+        $administrators = $role === UserRole::Admin->value ? [] : $this->guardLastAdministrator->rowsToLock($user);
 
-        $user = DB::transaction(function () use ($actor, $user, $name, $email, $role, $expectedUpdatedAt, &$emailChanged): User {
+        $user = DB::transaction(function () use ($actor, $user, $name, $email, $role, $expectedUpdatedAt, $administrators, &$emailChanged): User {
             /** @var User $locked */
-            $locked = $this->lockAccounts->handle($actor, $user);
+            $locked = $this->lockAccounts->handle($actor, $user, $administrators);
 
             Gate::forUser($actor)->authorize('update', $locked);
 

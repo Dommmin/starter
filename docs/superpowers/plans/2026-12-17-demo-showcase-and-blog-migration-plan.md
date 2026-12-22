@@ -453,12 +453,24 @@ Repozytorium `starter-demos`, wszystkie gałęzie lokalne od `origin/main` (`4d6
   wpisy w zestawach, `BOOKING_URL` (konto Cal.com/Calendly po stronie człowieka), mapa na stronie Kontakt
   (propozycja DS). Do wypchnięcia i PR: cztery gałęzie (dwie z etapu B, galeria, spec startera).
 
-### Task C2: Publiczna prezentacja panelu
+### Task C2: Publiczna prezentacja panelu (wynik 2026-12-22)
 
-- [ ] Zdecydować z człowiekiem: (a) galeria zrzutów na stronie oferty, (b) żywy panel w trybie
-  `APP_DEMO` z zapisem zablokowanym (istnieje `BlockChangesInDemo`; ostrzeżenie z README: `APP_DEMO` loguje
-  każdego jako admina — nigdy na stronie klienta), (c) krótkie nagranie. Rekomendacja: (a)+(c) publicznie,
-  (b) tylko na wejściu z linkiem logowania dla klienta w trakcie rozmowy.
+- [x] Decyzja (2026-12-22): **(a) galeria jako podstrona w blogu** (`dominik-dev`), (c) nagranie później,
+  (b) żywy panel w trybie `APP_DEMO` bez zmian w kodzie: `BlockChangesInDemo` blokuje zapis, a
+  `DemoLoginController` loguje jako przykładowego administratora (link da się wyłączyć w panelu, D6).
+  Pokazywany tylko na rozmowie z klientem, nigdy publicznie (README: `APP_DEMO` loguje każdego jako admina).
+- [x] Zestaw do wklejenia w panelu bloga (bez zmian w kodzie i bazie bloga): `starter-demos`, gałąź
+  `docs/panel-gallery`, commit `55dfde4` — `docs/panel-gallery/web-forma/` (8 ekranów × jasny/ciemny,
+  1440 px, WebP, 840 KB) i `strona-panel.md` z treścią; pełne zrzuty `forma-pl-screen/` (52 PNG).
+- Zmiany względem pierwszej wersji galerii: polski interfejs, konto „Administrator” zamiast „E2E Admin”,
+  ujęcia na wysokość ekranu (bez artefaktów zrzutu całej strony), ekrany „Usługi” i „Realizacje” zamiast
+  „Użytkownicy” i „Audyt” (konta e2e i szum wpisów), pulpit pominięty (ostrzeżenia środowiska).
+- Starter: `feat/demo-panel-gallery`, commit `d2a9370e` — `app:e2e-prepare --admin-name/--admin-locale`
+  (z testem, 14 zielonych), tryb `E2E_PANEL_VIEWPORT=1`, locatory PL/EN, `E2E_ADMIN_ARGS` w Makefile.
+  Nie uruchomione: pełne `make check` i `make e2e`.
+- **Zostaje:** wklejenie strony w panelu bloga (człowiek), oglądnięcie pozostałych 14 obrazów, zestawy
+  pozostałych czterech dem w tym trybie, ujęcie 390 px, nagranie (c). Menu boczne w zrzutach pokazuje
+  pozycje bloga (Artykuły, Serie), bo zestawy nie mają wpisów.
 
 ---
 

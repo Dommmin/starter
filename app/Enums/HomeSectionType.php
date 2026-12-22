@@ -23,16 +23,16 @@ use Spatie\LaravelData\Data;
 enum HomeSectionType: string
 {
     case Hero = 'hero';
+    case Services = 'services';
     case Features = 'features';
-    case Faq = 'faq';
-    case Testimonials = 'testimonials';
-    case LatestArticles = 'latest_articles';
-    case Contact = 'contact';
-    case Cta = 'cta';
     case Portfolio = 'portfolio';
     case Team = 'team';
     case Pricing = 'pricing';
-    case Services = 'services';
+    case Testimonials = 'testimonials';
+    case LatestArticles = 'latest_articles';
+    case Faq = 'faq';
+    case Contact = 'contact';
+    case Cta = 'cta';
 
     /**
      * False when the module that provides the content is turned off.

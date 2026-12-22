@@ -83,7 +83,7 @@ test('a resource nobody owns is not deletable by an editor', function () {
 test('assigning a role replaces the previous one', function () {
     $user = User::factory()->admin()->create();
 
-    app(AssignUserRole::class)->handle($user, UserRole::Editor, null);
+    app(AssignUserRole::class)->handle($user, UserRole::Editor->value, null);
 
     expect($user->fresh()->panelRole())->toBe(UserRole::Editor)
         ->and($user->fresh()->getRoleNames()->all())->toBe([UserRole::Editor->value]);

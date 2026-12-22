@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\AccountInvitation;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     Notification::fake();
@@ -21,7 +22,7 @@ test('the command creates a verified administrator with the entered password and
 
     $user = User::query()->where('email', 'owner@example.com')->sole();
 
-    expect($user->role)->toBe(UserRole::Admin)
+    expect($user->role)->toBe(UserRole::Admin->value)
         ->and($user->email_verified_at)->not->toBeNull()
         ->and(Hash::check('synthetic-Passw0rd!', $user->password))->toBeTrue()
         ->and(AuditLog::query()->where('action', AuditAction::UserCreated->value)->count())->toBe(1);
@@ -36,7 +37,7 @@ test('without a password the command sends the invitation', function () {
 
     $user = User::query()->where('email', 'editor@example.com')->sole();
 
-    expect($user->role)->toBe(UserRole::Editor)
+    expect($user->role)->toBe(UserRole::Editor->value)
         ->and($user->email_verified_at)->toBeNull();
 
     Notification::assertSentTo($user, AccountInvitation::class);
@@ -62,3 +63,12 @@ test('the command refuses invalid input without creating an account', function (
     'mismatched password' => [['email' => 'new@example.com', '--password' => true], 'synthetic-Passw0rd!', 'other-Passw0rd!'],
     'short password' => [['email' => 'new@example.com', '--password' => true], 'short', 'short'],
 ]);
+
+test('the command creates an account with a custom role', function () {
+    Role::create(['name' => 'Sklep'])->syncPermissions(['panel.access', 'tags.view_any']);
+
+    $this->artisan('app:create-user', ['email' => 'seller@example.test', '--name' => 'Seller', '--role' => 'Sklep'])
+        ->assertSuccessful();
+
+    expect(User::query()->where('email', 'seller@example.test')->sole()->role)->toBe('Sklep');
+});

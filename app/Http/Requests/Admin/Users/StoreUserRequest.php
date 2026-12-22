@@ -3,10 +3,8 @@
 namespace App\Http\Requests\Admin\Users;
 
 use App\Concerns\ProfileValidationRules;
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
@@ -26,12 +24,13 @@ class StoreUserRequest extends FormRequest
     {
         return [
             ...$this->profileRules(),
-            'role' => ['nullable', Rule::enum(UserRole::class)],
+            // Which roles the actor may assign is decided by the action, under lock.
+            'role' => ['nullable', 'string', 'max:255'],
         ];
     }
 
-    public function role(): ?UserRole
+    public function role(): ?string
     {
-        return $this->enum('role', UserRole::class);
+        return $this->filled('role') ? $this->string('role')->toString() : null;
     }
 }

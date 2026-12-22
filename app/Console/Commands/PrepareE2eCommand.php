@@ -66,8 +66,8 @@ class PrepareE2eCommand extends Command
         );
         $editor = $this->prepareUser((string) config('e2e.editor_email'), 'E2E Editor', $password);
 
-        $assignUserRole->handle($admin, UserRole::Admin, actor: null);
-        $assignUserRole->handle($editor, UserRole::Editor, actor: null);
+        $assignUserRole->handle($admin, UserRole::Admin->value, actor: null);
+        $assignUserRole->handle($editor, UserRole::Editor->value, actor: null);
 
         if ($this->option('accounts-only')) {
             $this->info(sprintf('E2E accounts ready (%s, %s); content left as it was.', $admin->email, $editor->email));

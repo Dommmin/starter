@@ -27,21 +27,24 @@ type UserRow = {
     id: number;
     name: string;
     email: string;
-    role: App.Enums.UserRole | null;
+    role: string | null;
+    roleLabel: string | null;
     verified: boolean;
     isSelf: boolean;
     createdAt: string | null;
+    can: { update: boolean; delete: boolean };
 };
 
 type AdminUsersPageProps = {
     items: UserRow[];
     pagination: ResourceListPagination;
     filters: ResourceListFilters;
-    can: { create: boolean; update: boolean; delete: boolean };
+    roleOptions: App.Data.Admin.Users.RoleOptionData[];
+    can: { create: boolean };
 };
 
 export default function AdminUsersIndex() {
-    const { items, pagination, filters, can } =
+    const { items, pagination, filters, roleOptions, can } =
         usePage<AdminUsersPageProps>().props;
     const { t, formatDate } = useTranslation();
     const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
@@ -130,12 +133,14 @@ export default function AdminUsersIndex() {
                                 value: 'all',
                                 label: t('admin.users.filterRoleAll'),
                             },
-                            ...(
-                                ['none', 'admin', 'editor', 'viewer'] as const
-                            ).map((value) => ({
-                                value,
-                                label: t(`admin.users.role.${value}`),
-                            })),
+                            {
+                                value: 'none',
+                                label: t('admin.users.role.none'),
+                            },
+                            ...roleOptions.filter(
+                                ({ value }) =>
+                                    value !== 'all' && value !== 'none',
+                            ),
                         ],
                     },
                     {
@@ -179,7 +184,7 @@ export default function AdminUsersIndex() {
                         label: t('admin.users.columnRole'),
                         render: (row) => (
                             <Badge tone={row.role ? 'primary' : 'outline'}>
-                                {t(`admin.users.role.${row.role ?? 'none'}`)}
+                                {row.roleLabel ?? t('admin.users.role.none')}
                             </Badge>
                         ),
                     },
@@ -208,7 +213,7 @@ export default function AdminUsersIndex() {
                     label: (row) =>
                         t('admin.users.rowActionsLabel', { name: row.name }),
                     items: (row) => [
-                        ...(can.update
+                        ...(row.can.update
                             ? [
                                   {
                                       id: 'edit',
@@ -234,7 +239,7 @@ export default function AdminUsersIndex() {
                                 window.location.assign(`mailto:${row.email}`);
                             },
                         },
-                        ...(row.isSelf || !can.delete
+                        ...(!row.can.delete
                             ? []
                             : [
                                   {

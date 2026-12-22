@@ -12,6 +12,29 @@ use Spatie\Permission\Models\Role;
 class RoleRepository
 {
     /**
+     * The role with exactly this name, locked until the transaction ends.
+     * MySQL compares names without regard to letter case, so the exact match
+     * is made here.
+     */
+    public function findByNameForUpdate(string $name): ?Role
+    {
+        return Role::query()
+            ->where('guard_name', 'web')
+            ->where('name', $name)
+            ->lockForUpdate()
+            ->get()
+            ->first(fn (Role $role): bool => $role->name === $name);
+    }
+
+    /**
+     * @return list<string> Built-in roles first, then the others by name.
+     */
+    public function names(): array
+    {
+        return array_values($this->all()->map(fn (Role $role): string => $role->name)->all());
+    }
+
+    /**
      * Built-in roles first, in the order of the enum, then the others by name;
      * with permissions and the number of accounts.
      *

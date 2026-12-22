@@ -312,6 +312,17 @@ test('reserved and duplicate names are rejected', function (string $name) {
     'sklep', ' SKLEP ', 'ŁÓDŹ', 'a', str_repeat('a', 51), "Ad\u{200B}min",
 ]);
 
+test('a name with the list separator of role checks is rejected', function () {
+    $admin = User::factory()->admin()->create();
+    $before = roleMatrix();
+
+    asConfirmed($admin)
+        ->post(route('admin.roles.store'), ['name' => 'Shop|admin', 'permissions' => ['tags.view_any']])
+        ->assertSessionHasErrors(['name' => __('admin.roles.nameSeparator')]);
+
+    expect(roleMatrix())->toBe($before);
+});
+
 test('a role keeps its own name in another letter case', function () {
     $admin = User::factory()->admin()->create();
     $role = panelRole('Sklep', ['tags.view_any']);

@@ -3,20 +3,17 @@
 namespace App\Console\Commands;
 
 use App\Actions\Users\AssignUserRole;
-use App\Enums\UserRole;
+use App\Concerns\ResolvesRoleArgument;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('app:user-role {email : The e-mail address of the user} {role? : The role to assign (admin|editor|viewer|none)}')]
+#[Signature('app:user-role {email : The e-mail address of the user} {role? : The role to assign (admin|editor|viewer|none or the exact name of a panel role)}')]
 #[Description('Assign or revoke the administration panel role of a user')]
 class UserRoleCommand extends Command
 {
-    /**
-     * The value that revokes the current role.
-     */
-    private const string NO_ROLE = 'none';
+    use ResolvesRoleArgument;
 
     /**
      * Execute the console command.
@@ -26,13 +23,9 @@ class UserRoleCommand extends Command
         $emailArgument = $this->argument('email');
         $roleArgument = $this->argument('role');
         $email = $emailArgument;
-        $roleInput = strtolower(is_string($roleArgument) ? $roleArgument : self::NO_ROLE);
+        $role = $this->resolveRole(is_string($roleArgument) ? $roleArgument : self::NO_ROLE);
 
-        $allowedRoles = [...array_column(UserRole::cases(), 'value'), self::NO_ROLE];
-
-        if (! in_array($roleInput, $allowedRoles, true)) {
-            $this->error(sprintf('Unknown role "%s". Allowed values: %s.', $roleInput, implode(', ', $allowedRoles)));
-
+        if ($role === false) {
             return self::INVALID;
         }
 
@@ -44,13 +37,11 @@ class UserRoleCommand extends Command
             return self::FAILURE;
         }
 
-        $role = $roleInput === self::NO_ROLE ? null : UserRole::from($roleInput);
-
         $assignUserRole->handle($user, $role, actor: null);
 
         $this->info($role === null
             ? sprintf('Role revoked from %s.', $user->email)
-            : sprintf('Role "%s" assigned to %s.', $role->value, $user->email));
+            : sprintf('Role "%s" assigned to %s.', $role, $user->email));
 
         return self::SUCCESS;
     }

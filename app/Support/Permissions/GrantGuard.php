@@ -31,12 +31,25 @@ class GrantGuard
     }
 
     /**
+     * Whether the actor holds everything the account holds, from its role and
+     * given directly. Names outside the closed set count too: code may still
+     * check them.
+     */
+    public function coversAccount(User $actor, User $account): bool
+    {
+        return $this->covers($actor, $this->held($account));
+    }
+
+    /**
      * The names of the effective permissions of the account.
      *
      * @return list<string>
      */
     public function held(User $actor): array
     {
+        // Explicit, so models of a list do not trip the lazy loading guard.
+        $actor->loadMissing('permissions', 'roles.permissions');
+
         return array_values($actor->getAllPermissions()
             ->map(fn (Permission $permission): string => $permission->name)
             ->all());

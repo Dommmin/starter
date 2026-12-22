@@ -16,6 +16,8 @@ Glob: `app/Http/Middleware/**`, `app/Policies/**`, `app/Actions/Fortify/**`, `ap
 - Zestaw uprawnień jest zamknięty w `App\Enums\Permission`; zasoby z `app:make-resource` rejestrują się w `config/permissions.php`. Po zmianie któregokolwiek z tych miejsc uruchom `RolePermissionSeeder`.
 - Role własne tworzy się w panelu (decyzja właściciela 2026-12-22): `roles.manage` ma `admin`, także klient może tworzyć role, ale nikt nie nadaje więcej, niż sam ma (`GrantGuard::covers` na efektywnych uprawnieniach, bez wyjątków dla nazw ról). Role wbudowane i rola aktora są tylko do odczytu. Zasady egzekwują akcje `SaveRole`/`DeleteRole`, nie tylko request i policy.
 - Role przypisuj po modelu lub id, nie po nazwie z wejścia: nazwy ról własnych są dowolnym tekstem.
+- Konta: nie edytujesz ani nie usuwasz konta, które ma uprawnienie, którego sam nie masz (`GrantGuard::coversAccount`), i nie nadajesz takiej roli (`ResolveAssignableRole`). Porównuj surowe nazwy uprawnień, także spoza zamkniętego zestawu. Każda nowa operacja na cudzym koncie przechodzi przez `UserPolicy`.
+- Kolejność blokad: najpierw wiersze `users` (`LockAccounts`), potem wiersze ról.
 - Nie dodawaj dowolnych uprawnień spoza zamkniętego zestawu bez osobnej decyzji właściciela.
 
 ## Auth i sesje

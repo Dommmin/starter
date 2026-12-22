@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\UserRole;
+use App\Repositories\Roles\RoleRepository;
 use App\Support\Listing\ListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,6 +24,9 @@ class ListAdminUsersRequest extends FormRequest
      */
     public function listQuery(): ListQuery
     {
+        // A panel role named like one of the two fixed values is left out.
+        $roles = array_values(array_diff(app(RoleRepository::class)->names(), ['all', 'none']));
+
         return ListQuery::make()
             ->searchable('name', 'email')
             ->sortable(['name', 'email', 'created_at'], default: 'created_at', defaultDirection: 'desc')
@@ -34,7 +37,7 @@ class ListAdminUsersRequest extends FormRequest
                     default => null,
                 };
             })
-            ->filter('role', ['all', 'none', ...array_column(UserRole::cases(), 'value')], default: 'all', apply: function (Builder $query, string $value): void {
+            ->filter('role', ['all', 'none', ...$roles], default: 'all', apply: function (Builder $query, string $value): void {
                 match ($value) {
                     'all' => null,
                     'none' => $query->doesntHave('roles'),

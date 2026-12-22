@@ -4,16 +4,18 @@ namespace App\Actions\Users;
 
 use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
-use App\Enums\UserRole;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
 /**
  * Create an account on behalf of an administrator (or the console): an
- * unusable random password, the chosen panel role (or none) and
+ * unusable random password, the chosen role (or none) and
  * `user.created` in the audit log, all in one transaction. The invitation
  * with a set-password link is queued after the commit; nobody sets or sees
  * a password. Only the console may pass a password instead (a server
@@ -21,15 +23,29 @@ use SensitiveParameter;
  */
 class CreateUser
 {
-    public function __construct(private readonly RecordAuditEvent $audit) {}
+    public function __construct(
+        private readonly LockAccounts $lockAccounts,
+        private readonly ResolveAssignableRole $resolveRole,
+        private readonly RecordAuditEvent $audit,
+    ) {}
 
     /**
      * @param  User|null  $actor  Null when the account is created from the console.
+     * @param  string|null  $role  Exact name of a built-in or panel role.
      * @param  string|null  $password  Console only: a validated password chosen by the operator.
+     *
+     * @throws AuthorizationException When the actor may not create accounts.
+     * @throws ValidationException When the role cannot be assigned (`role`).
      */
-    public function handle(?User $actor, string $name, string $email, ?UserRole $role, #[SensitiveParameter] ?string $password = null): User
+    public function handle(?User $actor, string $name, string $email, ?string $role, #[SensitiveParameter] ?string $password = null): User
     {
         $user = DB::transaction(function () use ($actor, $name, $email, $role, $password): User {
+            $this->lockAccounts->handle($actor);
+
+            if ($actor !== null) {
+                Gate::forUser($actor)->authorize('create', User::class);
+            }
+
             $user = User::query()->create([
                 'name' => $name,
                 'email' => $email,
@@ -41,13 +57,13 @@ class CreateUser
             }
 
             if ($role !== null) {
-                $user->assignRole($role->value);
+                $user->assignRole($this->resolveRole->handle($actor, $role));
             }
 
             $this->audit->handle(AuditAction::UserCreated, $user, $actor, [
                 'name' => RecordAuditEvent::redacted(),
                 'email' => RecordAuditEvent::redacted(),
-                'role' => RecordAuditEvent::change(null, $role?->value),
+                'role' => RecordAuditEvent::change(null, $role),
             ]);
 
             return $user;

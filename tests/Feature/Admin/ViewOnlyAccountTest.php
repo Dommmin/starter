@@ -44,7 +44,7 @@ test('a view-only account is offered no action the section routes refuse', funct
             }
         });
 })->with([
-    'users' => ['admin.users.index', Permission::UsersViewAny, ['can.create', 'can.update', 'can.delete']],
+    'users' => ['admin.users.index', Permission::UsersViewAny, ['can.create']],
     'redirects' => ['admin.redirects.index', Permission::RedirectsViewAny, ['can.create', 'can.update', 'can.delete', 'can.import']],
     'contact forms' => ['admin.contact-forms.index', Permission::ContactFormsViewAny, ['canCreate', 'canUpdate']],
     'newsletter' => ['admin.newsletter.index', Permission::NewsletterViewAny, ['can.export', 'can.updateSettings', 'can.delete']],

@@ -38,8 +38,8 @@ test('the command prepares verified synthetic admin and editor accounts without 
     $admin = User::query()->where('email', 'e2e-admin@example.test')->sole();
     $editor = User::query()->where('email', 'e2e-editor@example.test')->sole();
 
-    expect($admin->role)->toBe(UserRole::Admin)
-        ->and($editor->role)->toBe(UserRole::Editor)
+    expect($admin->role)->toBe(UserRole::Admin->value)
+        ->and($editor->role)->toBe(UserRole::Editor->value)
         ->and(Hash::check('synthetic-e2e-password', $admin->password))->toBeTrue()
         ->and(Hash::check('synthetic-e2e-password', $editor->password))->toBeTrue()
         ->and($admin->email_verified_at)->not->toBeNull()
@@ -53,8 +53,8 @@ test('accounts-only prepares the two accounts and leaves the content of a demo a
 
     $this->artisan('app:e2e-prepare --accounts-only')->assertSuccessful();
 
-    expect(User::query()->where('email', 'e2e-admin@example.test')->sole()->role)->toBe(UserRole::Admin)
-        ->and(User::query()->where('email', 'e2e-editor@example.test')->sole()->role)->toBe(UserRole::Editor)
+    expect(User::query()->where('email', 'e2e-admin@example.test')->sole()->role)->toBe(UserRole::Admin->value)
+        ->and(User::query()->where('email', 'e2e-editor@example.test')->sole()->role)->toBe(UserRole::Editor->value)
         ->and(User::query()->where('email', 'e2e-reader@example.test')->exists())->toBeFalse()
         ->and(Page::query()->whereKey($page->id)->exists())->toBeTrue()
         ->and(HomeSection::query()->count())->toBe($sectionsBefore);

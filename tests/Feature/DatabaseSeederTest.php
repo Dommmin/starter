@@ -103,7 +103,7 @@ test('the local seed gives every admin list two pages and every state to review'
         ->and(MenuItem::query()->whereNotNull('parent_id')->distinct()->pluck('locale')->all())->toEqualCanonicalizing(['en', 'pl', 'de'])
         ->and(User::query()->has('roles')->get()->map(fn (User $user): ?UserRole => $user->panelRole())->filter()->unique()->values()->all())->toEqualCanonicalizing(UserRole::cases())
         ->and(User::query()->doesntHave('roles')->exists())->toBeTrue()
-        ->and($mfa->role)->toBe(UserRole::Admin)
+        ->and($mfa->role)->toBe(UserRole::Admin->value)
         ->and($mfa->two_factor_confirmed_at)->not->toBeNull()
         ->and(decrypt((string) $mfa->two_factor_secret))->toBe(DemoUserSeeder::TWO_FACTOR_SECRET)
         ->and(PageSlugRedirect::query()->count())->toBe(count(PageSeeder::REDIRECTS))

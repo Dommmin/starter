@@ -352,6 +352,8 @@ return [
         'conflict' => 'Dieser Benutzer wurde nach dem Öffnen des Formulars von jemand anderem geändert. Laden Sie neu und übernehmen Sie Ihre Änderungen erneut.',
         'lastAdministrator' => 'Mindestens ein Administrator muss bestehen bleiben.',
         'cannotChangeOwnRole' => 'Sie können Ihre eigene Rolle nicht ändern.',
+        'roleNotAllowed' => 'Diese Rolle gewährt mehr als Ihre eigenen Berechtigungen.',
+        'roleMissing' => 'Diese Rolle gibt es nicht mehr. Laden Sie die Seite neu und versuchen Sie es erneut.',
         'unsavedChanges' => 'Sie haben ungespeicherte Änderungen. Seite trotzdem verlassen?',
     ],
 
@@ -362,6 +364,7 @@ return [
         'deleted' => 'Rolle gelöscht.',
         'nameLength' => 'Der Rollenname muss 2 bis 50 Zeichen lang sein.',
         'nameCharacters' => 'Der Rollenname enthält Zeichen, die nicht angezeigt werden können.',
+        'nameSeparator' => 'Der Rollenname darf das Zeichen „|“ nicht enthalten.',
         'nameReserved' => 'Dieser Name ist reserviert. Wählen Sie einen anderen.',
         'nameTaken' => 'Eine Rolle mit diesem Namen existiert bereits.',
         'permissionsUnknown' => 'Die Auswahl enthält unbekannte Berechtigungen. Laden Sie die Seite neu und versuchen Sie es erneut.',

@@ -7,7 +7,8 @@ import AdminUsersIndex from './index';
 
 const getMock = vi.fn();
 
-let can = { create: true, update: true, delete: true };
+let can = { create: true };
+let rowCan = { update: true, delete: true };
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
@@ -17,10 +18,12 @@ vi.mock('@inertiajs/react', () => ({
                     id: 1,
                     name: 'Ada Lovelace',
                     email: 'ada@example.com',
-                    role: 'editor',
+                    role: 'Sklep',
+                    roleLabel: 'Sklep',
                     verified: true,
                     isSelf: false,
                     createdAt: '2026-01-01T00:00:00Z',
+                    can: rowCan,
                 },
             ],
             pagination: { page: 1, totalPages: 1, total: 1, perPage: 10 },
@@ -30,6 +33,7 @@ vi.mock('@inertiajs/react', () => ({
                 sort: 'created_at',
                 direction: 'desc',
             },
+            roleOptions: [{ value: 'Sklep', label: 'Sklep' }],
             can,
         },
     }),
@@ -222,7 +226,8 @@ describe('AdminUsersIndex', () => {
     });
 
     it('offers editing and deleting only with the abilities', async () => {
-        can = { create: false, update: false, delete: false };
+        can = { create: false };
+        rowCan = { update: false, delete: false };
         const container = await render(<AdminUsersIndex />);
 
         expect(

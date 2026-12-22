@@ -352,6 +352,8 @@ return [
         'conflict' => 'This user was changed by someone else after you opened the form. Reload it and apply your changes again.',
         'lastAdministrator' => 'At least one administrator must remain.',
         'cannotChangeOwnRole' => 'You cannot change your own role.',
+        'roleNotAllowed' => 'This role grants more than your own permissions.',
+        'roleMissing' => 'This role no longer exists. Reload the page and try again.',
         'unsavedChanges' => 'You have unsaved changes. Leave this page anyway?',
     ],
 
@@ -362,6 +364,7 @@ return [
         'deleted' => 'Role deleted.',
         'nameLength' => 'The role name must have 2 to 50 characters.',
         'nameCharacters' => 'The role name contains characters that cannot be shown.',
+        'nameSeparator' => 'The role name cannot contain the “|” character.',
         'nameReserved' => 'This name is reserved. Choose another one.',
         'nameTaken' => 'A role with this name already exists.',
         'permissionsUnknown' => 'The selection contains unknown permissions. Reload the page and try again.',

@@ -39,7 +39,7 @@ export type UserFormProps = {
 };
 
 /**
- * Shared create/edit screen of an account: name, email and panel role in
+ * Shared create/edit screen of an account: name, email and role in
  * one `ResourceForm`, read-only security status, optimistic-lock conflict
  * handling and deletion. Mutations may first ask for the password
  * (423 handled globally by PasswordConfirmationModal).
@@ -116,9 +116,7 @@ export function UserForm({ editor }: UserFormProps) {
 
     const roleOptions = [
         { value: '', label: t('admin.users.role.none') },
-        { value: 'editor', label: t('admin.users.role.editor') },
-        { value: 'viewer', label: t('admin.users.role.viewer') },
-        { value: 'admin', label: t('admin.users.role.admin') },
+        ...editor.roles,
     ];
 
     return (

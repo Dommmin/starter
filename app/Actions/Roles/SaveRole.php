@@ -139,6 +139,8 @@ class SaveRole
         return match (true) {
             $length < self::MIN_NAME || $length > self::MAX_NAME => 'admin.roles.nameLength',
             preg_match('/\p{C}/u', $name) !== 0 => 'admin.roles.nameCharacters',
+            // spatie reads `a|b` as a list of role names.
+            str_contains($name, '|') => 'admin.roles.nameSeparator',
             in_array($lower, $this->reservedNames(), true) => 'admin.roles.nameReserved',
             Role::query()
                 ->where('guard_name', 'web')

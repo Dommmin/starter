@@ -1428,6 +1428,10 @@ declare namespace App {
                 };
             }
             namespace Users {
+                export type RoleOptionData = {
+                    value: string;
+                    label: string;
+                };
                 export type UserAbilitiesData = {
                     delete: boolean;
                     changeRole: boolean;
@@ -1435,13 +1439,14 @@ declare namespace App {
                 export type UserEditorData = {
                     user: App.Data.Admin.Users.UserFormData;
                     can: App.Data.Admin.Users.UserAbilitiesData;
+                    roles: App.Data.Admin.Users.RoleOptionData[];
                 };
                 export type UserFormData = {
                     id: number | null;
                     updatedAt: string | null;
                     name: string;
                     email: string;
-                    role: App.Enums.UserRole | null;
+                    role: string | null;
                     emailVerified: boolean;
                     twoFactorEnabled: boolean;
                 };

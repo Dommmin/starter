@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Repositories\Roles\RoleRepository;
 use App\Support\Permissions\GrantGuard;
 use App\Support\Permissions\PermissionCatalog;
+use App\Support\Permissions\RoleLabel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -164,6 +165,6 @@ class RoleController extends Controller
 
     private function label(Role $role): string
     {
-        return UserRole::tryFrom($role->name) === null ? $role->name : (string) __("admin.users.role.{$role->name}");
+        return RoleLabel::of($role->name);
     }
 }

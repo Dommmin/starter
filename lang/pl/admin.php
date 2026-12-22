@@ -352,6 +352,8 @@ return [
         'conflict' => 'Ktoś inny zmienił tego użytkownika po otwarciu formularza. Wczytaj go ponownie i wprowadź zmiany jeszcze raz.',
         'lastAdministrator' => 'Musi pozostać co najmniej jeden administrator.',
         'cannotChangeOwnRole' => 'Nie możesz zmienić własnej roli.',
+        'roleNotAllowed' => 'Ta rola daje uprawnienia, których nie masz.',
+        'roleMissing' => 'Tej roli już nie ma. Odśwież stronę i spróbuj ponownie.',
         'unsavedChanges' => 'Masz niezapisane zmiany. Czy mimo to opuścić stronę?',
     ],
 
@@ -362,6 +364,7 @@ return [
         'deleted' => 'Usunięto rolę.',
         'nameLength' => 'Nazwa roli musi mieć od 2 do 50 znaków.',
         'nameCharacters' => 'Nazwa roli zawiera znaki, których nie da się wyświetlić.',
+        'nameSeparator' => 'Nazwa roli nie może zawierać znaku „|”.',
         'nameReserved' => 'Ta nazwa jest zarezerwowana. Wybierz inną.',
         'nameTaken' => 'Rola o tej nazwie już istnieje.',
         'permissionsUnknown' => 'Wybór zawiera nieznane uprawnienia. Odśwież stronę i spróbuj ponownie.',

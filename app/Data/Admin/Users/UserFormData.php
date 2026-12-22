@@ -2,7 +2,6 @@
 
 namespace App\Data\Admin\Users;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -19,7 +18,7 @@ class UserFormData extends Data
         public ?string $updatedAt,
         public string $name,
         public string $email,
-        public ?UserRole $role,
+        public ?string $role,
         public bool $emailVerified,
         public bool $twoFactorEnabled,
     ) {}
@@ -44,7 +43,7 @@ class UserFormData extends Data
             updatedAt: $user->updated_at?->toIso8601String(),
             name: $user->name,
             email: $user->email,
-            role: $user->panelRole(),
+            role: $user->panelRoleName(),
             emailVerified: $user->email_verified_at !== null,
             twoFactorEnabled: $user->two_factor_confirmed_at !== null,
         );

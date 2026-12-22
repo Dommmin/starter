@@ -1071,6 +1071,15 @@ declare namespace App {
                     restoreUrl: string;
                 };
             }
+            namespace Roles {
+                export type PermissionSectionData = {
+                    id: string;
+                    label: string;
+                    view: string[];
+                    edit: string[];
+                    full: string[];
+                };
+            }
             namespace SavedViews {
                 export type SavedListViewData = {
                     id: number;
@@ -2504,7 +2513,8 @@ declare namespace App {
             | 'users.view_any'
             | 'users.create'
             | 'users.update'
-            | 'users.delete';
+            | 'users.delete'
+            | 'roles.manage';
         export type PricingLayout = 'cards' | 'list';
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';

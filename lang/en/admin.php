@@ -355,6 +355,13 @@ return [
         'unsavedChanges' => 'You have unsaved changes. Leave this page anyway?',
     ],
 
+    'roles' => [
+        'sections' => [
+            'system' => 'Queue monitor (Horizon)',
+            'roles' => 'Roles',
+        ],
+    ],
+
     'contentFormat' => [
         'label' => 'Content editor',
         'hint' => 'Choose before writing. The editor cannot be changed after the content is saved.',

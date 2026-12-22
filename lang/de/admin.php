@@ -355,6 +355,13 @@ return [
         'unsavedChanges' => 'Sie haben ungespeicherte Änderungen. Seite trotzdem verlassen?',
     ],
 
+    'roles' => [
+        'sections' => [
+            'system' => 'Warteschlangen-Monitor (Horizon)',
+            'roles' => 'Rollen',
+        ],
+    ],
+
     'contentFormat' => [
         'label' => 'Inhaltseditor',
         'hint' => 'Vor dem Schreiben wählen. Nach dem Speichern des Inhalts kann der Editor nicht mehr gewechselt werden.',

@@ -355,6 +355,13 @@ return [
         'unsavedChanges' => 'Masz niezapisane zmiany. Czy mimo to opuścić stronę?',
     ],
 
+    'roles' => [
+        'sections' => [
+            'system' => 'Monitor kolejek (Horizon)',
+            'roles' => 'Role',
+        ],
+    ],
+
     'contentFormat' => [
         'label' => 'Edytor treści',
         'hint' => 'Wybierz przed pisaniem. Po zapisaniu treści edytora nie da się zmienić.',

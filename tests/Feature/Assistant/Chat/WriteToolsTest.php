@@ -117,6 +117,52 @@ test('changes a published page only through a working copy', function () {
         ->and($entries->first()->after['_original']['translations']['en']['title'])->toBe('Live page');
 });
 
+test('accepts the own address of a published page and keeps it live', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create([
+        'locale' => 'en',
+        'title' => 'Live page',
+        'slug' => 'live-page',
+    ]);
+
+    $output = saveDraft(new SavePageDraftTool($context), [
+        'id' => $page->id,
+        'title' => 'New title',
+        'slug' => 'live-page',
+        'body_markdown' => 'New body',
+    ]);
+
+    $copyTranslation = PageTranslation::query()->where('page_id', $output['id'])->firstOrFail();
+
+    expect($output['status'])->toBe('saved')
+        ->and($output['id'])->not->toBe($page->id)
+        ->and($copyTranslation->title)->toBe('New title')
+        ->and($copyTranslation->slug)->not->toBe('live-page')
+        ->and($context->set->entries()->count())->toBe(1);
+});
+
+test('refuses another address for a published page and writes nothing', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+    $page = Page::factory()->create();
+    PageTranslation::factory()->for($page)->published()->create([
+        'locale' => 'en',
+        'title' => 'Live page',
+        'slug' => 'live-page',
+    ]);
+
+    $output = saveDraft(new SavePageDraftTool($context), [
+        'id' => $page->id,
+        'title' => 'New title',
+        'slug' => 'another-address',
+    ]);
+
+    expect($output['status'])->toBe('refused')
+        ->and($output['message'])->toBe(SavePageDraftTool::SLUG_LOCKED)
+        ->and($context->set->entries()->count())->toBe(0)
+        ->and(Page::query()->count())->toBe(1);
+});
+
 test('undoes the working copy of a published page without a conflict', function () {
     $user = User::factory()->admin()->create();
     $context = writeToolsContext($user);
@@ -132,6 +178,20 @@ test('undoes the working copy of a published page without a conflict', function 
         ->and($outcome->undone)->toBe([$entry->id])
         ->and(Page::withTrashed()->findOrFail($entry->subject_id)->trashed())->toBeTrue()
         ->and(Page::query()->findOrFail($page->id)->trashed())->toBeFalse();
+});
+
+test('accepts the own address of a published article and refuses another one', function () {
+    $context = writeToolsContext(User::factory()->editor()->create());
+    $article = Article::factory()->create();
+    ArticleTranslation::factory()->for($article)->published()->create(['locale' => 'en', 'title' => 'Live article', 'slug' => 'live-article']);
+
+    $same = saveDraft(new SaveArticleDraftTool($context), ['id' => $article->id, 'title' => 'New title', 'slug' => 'live-article']);
+    $other = saveDraft(new SaveArticleDraftTool($context), ['id' => $article->id, 'title' => 'New title', 'slug' => 'another-address']);
+
+    expect($same['status'])->toBe('saved')
+        ->and($other['status'])->toBe('refused')
+        ->and($other['message'])->toBe(SaveArticleDraftTool::SLUG_LOCKED)
+        ->and($context->set->entries()->count())->toBe(1);
 });
 
 test('creates a service and a faq as unpublished drafts', function () {

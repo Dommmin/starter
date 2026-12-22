@@ -36,6 +36,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
+use App\Support\Audit\AuditChanges;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -525,6 +526,8 @@ class PublishChangeSet
             ['translations' => $created['translations'] ?? []],
         ));
 
+        $locales = [...$locales, ...self::sectionLocales($original, $created)];
+
         $later = $set->entries()
             ->where('subject_type', $entry->subject_type)
             ->where('subject_id', $entry->subject_id)
@@ -532,10 +535,32 @@ class PublishChangeSet
             ->get();
 
         foreach ($later as $recorded) {
-            $locales = [...$locales, ...self::localesOf(ApplySnapshot::changedFields($recorded->before ?? [], $recorded->after ?? []))];
+            $locales = [
+                ...$locales,
+                ...self::localesOf(ApplySnapshot::changedFields($recorded->before ?? [], $recorded->after ?? [])),
+                ...self::sectionLocales($recorded->before ?? [], $recorded->after ?? []),
+            ];
         }
 
         return array_values(array_unique($locales));
+    }
+
+    /**
+     * The languages whose page sections differ between two snapshots.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return list<string>
+     */
+    private static function sectionLocales(array $before, array $after): array
+    {
+        $old = collect(is_array($before['sections'] ?? null) ? $before['sections'] : [])->groupBy('locale')->toArray();
+        $new = collect(is_array($after['sections'] ?? null) ? $after['sections'] : [])->groupBy('locale')->toArray();
+
+        return array_values(array_filter(
+            array_map(strval(...), array_keys($old + $new)),
+            fn (string $locale): bool => AuditChanges::differs($old[$locale] ?? null, $new[$locale] ?? null),
+        ));
     }
 
     /**
@@ -567,6 +592,11 @@ class PublishChangeSet
                 ...array_filter($copy['sections'], fn (mixed $section): bool => in_array($section['locale'] ?? null, $locales, true)),
             ];
             $merged['sections'] = array_values($merged['sections']);
+
+            // Sections are shown only by a page laid out for them.
+            if ($locales !== [] && ($copy['layout_mode'] ?? null) === 'sections') {
+                $merged['layout_mode'] = 'sections';
+            }
         }
 
         return $merged;

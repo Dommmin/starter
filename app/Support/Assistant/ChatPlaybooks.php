@@ -34,7 +34,7 @@ final class ChatPlaybooks
             '2. Fill every home page section with save_home_section_draft; do not leave a section empty.',
             '3. Propose the site settings with save_site_settings first: site name, tagline, contact details given by the person and footer text.',
             '   Address, phone, e-mail and social links in the settings come from the starter, not from the client: only address, postal code, city and social links can be cleared with an empty value; for phone and e-mail enter the value from the request, and if it gives none say so in the summary; never invent contact details (address, postal code, hours, names).',
-            '4. Write the pages (contact details only as in the settings): about us, services overview and contact, each as a page draft.',
+            '4. Write the pages (contact details only as in the settings): about us, services overview and contact, each as a page draft (the contact page with contact_form true).',
             '5. Save every service as its own service record.',
             '6. Save the frequently asked questions as FAQ records, then fill the FAQ home page section.',
             '7. Add the header and footer menu items so every new page is reachable from the menu; then check `unlinkedPages` in show_site and fill the gaps.',

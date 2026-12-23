@@ -46,6 +46,7 @@ class UpdateProjectRequest extends FormRequest
         return [
             'updated_at' => ['required', 'string', 'date'],
             ...StoreProjectRequest::fieldRules($record instanceof Project ? $record : null),
+            'service_ids.*' => StoreProjectRequest::serviceRules($this->user(), $record instanceof Project ? $record : null),
             ...StoreProjectRequest::translationRules($record instanceof Project ? $record : null),
         ];
     }

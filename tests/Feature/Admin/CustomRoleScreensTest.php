@@ -204,7 +204,7 @@ test('an account that only creates lands on the list after saving', function (st
     'projects' => ['projects', Project::class, [Permission::ProjectsViewAny, Permission::ProjectsCreate], fn () => [
         'name' => 'Shop', 'problem' => 'Problem', 'solution' => 'Solution', 'outcome' => 'Outcome', 'slug' => 'shop',
         'published' => false, 'cover_media_id' => MediaAsset::factory()->withVariants()->create()->id,
-        'service_ids' => [Service::factory()->create()->id],
+        'service_ids' => [Service::factory()->create(['published' => true])->id],
     ]],
     'redirects' => ['redirects', Redirect::class, [Permission::RedirectsViewAny, Permission::RedirectsCreate], fn () => [
         'source_path' => '/old', 'target' => '/offer', 'status_code' => '301', 'is_active' => true,

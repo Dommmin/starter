@@ -31,7 +31,7 @@ class UpdateHomeSectionRequest extends FormRequest
 
         return [
             'updated_at' => ['required', 'string', 'date'],
-            ...app(HomeSectionContentRules::class)->rules($section->type, $section->locale),
+            ...app(HomeSectionContentRules::class)->rules($section->type, $section->locale, $this->user(), $section->content),
         ];
     }
 

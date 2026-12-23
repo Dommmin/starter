@@ -5,7 +5,9 @@ namespace App\Http\Requests\Admin\Navigation;
 use App\Data\Navigation\MenuItemInputData;
 use App\Enums\HomeSectionAnchor;
 use App\Enums\MenuItemType;
+use App\Models\MenuItem;
 use App\Services\Navigation\PublicNavigation;
+use App\Support\Permissions\OfferedTargets;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -45,10 +47,15 @@ final class MenuItemInputRules
     }
 
     /**
+     * A page or article the author could not choose from the list is refused,
+     * unless the edited item already points to it.
+     *
      * @return array<string, list<mixed>>
      */
-    public static function rules(FormRequest $request): array
+    public static function rules(FormRequest $request, ?MenuItem $current = null): array
     {
+        $user = $request->user();
+        $locale = $current->locale ?? $request->string('locale')->toString();
         $type = MenuItemType::tryFrom($request->string('type')->toString());
         $is = fn (MenuItemType ...$types): bool => $type !== null && in_array($type, $types, true);
 
@@ -61,6 +68,7 @@ final class MenuItemInputRules
                 Rule::prohibitedIf(! $is(MenuItemType::Page, MenuItemType::Anchor)),
                 'integer',
                 Rule::exists('pages', 'id'),
+                OfferedTargets::pages($user, $locale, array_filter([$current?->page_id]))->rule(),
             ],
             'article_id' => [
                 'nullable',
@@ -68,6 +76,7 @@ final class MenuItemInputRules
                 Rule::prohibitedIf(! $is(MenuItemType::Article)),
                 'integer',
                 Rule::exists('articles', 'id'),
+                OfferedTargets::articles($user, $locale, array_filter([$current?->article_id]))->rule(),
             ],
             'anchor' => [
                 'nullable',

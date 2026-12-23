@@ -114,8 +114,9 @@ class BuildDashboardOverview
         $canArticles = $user->can('viewAny', Article::class);
         $canPages = $user->can('viewAny', Page::class);
         $canMedia = $user->can('viewAny', MediaAsset::class);
+        $scheduledArticles = $canArticles ? $this->articles->scheduledWithin($locale, $now, self::SCHEDULED_SOON_HOURS) : 0;
         $scheduledSoon = $canArticles || $canPages
-            ? ($canArticles ? $this->articles->scheduledWithin($locale, $now, self::SCHEDULED_SOON_HOURS) : 0)
+            ? $scheduledArticles
                 + ($canPages ? $this->pages->scheduledWithin($locale, $now, self::SCHEDULED_SOON_HOURS) : 0)
             : null;
 
@@ -126,6 +127,7 @@ class BuildDashboardOverview
             quarantinedMedia: $canMedia ? $this->media->quarantinedCount() : null,
             rejectedMedia: $canMedia ? $this->media->rejectedCount() : null,
             scheduledSoon: $scheduledSoon,
+            scheduledSoonInArticles: $scheduledArticles > 0,
             staleDrafts: $canArticles
                 ? $this->articles->staleDrafts($locale, $now, self::STALE_DRAFT_DAYS)
                 : null,

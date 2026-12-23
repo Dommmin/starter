@@ -15,6 +15,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { index as newsletterIndex } from '@/routes/admin/newsletter';
@@ -89,6 +90,16 @@ export default function AdminNewsletterSettings() {
     const isSes = form.data.delivery === 'ses';
     const sesTestError = props.errors?.ses_test;
 
+    useVisitSuccess(update(), () =>
+        form.setData((data) => ({
+            ...data,
+            mailerlite_api_key: '',
+            mailerlite_webhook_secret: '',
+            ses_smtp_username: '',
+            ses_smtp_password: '',
+        })),
+    );
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.transform((data) => ({
@@ -102,16 +113,7 @@ export default function AdminNewsletterSettings() {
                     ? null
                     : Number(data.ses_rate_per_second),
         }));
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () =>
-                form.reset(
-                    'mailerlite_api_key',
-                    'mailerlite_webhook_secret',
-                    'ses_smtp_username',
-                    'ses_smtp_password',
-                ),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     /** The test mail takes the values of the form and stores nothing. */

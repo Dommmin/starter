@@ -75,6 +75,7 @@ function makeOverview(overrides: Partial<Overview> = {}): Overview {
             quarantinedMedia: 2,
             rejectedMedia: 0,
             scheduledSoon: 0,
+            scheduledSoonInArticles: false,
             staleDrafts: 0,
             adminsWithoutTwoFactor: 0,
             soonHours: 48,
@@ -196,6 +197,7 @@ describe('DashboardOverview', () => {
                     quarantinedMedia: 0,
                     rejectedMedia: 0,
                     scheduledSoon: 0,
+                    scheduledSoonInArticles: false,
                     staleDrafts: 0,
                     adminsWithoutTwoFactor: null,
                     soonHours: 48,
@@ -366,6 +368,34 @@ describe('DashboardOverview', () => {
             ).map((link) => link.textContent),
         ).toContain('admin.overview.emptyAction');
     });
+
+    it.each([
+        { inArticles: true, href: '/admin/articles?status=scheduled' },
+        { inArticles: false, href: '/admin/pages?status=published' },
+    ])(
+        'leads to the type that has planned items: $href',
+        async ({ inArticles, href }) => {
+            const container = await render(
+                makeOverview({
+                    attention: {
+                        ...makeOverview().attention!,
+                        scheduledSoon: 3,
+                        scheduledSoonInArticles: inArticles,
+                    },
+                }),
+            );
+
+            const link = Array.from(container.querySelectorAll('a')).find(
+                (item) =>
+                    item.textContent?.includes('attention.scheduledSoon') ||
+                    item
+                        .closest('li, tr, div')
+                        ?.textContent?.includes('attention.scheduledSoon'),
+            );
+
+            expect(link?.getAttribute('href')).toContain(href);
+        },
+    );
 
     it('leads to the pages when only they may be planned', async () => {
         const container = await render(

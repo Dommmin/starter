@@ -176,6 +176,7 @@ class ContactMessageController extends Controller
                 $contactMessage->load('form.fields'),
                 app()->getLocale(),
                 app(LocalizationConfig::class)->getPublicFallback(),
+                withNotes: $user?->can('update', $contactMessage) ?? false,
             ),
             can: new ContactMessageAbilitiesData(
                 retry: $contactMessage->status === ContactMessageStatus::Failed

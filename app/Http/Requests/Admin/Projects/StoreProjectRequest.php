@@ -6,10 +6,12 @@ use App\Data\Listing\RecordOptionData;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
 use App\Models\Service;
+use App\Models\User;
 use App\Rules\DamImage;
 use App\Support\Content\CatalogBody;
 use App\Support\Content\CatalogSeo;
 use App\Support\Content\CatalogTranslationInput;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -47,7 +49,11 @@ class StoreProjectRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [...self::fieldRules(), ...self::translationRules(null)];
+        return [
+            ...self::fieldRules(),
+            'service_ids.*' => self::serviceRules($this->user(), null),
+            ...self::translationRules(null),
+        ];
     }
 
     /**
@@ -145,6 +151,19 @@ class StoreProjectRequest extends FormRequest
             'service_ids' => ['nullable', 'array', 'list', 'max:'.RecordOptionData::LIMIT],
             'service_ids.*' => ['integer', 'distinct', Rule::exists(Service::class, 'id')],
         ];
+    }
+
+    /**
+     * A service the author could not choose from the list is refused, unless
+     * the project already has it.
+     *
+     * @return list<mixed>
+     */
+    public static function serviceRules(?User $user, ?Project $project): array
+    {
+        $selected = $project === null ? [] : array_values($project->services->modelKeys());
+
+        return ['integer', 'distinct', Rule::exists(Service::class, 'id'), OfferedTargets::services($user, $selected)->rule()];
     }
 
     /**

@@ -12,7 +12,9 @@ use App\Http\Requests\Admin\Newsletter\UpdateNewsletterSettingsRequest;
 use App\Models\MediaAsset;
 use App\Models\NewsletterSetting;
 use App\Models\User;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,11 +23,11 @@ class NewsletterSettingsController extends Controller
     private const int FILES_LISTED = 100;
 
     /** Secrets are reported as set or not set, never sent. */
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
         $setting = NewsletterSetting::current();
 
-        $files = MediaAsset::query()
+        $files = OfferedTargets::media($request->user(), array_filter([$setting->lead_magnet_media_id]))->query()
             ->where('status', MediaStatus::Clean)
             ->whereNotIn('mime', MediaAsset::IMAGE_MIMES)
             ->latest('id')

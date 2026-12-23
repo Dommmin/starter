@@ -24,7 +24,6 @@ export type PushSettingsPanelProps = {
 export function PushSettingsPanel({ push }: PushSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm({ contact_email: push.contactEmail ?? '' });
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -33,14 +32,10 @@ export function PushSettingsPanel({ push }: PushSettingsPanelProps) {
     }
 
     function remove() {
-        router.delete(destroy.url(), {
-            preserveScroll: true,
-            onStart: () => setIsRemoving(true),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
+        router.delete(destroy.url(), { preserveScroll: true });
     }
 
     return (
@@ -113,7 +108,6 @@ export function PushSettingsPanel({ push }: PushSettingsPanelProps) {
                 closeLabel={t('admin.push.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </DisclosureCard>
     );

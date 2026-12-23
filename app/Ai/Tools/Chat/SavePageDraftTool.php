@@ -301,7 +301,7 @@ final class SavePageDraftTool implements Tool
                 ...($locale === $this->context->locale && $intro !== '' ? ['description' => $intro] : []),
             ];
 
-            if (($error = $this->firstError(['content' => $content], app(HomeSectionContentRules::class)->rules(HomeSectionType::Contact, $locale))) !== null) {
+            if (($error = $this->firstError(['content' => $content], app(HomeSectionContentRules::class)->rules(HomeSectionType::Contact, $locale, $this->context->user, $current))) !== null) {
                 throw ValidationException::withMessages(['form_intro' => $error]);
             }
 

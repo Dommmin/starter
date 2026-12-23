@@ -10,6 +10,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { destroy, test, update } from '@/routes/admin/system/sms';
 
@@ -31,7 +32,6 @@ export type SmsSettingsPanelProps = {
 export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<SmsSettingsValues>({
         api_token: '',
         sender_name: sms.senderName ?? '',
@@ -39,12 +39,12 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
     const testForm = useForm<{ phone: string }>({ phone: '' });
     const stored = sms.hasToken || sms.senderName !== null;
 
+    useVisitSuccess(update(), () => form.setData('api_token', ''));
+    useVisitSuccess(destroy(), () => form.setData('sender_name', ''));
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('api_token'),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     function sendTest(event: FormEvent<HTMLFormElement>) {
@@ -53,15 +53,10 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
     }
 
     function remove() {
-        router.delete(destroy.url(), {
-            preserveScroll: true,
-            onStart: () => setIsRemoving(true),
-            onSuccess: () => form.setData('sender_name', ''),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
+        router.delete(destroy.url(), { preserveScroll: true });
     }
 
     return (
@@ -177,7 +172,6 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
                 closeLabel={t('admin.sms.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </DisclosureCard>
     );

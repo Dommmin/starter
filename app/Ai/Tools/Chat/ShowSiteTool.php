@@ -23,7 +23,8 @@ final class ShowSiteTool implements Tool
     public function description(): string
     {
         return 'Shows the site in one call: name, tagline, footer, contact details, languages, content counts, '
-            .'header and footer menu items and home page sections with the fields you may write. Read-only.';
+            .'header and footer menu items and home page sections with the fields you may write. '
+            .'A part the author may not see is left out. Read-only.';
     }
 
     /**
@@ -36,7 +37,7 @@ final class ShowSiteTool implements Tool
         }
 
         return ShowContentTool::DATA_NOTICE."\n".(string) json_encode(
-            SiteOverview::forLocale($this->context->locale),
+            SiteOverview::forLocale($this->context->locale, $this->context->user),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
     }

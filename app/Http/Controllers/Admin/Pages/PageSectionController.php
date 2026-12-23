@@ -25,11 +25,12 @@ use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\PageSection;
 use App\Models\User;
-use App\Repositories\Contact\ContactFormRepository;
 use App\Repositories\Content\PageRepository;
 use App\Services\Content\ContentSnapshots;
 use App\Services\Home\HomeLinkResolver;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\HomeSectionTargets;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -126,13 +127,15 @@ class PageSectionController extends Controller
 
         $page->loadMissing('translations');
 
+        $canUpdate = $request->user()?->can('update', $page) ?? false;
+        $selected = HomeSectionTargets::selected($pageSection->content);
+
         $pages = [];
-        foreach ($this->pages->publishedInLocale($pageSection->locale) as $pageId => $translation) {
+        foreach ($this->pages->publishedInLocale($pageSection->locale, $canUpdate ? null : $selected->pageIds) as $pageId => $translation) {
             $pages[] = new HomePageOptionData(id: $pageId, title: $translation->title);
         }
 
         $meta = $this->localization->getLocaleMetadata($pageSection->locale);
-        $canUpdate = $request->user()?->can('update', $page) ?? false;
 
         $editor = new HomeSectionEditorData(
             section: HomeSectionFormData::fromModel($pageSection),
@@ -145,14 +148,14 @@ class PageSectionController extends Controller
             linkTargets: $this->links->availableTargets(),
             pages: $pages,
             can: new HomeSectionAbilitiesData(view: true, update: $canUpdate, reorder: $canUpdate),
-            contactForms: array_values(app(ContactFormRepository::class)->all()->map(
+            contactForms: array_values(OfferedTargets::contactForms($request->user(), $selected->formKeys, $canUpdate)->query()->orderBy('key')->get()->map(
                 fn (ContactForm $form): HomeContactFormOptionData => new HomeContactFormOptionData(
                     key: $form->key,
                     title: $form->titleIn($pageSection->locale, $this->localization->getPublicFallback()),
                 ),
             )->all()),
-            projects: $pageSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($pageSection->locale) : [],
-            services: $pageSection->type === HomeSectionType::Pricing ? $serviceOptions->handle($pageSection->locale) : [],
+            projects: $pageSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($pageSection->locale, OfferedTargets::projects($request->user(), $selected->projectIds, $canUpdate)) : [],
+            services: $pageSection->type === HomeSectionType::Pricing ? $serviceOptions->handle($pageSection->locale, OfferedTargets::services($request->user(), $selected->serviceIds, $canUpdate)) : [],
         );
 
         return Inertia::render('admin/pages/sections/edit', new PageSectionEditorData(
@@ -171,7 +174,7 @@ class PageSectionController extends Controller
 
         $validated = $request->validate([
             'updated_at' => ['required', 'string', 'date'],
-            ...app(HomeSectionContentRules::class)->rules($pageSection->type, $pageSection->locale),
+            ...app(HomeSectionContentRules::class)->rules($pageSection->type, $pageSection->locale, $request->user(), $pageSection->content),
         ]);
 
         /** @var array<string, mixed> $contentInput */

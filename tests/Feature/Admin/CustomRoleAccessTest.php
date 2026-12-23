@@ -1,10 +1,12 @@
 <?php
 
+use App\Data\Home\CtaContentData;
 use App\Enums\HomeSectionType;
 use App\Enums\Permission;
 use App\Models\ArticleCta;
 use App\Models\ArticleSeries;
 use App\Models\ArticleTranslation;
+use App\Models\AuditLog;
 use App\Models\ChangeEntry;
 use App\Models\ChangeSet;
 use App\Models\Comment;
@@ -25,7 +27,9 @@ use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\Redirect;
 use App\Models\SavedListView;
+use App\Models\SearchConsoleSetting;
 use App\Models\Service;
+use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Permissions\PermissionCatalog;
@@ -40,6 +44,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 beforeEach(function () {
     config([
@@ -236,37 +242,237 @@ const VIEW_LEVEL_WRITES = [
     ],
 ];
 
-/** Routes with the DELETE method that belong to editing, with the reason. */
-const EDIT_LEVEL_DELETES = [
+/**
+ * Every write route a section opens to the edit level, and what the full
+ * level adds. A route missing here must answer 403, so a new one has to be
+ * put on the list on purpose.
+ */
+const SECTION_WRITES = [
     'pages' => [
-        'admin.pages.sections.destroy' => 'a part of the page content',
-        'admin.pages.blocks.destroy' => 'a part of the page content',
-        'admin.pages.preview-links.destroy' => 'withdraws a shared preview',
+        'edit' => [
+            'admin.assistant.seo-meta',
+            'admin.assistant.text-rewrite',
+            'admin.assistant.translation',
+            'admin.assistant.chat.send',
+            'admin.quality.audit',
+            'admin.pages.store',
+            'admin.pages.update',
+            'admin.pages.duplicate',
+            'admin.pages.revisions.restore',
+            'admin.pages.preview-links.store',
+            'admin.pages.preview-links.destroy',
+            'admin.pages.sections.store',
+            'admin.pages.sections.reorder',
+            'admin.pages.sections.update',
+            'admin.pages.sections.visibility',
+            'admin.pages.sections.destroy',
+            'admin.pages.sections.share',
+            'admin.pages.sections.detach',
+            'admin.pages.blocks.insert',
+            'admin.pages.blocks.destroy',
+        ],
+        'full' => [
+            'admin.pages.destroy',
+            'admin.trash.restore',
+            'admin.trash.destroy',
+        ],
     ],
     'articles' => [
-        'admin.articles.preview-links.destroy' => 'withdraws a shared preview',
+        'edit' => [
+            'admin.assistant.chat.send',
+            'admin.articles.store',
+            'admin.articles.update',
+            'admin.articles.duplicate',
+            'admin.articles.revisions.restore',
+            'admin.articles.preview-links.store',
+            'admin.articles.preview-links.destroy',
+            'admin.article-ctas.store',
+            'admin.article-ctas.update',
+            'admin.article-series.store',
+            'admin.article-series.update',
+        ],
+        'full' => [
+            'admin.articles.destroy',
+            'admin.article-ctas.destroy',
+            'admin.article-series.destroy',
+        ],
     ],
-    'site_settings' => [
-        'admin.system.ai.destroy' => 'clears a setting',
-        'admin.system.push.destroy' => 'clears a setting',
-        'admin.system.turnstile.destroy' => 'clears a setting',
-        'admin.system.sms.destroy' => 'clears a setting',
-        'admin.search-stats.connection.destroy' => 'clears a setting',
-        'admin.themes.preview.destroy' => 'ends the own theme preview',
+    'faqs' => [
+        'edit' => [
+            'admin.assistant.faqs',
+            'admin.faqs.store',
+            'admin.faqs.store-many',
+            'admin.faqs.reorder',
+            'admin.faqs.update',
+            'admin.faqs.duplicate',
+        ],
+        'full' => [
+            'admin.faqs.destroy',
+        ],
+    ],
+    'tags' => [
+        'edit' => [
+            'admin.tags.store',
+            'admin.tags.update',
+        ],
+        'full' => [
+            'admin.tags.destroy',
+        ],
+    ],
+    'menu_items' => [
+        'edit' => [
+            'admin.navigation.store',
+            'admin.navigation.reorder',
+            'admin.navigation.update',
+            'admin.navigation.items.show-item',
+        ],
+        'full' => [
+            'admin.navigation.destroy',
+        ],
+    ],
+    'home_sections' => [
+        'edit' => [
+            'admin.home-sections.reorder',
+            'admin.home-sections.update',
+            'admin.home-sections.visibility',
+        ],
+        'full' => [],
+    ],
+    'media_assets' => [
+        'edit' => [
+            'admin.assistant.media-alt-text',
+            'admin.media.store',
+            'admin.media.update',
+        ],
+        'full' => [
+            'admin.media.destroy',
+        ],
+    ],
+    'contact_messages' => [
+        'edit' => [
+            'admin.assistant.contact-reply',
+            'admin.contact.update',
+            'admin.contact.retry',
+        ],
+        'full' => [
+            'admin.contact.destroy',
+            'admin.contact.destroy-many',
+        ],
+    ],
+    'contact_forms' => [
+        'edit' => [
+            'admin.contact-forms.store',
+            'admin.contact-forms.update',
+        ],
+        'full' => [
+            'admin.contact-forms.destroy',
+        ],
+    ],
+    'comments' => [
+        'edit' => [
+            'admin.comments.approve',
+            'admin.comments.hide',
+        ],
+        'full' => [
+            'admin.comments.destroy',
+        ],
     ],
     'newsletter' => [
-        'admin.lead-magnets.destroy' => 'materials follow the newsletter settings',
+        'edit' => [
+            'admin.newsletter.settings.update',
+            'admin.newsletter.settings.test',
+            'admin.lead-magnets.store',
+            'admin.lead-magnets.update',
+            'admin.lead-magnets.destroy',
+        ],
+        'full' => [
+            'admin.newsletter.destroy',
+            'admin.articles.newsletter.store',
+        ],
     ],
-];
-
-/** Routes other than DELETE that only the full level opens. */
-const FULL_LEVEL_WRITES = [
-    'admin.trash.restore',
-    'admin.import.preview',
-    'admin.import.store',
-    'admin.articles.newsletter.store',
-    'admin.roles.store',
-    'admin.roles.update',
+    'site_settings' => [
+        'edit' => [
+            'admin.site-settings.update',
+            'admin.system.publication.update',
+            'admin.system.maintenance.update',
+            'admin.system.ai.update',
+            'admin.system.ai.destroy',
+            'admin.system.push.update',
+            'admin.system.push.destroy',
+            'admin.system.turnstile.update',
+            'admin.system.turnstile.destroy',
+            'admin.system.sms.update',
+            'admin.system.sms.destroy',
+            'admin.system.sms.test',
+            'admin.system.test-mail.store',
+            'admin.search-stats.connection.update',
+            'admin.search-stats.connection.destroy',
+            'admin.themes.preview.store',
+            'admin.themes.preview.destroy',
+        ],
+        'full' => [],
+    ],
+    'projects' => [
+        'edit' => [
+            'admin.projects.reorder',
+            'admin.projects.store',
+            'admin.projects.update',
+        ],
+        'full' => [
+            'admin.projects.destroy',
+            'admin.projects.destroy-many',
+        ],
+    ],
+    'services' => [
+        'edit' => [
+            'admin.records.revisions.restore',
+            'admin.services.reorder',
+            'admin.services.store',
+            'admin.services.update',
+        ],
+        'full' => [
+            'admin.services.destroy',
+            'admin.services.destroy-many',
+        ],
+    ],
+    'redirects' => [
+        'edit' => [
+            'admin.redirects.store',
+            'admin.redirects.update',
+        ],
+        'full' => [
+            'admin.redirects.destroy',
+            'admin.redirects.destroy-many',
+            'admin.redirects.not-found.destroy',
+            'admin.import.preview',
+            'admin.import.store',
+        ],
+    ],
+    'users' => [
+        'edit' => [
+            'admin.users.store',
+            'admin.users.update',
+        ],
+        'full' => [
+            'admin.users.destroy',
+        ],
+    ],
+    'roles' => [
+        'edit' => [],
+        'full' => [
+            'admin.roles.store',
+            'admin.roles.update',
+            'admin.roles.destroy',
+        ],
+    ],
+    'audit_logs' => [
+        'edit' => [],
+        'full' => [],
+    ],
+    'system' => [
+        'edit' => [],
+        'full' => [],
+    ],
 ];
 
 /** Screens with an editor: the route and what each level finds there. */
@@ -309,7 +515,10 @@ function servedMenuHrefs(array $menu): array
 }
 
 test('the datasets cover every section of the catalog', function () {
-    expect(array_column(app(PermissionCatalog::class)->sections(), 'id'))->toEqualCanonicalizing(catalogSectionIds());
+    expect(array_column(app(PermissionCatalog::class)->sections(), 'id'))->toEqualCanonicalizing(catalogSectionIds())
+        ->and(array_keys(SECTION_WRITES))->toEqualCanonicalizing(catalogSectionIds())
+        // The technical status has no records of its own.
+        ->and([...array_keys(hiddenTitles()), 'system'])->toEqualCanonicalizing(catalogSectionIds());
 });
 
 test('every entry of the served menu opens', function (string $sectionId, string $level) {
@@ -343,39 +552,39 @@ test('a view-only role changes nothing on any route', function (string $sectionI
         ->and(storedState($records))->toBe($before);
 })->with(catalogSectionIds());
 
-test('a role that edits deletes nothing and gets no other full-level route', function (string $sectionId) {
+test('a role writes only on the routes listed for its section', function (string $sectionId, string $level) {
     $records = panelRecords();
-    $user = accountWithLevel($sectionId, 'edit');
-    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->actingAs(accountWithLevel($sectionId, $level))->withSession(['auth.password_confirmed_at' => time()]);
     $before = storedState($records);
 
-    $open = [...OWN_ACCOUNT_ROUTES, ...(EDIT_LEVEL_DELETES[$sectionId] ?? [])];
-    $routes = array_filter(
-        array_diff_key(panelWriteRoutes(), $open),
-        fn (RoutingRoute $route, string $name): bool => in_array('DELETE', $route->methods(), true) || in_array($name, FULL_LEVEL_WRITES, true),
-        ARRAY_FILTER_USE_BOTH,
-    );
+    $open = [...SECTION_WRITES[$sectionId]['edit'], ...($level === 'full' ? SECTION_WRITES[$sectionId]['full'] : [])];
+    $status = fn (RoutingRoute $route): int => $this->json(
+        $route->methods()[0],
+        panelUrl($route, $records),
+        refusedPayload((string) $route->getName(), $records),
+    )->status();
 
-    $statuses = [];
+    $refused = array_map($status, array_diff_key(panelWriteRoutes(), OWN_ACCOUNT_ROUTES, array_flip($open)));
 
-    foreach ($routes as $name => $route) {
-        $statuses[$name] = $this->json($route->methods()[0], panelUrl($route, $records), refusedPayload($name, $records))->status();
-    }
-
-    expect(array_filter($statuses, fn (int $status): bool => $status !== 403))->toBe([])
+    expect(array_filter($refused, fn (int $code): bool => $code !== 403))->toBe([])
         ->and(storedState($records))->toBe($before);
-})->with(catalogSectionIds());
 
-test('the exceptions name existing routes', function () {
-    $names = array_keys(panelWriteRoutes());
-    $listed = [
-        ...array_keys(OWN_ACCOUNT_ROUTES),
-        ...array_keys(array_merge(...array_values(VIEW_LEVEL_WRITES))),
-        ...array_keys(array_merge(...array_values(EDIT_LEVEL_DELETES))),
-        ...FULL_LEVEL_WRITES,
-    ];
+    // The list holds no route that is closed after all.
+    $allowed = array_map($status, Arr::only(panelWriteRoutes(), $open));
 
-    expect(array_values(array_diff($listed, $names)))->toBe([]);
+    expect(array_keys($allowed))->toEqualCanonicalizing($open)
+        ->and(array_keys($allowed, 403, true))->toBe([]);
+})->with(catalogSectionIds())->with(['edit', 'full']);
+
+test('every route under the panel address has a name these tests can see', function () {
+    $unnamed = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RoutingRoute $route): bool => ($route->uri() === 'admin' || str_starts_with($route->uri(), 'admin/'))
+            && ! str_starts_with((string) $route->getName(), 'admin.'))
+        ->map(fn (RoutingRoute $route): string => implode('|', $route->methods()).' '.$route->uri())
+        ->values()
+        ->all();
+
+    expect($unnamed)->toBe([]);
 });
 
 test('the editor of a section opens for the edit level and never offers a change to the view level', function (string $sectionId) {
@@ -475,3 +684,99 @@ test('no screen offers a view-only role a change or an address it may not open',
 
     expect(['changes' => $granted, 'addresses' => $refused])->toBe(['changes' => [], 'addresses' => []]);
 })->with(catalogSectionIds());
+
+/**
+ * Routes that give a role titles of other sections on purpose: the sections
+ * (null for all of them) and the reason.
+ *
+ * @var array<string, array{0: list<string>|null, 1: string}>
+ */
+const SHARED_TITLES = [
+    'admin.users.index' => [['roles'], 'an account is listed and filtered by its role'],
+    'admin.users.create' => [['roles'], 'a new account is given a role'],
+    'admin.users.edit' => [['roles'], 'an account is given another role'],
+    'admin.system.export' => [null, 'the archive of the whole site, for site_settings.update after the password; left for the owner to decide'],
+];
+
+/** Part of every title below; the searches of the panel look for it. */
+const HIDDEN_WORD = 'zqhidden';
+
+/**
+ * One record nobody but its section should read, per section, with the text
+ * that gives it away. Unpublished wherever the model has a status.
+ *
+ * @return array<string, list<string>>
+ */
+function hiddenTitles(): array
+{
+    $titles = [];
+    $title = function (string $sectionId, string $what = 'title') use (&$titles): string {
+        return $titles[$sectionId][] = HIDDEN_WORD.str_replace('_', '', $sectionId).$what;
+    };
+
+    PageTranslation::factory()->draft()->create(['title' => $title('pages')]);
+    PageTranslation::factory()->draft()->create(['title' => $title('pages', 'trashed')])->page->delete();
+    ContentBlock::factory()->create(['name' => $title('pages', 'block')]);
+    ArticleTranslation::factory()->draft()->create(['title' => $title('articles')]);
+    ArticleTranslation::factory()->draft()->create(['title' => $title('articles', 'trashed')])->article->delete();
+    ArticleSeries::factory()->create(['name' => ['en' => $title('articles', 'series')]]);
+    ArticleCta::factory()->create(['enabled' => false, 'content' => ['en' => ['title' => $title('articles', 'cta'), 'text' => 'Text', 'button_label' => 'Go', 'url' => '/contact']]]);
+    Faq::factory()->create(['published' => false, 'question' => $title('faqs')]);
+    Tag::factory()->create(['name' => ['en' => $title('tags')]]);
+    MenuItem::factory()->create(['hidden' => true, 'label' => $title('menu_items')]);
+    HomeSection::factory()->ofType(HomeSectionType::Cta)->create(['content' => CtaContentData::from(['title' => $title('home_sections')])]);
+    MediaAsset::factory()->withVariants()->create(['original_name' => $title('media_assets')]);
+    MediaAsset::factory()->pdf()->clean()->create(['original_name' => $title('media_assets', 'file')]);
+    ContactMessage::factory()->create(['name' => $title('contact_messages'), 'message' => $title('contact_messages', 'text'), 'internal_notes' => $title('contact_messages', 'notes')]);
+    ContactForm::factory()->create(['title' => ['en' => $title('contact_forms')]]);
+    SiteSetting::factory()->create(['contact_recipients' => [$title('site_settings').'@example.test']]);
+    SearchConsoleSetting::factory()->create(['site_url' => 'https://'.$title('site_settings', 'console').'.test/']);
+    Project::factory()->create(['published' => false, 'name' => $title('projects')]);
+    Service::factory()->create(['published' => false, 'name' => $title('services')]);
+    Redirect::factory()->create(['source_path' => '/'.$title('redirects')]);
+    NotFoundLog::query()->create(['path' => '/'.$title('redirects', 'missing'), 'hits' => 9, 'last_seen_at' => now()]);
+    Comment::factory()->pending()->create(['body' => $title('comments')]);
+    NewsletterSubscriber::factory()->create(['email' => $title('newsletter').'@example.test']);
+    LeadMagnet::factory()->create(['enabled' => false, 'content' => ['en' => ['title' => $title('newsletter', 'material'), 'description' => 'Text', 'cta_label' => 'Get']]]);
+    AuditLog::factory()->create(['changes' => ['en.title' => ['old' => 'Old', 'new' => $title('audit_logs')]]]);
+    User::factory()->create(['name' => $title('users')]);
+    Role::create(['name' => $title('roles')]);
+
+    return $titles;
+}
+
+test('no route gives a role the titles of another section', function (string $sectionId, string $level) {
+    $records = panelRecords();
+    $titles = Arr::except(hiddenTitles(), $sectionId);
+    $this->actingAs(accountWithLevel($sectionId, $level))->withSession(['auth.password_confirmed_at' => time()]);
+    $found = [];
+
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'admin.')
+        && in_array('GET', $route->methods(), true));
+
+    foreach ($routes as $route) {
+        $url = panelUrl($route, $records);
+        $response = $this->get($url);
+
+        // A search answers only when asked for something.
+        if (! ($response->baseResponse->original ?? null) instanceof View) {
+            $response = $this->get($url.(str_contains($url, '?') ? '&' : '?').http_build_query(['q' => HIDDEN_WORD, 'search' => HIDDEN_WORD, 'locale' => 'en']));
+        }
+
+        if ($response->getStatusCode() !== 200 || $response->baseResponse instanceof BinaryFileResponse) {
+            continue;
+        }
+
+        $text = $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
+
+        $shared = array_key_exists((string) $route->getName(), SHARED_TITLES) ? SHARED_TITLES[$route->getName()][0] ?? array_keys($titles) : [];
+
+        foreach (Arr::flatten(Arr::except($titles, $shared)) as $title) {
+            if (str_contains($text, $title)) {
+                $found[] = $route->getName().' '.$title;
+            }
+        }
+    }
+
+    expect($found)->toBe([]);
+})->with(catalogSectionIds())->with(['view', 'full']);

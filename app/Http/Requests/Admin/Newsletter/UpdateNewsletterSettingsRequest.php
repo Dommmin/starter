@@ -6,6 +6,7 @@ use App\Enums\MediaStatus;
 use App\Enums\NewsletterDelivery;
 use App\Enums\SesRegion;
 use App\Models\NewsletterSetting;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -29,7 +30,12 @@ class UpdateNewsletterSettingsRequest extends FormRequest
             'mailerlite_api_key' => ['nullable', 'string', 'min:8', 'max:2048', 'regex:/^\S+$/'],
             'mailerlite_webhook_secret' => ['nullable', 'string', 'min:8', 'max:255', 'regex:/^\S+$/'],
             'mailerlite_group_id' => ['nullable', 'string', 'max:100', 'regex:/^[0-9A-Za-z_-]+$/'],
-            'lead_magnet_media_id' => ['nullable', 'integer', Rule::exists('media_assets', 'id')->where('status', MediaStatus::Clean->value)],
+            'lead_magnet_media_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('media_assets', 'id')->where('status', MediaStatus::Clean->value),
+                OfferedTargets::media($this->user(), array_filter([NewsletterSetting::current()->lead_magnet_media_id]))->rule(),
+            ],
             'delivery' => ['required', Rule::enum(NewsletterDelivery::class)],
             'ses_region' => ['nullable', Rule::enum(SesRegion::class), 'required_if:delivery,ses'],
             'ses_smtp_username' => ['nullable', 'string', 'min:8', 'max:255', 'regex:/^\S+$/'],

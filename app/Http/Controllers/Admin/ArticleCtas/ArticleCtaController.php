@@ -18,6 +18,7 @@ use App\Models\LeadMagnet;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,9 +45,10 @@ class ArticleCtaController extends Controller
         ));
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('admin/article-ctas/create', $this->editor(
+            $request->user(),
             ArticleCtaFormData::blank($this->localization->getPublicLocales()),
             canDelete: false,
         ));
@@ -68,6 +70,7 @@ class ArticleCtaController extends Controller
         $recordHistory->handle($request->user(), $cta);
 
         return Inertia::render('admin/article-ctas/edit', $this->editor(
+            $request->user(),
             ArticleCtaFormData::fromModel($cta->load('tags'), $this->localization->getPublicLocales()),
             canDelete: $request->user()?->can('delete', $cta) ?? false,
             canUpdate: $request->user()?->can('update', $cta) ?? false,
@@ -96,7 +99,7 @@ class ArticleCtaController extends Controller
         return to_route('admin.article-ctas.index');
     }
 
-    private function editor(ArticleCtaFormData $cta, bool $canDelete, bool $canUpdate = true): ArticleCtaEditorData
+    private function editor(?User $user, ArticleCtaFormData $cta, bool $canDelete, bool $canUpdate = true): ArticleCtaEditorData
     {
         $locale = app()->getLocale();
         $fallback = $this->localization->getPublicFallback();
@@ -104,12 +107,12 @@ class ArticleCtaController extends Controller
         return new ArticleCtaEditorData(
             cta: $cta,
             locales: ContentLocalesData::fromConfig($this->localization),
-            tagOptions: array_values(Tag::query()->orderBy('slug')->get()->map(
+            tagOptions: array_values(OfferedTargets::tags($user, $cta->tagIds, $canUpdate)->query()->orderBy('slug')->get()->map(
                 fn (Tag $tag): RecordOptionData => new RecordOptionData(id: $tag->id, label: $tag->nameIn($locale, $fallback)),
             )->all()),
             // Without the module a material box is never shown to readers.
             magnetOptions: Module::LeadMagnets->isEnabled()
-                ? array_values(LeadMagnet::query()->where('enabled', true)->orderBy('slug')->get()->map(
+                ? array_values(OfferedTargets::leadMagnets(array_filter([$cta->leadMagnetId]), $canUpdate)->query()->orderBy('slug')->get()->map(
                     fn (LeadMagnet $magnet): RecordOptionData => new RecordOptionData(id: $magnet->id, label: $magnet->titleIn($locale)),
                 )->all())
                 : [],

@@ -22,6 +22,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { destroy, update } from '@/routes/admin/system/ai';
 
@@ -60,7 +61,6 @@ function formatPrice(value: number | null): string {
 export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<AiSettingsValues>({
         provider: ai.provider ?? 'anthropic',
         model: ai.model ?? '',
@@ -165,30 +165,28 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
         );
     }
 
+    useVisitSuccess(update(), () => form.setData('api_key', ''));
+    useVisitSuccess(destroy(form.data.provider), () =>
+        form.setData({
+            provider: form.data.provider,
+            model: '',
+            url: '',
+            region: '',
+            api_key: '',
+        }),
+    );
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('api_key'),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     function remove() {
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
         router.delete(destroy.url(form.data.provider), {
             preserveScroll: true,
-            onSuccess: () =>
-                form.setData({
-                    provider: form.data.provider,
-                    model: '',
-                    url: '',
-                    region: '',
-                    api_key: '',
-                }),
-            onStart: () => setIsRemoving(true),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
         });
     }
 
@@ -438,7 +436,6 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
                 closeLabel={t('admin.ai.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </Stack>
     );

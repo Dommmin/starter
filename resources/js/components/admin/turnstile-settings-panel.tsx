@@ -10,6 +10,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { destroy, update } from '@/routes/admin/system/turnstile';
 
@@ -34,30 +35,24 @@ export function TurnstileSettingsPanel({
 }: TurnstileSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<TurnstileSettingsValues>({
         site_key: turnstile.siteKey ?? '',
         secret_key: '',
     });
     const stored = turnstile.siteKey !== null || turnstile.hasSecret;
 
+    useVisitSuccess(update(), () => form.setData('secret_key', ''));
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('secret_key'),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     function remove() {
-        router.delete(destroy.url(), {
-            preserveScroll: true,
-            onStart: () => setIsRemoving(true),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
+        router.delete(destroy.url(), { preserveScroll: true });
     }
 
     return (
@@ -138,7 +133,6 @@ export function TurnstileSettingsPanel({
                 closeLabel={t('admin.turnstile.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </DisclosureCard>
     );

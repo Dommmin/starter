@@ -15,6 +15,7 @@ use App\Rules\RichTextDocument;
 use App\Services\Content\MarkdownText;
 use App\Services\Content\RichTextRenderer;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder;
@@ -50,6 +51,9 @@ final class ArticleInputRules
         $locales = $this->config->getPublicLocales();
         $default = $this->config->getPublicDefault();
 
+        $current = $ignoreArticleId === null ? null : Article::query()->with('tags')->find($ignoreArticleId);
+        $currentTags = $current === null ? [] : array_values($current->tags->modelKeys());
+
         /** @var array<string, list<mixed>> $rules */
         $rules = [
             'cover_media_id' => [
@@ -65,7 +69,7 @@ final class ArticleInputRules
             'comments_enabled' => ['sometimes', 'boolean'],
             'series_id' => ['sometimes', 'nullable', 'integer', Rule::exists('article_series', 'id')],
             'series_part' => $this->seriesPartRules($request, $ignoreArticleId),
-            'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
+            'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id'), OfferedTargets::tags($request->user(), $currentTags)->rule()],
             'translations' => ['required', 'array:'.implode(',', $locales)],
         ];
 

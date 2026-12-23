@@ -22,10 +22,14 @@ use App\Enums\PricingLayout;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\User;
 use App\Rules\DamImage;
 use App\Services\Home\HomeLinkResolver;
+use App\Support\Content\HomeSectionTargets;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
+use Spatie\LaravelData\Data;
 
 /**
  * Validation of `content` per section type: the closed key set of every
@@ -42,10 +46,15 @@ final class HomeSectionContentRules
     ) {}
 
     /**
+     * A project, service or contact form the author could not choose from the
+     * list is refused, unless the stored content already uses it.
+     *
      * @return array<string, list<mixed>>
      */
-    public function rules(HomeSectionType $type, string $locale): array
+    public function rules(HomeSectionType $type, string $locale, ?User $user = null, ?Data $current = null): array
     {
+        $selected = HomeSectionTargets::selected($current);
+
         return match ($type) {
             HomeSectionType::Hero => [
                 'content' => ['required', 'array:eyebrow,title,description,primaryAction,secondaryAction,imageId,stats,variant'],
@@ -114,7 +123,7 @@ final class HomeSectionContentRules
                 'content.items.*.imageId' => $this->image(),
                 'content.items.*.url' => ['nullable', 'string', 'max:255', 'url:http,https'],
                 'content.projectIds' => ['sometimes', 'array', 'list', 'max:'.PortfolioContentData::MAX_ITEMS],
-                'content.projectIds.*' => ['integer', 'distinct', Rule::exists(Project::class, 'id')],
+                'content.projectIds.*' => ['integer', 'distinct', Rule::exists(Project::class, 'id'), OfferedTargets::projects($user, $selected->projectIds)->rule()],
             ],
             HomeSectionType::Team => [
                 'content' => ['required', 'array:title,description,items'],
@@ -141,7 +150,7 @@ final class HomeSectionContentRules
                     ['max:'.PricingContentData::MAX_CARDS],
                 )],
                 'content.items.*' => ['required', 'array:name,priceMinor,currency,priceFrom,period,description,features,highlighted,action,serviceId'],
-                'content.items.*.serviceId' => ['nullable', 'integer', Rule::exists(Service::class, 'id')],
+                'content.items.*.serviceId' => ['nullable', 'integer', Rule::exists(Service::class, 'id'), OfferedTargets::services($user, $selected->serviceIds)->rule()],
                 'content.items.*.name' => $this->text(60, required: true),
                 'content.items.*.priceMinor' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
                 'content.items.*.currency' => ['required', Rule::in(PricingContentData::CURRENCIES)],
@@ -164,7 +173,7 @@ final class HomeSectionContentRules
                 'content.showDetails' => ['sometimes', 'boolean'],
                 'content.title' => $this->text(120, required: true),
                 'content.description' => $this->text(500),
-                'content.formKey' => ['nullable', 'string', Rule::exists('contact_forms', 'key')],
+                'content.formKey' => ['nullable', 'string', Rule::exists('contact_forms', 'key'), OfferedTargets::contactForms($user, $selected->formKeys)->rule()],
                 'content.showSteps' => ['sometimes', 'boolean'],
                 'content.steps' => ['sometimes', 'array', 'list', 'max:'.ContactContentData::MAX_STEPS],
                 'content.steps.*' => $this->text(160, required: true),

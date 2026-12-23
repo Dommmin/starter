@@ -215,7 +215,7 @@ export function DashboardOverview({
             }),
             // The page list has no filter for planned ones: they are published
             // with a future date.
-            articles
+            attention.scheduledSoonInArticles
                 ? articlesIndex({
                       query: { status: 'scheduled', locale: contentLocale },
                   })

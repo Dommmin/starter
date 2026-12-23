@@ -39,9 +39,10 @@ class ContactMessageDetailData extends Data
     ) {}
 
     /**
-     * Requires `form.fields` to be loaded.
+     * Requires `form.fields` to be loaded. The internal notes are given only
+     * to whoever may change them, as the screen shows them only there.
      */
-    public static function fromModel(ContactMessage $contactMessage, string $locale = 'en', string $fallback = 'en'): self
+    public static function fromModel(ContactMessage $contactMessage, string $locale = 'en', string $fallback = 'en', bool $withNotes = false): self
     {
         return new self(
             id: $contactMessage->id,
@@ -62,7 +63,7 @@ class ContactMessageDetailData extends Data
                 $contactMessage->extraFieldRows($locale, $fallback),
             ),
             leadStatus: $contactMessage->lead_status ?? LeadStatus::New,
-            internalNotes: $contactMessage->internal_notes,
+            internalNotes: $withNotes ? $contactMessage->internal_notes : null,
             source: ContactMessageSourceData::fromModel($contactMessage),
         );
     }

@@ -398,6 +398,7 @@ declare namespace App {
                     quarantinedMedia: number | null;
                     rejectedMedia: number | null;
                     scheduledSoon: number | null;
+                    scheduledSoonInArticles: boolean;
                     staleDrafts: number | null;
                     adminsWithoutTwoFactor: number | null;
                     soonHours: number;

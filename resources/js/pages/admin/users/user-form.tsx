@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     Alert,
@@ -52,13 +52,17 @@ export function UserForm({ editor }: UserFormProps) {
     const form = useForm<FormValues>(toValues(record));
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
 
+    const { errors: pageErrors } = usePage().props;
     const errors = form.errors as Partial<Record<string, string>>;
-    /** Errors that no field renders inline (e.g. `updated_at`). */
+    /** Errors that no field renders inline (e.g. `updated_at`); `user` has its own alert. */
     const generalErrors = Object.keys(errors)
-        .filter((key) => key !== 'conflict' && !FIELD_NAMES.includes(key))
+        .filter(
+            (key) =>
+                key !== 'conflict' &&
+                key !== 'user' &&
+                !FIELD_NAMES.includes(key),
+        )
         .map((key) => errors[key] ?? '')
         .filter((message) => message !== '');
 
@@ -103,15 +107,10 @@ export function UserForm({ editor }: UserFormProps) {
             return;
         }
 
-        setIsDeleting(true);
-        setDeleteError(null);
-        router.delete(destroy.url(recordId), {
-            onError: (received) => {
-                setIsDeleteOpen(false);
-                setDeleteError(Object.values(received)[0] ?? null);
-            },
-            onFinish: () => setIsDeleting(false),
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks. A refusal is shown on the page.
+        setIsDeleteOpen(false);
+        router.delete(destroy.url(recordId));
     }
 
     const roleOptions = [
@@ -158,7 +157,7 @@ export function UserForm({ editor }: UserFormProps) {
                 </Stack>
             )}
 
-            {deleteError && <Alert tone="danger" title={deleteError} />}
+            {pageErrors.user && <Alert tone="danger" title={pageErrors.user} />}
 
             {generalErrors.length > 0 && (
                 <Alert
@@ -257,7 +256,6 @@ export function UserForm({ editor }: UserFormProps) {
                     cancelLabel={t('admin.users.cancel')}
                     closeLabel={t('actions.close')}
                     tone="destructive"
-                    isPending={isDeleting}
                     onConfirm={confirmDelete}
                 />
             )}

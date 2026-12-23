@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\ArticleCtas;
 use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
 use App\Models\ArticleCta;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,13 +35,15 @@ class SaveArticleCtaRequest extends FormRequest
     {
         $localization = app(LocalizationConfig::class);
         $locales = $localization->getPublicLocales();
+        $cta = $this->route('cta');
+        $currentTags = $cta instanceof ArticleCta ? array_values($cta->tags->modelKeys()) : [];
 
         /** @var array<string, list<mixed>> $rules */
         $rules = [
             'updated_at' => ['nullable', 'string', 'date'],
             'content' => ['required', 'array:'.implode(',', $locales)],
             'tag_ids' => ['present', 'array', 'list', 'max:50'],
-            'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id')],
+            'tag_ids.*' => ['integer', 'distinct', Rule::exists('tags', 'id'), OfferedTargets::tags($this->user(), $currentTags)->rule()],
             'lead_magnet_id' => [
                 'nullable',
                 'integer',

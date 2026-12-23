@@ -250,7 +250,7 @@ final class SaveHomeSectionDraftTool implements Tool
 
         $validator = $this->validator(
             ['content' => $stored],
-            app(HomeSectionContentRules::class)->rules($section->type, $section->locale),
+            app(HomeSectionContentRules::class)->rules($section->type, $section->locale, $this->context->user, $section->content),
         );
 
         if ($validator->fails()) {

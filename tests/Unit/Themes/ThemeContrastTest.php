@@ -26,3 +26,12 @@ test('a token that cannot be measured is an error, never a pass', function (arra
 test('failures() rejects a set of variables with a missing token', function () {
     (new ThemeContrast)->failures(['--foreground' => 'oklch(0 0 0)']);
 })->throws(InvalidArgumentException::class);
+
+test('a calc() built on another calc() is resolved', function () {
+    $variables = [
+        '--hue' => 'calc(250 + 10)',
+        '--a' => 'oklch(0.5 0.1 calc(var(--hue) + 2))',
+    ];
+
+    expect((new ThemeContrast)->color('--a', $variables)->css())->toBe('oklch(0.5 0.1 262)');
+});

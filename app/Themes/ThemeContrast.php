@@ -78,11 +78,15 @@ class ThemeContrast
             $value = str_replace($reference[0], $this->value($reference[1], $variables), $value);
         }
 
-        $value = (string) preg_replace_callback(
-            '/calc\(\s*(-?[\d.]+)\s*([+-])\s*(-?[\d.]+)\s*\)/',
-            fn (array $sum): string => (string) ($sum[2] === '+' ? (float) $sum[1] + (float) $sum[3] : (float) $sum[1] - (float) $sum[3]),
-            $value,
-        );
+        // Innermost first, until no calc() of two numbers is left.
+        do {
+            $value = (string) preg_replace_callback(
+                '/calc\(\s*(-?[\d.]+)\s*([+-])\s*(-?[\d.]+)\s*\)/',
+                fn (array $sum): string => (string) ($sum[2] === '+' ? (float) $sum[1] + (float) $sum[3] : (float) $sum[1] - (float) $sum[3]),
+                $value,
+                count: $resolved,
+            );
+        } while ($resolved > 0);
 
         try {
             return Color::parse($value);

@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\PageTranslation;
+use Tests\TestCase;
+
+// Scout reads the configuration when the model boots.
+uses(TestCase::class);
 
 /**
  * A translation whose `body` was read back as MySQL returns the json type:

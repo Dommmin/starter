@@ -15,11 +15,11 @@ use App\Themes\ThemeContrast;
 use App\Themes\ThemeResolver;
 use App\Themes\ThemeStylesheet;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\Finder\Finder;
 
 /** Values a client must never see; no other colour or rule looks like them. */
 const HIDDEN_OVERRIDES = ['light' => ['--accent' => '#ffe7d6'], 'dark' => ['--accent' => '#3a2a1f']];
@@ -313,7 +313,7 @@ test('the groups of the editor hold every colour of the public site once, with a
 
     expect([...$offered, ...StoredTheme::PANEL_TOKENS])
         ->toEqualCanonicalizing(array_diff(Theme::TOKENS, ['--font-sans', '--font-heading', '--radius', '--control-radius']))
-        ->and(StoredTheme::colorTokens())->toEqualCanonicalizing([...$offered, ...StoredTheme::PANEL_TOKENS])
+        ->and(StoredTheme::colorTokens())->toEqualCanonicalizing($offered)
         ->and(implode(' ', $offered))->not->toContain('--chart')->not->toContain('--sidebar');
 
     foreach (['en', 'pl', 'de'] as $locale) {
@@ -326,30 +326,35 @@ test('the groups of the editor hold every colour of the public site once, with a
     }
 });
 
-test('colours only the panel uses are not offered, but a stored one is kept until it is cleared', function () {
-    $overrides = ['light' => ['--sidebar' => '#ffe7d6', '--chart-1' => '#3a2a1f'], 'dark' => ['--chart-2' => '#3a2a1f']];
-    $theme = advancedTheme(['overrides' => $overrides]);
-    $this->actingAs(themeHolder());
+test('colours only the panel uses are refused', function (string $token) {
+    $theme = CustomTheme::factory()->create();
+    $before = $theme->refresh()->getAttributes();
 
-    $props = $this->get(route('admin.themes.edit', $theme))->assertOk()->viewData('page')['props'];
-    expect(array_column($props['advanced']['groups'], 'id'))->toBe(['page', 'brand', 'surfaces', 'lines', 'messages'])
-        ->and($props['theme']['advanced']['overrides'])->toEqual($overrides);
+    $this->actingAs(themeHolder())
+        ->put(route('admin.themes.update', $theme), advancedForm($theme, ['overrides' => ['light' => [$token => '#ffe7d6'], 'dark' => []]]))
+        ->assertSessionHasErrors('overrides.light');
 
-    $this->put(route('admin.themes.update', $theme), advancedForm($theme, ['name' => 'Cafe', 'overrides' => $props['theme']['advanced']['overrides'], 'custom_css' => '']))
-        ->assertSessionHasNoErrors();
-    expect($theme->refresh())->name->toBe('Cafe')->overrides->toEqual($overrides);
+    expect($theme->refresh()->getAttributes())->toBe($before)
+        ->and(StoredTheme::isOverride($token, '#ffe7d6'))->toBeFalse();
+})->with(['--sidebar', '--chart-1']);
 
-    $this->put(route('admin.themes.update', $theme), advancedForm($theme, ['overrides' => ['light' => [], 'dark' => []], 'custom_css' => '']))
-        ->assertSessionHasNoErrors();
-    expect($theme->refresh()->hasAdvancedSettings())->toBeFalse();
-});
+test('the public site uses none of the colours only the panel uses', function () {
+    // Primitives and pages of the panel; everything else may be shown to visitors.
+    $panel = '#pages/admin/|components/admin/|/primitives/(?:admin-shell|bar-chart|distribution-bar)\.tsx$|\.test\.tsx?$#';
+    $names = implode('|', array_map(fn (string $token): string => preg_quote(ltrim($token, '-'), '/'), StoredTheme::PANEL_TOKENS));
+    $uses = "/(?:-|--)(?:{$names})(?![\\w-])|\\b(?:BarChart|DistributionBar)\\b/";
+    $files = Finder::create()->files()->in(resource_path('js'))->name(['*.ts', '*.tsx']);
+    $found = [];
 
-test('an invalid stored colour nobody can see in the form does not reach it', function () {
-    $theme = advancedTheme(['overrides' => ['light' => ['--sidebar' => 'red', '--accent' => 'red']]]);
+    foreach ($files as $file) {
+        $path = $file->getRelativePathname();
 
-    $this->actingAs(themeHolder())->get(route('admin.themes.edit', $theme))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('theme.advanced.overrides.light', fn (Collection $light): bool => $light->all() === ['--accent' => 'red']));
+        if (preg_match($panel, $path) !== 1 && preg_match($uses, $file->getContents()) === 1) {
+            $found[] = $path;
+        }
+    }
+
+    expect(count($files))->toBeGreaterThan(100)->and($found)->toBe([]);
 });
 
 test('poor contrast needs an explicit confirmation in the full mode', function () {

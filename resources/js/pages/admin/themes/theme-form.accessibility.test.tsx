@@ -1116,23 +1116,6 @@ describe('advanced part', () => {
         expect(container.textContent!.split('Own ')).toHaveLength(2);
     });
 
-    it('keeps a stored colour it does not offer until the look is restored', async () => {
-        const stored = modes<Colors>(
-            { '--sidebar': colors.override },
-            { '--chart-1': colors.newer },
-        );
-        await openEditor(holder({ overrides: stored, customCss: '' }));
-        expect(field(light('--sidebar'))).toBeNull();
-
-        await save();
-        expect(submitMock.mock.lastCall![1].overrides).toEqual(stored);
-
-        await click('advanced.restore');
-        await click('advanced.restoreConfirm');
-        await save();
-        expect(submitMock.mock.lastCall![1].overrides).toEqual(modes({}, {}));
-    });
-
     it('sends a value per mode and previews it', async () => {
         const container = await openEditor(holder());
         expect(asked[0].body.overrides).toEqual(own.overrides);

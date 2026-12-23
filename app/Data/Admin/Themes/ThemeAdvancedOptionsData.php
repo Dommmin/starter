@@ -15,7 +15,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 class ThemeAdvancedOptionsData extends Data
 {
     /**
-     * @param  list<array{id: string, tokens: list<string>}>  $groups  Every colour token once.
+     * @param  list<array{id: string, tokens: list<string>}>  $groups  The colour tokens the editor offers, each once.
      * @param  array{light: array<string, string>, dark: array<string, string>}  $colors  See ThemeTokenColors.
      */
     public function __construct(

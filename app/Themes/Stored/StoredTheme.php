@@ -59,8 +59,8 @@ final class StoredTheme extends Theme
 
     /**
      * Colours of the charts and the side menu. Only the panel shows them, and
-     * custom themes do not style it, so the editor leaves them out. An
-     * override of them stays valid: a saved one is kept.
+     * custom themes do not style it, so no override may set them. Listed so
+     * that a new token has to go here or into COLOR_GROUPS.
      */
     public const array PANEL_TOKENS = [
         '--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5',
@@ -109,7 +109,7 @@ final class StoredTheme extends Theme
      */
     public static function colorTokens(): array
     {
-        return array_merge(...array_values(self::COLOR_GROUPS), ...[self::PANEL_TOKENS]);
+        return array_merge(...array_values(self::COLOR_GROUPS));
     }
 
     /**

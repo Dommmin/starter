@@ -433,3 +433,87 @@ test('the dashboard says whether an article is among the planned items', functio
     expect($attention['scheduledSoon'])->toBe($article ? 2 : 1)
         ->and($attention['scheduledSoonInArticles'])->toBe($article);
 })->with([true, false]);
+
+/**
+ * Every field that takes a target of another section: who writes it, where,
+ * the hidden record, and the body with its id.
+ *
+ * @return array{0: User, 1: string, 2: string, 3: int, 4: Closure(int): array<string, mixed>}
+ */
+function targetField(string $field): array
+{
+    $draftArticle = fn (): Article => ArticleTranslation::factory()->draft()->create()->article;
+    $hiddenTag = function () use ($draftArticle): int {
+        $tag = Tag::factory()->create();
+        $draftArticle()->tags()->sync([$tag->id]);
+
+        return $tag->id;
+    };
+    $file = fn (): int => MediaAsset::factory()->pdf()->clean()->create()->id;
+    $magnet = fn (array $values): array => [
+        'slug' => 'material', 'content' => ['en' => ['title' => 'Title', 'description' => 'Text', 'cta_label' => 'Get']],
+        'media_asset_id' => null, 'cover_media_id' => null, 'enabled' => true, ...$values,
+    ];
+    $newsletter = fn (): User => targetsAccount(Permission::NewsletterViewAny, Permission::NewsletterUpdate);
+    $section = function (string $place, HomeSectionType $type, object $empty, int $hidden, Closure $content): array {
+        [, , $url, $read, $write] = targetSection($place, $type, $empty);
+
+        return [targetsAccount(...$read, ...$write), 'PUT', $url, $hidden, fn (int $id): array => ['content' => $content($id)->toArray()]];
+    };
+    $projects = fn (string $place): array => $section(
+        $place, HomeSectionType::Portfolio, PortfolioContentData::from(['title' => 'Title']), Project::factory()->create(['published' => false])->id,
+        fn (int $id): PortfolioContentData => PortfolioContentData::from(['title' => 'Title', 'projectIds' => [$id]]),
+    );
+    $services = fn (string $place): array => $section(
+        $place, HomeSectionType::Pricing, PricingContentData::from(['title' => 'Title', 'items' => []]), Service::factory()->create(['published' => false])->id,
+        fn (int $id): PricingContentData => PricingContentData::from(['title' => 'Title', 'items' => [['name' => 'Plan', 'serviceId' => $id]]]),
+    );
+
+    return match ($field) {
+        'menu page' => [targetsAccount(...MENU_EDITOR), 'POST', route('admin.navigation.store'), PageTranslation::factory()->draft()->create()->page_id, fn (int $id): array => targetMenuPayload(['page_id' => $id])],
+        'menu article' => [targetsAccount(...MENU_EDITOR), 'POST', route('admin.navigation.store'), $draftArticle()->id, fn (int $id): array => targetMenuPayload(['type' => 'article', 'article_id' => $id])],
+        'home projects' => $projects('home'),
+        'page projects' => $projects('page'),
+        'home services' => $services('home'),
+        'page services' => $services('page'),
+        'project services' => [
+            targetsAccount(Permission::ProjectsViewAny, Permission::ProjectsCreate), 'POST', route('admin.projects.store'),
+            Service::factory()->create(['published' => false])->id,
+            fn (int $id): array => ['name' => 'Name', 'slug' => 'name', 'published' => true, 'service_ids' => [$id]],
+        ],
+        'article tags' => [targetsAccount(...ARTICLE_EDITOR), 'POST', route('admin.articles.store'), $hiddenTag(), fn (int $id): array => ['tag_ids' => [$id], 'translations' => ['en' => [
+            'title' => 'Own', 'slug' => 'own', 'excerpt' => null, 'meta_description' => null, 'body' => null, 'status' => 'draft', 'published_on' => null,
+        ]]]],
+        'box tags' => [targetsAccount(...ARTICLE_EDITOR), 'POST', route('admin.article-ctas.store'), $hiddenTag(), fn (int $id): array => [
+            'content' => ['en' => ['title' => 'Title', 'text' => 'Text', 'button_label' => 'Go', 'url' => '/contact']],
+            'tag_ids' => [$id], 'enabled' => true, 'is_default' => false, 'sort_order' => 0,
+        ]],
+        'material file' => [$newsletter(), 'POST', route('admin.lead-magnets.store'), $file(), fn (int $id): array => $magnet(['media_asset_id' => $id])],
+        'material cover' => [$newsletter(), 'POST', route('admin.lead-magnets.store'), MediaAsset::factory()->withVariants()->create()->id, fn (int $id): array => $magnet(['cover_media_id' => $id])],
+        'welcome file' => [$newsletter(), 'PUT', route('admin.newsletter.settings.update'), $file(), fn (int $id): array => ['delivery' => 'app', 'lead_magnet_media_id' => $id]],
+    };
+}
+
+test('a hidden target and one that does not exist get the same answer', function (string $field, string $key) {
+    [$user, $method, $url, $hidden, $body] = targetField($field);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+    $answer = fn (int $id): array => $this->json($method, $url, $body($id))->assertUnprocessable()->json();
+    $refused = $answer($hidden);
+
+    expect($refused)->toBe($answer(999_999))
+        ->and(array_keys($refused['errors']))->toContain($key);
+})->with([
+    ['menu page', 'page_id'],
+    ['menu article', 'article_id'],
+    ['home projects', 'content.projectIds.0'],
+    ['page projects', 'content.projectIds.0'],
+    ['home services', 'content.items.0.serviceId'],
+    ['page services', 'content.items.0.serviceId'],
+    ['project services', 'service_ids.0'],
+    ['article tags', 'tag_ids.0'],
+    ['box tags', 'tag_ids.0'],
+    ['material file', 'media_asset_id'],
+    ['material cover', 'cover_media_id'],
+    ['welcome file', 'lead_magnet_media_id'],
+]);

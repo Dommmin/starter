@@ -44,6 +44,10 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Inertia\IgnoreFirstLoad;
+use Inertia\Inertia;
+use Inertia\Response;
+use Inertia\ResponseFactory;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -563,11 +567,11 @@ test('a role writes only on the routes listed for its section', function (string
     expect(array_filter($refused, fn (int $code): bool => $code !== 403))->toBe([])
         ->and(storedState($records))->toBe($before);
 
-    // The list holds no route that is closed after all.
+    // The list holds no route that is closed after all, and none breaks.
     $allowed = array_map($status, Arr::only(panelWriteRoutes(), $open));
 
     expect(array_keys($allowed))->toEqualCanonicalizing($open)
-        ->and(array_keys($allowed, 403, true))->toBe([]);
+        ->and(array_filter($allowed, fn (int $code): bool => $code === 403 || $code >= 500))->toBe([]);
 })->with(catalogSectionIds())->with(['edit', 'full']);
 
 test('every route under the panel address has a name these tests can see', function () {
@@ -742,30 +746,76 @@ function hiddenTitles(): array
     return $titles;
 }
 
+/**
+ * Remembers which props of the last page come only on demand (deferred and
+ * optional ones), because the page itself does not name them all.
+ */
+class OnDemandProps extends ResponseFactory
+{
+    /** @var list<string> */
+    public array $names = [];
+
+    public string $component = '';
+
+    public function render($component, $props = []): Response
+    {
+        $all = [...$this->getShared(), ...(is_array($props) ? $props : [])];
+        $this->names = array_keys(array_filter($all, fn (mixed $prop): bool => $prop instanceof IgnoreFirstLoad));
+        $this->component = (string) $component;
+
+        return parent::render($component, $props);
+    }
+}
+
 test('no route gives a role the titles of another section', function (string $sectionId, string $level) {
     $records = panelRecords();
     $titles = Arr::except(hiddenTitles(), $sectionId);
     $user = accountWithLevel($sectionId, $level);
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
     $found = [];
+    $broken = [];
+    $asked = [];
+    $onDemand = new OnDemandProps;
+    Inertia::swap($onDemand);
 
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'admin.')
         && in_array('GET', $route->methods(), true));
 
     foreach ($routes as $route) {
         $url = panelUrl($route, $records);
+        $onDemand->names = [];
         $response = $this->get($url);
+        $text = '';
 
         // A search answers only when asked for something.
         if (! ($response->baseResponse->original ?? null) instanceof View) {
             $response = $this->get($url.(str_contains($url, '?') ? '&' : '?').http_build_query(['q' => HIDDEN_WORD, 'search' => HIDDEN_WORD, 'locale' => 'en']));
         }
 
+        if ($response->getStatusCode() >= 500) {
+            $broken[] = $route->getName().' '.$response->getStatusCode();
+        }
+
+        if ($response->getStatusCode() === 200 && $onDemand->names !== []) {
+            $rest = $this->get($url, [
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $onDemand->getVersion(),
+                'X-Inertia-Partial-Component' => $onDemand->component,
+                'X-Inertia-Partial-Data' => implode(',', $onDemand->names),
+            ]);
+            $text = (string) $rest->getContent();
+            $asked[$route->getName()] = array_keys(Arr::only((array) $rest->json('props'), $onDemand->names));
+
+            if ($rest->getStatusCode() !== 200) {
+                $broken[] = $route->getName().' on demand '.$rest->getStatusCode();
+            }
+        }
+
         if ($response->getStatusCode() !== 200 || $response->baseResponse instanceof BinaryFileResponse) {
             continue;
         }
 
-        $text = $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
+        $text .= $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
 
         [$shared, , $holding] = (SHARED_TITLES[(string) $route->getName()] ?? [[], '']) + [2 => null];
 
@@ -780,7 +830,13 @@ test('no route gives a role the titles of another section', function (string $se
         }
     }
 
-    expect($found)->toBe([]);
+    expect(['titles' => $found, 'broken' => $broken])->toBe(['titles' => [], 'broken' => []])
+        // Proof that the props sent only on demand were read at all.
+        ->and($asked)->toBe(match ($sectionId) {
+            'pages' => ['admin.search-stats.index' => ['report']],
+            'site_settings' => ['admin.assistant.settings' => ['providerModels']],
+            default => [],
+        });
 })->with(catalogSectionIds())->with(['view', 'full']);
 
 test('the archive holds only the sections whose view permission it asks for', function () {

@@ -3,6 +3,7 @@ import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
+import AdminNewsletterSettings from '@/pages/admin/newsletter/settings';
 import { AiSettingsPanel } from './ai-settings-panel';
 import { PushSettingsPanel } from './push-settings-panel';
 import { SearchConnectionPanel } from './search-connection-panel';
@@ -11,8 +12,9 @@ import { TurnstileSettingsPanel } from './turnstile-settings-panel';
 
 type Listener = (event: { detail: Record<string, unknown> }) => void;
 
-const { deleteMock, listeners } = vi.hoisted(() => ({
+const { deleteMock, listeners, pageProps } = vi.hoisted(() => ({
     deleteMock: vi.fn(),
+    pageProps: {} as Record<string, unknown>,
     listeners: new Map<string, Set<unknown>>(),
 }));
 
@@ -27,7 +29,9 @@ vi.mock('@inertiajs/react', () => ({
             return () => registered.delete(listener);
         },
     },
-    usePage: () => ({ props: { errors: {} } }),
+    Head: () => null,
+    Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+    usePage: () => ({ props: { errors: {}, ...pageProps } }),
     useForm: <T extends Record<string, unknown>>(initial: T) => {
         const [data, setData] = useState(initial);
 
@@ -38,12 +42,17 @@ vi.mock('@inertiajs/react', () => ({
             clearErrors: vi.fn(),
             // The form of a repeated request never hears about its success.
             submit: vi.fn(),
-            setData: (key: string | T, value?: unknown) =>
-                setData((current) =>
-                    typeof key === 'string'
+            transform: vi.fn(),
+            setData: (key: string | T | ((data: T) => T), value?: unknown) =>
+                setData((current) => {
+                    if (typeof key === 'function') {
+                        return key(current);
+                    }
+
+                    return typeof key === 'string'
                         ? { ...current, [key]: value }
-                        : key,
-                ),
+                        : key;
+                }),
         };
     },
 }));
@@ -70,6 +79,7 @@ afterEach(async () => {
     await act(async () => roots.splice(0).forEach((root) => root.unmount()));
     document.body.replaceChildren();
     deleteMock.mockReset();
+    Object.keys(pageProps).forEach((key) => delete pageProps[key]);
 });
 
 async function render(node: ReactNode): Promise<HTMLElement> {
@@ -239,6 +249,36 @@ const panels: {
     },
 ];
 
+async function expectSecretForgotten(
+    node: ReactNode,
+    secret: string,
+    path: string,
+) {
+    const container = await render(node);
+    const field = () =>
+        container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+            `[name="${secret}"]`,
+        );
+    const typed = field();
+
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(
+            Object.getPrototypeOf(typed),
+            'value',
+        )?.set?.call(typed, 'synthetic-secret');
+        typed?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(field()?.value).toBe('synthetic-secret');
+
+    // The password is asked for, then something else succeeds.
+    await visit('put', path, false);
+    await visit('get', '/admin/notifications', true);
+    expect(field()?.value).toBe('synthetic-secret');
+
+    await visit('put', path, true);
+    expect(field()?.value).toBe('');
+}
+
 describe('settings panels behind the password prompt', () => {
     it.each(panels)(
         '$name closes the question before the answer',
@@ -257,29 +297,44 @@ describe('settings panels behind the password prompt', () => {
     it.each(panels.filter((panel) => panel.secret !== null))(
         '$name forgets the typed secret after a repeated save, not after a refused one',
         async ({ node, secret, path }) => {
-            const container = await render(node);
-            const field = () =>
-                container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-                    `[name="${secret}"]`,
-                );
-            const typed = field();
+            await expectSecretForgotten(node, secret as string, path);
+        },
+    );
 
-            await act(async () => {
-                Object.getOwnPropertyDescriptor(
-                    Object.getPrototypeOf(typed),
-                    'value',
-                )?.set?.call(typed, 'synthetic-secret');
-                typed?.dispatchEvent(new Event('input', { bubbles: true }));
+    it.each([
+        ['mailerlite', 'mailerlite_api_key'],
+        ['mailerlite', 'mailerlite_webhook_secret'],
+        ['ses', 'ses_smtp_username'],
+        ['ses', 'ses_smtp_password'],
+    ])(
+        'the newsletter (%s) forgets the typed %s after a repeated save',
+        async (delivery, secret) => {
+            Object.assign(pageProps, {
+                hasApiKey: true,
+                hasWebhookSecret: true,
+                groupId: null,
+                leadMagnetId: null,
+                files: [],
+                webhookUrl: 'https://example.test/webhook',
+                delivery,
+                sesRegion: null,
+                hasSesUsername: true,
+                hasSesPassword: true,
+                sesConfigurationSet: null,
+                sesSnsTopicArn: null,
+                sesRatePerSecond: 1,
+                fromName: null,
+                fromAddress: null,
+                defaultFrom: 'owner@example.test',
+                regions: [],
+                sesWebhookUrl: 'https://example.test/ses',
             });
-            expect(field()?.value).toBe('synthetic-secret');
 
-            // The password is asked for, then something else succeeds.
-            await visit('put', path, false);
-            await visit('get', '/admin/notifications', true);
-            expect(field()?.value).toBe('synthetic-secret');
-
-            await visit('put', path, true);
-            expect(field()?.value).toBe('');
+            await expectSecretForgotten(
+                <AdminNewsletterSettings />,
+                secret,
+                '/admin/newsletter/settings',
+            );
         },
     );
 });

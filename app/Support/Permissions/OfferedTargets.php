@@ -25,8 +25,10 @@ use Illuminate\Database\Eloquent\Model;
  *
  * - whoever may list the section chooses from every record,
  * - others choose from what visitors already see, plus the records selected
- *   now; media and contact forms are public nowhere as a list, so of them
- *   only the selected one stays,
+ *   now; media are public nowhere as a list, so of them only the selected
+ *   one stays,
+ * - contact forms are the exception: whoever may change the edited record
+ *   chooses from all of them,
  * - without the right to change the edited record only the selected ones stay.
  *
  * @template TModel of Model

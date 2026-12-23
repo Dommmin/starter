@@ -213,14 +213,16 @@ export default function AdminThemesIndex() {
                     {own.length > 0 ? (
                         cards(own)
                     ) : (
-                        <EmptyState
-                            title={text('emptyTitle')}
-                            description={
-                                can.create
-                                    ? text('emptyDescription')
-                                    : undefined
-                            }
-                        />
+                        <Card padding="compact">
+                            <EmptyState
+                                title={text('emptyTitle')}
+                                description={
+                                    can.create
+                                        ? text('emptyDescription')
+                                        : undefined
+                                }
+                            />
+                        </Card>
                     )}
                 </ThemeSection>
 

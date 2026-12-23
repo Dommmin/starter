@@ -262,8 +262,8 @@ describe('list of themes', () => {
     it('says what to do without own themes', async () => {
         const container = await render([studio]);
 
-        expect(container.textContent).toContain(
-            'admin.themes.index.emptyTitle',
-        );
+        expect(
+            container.querySelector('[data-slot="card"]')?.textContent,
+        ).toContain('admin.themes.index.emptyTitle');
     });
 });

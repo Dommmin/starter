@@ -1,5 +1,11 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import {
     Alert,
     Button,
@@ -121,26 +127,34 @@ function isSame(first: FormValues, second: FormValues): boolean {
     );
 }
 
-/** Whether the sample fits next to the form (`lg`, as in `SplitLayout`). */
+/** The width from which the sample fits next to the form (as `SplitLayout`). */
+const WIDE_QUERY = '(min-width: 1024px)';
+
+function subscribeToWidth(onChange: () => void): () => void {
+    const query = window.matchMedia?.(WIDE_QUERY);
+    query?.addEventListener('change', onChange);
+
+    return () => query?.removeEventListener('change', onChange);
+}
+
+/** The server cannot know the width; there the sample stays next to the form. */
 function useIsWide(): boolean {
-    const [isWide, setIsWide] = useState(
-        () => window.matchMedia?.('(min-width: 1024px)').matches ?? true,
+    return useSyncExternalStore(
+        subscribeToWidth,
+        () => window.matchMedia?.(WIDE_QUERY).matches ?? true,
+        () => true,
     );
+}
 
-    useEffect(() => {
-        const query = window.matchMedia?.('(min-width: 1024px)');
+const subscribeToNothing = () => () => {};
 
-        if (!query) {
-            return;
-        }
-
-        const change = () => setIsWide(query.matches);
-        query.addEventListener('change', change);
-
-        return () => query.removeEventListener('change', change);
-    }, []);
-
-    return isWide;
+/** False on the server and while its HTML is taken over. */
+function useIsHydrated(): boolean {
+    return useSyncExternalStore(
+        subscribeToNothing,
+        () => true,
+        () => false,
+    );
 }
 
 /**
@@ -148,6 +162,35 @@ function useIsWide(): boolean {
  * live sample. Colours nobody could read are explained and not saved.
  */
 export function ThemeForm({ editor }: { editor: Editor }) {
+    const isHydrated = useIsHydrated();
+    // Kept with the entry in the browser's history, so that its Back button
+    // brings the unsaved values back too. The server knows nothing of them:
+    // the form starts anew with them once its HTML has been taken over.
+    const rememberKey = `theme-form:${editor.theme?.id ?? editor.source!.slug}`;
+    const kept = isHydrated
+        ? (router.restore(rememberKey) as FormValues | undefined)
+        : undefined;
+
+    return (
+        <EditorForm
+            key={isHydrated ? 'browser' : 'server'}
+            editor={editor}
+            rememberKey={rememberKey}
+            kept={kept}
+        />
+    );
+}
+
+function EditorForm({
+    editor,
+    rememberKey,
+    kept,
+}: {
+    editor: Editor;
+    rememberKey: string;
+    /** Values of the history entry; they only matter at the start. */
+    kept: FormValues | undefined;
+}) {
     const { theme, source, draft, base, options, can } = editor;
     const { t } = useTranslation();
     const text = (key: string, values?: Record<string, string>) =>
@@ -160,17 +203,12 @@ export function ThemeForm({ editor }: { editor: Editor }) {
     const target =
         theme === null ? { source: source!.slug } : { theme_id: theme.id };
 
-    // Kept with the entry in the browser's history, so that its Back button
-    // brings the unsaved values back too.
-    const rememberKey = `theme-form:${theme?.id ?? source!.slug}`;
     const [initial] = useState(
-        () =>
-            (router.restore(rememberKey) as FormValues | undefined) ??
-            (draft === null ? saved : valuesOf(draft)),
+        () => kept ?? (draft === null ? saved : valuesOf(draft)),
     );
     const form = useForm<FormValues>(initial);
     const values = form.data;
-    const [hadUnsaved] = useState(() => !isSame(initial, saved));
+    const [hadUnsaved, setHadUnsaved] = useState(() => !isSame(initial, saved));
     const isDirty = !isSame(values, saved);
 
     /** Colours whose entry was finished, so an invalid one is an error. */
@@ -249,6 +287,7 @@ export function ThemeForm({ editor }: { editor: Editor }) {
     /** Takes over the saved state, e.g. after a save. */
     function adopt(savedTheme: App.Data.Admin.Themes.ThemeFormData) {
         form.setData(valuesOf(savedTheme));
+        setHadUnsaved(false);
         setFinished([]);
         setIsSummaryShown(false);
     }
@@ -408,20 +447,18 @@ export function ThemeForm({ editor }: { editor: Editor }) {
             description={
                 theme === null ? (
                     text('copyOf', { name: source!.name })
-                ) : base === null ? undefined : theme.isActive ? (
-                    `${text('active', { name: base.name })} ${
-                        can.update ? t('admin.themes.index.activeHint') : ''
-                    }`.trim()
-                ) : can.update ? (
+                ) : base === null ? undefined : can.update ? (
                     <>
-                        {text('inactive', { name: base.name })}{' '}
+                        {text(theme.isActive ? 'activeNote' : 'inactive', {
+                            name: base.name,
+                        })}{' '}
                         <Link href={`${siteSettingsEdit.url()}#section-theme`}>
                             {text('settingsLink')}
                         </Link>
                         .
                     </>
                 ) : (
-                    text('active', { name: base.name })
+                    text('basedOn', { name: base.name })
                 )
             }
             actions={
@@ -642,11 +679,17 @@ export function ThemeForm({ editor }: { editor: Editor }) {
 
                 {(isEditable || !isWide) && (
                     <FormActions sticky>
-                        {isEditable && theme?.isActive && (
-                            <Text variant="caption">
-                                {text('activeWarning')}
-                            </Text>
-                        )}
+                        {/* One at a time: unreadable colours publish nothing. */}
+                        {(isKnownUnreadable || theme?.isActive) &&
+                            isEditable && (
+                                <Text variant="caption">
+                                    {text(
+                                        isKnownUnreadable
+                                            ? 'unreadableNote'
+                                            : 'activeWarning',
+                                    )}
+                                </Text>
+                            )}
                         {!isWide && (
                             <Button
                                 variant="outline"

@@ -1,6 +1,7 @@
 import type { Page, PageProps, SharedPageProps } from '@inertiajs/core';
 import { act, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import {
     afterEach,
     beforeEach,
@@ -41,6 +42,9 @@ let beforeVisit: BeforeVisit[] = [];
 /** Answer of the server to the next save. */
 let nextSave: { errors?: Errors; flash?: Record<string, unknown> } = {};
 let pageErrors: Errors = {};
+/** Set to make the next saves wait until `finishSave`. */
+let isSaveHeld = false;
+let finishSave: () => Promise<void> = async () => {};
 let editorProps: Editor;
 const pageListeners = new Set<() => void>();
 
@@ -57,13 +61,14 @@ vi.mock('@inertiajs/react', async () => {
     return {
         useForm: <Data extends object>(initial: Data) => {
             const [data, setData] = React.useState(initial);
+            const [processing, setProcessing] = React.useState(false);
             const transform = React.useRef<(value: Data) => unknown>(
                 (value) => value,
             );
 
             return {
                 data,
-                processing: false,
+                processing,
                 setData,
                 transform: (callback: (value: Data) => unknown) => {
                     transform.current = callback;
@@ -73,15 +78,30 @@ vi.mock('@inertiajs/react', async () => {
                     options: VisitOptions,
                 ) => {
                     submitMock(route, transform.current(data));
-                    pageErrors = nextSave.errors ?? {};
-                    pageListeners.forEach((listener) => listener());
-                    options.onFlash?.(nextSave.flash ?? {});
 
-                    if (nextSave.errors) {
-                        options.onError?.(nextSave.errors);
-                    } else {
-                        options.onSuccess?.({ props: editorProps });
+                    const answer = () => {
+                        pageErrors = nextSave.errors ?? {};
+                        pageListeners.forEach((listener) => listener());
+                        options.onFlash?.(nextSave.flash ?? {});
+
+                        if (nextSave.errors) {
+                            options.onError?.(nextSave.errors);
+                        } else {
+                            options.onSuccess?.({ props: editorProps });
+                        }
+                    };
+
+                    if (!isSaveHeld) {
+                        answer();
+
+                        return;
                     }
+
+                    setProcessing(true);
+                    finishSave = async () => {
+                        await act(async () => answer());
+                        await act(async () => setProcessing(false));
+                    };
                 },
             };
         },
@@ -343,6 +363,7 @@ beforeEach(() => {
     beforeVisit = [];
     nextSave = {};
     pageErrors = {};
+    isSaveHeld = false;
     asked = [];
 });
 
@@ -400,6 +421,20 @@ describe('live preview', () => {
         expect(advice()).toEqual([]);
     });
 
+    it('does not take an older verdict for one about the newest colours', async () => {
+        const container = await openEditor();
+
+        await type('primary', colors.steps[0]);
+        await wait(200);
+        await type('primary', colors.steps[1]);
+        await wait(200);
+        await asked[2].fail();
+        await asked[1].answer({ failures: [failure('--foreground')] });
+
+        expect(container.textContent).toContain('editor.notChecked');
+        expect(advice()).toEqual([]);
+    });
+
     it('keeps the last sample after a failed request and still saves', async () => {
         const container = await openEditor({}, { css: 'first' });
 
@@ -438,7 +473,9 @@ describe('live preview', () => {
     it('shows the sample in the light or the dark mode', async () => {
         const container = await openEditor();
         const sample = () =>
-            container.querySelector('[data-appearance-preview]')!;
+            container.querySelector(
+                '[role="tabpanel"]:not([hidden]) [data-appearance-preview]',
+            )!;
 
         expect(sample().getAttribute('data-theme')).toBe('custom-a1b2c3d4');
         expect(sample().getAttribute('data-mode')).toBe('light');
@@ -449,6 +486,10 @@ describe('live preview', () => {
         await act(async () => dark.focus());
 
         expect(sample().getAttribute('data-mode')).toBe('dark');
+        // A panel that only is empty would still move the sample down.
+        expect(
+            container.querySelectorAll('[role="tabpanel"][hidden]'),
+        ).toHaveLength(1);
     });
 });
 
@@ -575,6 +616,20 @@ describe('readability', () => {
         expect(document.activeElement).toBe(field('primary'));
     });
 
+    it('says next to the save button why it does not save', async () => {
+        await openEditor({ theme: { ...bakery, isActive: true } });
+        const bar = () => button('editor.saveActive').parentElement!;
+        expect(bar().textContent).not.toContain('editor.unreadableNote');
+
+        await type('text', colors.steps[0]);
+        await wait(200);
+        await asked[1].answer({ failures: [failure('--foreground')] });
+
+        expect(bar().textContent).toContain('editor.unreadableNote');
+        // Nothing can be published now, and the bar covers the form.
+        expect(bar().textContent).not.toContain('editor.activeWarning');
+    });
+
     it('lets the server decide while the verdict is about older colours', async () => {
         await openEditor({}, { failures: [failure('--foreground')] });
 
@@ -645,9 +700,46 @@ describe('saving', () => {
         );
         expect(button('editor.save')).toBeUndefined();
         expect(button('editor.delete')).toBeUndefined();
-        expect(container.textContent).toContain(
-            'admin.themes.index.activeHint',
-        );
+        expect(container.textContent).toContain('editor.activeNote');
+        expect(
+            container.querySelector('a[href$="#section-theme"]')?.textContent,
+        ).toBe('admin.themes.editor.settingsLink');
+    });
+
+    it('saves once and moves the focus only after the answer', async () => {
+        await openEditor();
+        isSaveHeld = true;
+        nextSave = { errors: { name: 'Enter a name.' } };
+        await act(async () => field('text').focus());
+
+        await save();
+        await save();
+
+        expect(submitMock).toHaveBeenCalledOnce();
+        for (const name of ['name', 'primary', 'background', 'text']) {
+            expect(field(name).disabled).toBe(true);
+        }
+        expect(document.activeElement).not.toBe(field('name'));
+
+        await finishSave();
+
+        expect(field('name').disabled).toBe(false);
+        expect(document.activeElement).toBe(field('name'));
+    });
+
+    it('waits with the focus after a refusal of the colours too', async () => {
+        await openEditor();
+        isSaveHeld = true;
+        nextSave = {
+            errors: { contrast: 'Generic sentence.' },
+            flash: { contrastFailures: [failure('--foreground')] },
+        };
+
+        await save();
+        expect(document.activeElement).not.toBe(field('text'));
+
+        await finishSave();
+        expect(document.activeElement).toBe(field('text'));
     });
 
     it('marks the fields the server refused', async () => {
@@ -678,6 +770,17 @@ describe('unsaved changes', () => {
         expect(field('name').value).toBe('Draft');
         expect(field('primary').value).toBe(colors.drafted);
         expect(container.textContent).toContain('editor.unsavedTitle');
+    });
+
+    it('stops mentioning them once they are saved', async () => {
+        const container = await openEditor({ draft });
+        editorProps = makeEditor({
+            theme: { ...bakery, ...draft, version: 'v2' },
+        });
+        await save();
+        await type('name', 'Another');
+
+        expect(container.textContent).not.toContain('editor.unsavedTitle');
     });
 
     it('does not mention changes that nobody made', async () => {
@@ -809,6 +912,58 @@ describe('conflict', () => {
         await save();
         expect(submitMock.mock.lastCall![1].version).toBe('v1');
         expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    });
+});
+
+describe('server rendering', () => {
+    it('takes over the page of the server on a phone and then the kept values', async () => {
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        editorProps = makeEditor();
+        const page = (
+            <I18nProvider initialPage={initialPage}>
+                <AdminThemesEdit />
+            </I18nProvider>
+        );
+        const container = document.createElement('main');
+        container.innerHTML = renderToString(page);
+        document.body.append(container);
+        expect(field('primary').value).toBe(colors.saved);
+
+        // The browser's Back button after a look at the site.
+        remembered = {
+            'theme-form:7': {
+                name: 'Kept',
+                version: 'v1',
+                primary: colors.drafted,
+                background: '',
+                text: '',
+                headingFont: 'base',
+                bodyFont: 'base',
+                radius: 'base',
+                effect: 'base',
+            },
+        };
+        const onRecoverableError = vi.fn();
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+        await act(async () => {
+            mountedRoots.push(
+                hydrateRoot(container, page, { onRecoverableError }),
+            );
+        });
+
+        expect(onRecoverableError).not.toHaveBeenCalled();
+        expect(consoleError).not.toHaveBeenCalled();
+        consoleError.mockRestore();
+        expect(field('name').value).toBe('Kept');
+        expect(field('primary').value).toBe(colors.drafted);
+        expect(container.textContent).toContain('editor.unsavedTitle');
+        expect(button('editor.preview')).toBeDefined();
     });
 });
 

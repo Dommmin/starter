@@ -145,7 +145,7 @@ export function ThemePicker({
                         note:
                             theme === activeTheme && (isSaved || !isBroken) ? (
                                 <Badge tone="success">
-                                    {t('admin.themes.current')}
+                                    {t('admin.themes.index.onSite')}
                                 </Badge>
                             ) : theme === selected ? (
                                 <Badge tone="primary">

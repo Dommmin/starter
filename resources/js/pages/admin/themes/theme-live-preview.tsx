@@ -113,7 +113,11 @@ export function useThemePreview(request: ThemePreviewRequest | null) {
                 lastApplied.current = order;
                 sheet.current?.replaceSync(answer.css);
                 setChecked({ key: body, failures: answer.failures });
-                setHasFailed(false);
+
+                // A newer question that failed is still without an answer.
+                if (order === lastSent.current) {
+                    setHasFailed(false);
+                }
             } catch {
                 if (order === lastSent.current) {
                     setHasFailed(true);
@@ -214,6 +218,8 @@ export function ThemeSample({
             <Tabs
                 ariaLabel={text('sampleMode')}
                 value={mode}
+                // Hides the other panel for good; an empty one keeps its gap.
+                keepMounted
                 onValueChange={(next) => onModeChange(next as Mode)}
                 items={(['light', 'dark'] as const).map((value) => ({
                     value,

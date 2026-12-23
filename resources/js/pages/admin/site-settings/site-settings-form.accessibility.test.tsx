@@ -491,7 +491,7 @@ describe('SiteSettingsForm', () => {
         expect(
             container.querySelectorAll('[data-appearance-preview][inert]'),
         ).toHaveLength(2);
-        expect(container.textContent).toContain('admin.themes.current');
+        expect(container.textContent).toContain('admin.themes.index.onSite');
 
         await act(async () => {
             container
@@ -503,7 +503,7 @@ describe('SiteSettingsForm', () => {
 
         // Chosen but not saved: visitors still see the current one.
         expect(container.textContent).toContain('admin.themes.unsaved');
-        expect(container.textContent).toContain('admin.themes.current');
+        expect(container.textContent).toContain('admin.themes.index.onSite');
 
         await submit(container);
 

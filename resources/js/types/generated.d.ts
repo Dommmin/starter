@@ -220,6 +220,9 @@ declare namespace App {
                 export type TextRewriteSuggestionData = {
                     text: string;
                 };
+                export type ThemeProposalData = {
+                    url: string;
+                };
                 export type TranslationSuggestionData = {
                     title: string;
                     excerpt: string | null;
@@ -1511,6 +1514,7 @@ declare namespace App {
                 };
                 export type ThemeIndexAbilitiesData = {
                     create: boolean;
+                    suggest: boolean;
                 };
                 export type ThemeIndexData = {
                     items: App.Data.Admin.Themes.ThemeRowData[];
@@ -2375,6 +2379,7 @@ declare namespace App {
             | 'message_classification'
             | 'faq_generator'
             | 'reply_draft'
+            | 'theme'
             | 'chat';
         export type AuditAction =
             | 'page.created'

@@ -96,7 +96,11 @@ const studio = row({
 const mountedRoots: Root[] = [];
 
 async function render(items: Row[], canCreate = true): Promise<HTMLElement> {
-    pageProps = { items, can: { create: canCreate }, errors: {} };
+    pageProps = {
+        items,
+        can: { create: canCreate, suggest: false },
+        errors: {},
+    };
     const container = document.createElement('main');
     document.body.append(container);
     const root = createRoot(container);

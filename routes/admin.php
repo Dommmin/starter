@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Assistant\FaqSuggestionController;
 use App\Http\Controllers\Admin\Assistant\MediaAltTextSuggestionController;
 use App\Http\Controllers\Admin\Assistant\SeoMetaSuggestionController;
 use App\Http\Controllers\Admin\Assistant\TextRewriteController;
+use App\Http\Controllers\Admin\Assistant\ThemeProposalController;
 use App\Http\Controllers\Admin\Assistant\TranslationSuggestionController;
 use App\Http\Controllers\Admin\Audit\AuditLogController;
 use App\Http\Controllers\Admin\ChangeLog\ChangeSetController;
@@ -131,6 +132,11 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/assistant/contact-reply', ContactReplySuggestionController::class)
             ->name('assistant.contact-reply')
             ->middleware('throttle:assistant');
+        // A proposal is only a draft of this session, so the page cache stays.
+        Route::post('/assistant/theme', ThemeProposalController::class)
+            ->name('assistant.theme')
+            ->middleware('throttle:assistant')
+            ->withoutMiddleware(FlushPageCacheAfterChanges::class);
         // The chat screen stays reachable while the feature is unavailable:
         // it explains why. The page itself checks the feature.
         Route::get('/assistant/chat/{conversation?}', [ChatController::class, 'index'])

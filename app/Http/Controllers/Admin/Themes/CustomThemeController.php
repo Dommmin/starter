@@ -18,6 +18,7 @@ use App\Data\Admin\Themes\ThemeOptionsData;
 use App\Data\Admin\Themes\ThemeRowData;
 use App\Data\Admin\Themes\ThemeSettingsData;
 use App\Data\Admin\Themes\ThemeSourceData;
+use App\Enums\AssistantFeature;
 use App\Exceptions\UnreadableTheme;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Themes\SaveCustomThemeRequest;
@@ -101,7 +102,10 @@ class CustomThemeController extends Controller
 
         return Inertia::render('admin/themes/index', new ThemeIndexData(
             items: $items,
-            can: new ThemeIndexAbilitiesData(create: $canCreate),
+            can: new ThemeIndexAbilitiesData(
+                create: $canCreate,
+                suggest: $canCreate && AssistantFeature::Theme->isAvailable(),
+            ),
         ));
     }
 

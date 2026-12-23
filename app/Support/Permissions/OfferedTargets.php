@@ -151,16 +151,19 @@ final readonly class OfferedTargets
     }
 
     /**
+     * Every form for whoever may change the section: the built-in editor has
+     * no right to list contact forms and chooses one by its name.
+     *
      * @param  list<int|string>  $selected
      * @return self<ContactForm>
      */
-    public static function contactForms(?User $user, array $selected, bool $editable = true): self
+    public static function contactForms(array $selected, bool $editable = true): self
     {
         return new self(
             fn (): Builder => ContactForm::query(),
             'key',
             null,
-            $user?->can('viewAny', ContactForm::class) ?? false,
+            true,
             $selected,
             $editable,
         );

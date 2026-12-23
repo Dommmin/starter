@@ -681,14 +681,18 @@ test('no screen offers a view-only role a change or an address it may not open',
 
 /**
  * Routes that give a role titles of other sections on purpose: the sections
- * (null for all of them) and the reason.
+ * and the reason. With a permission as the third element, only a role that
+ * holds it gets them.
  *
- * @var array<string, array{0: list<string>|null, 1: string}>
+ * @var array<string, array{0: list<string>, 1: string, 2?: Permission}>
  */
 const SHARED_TITLES = [
     'admin.users.index' => [['roles'], 'an account is listed and filtered by its role'],
     'admin.users.create' => [['roles'], 'a new account is given a role'],
     'admin.users.edit' => [['roles'], 'an account is given another role'],
+    // Decided on 2026-12-23. A role that only views gets the selected form alone.
+    'admin.home-sections.edit' => [['contact_forms'], 'the built-in editor chooses a form by its name without the right to list forms', Permission::HomeSectionsUpdate],
+    'admin.pages.sections.edit' => [['contact_forms'], 'the built-in editor chooses a form by its name without the right to list forms', Permission::PagesUpdate],
 ];
 
 /** Part of every title below; the searches of the panel look for it. */
@@ -741,7 +745,8 @@ function hiddenTitles(): array
 test('no route gives a role the titles of another section', function (string $sectionId, string $level) {
     $records = panelRecords();
     $titles = Arr::except(hiddenTitles(), $sectionId);
-    $this->actingAs(accountWithLevel($sectionId, $level))->withSession(['auth.password_confirmed_at' => time()]);
+    $user = accountWithLevel($sectionId, $level);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
     $found = [];
 
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'admin.')
@@ -762,7 +767,11 @@ test('no route gives a role the titles of another section', function (string $se
 
         $text = $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
 
-        $shared = array_key_exists((string) $route->getName(), SHARED_TITLES) ? SHARED_TITLES[$route->getName()][0] ?? array_keys($titles) : [];
+        [$shared, , $holding] = (SHARED_TITLES[(string) $route->getName()] ?? [[], '']) + [2 => null];
+
+        if ($holding !== null && ! $user->hasPermission($holding)) {
+            $shared = [];
+        }
 
         foreach (Arr::flatten(Arr::except($titles, $shared)) as $title) {
             if (str_contains($text, $title)) {

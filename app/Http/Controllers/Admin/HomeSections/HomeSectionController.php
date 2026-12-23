@@ -103,7 +103,7 @@ class HomeSectionController extends Controller
             linkTargets: $this->links->availableTargets(),
             pages: $pages,
             can: $can,
-            contactForms: array_values(OfferedTargets::contactForms($request->user(), $selected->formKeys, $can->update)->query()->orderBy('key')->get()->map(
+            contactForms: array_values(OfferedTargets::contactForms($selected->formKeys, $can->update)->query()->orderBy('key')->get()->map(
                 fn (ContactForm $form): HomeContactFormOptionData => new HomeContactFormOptionData(
                     key: $form->key,
                     title: $form->titleIn($homeSection->locale, $this->localization->getPublicFallback()),

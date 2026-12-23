@@ -173,7 +173,7 @@ final class HomeSectionContentRules
                 'content.showDetails' => ['sometimes', 'boolean'],
                 'content.title' => $this->text(120, required: true),
                 'content.description' => $this->text(500),
-                'content.formKey' => ['nullable', 'string', Rule::exists('contact_forms', 'key'), OfferedTargets::contactForms($user, $selected->formKeys)->rule()],
+                'content.formKey' => ['nullable', 'string', Rule::exists('contact_forms', 'key')],
                 'content.showSteps' => ['sometimes', 'boolean'],
                 'content.steps' => ['sometimes', 'array', 'list', 'max:'.ContactContentData::MAX_STEPS],
                 'content.steps.*' => $this->text(160, required: true),

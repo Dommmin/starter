@@ -210,24 +210,33 @@ test('another language offers translated names by the same rule', function () {
     expect(array_column($response->inertiaProps('projects'), 'id'))->toBe([$public->id]);
 });
 
-test('a contact section offers only its own form without the right to list forms', function (string $place) {
+// The built-in editor changes sections without the right to list contact
+// forms; the names of the forms are its only way to choose one.
+test('whoever may change a contact section chooses any form, and a reader sees only the selected one', function (string $place) {
     [$current, $other] = [ContactForm::factory()->create()->key, ContactForm::factory()->create()->key];
     $content = fn (string $key): ContactContentData => ContactContentData::from(['title' => 'Title', 'formKey' => $key]);
     [$section, $editUrl, $updateUrl, $read, $write] = targetSection($place, HomeSectionType::Contact, $content($current));
-    $editor = targetsAccount(...$read, ...$write);
     $props = $place === 'home' ? 'contactForms' : 'editor.contactForms';
 
-    expect(array_column($this->actingAs($editor)->get($editUrl)->inertiaProps($props), 'key'))->toBe([$current]);
+    $readOnly = $this->actingAs(targetsAccount(...$read))->get($editUrl)->assertOk();
+    expect(array_column($readOnly->inertiaProps($props), 'key'))->toBe([$current]);
 
-    $save = fn (User $user, string $key) => $this->actingAs($user)->put($updateUrl, [
-        'updated_at' => $section->fresh()?->updated_at?->toIso8601String(), 'content' => $content($key)->toArray(),
-    ]);
-    $save($editor, $other)->assertSessionHasErrors('content.formKey');
-    expect($section->fresh()?->content->toArray()['formKey'])->toBe($current);
+    foreach ([targetsAccount(...$read, ...$write), User::factory()->editor()->create()] as $editor) {
+        $offered = $this->actingAs($editor)->get($editUrl)->assertOk()->inertiaProps($props);
+        expect(array_column($offered, 'key'))->toEqualCanonicalizing([$current, $other])
+            ->and(array_keys($offered[0]))->toEqualCanonicalizing(['key', 'title']);
 
-    $save($editor, $current)->assertSessionHasNoErrors();
-    $save(targetsAccount(Permission::ContactFormsViewAny, ...$read, ...$write), $other)->assertSessionHasNoErrors();
-    expect($section->fresh()?->content->toArray()['formKey'])->toBe($other);
+        $this->put($updateUrl, [
+            'updated_at' => $section->fresh()?->updated_at?->toIso8601String(), 'content' => $content($other)->toArray(),
+        ])->assertSessionHasNoErrors();
+        expect($section->fresh()?->content->toArray()['formKey'])->toBe($other);
+
+        $section->fresh()?->update(['content' => $content($current)]);
+    }
+
+    $this->put($updateUrl, [
+        'updated_at' => $section->fresh()?->updated_at?->toIso8601String(), 'content' => $content('missing')->toArray(),
+    ])->assertSessionHasErrors('content.formKey');
 })->with(['home', 'page']);
 
 test('a material offers only its own file and cover without the right to list the library', function () {

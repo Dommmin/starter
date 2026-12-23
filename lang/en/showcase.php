@@ -649,6 +649,13 @@ return [
         'colorReset' => 'Restore the base colour',
         'colorError' => 'Enter a colour such as #b4521e.',
         'longColorLabel' => 'Main colour of the buttons, links and highlighted elements on every page of the site',
+        'codeLabel' => 'Custom CSS',
+        'codeDescription' => 'For the public site only.',
+        'codeError' => 'Remove the @import rule.',
+        'longCodeLabel' => 'Styles added after the theme on every public page, in the light and the dark mode',
+        'codeValue' => "main h1 {\n    letter-spacing: 0.02em;\n}",
+        'codeInvalid' => '@import "theme.css";',
+        'codeLong' => "@media (max-width: 600px) {\n    main > section:first-of-type h1, main > section:first-of-type p { letter-spacing: 0.02em; }\n}",
     ],
     'dates' => [
         'title' => 'ADM-05 — Dates and ranges',

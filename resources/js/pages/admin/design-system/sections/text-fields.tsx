@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+    CodeField,
     ColorField,
     DateField,
     NumberField,
@@ -71,6 +72,10 @@ function TextFieldsSection() {
         colorError: demo('colorInvalid'),
         colorDisabled: demo('colorValue'),
         colorLong: demo('colorValue'),
+        codeValue: demo('codeValue'),
+        codeError: demo('codeInvalid'),
+        codeDisabled: demo('codeValue'),
+        codeLong: demo('codeLong'),
         otpValue: '123456',
         otpError: '000000',
         otpDisabled: '123456',
@@ -736,6 +741,68 @@ function TextFieldsSection() {
                         hint={demo('longDescription')}
                         value={value('colorLong')}
                         onChange={onChange('colorLong')}
+                    />
+                </ShowcaseState>
+            </ShowcaseComponent>
+
+            <ShowcaseComponent
+                name="CodeField"
+                notApplicable={[
+                    'placeholder',
+                    'pending',
+                    'loading',
+                    'empty',
+                    'readonly',
+                    'required',
+                ]}
+            >
+                <ShowcaseState state="default" fill>
+                    <CodeField
+                        name="demo-code-default"
+                        label={demo('codeLabel')}
+                        rows={4}
+                        description={demo('codeDescription')}
+                        value={value('codeDefault')}
+                        onChange={onChange('codeDefault')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="withValue" fill>
+                    <CodeField
+                        name="demo-code-withvalue"
+                        label={demo('codeLabel')}
+                        rows={4}
+                        value={value('codeValue')}
+                        onChange={onChange('codeValue')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="error" fill>
+                    <CodeField
+                        name="demo-code-error"
+                        label={demo('codeLabel')}
+                        rows={4}
+                        error={demo('codeError')}
+                        value={value('codeError')}
+                        onChange={onChange('codeError')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="disabled" fill>
+                    <CodeField
+                        name="demo-code-disabled"
+                        label={demo('codeLabel')}
+                        rows={4}
+                        disabled
+                        value={value('codeDisabled')}
+                        onChange={onChange('codeDisabled')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="longContent" fill>
+                    <CodeField
+                        name="demo-code-longcontent"
+                        label={demo('longCodeLabel')}
+                        rows={4}
+                        description={demo('longDescription')}
+                        value={value('codeLong')}
+                        onChange={onChange('codeLong')}
                     />
                 </ShowcaseState>
             </ShowcaseComponent>

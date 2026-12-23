@@ -3216,7 +3216,7 @@ return [
         'updated' => 'Theme saved.',
         'deleted' => 'Theme deleted.',
         'unreadable' => 'Some text or field borders would be hard to see. Change the colours and save again.',
-        'conflict' => 'This theme was changed by someone else. Reload the page and apply your changes again.',
+        'conflict' => 'This theme was changed by someone else. Saving will be possible once you load the newer version.',
         'sourceMissing' => 'The theme you are copying no longer exists. Choose another one.',
         'broken' => 'This theme no longer works, because something it is built on is gone. Copy another theme instead.',
         'deleteActive' => 'This theme is active on the site. Choose another one in the site settings first.',

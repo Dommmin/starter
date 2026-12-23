@@ -34,6 +34,7 @@ use App\Themes\ThemeStylesheet;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -158,20 +159,30 @@ class CustomThemeController extends Controller
     }
 
     /**
-     * Update the theme; a stale `version` yields a `conflict` error.
+     * Update the theme; a stale `version` yields a `conflict` error and ends
+     * the draft of this theme, which would bring the stale version back on
+     * every reload.
      */
     public function update(SaveCustomThemeRequest $request, CustomTheme $customTheme, SaveCustomTheme $saveTheme): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
 
-        $this->save($request, fn (): CustomTheme => $saveTheme->update(
-            $actor,
-            $customTheme,
-            $request->name(),
-            $request->settings(),
-            $request->expectedVersion(),
-        ));
+        try {
+            $this->save($request, fn (): CustomTheme => $saveTheme->update(
+                $actor,
+                $customTheme,
+                $request->name(),
+                $request->settings(),
+                $request->expectedVersion(),
+            ));
+        } catch (ValidationException $exception) {
+            if (isset($exception->errors()['conflict']) && $this->resolver->draft($request)?->themeId === $customTheme->id) {
+                $request->session()->forget(ThemeResolver::DRAFT_KEY);
+            }
+
+            throw $exception;
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.themes.updated')]);
 

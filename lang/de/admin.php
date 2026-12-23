@@ -3216,7 +3216,7 @@ return [
         'updated' => 'Design gespeichert.',
         'deleted' => 'Design gelöscht.',
         'unreadable' => 'Einige Texte oder Feldränder wären schlecht zu erkennen. Ändere die Farben und speichere erneut.',
-        'conflict' => 'Dieses Design wurde von jemand anderem geändert. Lade die Seite neu und nimm deine Änderungen erneut vor.',
+        'conflict' => 'Dieses Design wurde von jemand anderem geändert. Speichern ist wieder möglich, sobald du die neuere Version geladen hast.',
         'sourceMissing' => 'Das kopierte Design gibt es nicht mehr. Wähle ein anderes.',
         'broken' => 'Dieses Design funktioniert nicht mehr, weil seine Grundlage fehlt. Kopiere stattdessen ein anderes.',
         'deleteActive' => 'Dieses Design ist auf der Website aktiv. Wähle zuerst in den Website-Einstellungen ein anderes.',

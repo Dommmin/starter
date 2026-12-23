@@ -3228,7 +3228,7 @@ return [
         'updated' => 'Zapisano motyw.',
         'deleted' => 'Usunięto motyw.',
         'unreadable' => 'Część tekstów lub krawędzi pól byłaby słabo widoczna. Zmień kolory i zapisz ponownie.',
-        'conflict' => 'Ktoś inny zmienił ten motyw. Odśwież stronę i wprowadź zmiany ponownie.',
+        'conflict' => 'Ktoś inny zmienił ten motyw. Zapis będzie możliwy po wczytaniu nowszej wersji.',
         'sourceMissing' => 'Kopiowany motyw już nie istnieje. Wybierz inny.',
         'broken' => 'Ten motyw już nie działa, bo brakuje elementu, na którym się opiera. Skopiuj inny motyw.',
         'deleteActive' => 'Ten motyw jest aktywny na stronie. Najpierw wybierz inny w ustawieniach strony.',

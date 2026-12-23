@@ -497,6 +497,26 @@ test('a draft older than the saved theme ends in a conflict', function () {
     expect($theme->refresh())->name->toBe('Cafe')->settings->toBe(['primary' => '#1e52b4']);
 });
 
+test('a conflict ends the draft of that theme only', function () {
+    [$theme, $other] = CustomTheme::factory()->count(2)->create();
+    $stale = themeForm($theme);
+    $theme->update(['name' => 'Cafe']);
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.themes.draft.store'), themeDraft($other))->assertSessionHasNoErrors();
+
+    $this->put(route('admin.themes.update', $theme), $stale)->assertSessionHasErrors('conflict');
+    $this->get(route('admin.themes.edit', $other))->assertInertia(fn (Assert $page) => $page->has('draft.settings'));
+
+    $this->post(route('admin.themes.draft.store'), ['theme_id' => $theme->id, ...$stale])->assertSessionHasNoErrors();
+    $this->put(route('admin.themes.update', $theme), $stale)->assertSessionHasErrors('conflict');
+
+    // A reload would otherwise bring the old version back, and with it the conflict.
+    $this->get(route('admin.themes.edit', $theme))->assertInertia(fn (Assert $page) => $page
+        ->where('draft', null)
+        ->where('theme.name', 'Cafe'));
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('theme.preview', false));
+});
+
 test('a draft of a stored theme names the version it is based on', function () {
     $theme = CustomTheme::factory()->create();
 

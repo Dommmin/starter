@@ -52,6 +52,17 @@ function themeForm(CustomTheme $theme, array $overrides = []): array
     ];
 }
 
+/**
+ * The same form sent to be tried on the site.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function themeDraft(CustomTheme $theme, array $overrides = []): array
+{
+    return ['theme_id' => $theme->id, ...themeForm($theme, $overrides)];
+}
+
 /** Makes the theme the one visitors see. */
 function publishTheme(string $slug): void
 {
@@ -380,13 +391,15 @@ test('a draft is visible only in the session of its author', function () {
     $other = User::factory()->admin()->create();
 
     $this->actingAs($author)->withHeader('X-Inertia', 'true')
-        ->post(route('admin.themes.draft.store'), ['theme_id' => $theme->id, 'name' => 'Draft', 'settings' => ['primary' => '#b4521e']])
+        ->post(route('admin.themes.draft.store'), themeDraft($theme, ['name' => 'Draft', 'settings' => ['primary' => '#b4521e']]))
         ->assertStatus(409)
         ->assertHeader('X-Inertia-Location', route('home'));
     $this->flushHeaders();
 
     $draft = $this->actingAs($author)->get('/')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('theme', ['slug' => $theme->slug, 'effect' => 'bubbles', 'preview' => true]));
+        ->assertInertia(fn (Assert $page) => $page->where('theme', [
+            'slug' => $theme->slug, 'effect' => 'bubbles', 'preview' => true, 'editUrl' => route('admin.themes.edit', $theme),
+        ]));
     expect(documentPrimary($draft))->not->toBe($published)
         ->and($theme->refresh()->settings)->toBe(['primary' => '#1e52b4']);
 
@@ -403,11 +416,101 @@ test('a draft of a new theme shows its name and unreadable colours', function ()
         ->assertSessionHasNoErrors();
 
     $this->get('/')->assertInertia(fn (Assert $page) => $page
-        ->where('theme', ['slug' => CustomTheme::DRAFT_SLUG, 'effect' => 'bubbles', 'preview' => true]));
+        ->where('theme', [
+            'slug' => CustomTheme::DRAFT_SLUG, 'effect' => 'bubbles', 'preview' => true,
+            'editUrl' => route('admin.themes.create', ['source' => 'ocean']),
+        ]));
     $this->get(route('admin.site-settings.edit'))->assertInertia(fn (Assert $page) => $page
         ->where('previewTheme', CustomTheme::DRAFT_SLUG)
         ->where('themes', array_keys(app(ThemeRegistry::class)->all()))
         ->where('themeNames.'.CustomTheme::DRAFT_SLUG, 'Bakery'));
+});
+
+test('the editor of a drafted theme gets the draft back', function () {
+    $theme = CustomTheme::factory()->create(['name' => 'Bakery', 'settings' => ['primary' => '#1e52b4']]);
+    $other = CustomTheme::factory()->create();
+    $version = ThemeFormData::versionOf($theme->refresh());
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.themes.draft.store'), themeDraft($theme, ['name' => 'Draft', 'settings' => ['primary' => '#b4521e']]))
+        ->assertSessionHasNoErrors();
+
+    // Twice: looking at the form does not use the draft up.
+    foreach (range(1, 2) as $visit) {
+        $this->get(route('admin.themes.edit', $theme))->assertInertia(fn (Assert $page) => $page
+            ->where('draft.name', 'Draft')
+            ->where('draft.settings.primary', '#b4521e')
+            ->where('draft.settings.radius', null)
+            ->where('draft.version', $version)
+            ->where('theme.name', 'Bakery')
+            ->where('theme.settings.primary', '#1e52b4'));
+    }
+
+    $this->get(route('admin.themes.edit', $other))->assertInertia(fn (Assert $page) => $page->where('draft', null));
+    $this->get(route('admin.themes.create', ['source' => $theme->slug]))->assertInertia(fn (Assert $page) => $page->where('draft', null));
+
+    $this->delete(route('admin.themes.preview.destroy'));
+    $this->get(route('admin.themes.edit', $theme))->assertInertia(fn (Assert $page) => $page->where('draft', null));
+});
+
+test('the form of a new theme gets the draft of the same source back', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.themes.draft.store'), ['source' => 'ocean', 'settings' => UNREADABLE])
+        ->assertSessionHasNoErrors();
+
+    $this->get(route('admin.themes.create', ['source' => 'ocean']))->assertInertia(fn (Assert $page) => $page
+        ->where('draft.name', null)
+        ->where('draft.settings.text', UNREADABLE['text'])
+        ->where('draft.version', null)
+        ->where('source.settings.text', null));
+    $this->get(route('admin.themes.create', ['source' => 'purple']))->assertInertia(fn (Assert $page) => $page->where('draft', null));
+});
+
+test('a draft stays with its session and with the right to change themes', function () {
+    $theme = CustomTheme::factory()->create();
+    $author = themeAccount([Permission::SiteSettingsView, Permission::SiteSettingsUpdate]);
+    $this->actingAs($author)->post(route('admin.themes.draft.store'), themeDraft($theme));
+    $draft = session(ThemeResolver::DRAFT_KEY);
+
+    $author->roles()->sole()->revokePermissionTo(Permission::SiteSettingsUpdate->value);
+    $this->actingAs($author->fresh())->get(route('admin.themes.edit', $theme))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('draft', null));
+    expect(session(ThemeResolver::DRAFT_KEY))->toBe($draft);
+
+    $this->flushSession();
+    $this->actingAs(User::factory()->admin()->create())->get(route('admin.themes.edit', $theme))
+        ->assertInertia(fn (Assert $page) => $page->where('draft', null));
+});
+
+test('a draft older than the saved theme ends in a conflict', function () {
+    $theme = CustomTheme::factory()->create(['name' => 'Bakery', 'settings' => ['primary' => '#1e52b4']]);
+    $draft = themeDraft($theme, ['settings' => ['primary' => '#b4521e']]);
+    // Someone saves between opening the form and trying the draft.
+    $theme->update(['name' => 'Cafe']);
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.themes.draft.store'), $draft)->assertSessionHasNoErrors();
+
+    $props = $this->get(route('admin.themes.edit', $theme))->assertOk()->viewData('page')['props'];
+    expect($props['draft']['settings']['primary'])->toBe('#b4521e')
+        ->and($props['draft']['version'])->toBe($draft['version'])->not->toBe($props['theme']['version']);
+
+    $this->put(route('admin.themes.update', $theme), $props['draft'])->assertSessionHasErrors('conflict');
+    expect($theme->refresh())->name->toBe('Cafe')->settings->toBe(['primary' => '#1e52b4']);
+});
+
+test('a draft of a stored theme names the version it is based on', function () {
+    $theme = CustomTheme::factory()->create();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.themes.draft.store'), ['theme_id' => $theme->id, 'settings' => []])
+        ->assertSessionHasErrors('version');
+
+    expect(session()->has(ThemeResolver::DRAFT_KEY))->toBeFalse();
+});
+
+test('the preview of a finished theme has no way back to a form', function () {
+    $this->actingAs(User::factory()->admin()->create())->post(route('admin.themes.preview.store'), ['theme' => 'ocean']);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('theme.preview', true)->where('theme.editUrl', null));
 });
 
 test('a previewed page stays out of the shared page cache', function () {
@@ -423,18 +526,21 @@ test('a previewed page stays out of the shared page cache', function () {
     };
 
     $become($admin);
-    $this->post(route('admin.themes.draft.store'), ['theme_id' => $theme->id, 'settings' => ['primary' => '#b4521e']]);
+    $this->post(route('admin.themes.draft.store'), themeDraft($theme, ['settings' => ['primary' => '#b4521e']]));
     $draft = session(ThemeResolver::DRAFT_KEY);
+    $editUrl = trim((string) json_encode(route('admin.themes.edit', $theme)), '"');
     $previewed = $this->get('/')->assertOk()->assertHeaderMissing('ETag');
     expect(documentPrimary($previewed))->not->toBe($published)
-        ->and($previewed->headers->getCacheControlDirective('public'))->toBeNull();
+        ->and($previewed->headers->getCacheControlDirective('public'))->toBeNull()
+        ->and($previewed->getContent())->toContain($editUrl);
 
     // The first guest does not get the draft; the second is served from the cache.
     $become(null);
     expect(documentPrimary($this->get('/')))->toBe($published);
     $cached = $this->get('/');
     expect($cached->headers->get('X-Cache-Status'))->toBe('HIT')
-        ->and(documentPrimary($cached))->toBe($published);
+        ->and(documentPrimary($cached))->toBe($published)
+        ->and($cached->getContent())->not->toContain($editUrl);
 
     // Nor does the stored page hide the draft from its author.
     $become($admin);
@@ -488,7 +594,7 @@ test('an unreadable draft is ignored', function (mixed $draft) {
 })->with([
     'text' => ['purple'],
     'empty' => [[]],
-    'deleted theme' => [['theme_id' => 999, 'source' => null, 'name' => null, 'settings' => []]],
+    'deleted theme' => [['theme_id' => 999, 'source' => null, 'name' => null, 'settings' => [], 'version' => 'v1']],
     'removed source' => [['theme_id' => null, 'source' => 'removed', 'name' => null, 'settings' => []]],
     'unknown setting' => [['theme_id' => null, 'source' => 'studio', 'name' => null, 'settings' => ['shadow' => 'large']]],
     'css as a colour' => [['theme_id' => null, 'source' => 'studio', 'name' => null, 'settings' => ['primary' => 'red; }']]],

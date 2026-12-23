@@ -115,6 +115,7 @@ return [
 
     'themePreview' => [
         'message' => 'Podgląd motywu: widzisz go tylko Ty.',
+        'edit' => 'Wróć do edycji',
         'end' => 'Zakończ podgląd',
     ],
 

@@ -170,6 +170,7 @@ return [
         'custom_css' => 'własny CSS',
         'accept_contrast' => 'potwierdzenie kontrastu',
         'theme_id' => 'motyw',
+        'version' => 'wersja',
         'days' => 'liczba dni',
         'publish' => 'publikacja',
         'prompt' => 'wiadomość',

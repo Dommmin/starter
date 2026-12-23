@@ -1457,6 +1457,11 @@ declare namespace App {
                     background: string;
                     text: string;
                 };
+                export type ThemeDraftData = {
+                    name: string | null;
+                    settings: App.Data.Admin.Themes.ThemeSettingsData;
+                    version: string | null;
+                };
                 export type ThemeDraftPreviewData = {
                     css: string;
                     failures: App.Data.Admin.Themes.ContrastFailureData[];
@@ -1464,6 +1469,7 @@ declare namespace App {
                 export type ThemeEditorData = {
                     theme: App.Data.Admin.Themes.ThemeFormData | null;
                     source: App.Data.Admin.Themes.ThemeSourceData | null;
+                    draft: App.Data.Admin.Themes.ThemeDraftData | null;
                     base: App.Data.Admin.Themes.ThemeBaseData | null;
                     options: App.Data.Admin.Themes.ThemeOptionsData;
                     previewSlug: string;

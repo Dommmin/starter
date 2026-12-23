@@ -115,6 +115,7 @@ return [
 
     'themePreview' => [
         'message' => 'Theme preview: only you see this.',
+        'edit' => 'Back to editing',
         'end' => 'End preview',
     ],
 

@@ -20,7 +20,13 @@ declare module '@inertiajs/core' {
             /** Visual direction of the installation (`App\Enums\VisualDirection`). */
             direction: App.Enums.VisualDirection;
             /** Active public theme; its colours come with the document. */
-            theme: { slug: string; effect: string | null; preview: boolean };
+            theme: {
+                slug: string;
+                effect: string | null;
+                preview: boolean;
+                /** Form of the previewed draft; null for a finished theme. */
+                editUrl: string | null;
+            };
             sidebarOpen: boolean;
             /** Public area only (lazy shared prop). */
             navigation?: App.Data.Navigation.NavigationData;

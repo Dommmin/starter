@@ -256,7 +256,7 @@ test('the document keeps the decoration of the base', function () {
     activate($record);
 
     $response = $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('theme', ['slug' => $record->slug, 'effect' => 'bubbles', 'preview' => false])
+        ->where('theme', ['slug' => $record->slug, 'effect' => 'bubbles', 'preview' => false, 'editUrl' => null])
         ->where('i18n.messages.common.brand.name', 'Copy of the ocean theme'));
     $css = app(ThemeStylesheet::class)->css(storedTheme($record));
 
@@ -396,7 +396,7 @@ test('a stored theme can be previewed', function () {
     expect(session(ThemeResolver::PREVIEW_KEY))->toBe($record->slug);
 
     $this->actingAs($admin)->get('/')->assertInertia(fn (Assert $page) => $page
-        ->where('theme', ['slug' => $record->slug, 'effect' => 'bubbles', 'preview' => true]));
+        ->where('theme', ['slug' => $record->slug, 'effect' => 'bubbles', 'preview' => true, 'editUrl' => null]));
     expect($this->actingAs($admin)->get(route('admin.themes.styles'))->getContent())
         ->toContain("[data-theme='{$record->slug}'][data-mode='light']")
         ->toContain("[data-theme='{$record->slug}'][data-mode='dark']");

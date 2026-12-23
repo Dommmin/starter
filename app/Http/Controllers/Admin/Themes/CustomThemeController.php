@@ -7,6 +7,7 @@ use App\Actions\Themes\DeleteCustomTheme;
 use App\Actions\Themes\SaveCustomTheme;
 use App\Data\Admin\Themes\ThemeAbilitiesData;
 use App\Data\Admin\Themes\ThemeBaseData;
+use App\Data\Admin\Themes\ThemeDraftData;
 use App\Data\Admin\Themes\ThemeEditorData;
 use App\Data\Admin\Themes\ThemeFormData;
 use App\Data\Admin\Themes\ThemeIndexAbilitiesData;
@@ -22,6 +23,7 @@ use App\Models\CustomTheme;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Repositories\Themes\CustomThemeRepository;
+use App\Themes\Stored\ThemeDraft;
 use App\Themes\Stored\ThemeDrafts;
 use App\Themes\Theme;
 use App\Themes\ThemeCatalogue;
@@ -109,6 +111,7 @@ class CustomThemeController extends Controller
                 name: $this->catalogue->name($source),
                 settings: ThemeSettingsData::fromSettings($drafts->copyOf($source->slug())->settings ?? []),
             ),
+            draft: $this->draft($request, fn (ThemeDraft $draft): bool => $draft->source === $source->slug()),
             base: $this->base($source->baseSlug()),
             options: ThemeOptionsData::available(),
             previewSlug: CustomTheme::DRAFT_SLUG,
@@ -146,6 +149,7 @@ class CustomThemeController extends Controller
         return Inertia::render('admin/themes/edit', new ThemeEditorData(
             theme: ThemeFormData::fromTheme($customTheme, isActive: $customTheme->slug === $chosen),
             source: null,
+            draft: $this->draft($request, fn (ThemeDraft $draft): bool => $draft->themeId === $customTheme->id),
             base: $this->base($customTheme->base_theme),
             options: ThemeOptionsData::available(),
             previewSlug: $customTheme->slug,
@@ -209,6 +213,16 @@ class CustomThemeController extends Controller
         $request->session()->forget(ThemeResolver::DRAFT_KEY);
 
         return $theme;
+    }
+
+    /**
+     * @param  Closure(ThemeDraft): bool  $belongsHere
+     */
+    private function draft(Request $request, Closure $belongsHere): ?ThemeDraftData
+    {
+        $draft = $this->resolver->draft($request);
+
+        return $draft !== null && $belongsHere($draft) ? ThemeDraftData::fromDraft($draft) : null;
     }
 
     private function chosenSlug(): ?string

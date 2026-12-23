@@ -234,7 +234,9 @@ export function PublicChrome({
 
                 <AccessibilitySwitcher variant="floating" />
                 <ThemeDecor effect={theme?.effect} place="page" />
-                {theme?.preview && <ThemePreviewNotice />}
+                {theme?.preview && (
+                    <ThemePreviewNotice editUrl={theme.editUrl} />
+                )}
             </div>
         </PrefetchByDefault>
     );

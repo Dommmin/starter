@@ -25,6 +25,7 @@ use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
 use App\Services\Turnstile\TurnstileVerifier;
 use App\Support\AdminMenu\BuildAdminMenu;
+use App\Themes\ThemeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -59,6 +60,7 @@ class HandleInertiaRequests extends Middleware
         protected BuildFeed $feed,
         protected TurnstileVerifier $turnstile,
         protected BuildAdminMenu $adminMenu,
+        protected ThemeResolver $themes,
     ) {}
 
     /**
@@ -68,17 +70,28 @@ class HandleInertiaRequests extends Middleware
      */
     /**
      * Composition and effect of the active theme; colours and decoration
-     * come with the document itself.
+     * come with the document itself. `editUrl` leads the author of a draft back
+     * to its form.
      *
-     * @return array{direction: string, theme: array{slug: string, effect: string|null, preview: bool}}
+     * @return array{direction: string, theme: array{slug: string, effect: string|null, preview: bool, editUrl: string|null}}
      */
-    private function themeProps(): array
+    private function themeProps(Request $request): array
     {
         $appearance = $this->siteSettings->appearance();
+        $draft = $appearance->isThemePreview ? $this->themes->draft($request) : null;
 
         return [
             'direction' => $appearance->direction->value,
-            'theme' => ['slug' => $appearance->theme, 'effect' => $appearance->themeEffect, 'preview' => $appearance->isThemePreview],
+            'theme' => [
+                'slug' => $appearance->theme,
+                'effect' => $appearance->themeEffect,
+                'preview' => $appearance->isThemePreview,
+                'editUrl' => match (true) {
+                    $draft === null => null,
+                    $draft->themeId !== null => route('admin.themes.edit', $draft->themeId),
+                    default => route('admin.themes.create', ['source' => $draft->source]),
+                },
+            ],
         ];
     }
 
@@ -125,7 +138,7 @@ class HandleInertiaRequests extends Middleware
             'seo' => $this->seoDefaults($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'site' => fn () => $this->siteSettings->current(),
-            ...$this->themeProps(),
+            ...$this->themeProps($request),
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),

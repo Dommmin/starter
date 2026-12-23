@@ -34,13 +34,21 @@ class ThemeResolver
         }
 
         if ($request->session()->has(self::DRAFT_KEY)) {
-            return $this->draft($request);
+            return $this->draftedTheme($request, $this->storedDraft($request));
         }
 
         $theme = $this->catalogue->find($request->session()->get(self::PREVIEW_KEY));
 
         // Checked on every request, so a revoked role ends the preview.
         return $theme !== null && $request->user()?->can('update', SiteSetting::class) ? $theme : null;
+    }
+
+    /** The draft of this session, as long as its author may still see and save it. */
+    public function draft(Request $request): ?ThemeDraft
+    {
+        $draft = $this->storedDraft($request);
+
+        return $this->draftedTheme($request, $draft) === null ? null : $draft;
     }
 
     public function saved(?string $stored): Theme
@@ -50,14 +58,18 @@ class ThemeResolver
             ?? $this->registry->default();
     }
 
+    private function storedDraft(Request $request): ?ThemeDraft
+    {
+        return $request->hasSession() ? ThemeDraft::fromArray($request->session()->get(self::DRAFT_KEY)) : null;
+    }
+
     /**
      * Built again on every request: the right to change themes may be gone, and
      * so may the theme, its base or a setting the draft uses.
      */
-    private function draft(Request $request): ?Theme
+    private function draftedTheme(Request $request, ?ThemeDraft $draft): ?Theme
     {
         $user = $request->user();
-        $draft = ThemeDraft::fromArray($request->session()->get(self::DRAFT_KEY));
 
         if ($user === null || $draft === null) {
             return null;

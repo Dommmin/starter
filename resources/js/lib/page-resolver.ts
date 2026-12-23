@@ -89,12 +89,13 @@ export function surfaceFor(name: string): 'admin' | null {
  * The custom CSS of the theme is on where the server says so
  * (`App\Themes\CustomCssPages`) and never in the panel, whose documents do
  * not hold it anyway. app.blade.php renders the same decision for the first
- * response.
+ * response. Every argument is required: one left out by mistake would switch
+ * the composition or the CSS off without a failing test.
  */
 export function syncSurface(
     name: string,
-    direction?: string,
-    appliesCustomCss = false,
+    direction: string | undefined,
+    appliesCustomCss: boolean | undefined,
 ): void {
     const surface = surfaceFor(name);
     const root = document.documentElement;

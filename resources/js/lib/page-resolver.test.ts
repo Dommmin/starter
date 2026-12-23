@@ -31,38 +31,38 @@ describe('syncSurface', () => {
     const root = document.documentElement;
 
     it('keeps the composition of the theme on public pages', () => {
-        syncSurface('welcome', 'editorial');
+        syncSurface('welcome', 'editorial', undefined);
 
         expect(root.dataset.surface).toBeUndefined();
         expect(root.dataset.direction).toBe('editorial');
     });
 
     it('removes the composition when entering the admin panel', () => {
-        syncSurface('welcome', 'industrial');
-        syncSurface('admin/index', 'industrial');
+        syncSurface('welcome', 'industrial', undefined);
+        syncSurface('admin/index', 'industrial', undefined);
 
         expect(root.dataset.surface).toBe('admin');
         expect(root.dataset.direction).toBeUndefined();
     });
 
     it('restores the composition when leaving the admin panel', () => {
-        syncSurface('admin/index', 'professional');
-        syncSurface('welcome', 'professional');
+        syncSurface('admin/index', 'professional', undefined);
+        syncSurface('welcome', 'professional', undefined);
 
         expect(root.dataset.surface).toBeUndefined();
         expect(root.dataset.direction).toBe('professional');
     });
 
     it('renders no attribute for the default composition', () => {
-        syncSurface('welcome', 'editorial');
-        syncSurface('welcome', 'default');
+        syncSurface('welcome', 'editorial', undefined);
+        syncSurface('welcome', 'default', undefined);
 
         expect(root.dataset.direction).toBeUndefined();
     });
 
     it('renders no attribute when the page shares no composition', () => {
-        syncSurface('welcome', 'editorial');
-        syncSurface('welcome');
+        syncSurface('welcome', 'editorial', undefined);
+        syncSurface('welcome', undefined, undefined);
 
         expect(root.dataset.direction).toBeUndefined();
     });
@@ -127,7 +127,7 @@ describe('syncSurface and the custom css of the theme', () => {
     it('is off when the page does not say', () => {
         const element = printCustomCss('all');
 
-        syncSurface('welcome', 'default');
+        syncSurface('welcome', 'default', undefined);
 
         expect(element.media).toBe('not all');
     });

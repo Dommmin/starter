@@ -47,6 +47,8 @@ return [
         'translation' => (bool) env('AI_FEATURE_TRANSLATION', true),
         'text_rewrite' => (bool) env('AI_FEATURE_TEXT_REWRITE', true),
         'faq_generator' => (bool) env('AI_FEATURE_FAQ_GENERATOR', true),
+        // Settings of a new theme from a description (owner approval 2026-12-23).
+        'theme' => (bool) env('AI_FEATURE_THEME', true),
         // Sends the sender name and message body (personal data) to the AI
         // provider when an admin asks for a draft, so it is opt-in.
         'reply_draft' => (bool) env('AI_FEATURE_REPLY_DRAFT', false),

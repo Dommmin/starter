@@ -46,7 +46,7 @@ Instrukcja dla osób, które prowadzą stronę zbudowaną na starterze: administ
 
 ## Role i uprawnienia
 
-Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytkownicy). Każda rola to gotowy zestaw uprawnień zapisany w bazie danych (np. `pages.update`, `articles.publish`, `users.delete`); panel sprawdza uprawnienie przy każdej operacji, a nie tylko widoczność przycisku.
+Są trzy wbudowane role; ich zakres jest stały. Własne role administrator tworzy w module **Role**: nadaje nazwę i wybiera dostęp do sekcji, nie większy niż sam ma. Rolę konta ustawia w module [Użytkownicy](#użytkownicy). Każda rola to zestaw uprawnień zapisany w bazie danych (np. `pages.update`, `articles.publish`, `users.delete`); panel sprawdza uprawnienie przy każdej operacji, a nie tylko widoczność przycisku.
 
 | Moduł | Administrator | Redaktor | Podgląd (tylko odczyt) |
 |---|---|---|---|
@@ -76,7 +76,9 @@ Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytk
 
 Operacje spoza uprawnień roli są w panelu niedostępne, a serwer i tak je odrzuca.
 
-> **Tryb zaawansowany motywów** (wszystkie kolory i własny CSS) jest poza rolami, także poza rolą administratora. Nadaje go osoba, która wdraża stronę: `make artisan ARGS='app:user-permission email@example.com themes.advanced'`, a odbiera ta sama komenda z `--revoke`. Edycja motywów wymaga też roli z dostępem do ustawień strony.
+> **Tryb zaawansowany motywów** (wszystkie kolory i własny CSS) jest poza rolami, także poza rolą administratora. Nadaje go osoba, która wdraża stronę: na serwerze `php artisan app:user-permission email@example.com themes.advanced`, lokalnie `make artisan ARGS='app:user-permission email@example.com themes.advanced'`. Odbiera go ta sama komenda z `--revoke`. Edycja motywów wymaga też roli z dostępem do ustawień strony.
+>
+> Odebranie uprawnienia nie zmienia wyglądu strony. Jeśli ma wrócić do prostych ustawień, najpierw kliknij w edytorze motywu **Przywróć domyślne** i zapisz albo wybierz inny motyw. Gdy ktoś przejął takie konto, odbierz mu też rolę: `php artisan app:user-role email@example.com none`. Zwykły administrator nie zrobi tego w panelu.
 
 > **Lokalnie:** role działają tak samo jak na serwerze. Konto bez roli nie ma dostępu do panelu; rolę nadasz komendą `make artisan ARGS='app:user-role email@example.com admin'` (`admin`, `editor`, `viewer` albo `none`).
 
@@ -341,7 +343,7 @@ Te zmiany wymagają programisty (zmiana kodu) albo osoby utrzymującej serwer (k
 - **Układ i wygląd** poza [ustawieniami](#ustawienia-strony): nowe typy sekcji, dodatkowe pola w sekcji, inny układ strony. Własny CSS motywu dodaje tylko konto z [trybem zaawansowanym](#role-i-uprawnienia). Starter celowo nie ma kreatora stron (page buildera).
 - **Języki serwisu** — lista języków publicznych, język domyślny i zapasowy.
 - **Teksty interfejsu** — etykiety przycisków, komunikaty i treści stałe zapisane w plikach tłumaczeń.
-- **Role i uprawnienia** — są trzy stałe role; nie da się tworzyć własnych ról ani zmieniać zakresu uprawnień z panelu. Zmiana zestawu uprawnień roli wymaga programisty.
+- **Wbudowane role** — ich zakresu nie zmienisz; zamiast tego skopiuj rolę i dopasuj kopię ([Role i uprawnienia](#role-i-uprawnienia)). Nowe rodzaje uprawnień dodaje programista.
 - **Poczta, domena, HTTPS, kopie zapasowe** — konfiguracja serwera.
 - **Rejestracja publiczna** (`APP_REGISTRATION_ENABLED`), **skaner antywirusowy** (`MEDIA_SCANNER_ENABLED`), **wymóg 2FA** (`ADMIN_REQUIRE_TWO_FACTOR`), **analityka** (Plausible) i **okres przechowywania wiadomości**.
 - **Przywracanie usuniętych** mediów, tagów, FAQ i pozycji menu — tylko strony i artykuły mają kosz.

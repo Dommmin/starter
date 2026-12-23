@@ -60,6 +60,7 @@ Jedna strona dla osoby, która stawia stronę klienta na starterze. Zakres: wizy
   - [ ] backup poza hostem (dokument 10, „Wymaga operatora”);
   - [ ] wpis w rejestrze floty z linkami do projektu Sentry i monitorów;
   - [ ] próba na stagingu: `php artisan sentry:test` pokazuje zdarzenie z tagami `client` i `starter_version` bez danych osobowych, a kontrolowany alert (np. zatrzymany testowy worker) dociera na kanał.
+- [ ] Tryb zaawansowany motywów, jeśli potrzebny: po pierwszym deployu `php artisan app:user-permission <e-mail> themes.advanced`; przy przekazaniu zdecyduj, czy go odebrać (`--revoke`).
 - [ ] Konta klienta z właściwymi rolami; przekazanie: jak edytować treści, gdzie są leady, kontakt serwisowy.
 - [ ] Wpis w rejestrze wersji klientów (sekcja niżej): domena, wersja startera, data startu.
 

@@ -3,8 +3,8 @@
 namespace App\Repositories\Roles;
 
 use App\Enums\UserRole;
+use App\Models\Role;
 use Illuminate\Support\Collection;
-use Spatie\Permission\Models\Role;
 
 /**
  * The panel roles in the order the screens list them.

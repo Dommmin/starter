@@ -5,10 +5,10 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Enums\RoleReadOnlyReason;
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\Permissions\GrantGuard;
 use App\Support\Permissions\PermissionCatalog;
-use Spatie\Permission\Models\Role;
 
 /**
  * Panel roles need `roles.manage`. Changing or deleting one is further limited

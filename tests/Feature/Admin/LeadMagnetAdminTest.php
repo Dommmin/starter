@@ -8,9 +8,9 @@ use App\Models\MediaAsset;
 use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Models\Role;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     config([

@@ -4,11 +4,11 @@ use App\Actions\Users\CreateUser;
 use App\Enums\AuditAction;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     Notification::fake();

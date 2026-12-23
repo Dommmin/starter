@@ -5,13 +5,13 @@ namespace App\Actions\Roles;
 use App\Actions\Audit\RecordAuditEvent;
 use App\Actions\Users\LockAccounts;
 use App\Enums\AuditAction;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\Permissions\RoleWriteLock;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**

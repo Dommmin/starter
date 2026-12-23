@@ -7,10 +7,10 @@ use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Inertia\Testing\AssertableInertia as Assert;
-use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 beforeEach(function () {

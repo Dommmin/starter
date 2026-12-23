@@ -16,7 +16,6 @@ use App\Observers\ArticleOgImageObserver;
 use App\Observers\NavigationCacheObserver;
 use App\Observers\PageMenuAnchorObserver;
 use App\Observers\ReactionTargetObserver;
-use App\Policies\RolePolicy;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Localization\LocalizationManager;
@@ -41,7 +40,6 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Spatie\LaravelTypeScriptTransformer\TypeScriptTransformerApplicationServiceProvider;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
@@ -116,9 +114,6 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureGates(): void
     {
-        // The model belongs to the package, so the policy is not discovered.
-        Gate::policy(Role::class, RolePolicy::class);
-
         Gate::define('use-assistant-chat', fn (User $user): bool => $user->hasPermission(Permission::PanelAccess)
             && ($user->can('create', Page::class) || $user->can('create', Article::class)));
 

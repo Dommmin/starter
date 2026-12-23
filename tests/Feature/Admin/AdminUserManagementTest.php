@@ -8,6 +8,7 @@ use App\Enums\AuditAction;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Page;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,7 +20,6 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission as StoredPermission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 beforeEach(function () {

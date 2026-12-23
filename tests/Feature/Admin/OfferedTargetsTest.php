@@ -25,13 +25,13 @@ use App\Models\PageSection;
 use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\ProjectTranslation;
+use App\Models\Role;
 use App\Models\SearchConsoleSetting;
 use App\Models\Service;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Tools\Request;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     config(['fortify.require_two_factor_for_admin' => false, 'modules.lead_magnets' => true, 'modules.newsletter' => true, 'modules.faq' => true]);

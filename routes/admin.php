@@ -76,12 +76,12 @@ use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Redirect;
+use App\Models\Role;
 use App\Models\Service;
 use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
-use Spatie\Permission\Models\Role;
 
 Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
     ->prefix('admin')

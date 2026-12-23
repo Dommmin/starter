@@ -2,9 +2,9 @@
 
 namespace App\Data\Admin\Users;
 
+use App\Models\Role;
 use App\Support\Permissions\RoleLabel;
 use Spatie\LaravelData\Data;
-use Spatie\Permission\Models\Role;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**

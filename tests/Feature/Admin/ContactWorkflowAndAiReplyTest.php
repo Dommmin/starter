@@ -7,12 +7,12 @@ use App\Enums\LeadStatus;
 use App\Enums\Permission;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\Assistant\TokenBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
-use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 

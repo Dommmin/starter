@@ -27,6 +27,7 @@ use App\Models\PageSection;
 use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\Redirect;
+use App\Models\Role;
 use App\Models\SavedListView;
 use App\Models\SearchConsoleSetting;
 use App\Models\Service;
@@ -48,7 +49,6 @@ use Inertia\IgnoreFirstLoad;
 use Inertia\Inertia;
 use Inertia\Response;
 use Inertia\ResponseFactory;
-use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 

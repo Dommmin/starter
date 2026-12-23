@@ -3,11 +3,11 @@
 use App\Enums\AuditAction;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     Notification::fake();

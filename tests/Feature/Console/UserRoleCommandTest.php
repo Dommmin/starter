@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Spatie\Permission\Models\Role;
 
 test('the command assigns a role to the user', function (string $role, UserRole $expected) {
     $user = User::factory()->create();

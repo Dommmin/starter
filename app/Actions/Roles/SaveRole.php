@@ -8,6 +8,7 @@ use App\Data\Admin\Roles\RoleFormData;
 use App\Enums\AuditAction;
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\Permissions\GrantGuard;
 use App\Support\Permissions\PermissionCatalog;
@@ -18,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**

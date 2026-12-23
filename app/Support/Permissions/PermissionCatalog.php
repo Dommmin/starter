@@ -4,8 +4,8 @@ namespace App\Support\Permissions;
 
 use App\Data\Admin\Roles\PermissionSectionData;
 use App\Enums\Permission;
+use App\Models\Role;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Role;
 
 /**
  * The closed set of permissions (and the generated resources) grouped into

@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\Roles;
 
+use App\Models\Role;
 use Illuminate\Foundation\Http\FormRequest;
-use Spatie\Permission\Models\Role;
 
 /**
  * Shape of the role form. The rules of the name and the permissions live in

@@ -7,6 +7,7 @@ use App\Models\Article;
 use App\Models\HomeSection;
 use App\Models\MediaAsset;
 use App\Models\Page;
+use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -19,7 +20,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
-use Spatie\Permission\Models\Role;
 
 /**
  * A demo set used only by these tests: one service, nothing else.

@@ -3,7 +3,7 @@
 namespace App\Support\Permissions;
 
 use App\Enums\UserRole;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 
 /**
  * Lets one change of the roles run at a time, so the duplicate check of a name

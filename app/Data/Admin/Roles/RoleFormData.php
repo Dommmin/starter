@@ -3,9 +3,9 @@
 namespace App\Data\Admin\Roles;
 
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Support\Permissions\PermissionCatalog;
 use Spatie\LaravelData\Data;
-use Spatie\Permission\Models\Role;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**

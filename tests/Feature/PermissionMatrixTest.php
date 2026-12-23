@@ -3,12 +3,12 @@
 use App\Actions\Users\AssignUserRole;
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission as PermissionModel;
-use Spatie\Permission\Models\Role;
 
 /**
  * @return list<string>

@@ -9,6 +9,7 @@ use App\Enums\AuditAction;
 use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\AdminMenu\BuildAdminMenu;
 use App\Support\Permissions\GrantGuard;
@@ -22,7 +23,6 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 

@@ -3,11 +3,11 @@
 use App\Data\Admin\Roles\PermissionSectionData;
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Support\Permissions\GeneratedPermissions;
 use App\Support\Permissions\PermissionCatalog;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Role;
 
 function permissionSection(string $id): PermissionSectionData
 {

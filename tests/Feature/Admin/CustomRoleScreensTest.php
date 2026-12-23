@@ -17,6 +17,7 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Project;
 use App\Models\Redirect;
+use App\Models\Role;
 use App\Models\Service;
 use App\Models\SiteSetting;
 use App\Models\Tag;
@@ -26,7 +27,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Ai\Tools\Request;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     config(['fortify.require_two_factor_for_admin' => false, 'modules.comments' => true]);

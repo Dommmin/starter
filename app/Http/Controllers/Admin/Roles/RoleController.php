@@ -16,6 +16,7 @@ use App\Enums\RoleReadOnlyReason;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Roles\SaveRoleRequest;
+use App\Models\Role;
 use App\Models\User;
 use App\Policies\RolePolicy;
 use App\Repositories\Roles\RoleRepository;
@@ -26,7 +27,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Permission\Models\Role;
 
 /**
  * Panel roles. Authorization: `can` middleware on every route (RolePolicy);

@@ -2,11 +2,11 @@
 
 namespace App\Actions\Users;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Repositories\Roles\RoleRepository;
 use App\Support\Permissions\GrantGuard;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 
 /**
  * The role to be put on an account, locked so it cannot be changed or deleted

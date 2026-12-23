@@ -5,17 +5,19 @@ const BOTTOM_BARS = '[data-bottom-bar]';
 /**
  * Height of the viewport bottom covered by the bars marked `data-bottom-bar`
  * (the cookie banner, the notice of a theme preview), so a floating button
- * can rise above them. `selector` narrows down which bars count.
+ * can rise above them. `selector` narrows down which bars count. A bar without
+ * height counts for nothing: custom CSS may hide the banner.
  */
 export function bottomBarOverlap(selector = BOTTOM_BARS): number {
     const bars = document.querySelectorAll<HTMLElement>(selector);
 
     return Math.max(
         0,
-        ...Array.from(
-            bars,
-            (bar) => window.innerHeight - bar.getBoundingClientRect().top,
-        ),
+        ...Array.from(bars, (bar) => {
+            const { top, height } = bar.getBoundingClientRect();
+
+            return height === 0 ? 0 : window.innerHeight - top;
+        }),
     );
 }
 
@@ -49,11 +51,14 @@ export function watchViewport(update: () => void): () => void {
     };
 }
 
-/** Inline style lifting a button fixed to the bottom above the bar. */
-export function aboveBottomBar(overlap: number) {
+/**
+ * Inline style lifting an element fixed to the bottom above the bar, at most
+ * so far that `room` is left for it below the top of the window.
+ */
+export function aboveBottomBar(overlap: number, room = '4rem') {
     return overlap > 0
         ? {
-              bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${overlap}px)`,
+              bottom: `calc(min(max(1rem, env(safe-area-inset-bottom)) + ${overlap}px, 100dvh - ${room}))`,
           }
         : undefined;
 }

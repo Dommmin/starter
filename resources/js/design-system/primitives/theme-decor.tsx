@@ -34,11 +34,7 @@ export function ThemeDecor({
 
 /** Above anything of the page, whatever its z-index. */
 function showInTopLayer(notice: HTMLDivElement | null) {
-    if (notice) {
-        notice.showPopover?.();
-        // The floating buttons of the page rise above it (`watchViewport`).
-        window.dispatchEvent(new Event('resize'));
-    }
+    notice?.showPopover?.();
 }
 
 /**
@@ -58,6 +54,12 @@ export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
 
     useEffect(() => setMounted(true), []);
 
+    // The floating buttons rise above the notice (`watchViewport`), so they
+    // measure again whenever it has appeared or moved.
+    useEffect(() => {
+        window.dispatchEvent(new Event('resize'));
+    }, [isMounted, barOverlap]);
+
     if (!isMounted) {
         return null;
     }
@@ -69,7 +71,10 @@ export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
             role="status"
             data-slot="theme-preview-notice"
             data-bottom-bar
-            style={aboveBottomBar(barOverlap)}
+            style={aboveBottomBar(
+                barOverlap,
+                'var(--theme-preview-clearance, 9rem)',
+            )}
             className="inset-x-4 top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto flex w-fit flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
         >
             <span>{t('themePreview.message')}</span>

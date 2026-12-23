@@ -1,0 +1,219 @@
+import {
+    Alert,
+    CodeField,
+    ColorField,
+    DisclosureCard,
+    Grid,
+    Heading,
+    ItemList,
+    RadioGroupField,
+    Stack,
+    Text,
+    TextField,
+} from '@/design-system/primitives';
+import { useTranslation } from '@/i18n';
+import {
+    hexOf,
+    MODES,
+    OVERLAY,
+    tokenLabelKey,
+    type Mode,
+    type Overrides,
+} from './theme-overrides';
+
+type Failure = App.Data.Admin.Themes.ContrastFailureData;
+type Options = App.Data.Admin.Themes.ThemeAdvancedOptionsData;
+
+/** Id of a field here: a token in one mode, or `css`. */
+export const overrideField = (mode: Mode, token: string) => `${mode}${token}`;
+export const CSS_FIELD = 'css';
+
+export type AdvancedFieldsProps = {
+    /** Prefix of the field ids. */
+    id: string;
+    groups: Options['groups'];
+    /** What each token has without an override of its own. */
+    colors: Options['colors'];
+    overrides: Overrides;
+    onOverride: (mode: Mode, token: string, entry: string) => void;
+    onOverrideBlur: (mode: Mode, token: string) => void;
+    customCss: string;
+    onCustomCss: (css: string) => void;
+    /** Shared with the sample, so both show the same colours. */
+    mode: Mode;
+    onModeChange: (mode: Mode) => void;
+    errorOf: (mode: Mode, token: string) => string | undefined;
+    cssError?: string;
+    /** Open from the start: the theme already has such values. */
+    defaultOpen: boolean;
+    /** Field about to take the focus: whatever hides it opens. */
+    revealed: string | null;
+    disabled: boolean;
+};
+
+/**
+ * Every colour of the theme and its custom CSS, for whoever builds the site.
+ * The server gives these values only to accounts with `themes.advanced`.
+ */
+export function AdvancedFields({
+    id,
+    groups,
+    colors,
+    overrides,
+    onOverride,
+    onOverrideBlur,
+    customCss,
+    onCustomCss,
+    mode,
+    onModeChange,
+    errorOf,
+    cssError,
+    defaultOpen,
+    revealed,
+    disabled,
+}: AdvancedFieldsProps) {
+    const { t } = useTranslation();
+    const text = (key: string, values?: Record<string, string>) =>
+        t(`admin.themes.advanced.${key}`, values);
+
+    const colorField = (token: string) => {
+        const entry = overrides[mode][token] ?? '';
+        const calculated = colors[mode][token] ?? '';
+        const field = {
+            id: `${id}-${overrideField(mode, token)}`,
+            name: `overrides.${mode}.${token}`,
+            label: t(tokenLabelKey(token)),
+            value: entry,
+            onChange: (value: string) => onOverride(mode, token, value),
+            onBlur: () => onOverrideBlur(mode, token),
+            error: errorOf(mode, token),
+            disabled,
+        };
+        const key = overrideField(mode, token);
+
+        // A picker cannot show a translucent colour.
+        return token === OVERLAY ? (
+            <TextField
+                key={key}
+                {...field}
+                autoComplete="off"
+                description={`${token} · ${text('overlayHint', { value: calculated })}`}
+            />
+        ) : (
+            <ColorField
+                key={key}
+                {...field}
+                pickerLabel={t('admin.themes.editor.picker')}
+                fallback={
+                    entry === '' ? calculated : (hexOf(entry) ?? calculated)
+                }
+                hint={`${token} · ${
+                    entry === ''
+                        ? text('asCalculated')
+                        : t('admin.themes.editor.ownColor')
+                }`}
+                resetLabel={text('reset')}
+            />
+        );
+    };
+
+    /** The same cards for both modes, so that an open one stays open. */
+    const groupCard = ({ id: group, tokens }: Options['groups'][number]) => {
+        const own = tokens.filter(
+            (token) => (overrides[mode][token] ?? '') !== '',
+        ).length;
+
+        return (
+            <DisclosureCard
+                key={group}
+                level={3}
+                title={text(`groups.${group}`)}
+                description={
+                    own > 0
+                        ? text('ownCount', { count: String(own) })
+                        : undefined
+                }
+                forceOpen={tokens.some(
+                    (token) => overrideField(mode, token) === revealed,
+                )}
+            >
+                <Grid layout="split" gap="tight">
+                    {tokens.map(colorField)}
+                </Grid>
+            </DisclosureCard>
+        );
+    };
+
+    return (
+        <DisclosureCard
+            title={text('title')}
+            description={text('description')}
+            defaultOpen={defaultOpen}
+            forceOpen={revealed !== null}
+        >
+            <Stack gap="tight">
+                <Heading level={3} variant="group">
+                    {text('colors')}
+                </Heading>
+                <Text variant="caption" tone="muted">
+                    {text('colorsHint')}
+                </Text>
+            </Stack>
+            <RadioGroupField
+                name="override-mode"
+                label={text('mode')}
+                value={mode}
+                onChange={(next) => onModeChange(next as Mode)}
+                options={MODES.map((value) => ({
+                    value,
+                    label: t(`admin.themes.editor.${value}`),
+                }))}
+            />
+            <Stack gap="tight">{groups.map(groupCard)}</Stack>
+            <CodeField
+                id={`${id}-${CSS_FIELD}`}
+                name="custom_css"
+                label={text('css')}
+                description={text('cssHint')}
+                value={customCss}
+                onChange={onCustomCss}
+                error={cssError}
+                disabled={disabled}
+            />
+        </DisclosureCard>
+    );
+}
+
+/** One line per pair, e.g. "Text on Page background: 1.61, needs 4.5 (Dark)". */
+export function useContrastPairs(): (failures: Failure[]) => string[] {
+    const { t, formatNumber } = useTranslation();
+
+    return (failures) =>
+        failures.map(({ front, back, ratio, minimum, mode }) =>
+            t('admin.themes.advanced.pair', {
+                front: t(tokenLabelKey(front)),
+                back: t(tokenLabelKey(back)),
+                ratio: formatNumber(ratio),
+                minimum: formatNumber(minimum),
+                mode: t(`admin.themes.editor.${mode}`),
+            }),
+        );
+}
+
+/** The pairs behind weak contrast, for somebody who may save them anyway. */
+export function WeakPairs({ pairs }: { pairs: string[] }) {
+    const { t } = useTranslation();
+
+    return (
+        <Stack gap="tight">
+            <Alert
+                tone="danger"
+                title={t('admin.themes.advanced.weakTitle')}
+                description={t('admin.themes.advanced.weakDescription')}
+            />
+            <ItemList
+                items={pairs.map((pair) => ({ id: pair, content: pair }))}
+            />
+        </Stack>
+    );
+}

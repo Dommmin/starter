@@ -39,10 +39,28 @@ import {
 } from '@/routes/admin/themes';
 import { store as draftStore } from '@/routes/admin/themes/draft';
 import {
+    AdvancedFields,
+    CSS_FIELD,
+    overrideField,
+    useContrastPairs,
+    WeakPairs,
+} from './advanced-fields';
+import {
     ThemeSample,
     useThemePreview,
     type ThemePreviewRequest,
 } from './theme-live-preview';
+import {
+    chosenOverrides,
+    invalidOverrides,
+    MODES,
+    OVERLAY,
+    parseOverride,
+    perMode,
+    tokenLabelKey,
+    type Mode,
+    type Overrides,
+} from './theme-overrides';
 import {
     fieldToCorrect,
     readabilityCauses,
@@ -52,6 +70,7 @@ import {
 type Editor = App.Data.Admin.Themes.ThemeEditorData;
 type Settings = App.Data.Admin.Themes.ThemeSettingsData;
 type Failure = App.Data.Admin.Themes.ContrastFailureData;
+type Advanced = App.Data.Admin.Themes.ThemeAdvancedData;
 
 const COLORS = ['primary', 'background', 'text'] as const;
 const CHOICES = ['headingFont', 'bodyFont', 'radius', 'effect'] as const;
@@ -63,7 +82,13 @@ type ChoiceName = (typeof CHOICES)[number];
  * A colour is the entry as typed, '' as in the base theme. The version belongs
  * to the values: whoever restores the ones must send the other with them.
  */
-type FormValues = Record<'name' | 'version' | ColorName | ChoiceName, string>;
+type FormValues = Record<
+    'name' | 'version' | 'customCss' | ColorName | ChoiceName,
+    string
+> & {
+    /** Empty, like the CSS, for an account without the advanced part. */
+    overrides: Overrides;
+};
 
 /** Option of a select for "as in the base theme"; sent as null. */
 const AS_IN_BASE = 'base';
@@ -79,8 +104,9 @@ function valuesOf(form: {
     name: string | null;
     settings: Settings;
     version?: string | null;
+    advanced: Advanced | null;
 }): FormValues {
-    const { settings } = form;
+    const { settings, advanced } = form;
 
     return {
         name: form.name ?? '',
@@ -92,6 +118,9 @@ function valuesOf(form: {
         bodyFont: settings.bodyFont ?? AS_IN_BASE,
         radius: settings.radius ?? AS_IN_BASE,
         effect: settings.effect ?? AS_IN_BASE,
+        // Copies: PHP writes an empty map as a list.
+        overrides: perMode((mode) => ({ ...advanced?.overrides[mode] })),
+        customCss: advanced?.customCss ?? '',
     };
 }
 
@@ -119,12 +148,35 @@ function invalidColors(values: FormValues): ColorName[] {
     );
 }
 
+/** Everything the colours of the sample depend on, to be compared. */
+function lookOf(values: FormValues): string {
+    return JSON.stringify([
+        settingsOf(values),
+        chosenOverrides(values.overrides),
+    ]);
+}
+
 function isSame(first: FormValues, second: FormValues): boolean {
     return (
         first.name === second.name &&
         invalidColors(first).length === 0 &&
-        JSON.stringify(settingsOf(first)) === JSON.stringify(settingsOf(second))
+        invalidOverrides(first.overrides).length === 0 &&
+        // The server saves it without the space around it.
+        first.customCss.trim() === second.customCss.trim() &&
+        lookOf(first) === lookOf(second)
     );
+}
+
+/** The field of the advanced part an error key belongs to, if any. */
+function advancedFieldOf(key: string | undefined): string | null {
+    if (key === 'custom_css') {
+        return CSS_FIELD;
+    }
+
+    const [, shown, token] =
+        /^overrides\.(light|dark)\.(--.+)$/.exec(key ?? '') ?? [];
+
+    return token ? overrideField(shown as Mode, token) : null;
 }
 
 /** The width from which the sample fits next to the form (as `SplitLayout`). */
@@ -168,7 +220,7 @@ export function ThemeForm({ editor }: { editor: Editor }) {
     // the form starts anew with them once its HTML has been taken over.
     const rememberKey = `theme-form:${editor.theme?.id ?? editor.source!.slug}`;
     const kept = isHydrated
-        ? (router.restore(rememberKey) as FormValues | undefined)
+        ? (router.restore(rememberKey) as Partial<FormValues> | undefined)
         : undefined;
 
     return (
@@ -189,9 +241,9 @@ function EditorForm({
     editor: Editor;
     rememberKey: string;
     /** Values of the history entry; they only matter at the start. */
-    kept: FormValues | undefined;
+    kept: Partial<FormValues> | undefined;
 }) {
-    const { theme, source, draft, base, options, can } = editor;
+    const { theme, source, draft, base, options, can, advanced } = editor;
     const { t } = useTranslation();
     const text = (key: string, values?: Record<string, string>) =>
         t(`admin.themes.editor.${key}`, values);
@@ -199,60 +251,85 @@ function EditorForm({
     const isWide = useIsWide();
     const errors = usePage().props.errors as Partial<Record<string, string>>;
 
-    const saved = valuesOf(theme ?? { name: null, settings: source!.settings });
+    const pairsOf = useContrastPairs();
+
+    const saved = valuesOf(theme ?? { ...source!, name: null });
     const target =
         theme === null ? { source: source!.slug } : { theme_id: theme.id };
 
-    const [initial] = useState(
-        () => kept ?? (draft === null ? saved : valuesOf(draft)),
+    const [initial] = useState(() =>
+        kept ? { ...saved, ...kept } : draft === null ? saved : valuesOf(draft),
     );
     const form = useForm<FormValues>(initial);
     const values = form.data;
+    const [hasAdvancedAtStart] = useState(
+        () =>
+            initial.customCss !== '' ||
+            Object.keys(initial.overrides.light).length > 0 ||
+            Object.keys(initial.overrides.dark).length > 0,
+    );
     const [hadUnsaved, setHadUnsaved] = useState(() => !isSame(initial, saved));
     const isDirty = !isSame(values, saved);
 
     /** Colours whose entry was finished, so an invalid one is an error. */
     const [finished, setFinished] = useState<ColorName[]>([]);
     const [isSummaryShown, setIsSummaryShown] = useState(false);
-    /** Pairs the server refused to save, with the settings it refused. */
+    /** The same for the overrides, as `overrideField`. */
+    const [finishedOverrides, setFinishedOverrides] = useState<string[]>([]);
+    /** Pairs the server refused to save, with the look it refused. */
     const [refused, setRefused] = useState<{
-        settings: string;
+        look: string;
         failures: Failure[];
     } | null>(null);
     /** Counts the refusals, so that the same message is announced again. */
     const [refusals, setRefusals] = useState(0);
     const [correction, setCorrection] = useState<{
-        field: ColorName;
+        /** Id of the field, without the prefix of the form. */
+        field: string;
         /** The reason is the advice below the colours. */
         isUnreadable: boolean;
     } | null>(null);
     const readability = useRef<HTMLDivElement>(null);
-    const [mode, setMode] = useState<'light' | 'dark'>('light');
+    const [mode, setMode] = useState<Mode>('light');
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isOpeningSite, setIsOpeningSite] = useState(false);
     const [isConflictOpen, setIsConflictOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [isAcceptOpen, setIsAcceptOpen] = useState(false);
 
     const isEditable = can.update && base !== null;
     const isBusy = form.processing || isOpeningSite;
     const invalid = invalidColors(values);
+    const invalidAdvanced = invalidOverrides(values.overrides);
+    const hasInvalid = invalid.length > 0 || invalidAdvanced.length > 0;
     const settings = settingsOf(values);
-    const settingsKey = JSON.stringify(settings);
+    const overrides = chosenOverrides(values.overrides);
+    const look = lookOf(values);
     const preview = useThemePreview(
-        isEditable && invalid.length === 0
-            ? ({ ...target, settings } as ThemePreviewRequest)
+        isEditable && !hasInvalid
+            ? ({
+                  ...target,
+                  settings,
+                  ...(advanced === null ? {} : { overrides }),
+              } as ThemePreviewRequest)
             : null,
     );
-    const isRefused = refused?.settings === settingsKey;
-    const causes = readabilityCauses(
-        isRefused
-            ? refused.failures
-            : preview.isUnavailable
-              ? []
-              : (preview.failures ?? []),
-    );
+    const isRefused = refused?.look === look;
+    const failures = isRefused
+        ? refused.failures
+        : preview.isUnavailable
+          ? []
+          : (preview.failures ?? []);
+    const causes = readabilityCauses(failures);
+    // Accepted by whoever built the site; only a new look has to be readable.
+    const isWeakKept =
+        advanced === null &&
+        causes.length > 0 &&
+        !isRefused &&
+        look === lookOf(saved);
     const isKnownUnreadable =
-        causes.length > 0 && (isRefused || preview.isCurrent);
+        causes.length > 0 && !isWeakKept && (isRefused || preview.isCurrent);
+    const isReserved = (theme ?? source!).hasReservedSettings;
 
     useUnsavedChangesGuard(isEditable && isDirty, text('leave'));
 
@@ -280,8 +357,49 @@ function EditorForm({
         }
     }, [correction, form.processing, id]);
 
-    function change(name: keyof FormValues, value: string) {
+    function change(
+        name: Exclude<keyof FormValues, 'overrides'>,
+        value: string,
+    ) {
         form.setData((data) => ({ ...data, [name]: value }));
+    }
+
+    function changeOverride(shown: Mode, token: string, entry: string) {
+        form.setData((data) => ({
+            ...data,
+            overrides: {
+                ...data.overrides,
+                [shown]: { ...data.overrides[shown], [token]: entry },
+            },
+        }));
+        setFinishedOverrides((fields) =>
+            fields.filter((field) => field !== overrideField(shown, token)),
+        );
+    }
+
+    /** Moves the focus to a field, also one of the folded part or other mode. */
+    function correct(field: string, isUnreadable = false) {
+        const hidden = field.startsWith('dark--')
+            ? 'dark'
+            : field.startsWith('light--')
+              ? 'light'
+              : null;
+
+        if (hidden !== null) {
+            setMode(hidden);
+        }
+
+        setCorrection({ field, isUnreadable });
+    }
+
+    /** The summary leads to the first field, unless the folded part hides it. */
+    function showRefused(refusal: Partial<Record<string, string>>) {
+        const [first] = Object.keys(refusal);
+        const field = advanced === null ? null : advancedFieldOf(first);
+
+        if (field !== null) {
+            correct(field);
+        }
     }
 
     /** Takes over the saved state, e.g. after a save. */
@@ -289,32 +407,41 @@ function EditorForm({
         form.setData(valuesOf(savedTheme));
         setHadUnsaved(false);
         setFinished([]);
+        setFinishedOverrides([]);
         setIsSummaryShown(false);
     }
 
-    function refuse(failures: Failure[]) {
+    function refuse(pairs: Failure[]) {
+        // With the right to accept them the pairs are shown in a question.
+        if (advanced !== null) {
+            setIsAcceptOpen(true);
+
+            return;
+        }
+
         setRefusals((count) => count + 1);
-        setCorrection({
-            field: fieldToCorrect(readabilityCauses(failures)),
-            isUnreadable: true,
-        });
+        correct(fieldToCorrect(readabilityCauses(pairs)), true);
     }
 
-    function submit() {
+    function submit(acceptsContrast = false) {
         if (isBusy || !isEditable) {
             return;
         }
 
-        if (invalid.length > 0) {
+        if (hasInvalid) {
+            const fields = invalidAdvanced.map(({ mode: shown, token }) =>
+                overrideField(shown, token),
+            );
             setFinished([...COLORS]);
+            setFinishedOverrides(fields);
             setIsSummaryShown(true);
-            setCorrection({ field: invalid[0], isUnreadable: false });
+            correct([...invalid, ...fields][0]);
 
             return;
         }
 
-        if (isKnownUnreadable) {
-            refuse(isRefused ? refused.failures : (preview.failures ?? []));
+        if (isKnownUnreadable && !acceptsContrast) {
+            refuse(failures);
 
             return;
         }
@@ -322,19 +449,23 @@ function EditorForm({
         form.transform((data) => ({
             name: data.name,
             settings,
+            ...advancedPayload(acceptsContrast),
             ...(theme === null ? target : { version: data.version }),
         }));
         form.submit(theme === null ? store() : update(theme.id), {
             preserveScroll: true,
             onFlash: ({ contrastFailures }) => {
-                const failures = contrastFailures as Failure[] | undefined;
+                const pairs = contrastFailures as Failure[] | undefined;
 
-                if (failures && failures.length > 0) {
-                    setRefused({ settings: settingsKey, failures });
-                    refuse(failures);
+                if (pairs && pairs.length > 0) {
+                    setRefused({ look, failures: pairs });
+                    refuse(pairs);
                 }
             },
-            onError: (refusal) => setIsConflictOpen('conflict' in refusal),
+            onError: (refusal) => {
+                setIsConflictOpen('conflict' in refusal);
+                showRefused(refusal);
+            },
             onSuccess: (page) => {
                 const savedTheme = (page.props as unknown as Editor).theme;
 
@@ -343,6 +474,17 @@ function EditorForm({
                 }
             },
         });
+    }
+
+    /** Not even empty values: the server refuses them from anyone else. */
+    function advancedPayload(acceptsContrast = false) {
+        return advanced === null
+            ? {}
+            : {
+                  overrides,
+                  custom_css: values.customCss,
+                  ...(acceptsContrast ? { accept_contrast: true } : {}),
+              };
     }
 
     function seeOnSite() {
@@ -354,13 +496,17 @@ function EditorForm({
                 ...target,
                 name: values.name.trim() === '' ? null : values.name,
                 settings,
+                ...advancedPayload(),
                 ...(theme === null ? {} : { version: values.version }),
             },
             {
                 preserveScroll: true,
                 onStart: () => setIsOpeningSite(true),
                 onFinish: () => setIsOpeningSite(false),
-                onError: () => setIsPreviewOpen(false),
+                onError: (refusal) => {
+                    setIsPreviewOpen(false);
+                    showRefused(refusal);
+                },
             },
         );
     }
@@ -394,10 +540,27 @@ function EditorForm({
                 : undefined
             : errors[`settings.${color}`];
 
+    const overrideError = (shown: Mode, token: string) => {
+        const entry = values.overrides[shown][token] ?? '';
+
+        if (entry.trim() !== '' && parseOverride(token, entry) === null) {
+            return finishedOverrides.includes(overrideField(shown, token))
+                ? t(
+                      token === OVERLAY
+                          ? 'admin.themes.advanced.invalidOverlay'
+                          : 'admin.themes.advanced.invalidColor',
+                  )
+                : undefined;
+        }
+
+        return errors[`overrides.${shown}.${token}`];
+    };
+
     const generalErrors = Object.entries(errors)
         .filter(
             ([key]) =>
                 !PLACED_ERRORS.includes(key) &&
+                (advanced === null || advancedFieldOf(key) === null) &&
                 // Explained next to the colours.
                 !(key === 'contrast' && refused !== null),
         )
@@ -435,6 +598,45 @@ function EditorForm({
                       ? [{ field: choice, label: text(choice), message }]
                       : [];
               }),
+              ...(advanced === null
+                  ? []
+                  : [
+                        ...MODES.flatMap((shown) =>
+                            advanced.groups
+                                .flatMap((group) => group.tokens)
+                                .flatMap((token) => {
+                                    const message = overrideError(shown, token);
+                                    const isTyped = invalidAdvanced.some(
+                                        (entry) =>
+                                            entry.mode === shown &&
+                                            entry.token === token,
+                                    );
+
+                                    return message &&
+                                        (isSummaryShown || !isTyped)
+                                        ? [
+                                              {
+                                                  field: overrideField(
+                                                      shown,
+                                                      token,
+                                                  ),
+                                                  label: `${t(tokenLabelKey(token))} (${text(shown)})`,
+                                                  message,
+                                              },
+                                          ]
+                                        : [];
+                                }),
+                        ),
+                        ...(errors.custom_css
+                            ? [
+                                  {
+                                      field: CSS_FIELD,
+                                      label: t('admin.themes.advanced.css'),
+                                      message: errors.custom_css,
+                                  },
+                              ]
+                            : []),
+                    ]),
           ].map(({ field, ...item }) => ({
               fieldId: `${id}-${field}`,
               ...item,
@@ -449,9 +651,15 @@ function EditorForm({
                     text('copyOf', { name: source!.name })
                 ) : base === null ? undefined : can.update ? (
                     <>
-                        {text(theme.isActive ? 'activeNote' : 'inactive', {
-                            name: base.name,
-                        })}{' '}
+                        {/* Another theme on the site would not let them delete it. */}
+                        {text(
+                            !theme.isActive
+                                ? 'inactive'
+                                : isReserved
+                                  ? 'activeReserved'
+                                  : 'activeNote',
+                            { name: base.name },
+                        )}{' '}
                         <Link href={`${siteSettingsEdit.url()}#section-theme`}>
                             {text('settingsLink')}
                         </Link>
@@ -504,6 +712,25 @@ function EditorForm({
         />
     );
 
+    const reservedNote = isReserved && can.update && (
+        <Alert
+            title={t(
+                base === null
+                    ? 'admin.themes.advanced.deleteReserved'
+                    : 'admin.themes.advanced.reservedNote',
+            )}
+            description={
+                base === null
+                    ? undefined
+                    : t(
+                          theme === null
+                              ? 'admin.themes.advanced.copyReserved'
+                              : 'admin.themes.advanced.deleteReserved',
+                      )
+            }
+        />
+    );
+
     if (base === null) {
         return (
             <Stack gap="default">
@@ -513,6 +740,7 @@ function EditorForm({
                     title={text('baseGone')}
                     description={<Link href={index()}>{text('toList')}</Link>}
                 />
+                {reservedNote}
                 {errors.theme && <Alert tone="danger" title={errors.theme} />}
                 {deleteDialog}
             </Stack>
@@ -535,7 +763,7 @@ function EditorForm({
         <Button
             variant="outline"
             isPending={isOpeningSite}
-            disabled={invalid.length > 0 || form.processing}
+            disabled={hasInvalid || form.processing}
             onClick={seeOnSite}
         >
             {text('seeOnSite')}
@@ -543,7 +771,7 @@ function EditorForm({
     );
     const siteHint = isEditable && (
         <Text variant="caption" tone="muted">
-            {text(invalid.length > 0 ? 'seeOnSiteBlocked' : 'seeOnSiteHint')}
+            {text(hasInvalid ? 'seeOnSiteBlocked' : 'seeOnSiteHint')}
         </Text>
     );
 
@@ -579,7 +807,17 @@ function EditorForm({
             }}
         >
             <Stack gap="default">
-                <ErrorSummary title={text('errorTitle')} items={summary} />
+                <ErrorSummary
+                    title={text('errorTitle')}
+                    items={summary}
+                    onSelect={(fieldId) => {
+                        const field = fieldId.slice(id.length + 1);
+
+                        if (/^(css$|light--|dark--)/.test(field)) {
+                            correct(field);
+                        }
+                    }}
+                />
                 {generalErrors.length > 0 && (
                     <Alert
                         tone="danger"
@@ -639,18 +877,26 @@ function EditorForm({
                     ))}
                     {isEditable && (
                         <div ref={readability}>
-                            <ThemeReadability
-                                key={refusals}
-                                status={
-                                    preview.isUnavailable
-                                        ? 'unavailable'
-                                        : preview.failures === null
-                                          ? 'checking'
-                                          : 'checked'
-                                }
-                                causes={causes}
-                                baseName={base.name}
-                            />
+                            {isWeakKept ? (
+                                <Alert
+                                    title={t('admin.themes.advanced.weakKept')}
+                                />
+                            ) : advanced !== null && causes.length > 0 ? (
+                                <WeakPairs pairs={pairsOf(failures)} />
+                            ) : (
+                                <ThemeReadability
+                                    key={refusals}
+                                    status={
+                                        preview.isUnavailable
+                                            ? 'unavailable'
+                                            : preview.failures === null
+                                              ? 'checking'
+                                              : 'checked'
+                                    }
+                                    causes={causes}
+                                    baseName={base.name}
+                                />
+                            )}
                         </div>
                     )}
                 </FormSection>
@@ -677,14 +923,47 @@ function EditorForm({
                     )}
                 </FormSection>
 
+                {advanced !== null && isEditable && (
+                    <AdvancedFields
+                        id={id}
+                        groups={advanced.groups}
+                        colors={preview.colors ?? advanced.colors}
+                        overrides={values.overrides}
+                        onOverride={changeOverride}
+                        onOverrideBlur={(shown, token) =>
+                            setFinishedOverrides((fields) => [
+                                ...fields,
+                                overrideField(shown, token),
+                            ])
+                        }
+                        customCss={values.customCss}
+                        onCustomCss={(css) => change('customCss', css)}
+                        mode={mode}
+                        onModeChange={setMode}
+                        errorOf={overrideError}
+                        cssError={
+                            form.processing ? undefined : errors.custom_css
+                        }
+                        defaultOpen={hasAdvancedAtStart}
+                        revealed={
+                            correction !== null &&
+                            /^(css$|light--|dark--)/.test(correction.field)
+                                ? correction.field
+                                : null
+                        }
+                        disabled={isBusy}
+                    />
+                )}
+
                 {(isEditable || !isWide) && (
                     <FormActions sticky>
                         {/* One at a time: unreadable colours publish nothing. */}
-                        {(isKnownUnreadable || theme?.isActive) &&
+                        {((isKnownUnreadable && advanced === null) ||
+                            theme?.isActive) &&
                             isEditable && (
                                 <Text variant="caption">
                                     {text(
-                                        isKnownUnreadable
+                                        isKnownUnreadable && advanced === null
                                             ? 'unreadableNote'
                                             : 'activeWarning',
                                     )}
@@ -720,6 +999,7 @@ function EditorForm({
             {header}
 
             {!can.update && <Alert title={text('readOnly')} />}
+            {reservedNote}
             {isEditable && hadUnsaved && isDirty && (
                 <Alert
                     title={text('unsavedTitle')}
@@ -770,6 +1050,21 @@ function EditorForm({
                 onReload={loadNewerVersion}
                 overwriteLabel={text('conflictBack')}
                 onOverwrite={() => setIsConflictOpen(false)}
+            />
+            <ConfirmDialog
+                open={isAcceptOpen}
+                onOpenChange={setIsAcceptOpen}
+                title={t('admin.themes.advanced.acceptTitle')}
+                description={t('admin.themes.advanced.acceptDescription', {
+                    pairs: pairsOf(failures).join('; '),
+                })}
+                confirmLabel={t('admin.themes.advanced.accept')}
+                cancelLabel={t('admin.themes.advanced.acceptBack')}
+                closeLabel={t('actions.close')}
+                onConfirm={() => {
+                    setIsAcceptOpen(false);
+                    submit(true);
+                }}
             />
             {deleteDialog}
         </Stack>

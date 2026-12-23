@@ -80,6 +80,7 @@ const row = (overrides: Partial<Row> = {}): Row => ({
     effect: null,
     isActive: false,
     isWorking: true,
+    hasReservedSettings: false,
     can: { update: true, delete: true, copy: true },
     ...overrides,
 });
@@ -265,5 +266,21 @@ describe('list of themes', () => {
         expect(
             container.querySelector('[data-slot="card"]')?.textContent,
         ).toContain('admin.themes.index.emptyTitle');
+    });
+
+    it('says why a theme with settings of the site builder stays', async () => {
+        const reserved = {
+            isActive: true,
+            hasReservedSettings: true,
+            can: { update: true, delete: false, copy: true },
+        };
+        const text = (container: HTMLElement) =>
+            card(container, 'Bakery').textContent;
+
+        expect(text(await render([row(reserved)]))).toContain(
+            'advanced.deleteReserved',
+        );
+        // Another theme on the site would not help.
+        expect(document.body.textContent).not.toContain('index.activeHint');
     });
 });

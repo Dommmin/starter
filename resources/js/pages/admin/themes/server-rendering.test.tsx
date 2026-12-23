@@ -8,6 +8,7 @@ import AdminThemesCreate from './create';
 import AdminThemesEdit from './edit';
 import AdminThemesIndex from './index';
 import colors from './theme-form.fixture.json';
+import { perMode } from './theme-overrides';
 
 type Editor = App.Data.Admin.Themes.ThemeEditorData;
 
@@ -29,6 +30,11 @@ const editor: Editor = {
         settings,
         version: 'v1',
         isActive: false,
+        hasReservedSettings: false,
+        advanced: {
+            overrides: perMode(() => ({ '--border': colors.override })),
+            customCss: 'main h1 { letter-spacing: 0; }',
+        },
     },
     source: null,
     draft: null,
@@ -41,12 +47,22 @@ const editor: Editor = {
     options: { fonts: [], radii: [], effects: [] },
     previewSlug: 'custom-a1b2c3d4',
     can: { update: true, delete: true, copy: true },
+    advanced: {
+        groups: [{ id: 'lines', tokens: ['--border'] }],
+        colors: perMode(() => ({ '--border': colors.calculated })),
+    },
 };
 
 const newTheme: Editor = {
     ...editor,
     theme: null,
-    source: { slug: 'studio', name: 'Studio', settings },
+    source: {
+        slug: 'studio',
+        name: 'Studio',
+        settings,
+        hasReservedSettings: false,
+        advanced: null,
+    },
 };
 
 const list: App.Data.Admin.Themes.ThemeIndexData = {
@@ -59,6 +75,7 @@ const list: App.Data.Admin.Themes.ThemeIndexData = {
             effect: null,
             isActive: false,
             isWorking: true,
+            hasReservedSettings: false,
             can: { update: true, delete: true, copy: true },
         },
     ],
@@ -111,6 +128,7 @@ describe('themes on the SSR server', () => {
 
     it.each([
         ['the edit form', AdminThemesEdit, editor, 'value="Bakery"'],
+        ['the advanced part', AdminThemesEdit, editor, 'name="custom_css"'],
         ['the create form', AdminThemesCreate, newTheme, 'name="primary"'],
         ['the list', AdminThemesIndex, list, 'Bakery'],
     ] as [string, ResolvedComponent, object, string][])(

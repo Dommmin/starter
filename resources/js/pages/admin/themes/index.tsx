@@ -96,11 +96,14 @@ function ThemeCard({
                               : text('outdated')}
                     </Text>
                 )}
-                {isOwn && row.isActive && row.can.update && (
-                    <Text variant="caption" tone="muted">
-                        {text('activeHint')}
-                    </Text>
-                )}
+                {row.can.update &&
+                    (row.hasReservedSettings || row.isActive) && (
+                        <Text variant="caption" tone="muted">
+                            {row.hasReservedSettings
+                                ? t('admin.themes.advanced.deleteReserved')
+                                : text('activeHint')}
+                        </Text>
+                    )}
             </Stack>
             {isOwn ? (
                 <Inline justify="between">

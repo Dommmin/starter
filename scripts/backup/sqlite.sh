@@ -7,10 +7,11 @@ sqlite_copy() {
     php -r '$pdo = new PDO("sqlite:".$argv[1]); $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $pdo->exec("VACUUM INTO ".$pdo->quote($argv[2]));' -- "$1" "$2"
 }
 
-# {"table": rows, ...}
+# {"table": rows, ...}. Names are limited as in mysql.sh: restore.sh reads this
+# text in Bash, and the database may come from a tampered backup.
 sqlite_table_counts() {
     php -r '$pdo = new PDO("sqlite:".$argv[1]); $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $counts = [];
-foreach ($pdo->query("select name from sqlite_master where type = \x27table\x27 and name not like \x27sqlite_%\x27 order by name")->fetchAll(PDO::FETCH_COLUMN) as $table) { $counts[$table] = (int) $pdo->query("select count(*) from \"".str_replace("\"", "\"\"", $table)."\"")->fetchColumn(); }
+foreach ($pdo->query("select name from sqlite_master where type = \x27table\x27 and name not like \x27sqlite_%\x27 order by name")->fetchAll(PDO::FETCH_COLUMN) as $table) { if (preg_match("/[^A-Za-z0-9_]/", $table) === 1) { fwrite(STDERR, "unsupported table name in the database\n"); exit(1); } $counts[$table] = (int) $pdo->query("select count(*) from \"".str_replace("\"", "\"\"", $table)."\"")->fetchColumn(); }
 echo json_encode((object) $counts);' -- "$1"
 }
 

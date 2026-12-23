@@ -269,7 +269,10 @@ else
     restored_tables=${#actual_rows[@]}
     restored_rows=0
     for key in "${!actual_rows[@]}"; do
-        restored_rows=$((restored_rows + actual_rows[$key]))
+        # Bash arithmetic evaluates text, so only digits may reach it.
+        value=${actual_rows[$key]}
+        [[ "$value" =~ ^[0-9]+$ ]] || fail 'restored row counts are not numbers'
+        restored_rows=$((restored_rows + value))
     done
     row_differences=''
     while IFS= read -r key; do

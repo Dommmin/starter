@@ -68,6 +68,25 @@ it('fails the drill when the backup file was changed', function () {
     expect($drill->exitCode())->not->toBe(0)->and($drill->errorOutput())->toContain('checksum');
 });
 
+it('never runs a command hidden in a table name of a forged backup', function () {
+    Process::env($this->env)->run(['bash', base_path('scripts/backup/backup.sh')])->throw();
+    $backup = File::directories($this->dir.'/backups')[0];
+
+    // The database is replaced and the manifest checksum follows, as whoever can write the backup could do.
+    $pdo = new PDO('sqlite:'.$this->dir.'/forged.sqlite');
+    $pdo->exec('create table "t:z[$(>injected)]" (id integer primary key)');
+    unset($pdo);
+    $before = hash_file('sha256', $backup.'/db.sqlite.gz');
+    File::put($backup.'/db.sqlite.gz', gzencode(File::get($this->dir.'/forged.sqlite')));
+    File::replaceInFile($before, hash_file('sha256', $backup.'/db.sqlite.gz'), $backup.'/manifest.json');
+
+    $drill = Process::path($this->dir)->env($this->env)->run(['bash', base_path('scripts/backup/restore.sh'), '--drill']);
+
+    expect(File::exists($this->dir.'/injected'))->toBeFalse()
+        ->and($drill->exitCode())->not->toBe(0)
+        ->and($drill->errorOutput())->toContain('unsupported table name');
+});
+
 it('records a failed backup and leaves no half backup behind', function () {
     $backup = Process::env([...$this->env, 'SQLITE_DATABASE' => $this->dir.'/missing.sqlite'])
         ->run(['bash', base_path('scripts/backup/backup.sh')]);

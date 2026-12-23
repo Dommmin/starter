@@ -31,7 +31,10 @@ final class StoredTheme extends Theme
     /** Setting that removes the effect of the base. */
     public const string NO_EFFECT = 'none';
 
-    private const string HEX = '/\A#(?:[0-9a-f]{3}|[0-9a-f]{6})\z/i';
+    /** Every setting a record may hold; a missing one keeps the value of the base. */
+    public const array SETTINGS = [...self::COLORS, 'headingFont', 'bodyFont', 'radius', 'effect'];
+
+    public const string HEX = '/\A#(?:[0-9a-f]{3}|[0-9a-f]{6})\z/i';
 
     private const string TRANSLUCENT_OKLCH = '/\Aoklch\([\d.]+%? [\d.]+ [\d.]+ \/ [\d.]+%?\)\z/';
 

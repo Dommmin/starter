@@ -40,6 +40,9 @@ class CustomTheme extends Model
 
     public const string SLUG_PATTERN = '/\Acustom-[a-z0-9]{8}\z/';
 
+    /** Slug of a theme that is only being tried and has no record yet. */
+    public const string DRAFT_SLUG = 'custom-00000000';
+
     public static function newSlug(): string
     {
         return 'custom-'.Str::lower(Str::random(8));

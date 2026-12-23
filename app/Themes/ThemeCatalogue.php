@@ -91,6 +91,22 @@ class ThemeCatalogue
         ));
     }
 
+    /**
+     * The theme of a record, saved or not, after every check that guards what
+     * is printed.
+     *
+     * @throws InvalidArgumentException when the record cannot be used
+     */
+    public function make(CustomTheme $record): StoredTheme
+    {
+        $base = $this->registry->find($record->base_theme)
+            ?? throw new InvalidArgumentException("Unknown base theme {$record->base_theme}.");
+        $theme = new StoredTheme($record, $base);
+        $this->validator->validate($theme);
+
+        return $theme;
+    }
+
     /** The next read takes the themes from the database. */
     public function forget(): void
     {
@@ -120,13 +136,7 @@ class ThemeCatalogue
     private function build(string $slug, array $row): ?StoredTheme
     {
         try {
-            $record = (new CustomTheme)->newFromBuilder($row);
-            $base = $this->registry->find($record->base_theme)
-                ?? throw new InvalidArgumentException("Unknown base theme {$record->base_theme}.");
-            $theme = new StoredTheme($record, $base);
-            $this->validator->validate($theme);
-
-            return $theme;
+            return $this->make((new CustomTheme)->newFromBuilder($row));
         } catch (Throwable $exception) {
             report(new RuntimeException("Custom theme {$slug} is skipped: {$exception->getMessage()}", previous: $exception));
 

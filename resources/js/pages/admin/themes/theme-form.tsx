@@ -257,9 +257,20 @@ function EditorForm({
     const target =
         theme === null ? { source: source!.slug } : { theme_id: theme.id };
 
-    const [initial] = useState(() =>
-        kept ? { ...saved, ...kept } : draft === null ? saved : valuesOf(draft),
-    );
+    const [initial] = useState((): FormValues => {
+        if (!kept) {
+            return draft === null ? saved : valuesOf(draft);
+        }
+
+        return {
+            ...saved,
+            ...kept,
+            // The entry may be older than the loss of the permission.
+            ...(advanced === null
+                ? { overrides: saved.overrides, customCss: saved.customCss }
+                : {}),
+        };
+    });
     const form = useForm<FormValues>(initial);
     const values = form.data;
     const [hasAdvancedAtStart] = useState(

@@ -1260,6 +1260,28 @@ describe('advanced part', () => {
         expect(field(light('--border')).value).toBe(colors.newer);
     });
 
+    it('forgets the kept advanced values once the permission is gone', async () => {
+        await openEditor(holder());
+        await typeCss('main { margin: 3px }');
+        await wait(200);
+        const [values, key] = rememberMock.mock.lastCall!;
+        await unmountAll();
+        document.body.replaceChildren();
+        asked = [];
+        remembered = { [key]: values };
+
+        const container = await openEditor(
+            { theme: { ...bakery, hasReservedSettings: true } },
+            { failures: [failure('--foreground')] },
+        );
+
+        expect(container.textContent).not.toContain('editor.unsavedTitle');
+        expect(container.textContent).toContain('advanced.weakKept');
+        expect(beforeVisit).toHaveLength(0);
+        await save();
+        expect(submitMock.mock.lastCall![1]).not.toHaveProperty('custom_css');
+    });
+
     it('survives a history entry from before this part existed', async () => {
         remembered = {
             'theme-form:7': { name: 'Kept', version: 'v1' },

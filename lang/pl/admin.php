@@ -3390,7 +3390,7 @@ return [
             'cssHint' => 'Tylko dla strony publicznej, do 50 000 znaków. Nie można użyć: url(), @import, znaku < i ukośników wstecznych. Zamiast width < 600px napisz max-width: 600px.',
             'weakTitle' => 'Niektóre kolory są słabo czytelne',
             'weakDescription' => 'Możesz je zapisać po potwierdzeniu.',
-            'pair' => ':front na: :back – :ratio, potrzeba :minimum (:mode)',
+            'pair' => ':front / :back: :ratio, potrzeba :minimum (:mode)',
             'acceptTitle' => 'Zapisać słabo czytelne kolory?',
             'acceptDescription' => 'Część odwiedzających tego nie odczyta: :pairs.',
             'accept' => 'Zapisz mimo to',

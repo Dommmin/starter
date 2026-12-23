@@ -16,7 +16,9 @@ html.dark[data-theme='holiday']:where(:not([data-surface='admin'])) {
     --button-shade: white;
 }
 
-html[data-theme='holiday']:where(:not([data-surface='admin'])) {
+/* Also for the effect alone, when a custom theme with another base uses it. */
+html[data-theme='holiday']:where(:not([data-surface='admin'])),
+[data-slot='theme-effects'] {
     --holiday-gold: oklch(0.82 0.13 84);
     --holiday-gold-deep: oklch(0.6 0.11 74);
     --holiday-night: oklch(0.42 0.1 255);
@@ -584,6 +586,11 @@ html[data-theme='holiday']:where(:not([data-surface='admin']))
 }
 
 /* --- Frost ------------------------------------------------------------- */
+
+/* Keeps the crystals, at z-index -1, above the page background of any base. */
+body:has(.holiday-frost) {
+    isolation: isolate;
+}
 
 /* Ice crystals creeping in from the page corners, behind the content. The
    header, the main content and the footer sit on a higher layer, so the

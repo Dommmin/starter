@@ -15,7 +15,9 @@ html.dark[data-theme='ocean']:where(:not([data-surface='admin'])) {
     --button-shade: white;
 }
 
-html[data-theme='ocean']:where(:not([data-surface='admin'])) {
+/* Also for the effect alone, when a custom theme with another base uses it. */
+html[data-theme='ocean']:where(:not([data-surface='admin'])),
+[data-slot='theme-effects'] {
     --ocean-shallow: oklch(0.72 0.09 200);
     --ocean-foam: oklch(0.93 0.045 195);
     --ocean-deep: oklch(0.34 0.06 222);

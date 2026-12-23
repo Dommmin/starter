@@ -27,7 +27,7 @@ abstract class Theme
         '--sidebar-accent', '--sidebar-accent-foreground', '--sidebar-border', '--sidebar-ring',
         '--surface-subtle', '--surface-raised', '--surface-inverted', '--surface-inverted-foreground',
         '--surface-emphasis', '--surface-emphasis-foreground', '--overlay', '--border-subtle', '--text-subtle',
-        '--brand-glow', '--brand-subtle', '--brand-text',
+        '--brand-glow', '--brand-subtle', '--brand-text', '--button-shade',
         '--font-sans', '--font-heading', '--radius', '--control-radius',
     ];
 

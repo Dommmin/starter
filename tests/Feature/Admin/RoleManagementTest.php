@@ -272,9 +272,10 @@ test('the edit screen shares the history only with those who may read the audit 
     $this->actingAs($admin)->get(route('admin.roles.edit', $role))
         ->assertInertia(fn (Assert $page) => $page
             ->has('recordHistory.entries', 1)
-            ->where('recordHistory.entries.0.changes.2', [
+            // MySQL orders the keys of a JSON object itself.
+            ->where('recordHistory.entries.0.changes', fn (Collection $changes): bool => $changes->where('field', 'permissions.tags')->values()->all() === [[
                 'field' => 'permissions.tags', 'old' => null, 'new' => 'view, view_any', 'redacted' => false,
-            ]));
+            ]]));
 });
 
 test('every permission has a label in the role editor', function (string $locale) {

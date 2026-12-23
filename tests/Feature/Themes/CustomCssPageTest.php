@@ -10,6 +10,7 @@ use App\Themes\ThemeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -47,6 +48,16 @@ function customCssElement(TestResponse $response): ?array
     }
 
     return ['nonce' => $parts[1], 'media' => $parts[2], 'css' => trim($parts[3])];
+}
+
+/**
+ * What the page cache holds.
+ *
+ * @return array<string, mixed>
+ */
+function storedResponses(): array
+{
+    return Cache::store('responses')->getStore()->all();
 }
 
 /** The server prints the media that the client sets for the same page. */
@@ -125,8 +136,9 @@ test('custom css is off on sign-in and account pages', function (string $compone
 
 test('the test above knows every sign-in and account page', function () {
     $components = collect(['auth', 'settings'])
-        ->flatMap(fn (string $area): array => glob(resource_path("js/pages/{$area}/*.tsx")))
-        ->reject(fn (string $path): bool => str_ends_with($path, '.test.tsx'))
+        ->flatMap(fn (string $area): array => File::allFiles(resource_path("js/pages/{$area}")))
+        ->map(fn (SplFileInfo $file): string => $file->getPathname())
+        ->filter(fn (string $path): bool => str_ends_with($path, '.tsx') && ! str_ends_with($path, '.test.tsx'))
         ->map(fn (string $path): string => Str::between($path, 'js/pages/', '.tsx'));
 
     expect($components->sort()->values()->all())->toBe(collect(pagesWithoutCustomCss())->keys()->sort()->values()->all());
@@ -190,6 +202,7 @@ test('a change of the custom css alone reaches open pages and the page cache', f
     ]);
     $theme = siteWithCss();
     $before = $this->get('/')->viewData('page')['version'];
+    expect(storedResponses())->toHaveCount(1);
     // Not stored again by the event of the model: the key itself has to differ.
     CustomTheme::withoutEvents(fn () => $theme->update(['custom_css' => '.changed { color: teal }']));
     $after = $this->get('/');
@@ -210,6 +223,10 @@ test('the css of a draft reaches its author only', function () {
         'cache.stores.responses' => ['driver' => 'array', 'serialize' => false],
     ]);
     $theme = siteWithCss();
+    // The page of a guest is stored, so an empty store below means something.
+    $this->get('/')->assertOk();
+    expect(storedResponses())->toHaveCount(1);
+    Cache::store('responses')->flush();
     $holder = User::factory()->admin()->create();
     $holder->givePermissionTo(Permission::ThemesAdvanced->value);
     $draft = [ThemeResolver::DRAFT_KEY => [
@@ -221,7 +238,7 @@ test('the css of a draft reaches its author only', function () {
     expect(customCssElement($response)['css'])->toBe('.drafted { color: teal }')
         ->and($response->headers->get('Cache-Control'))->toContain('private')
         ->and($response->headers->has('Cloudflare-CDN-Cache-Control'))->toBeFalse()
-        ->and(Cache::store('responses')->getStore()->all())->toBe([])
+        ->and(storedResponses())->toBe([])
         // The CSS may hide <html> and <body>, but not in a preview, which has to be left.
         ->and($response->getContent())->toMatch('/<html [^>]*class="block!"/')->toContain('<body class="font-sans antialiased block!">');
 

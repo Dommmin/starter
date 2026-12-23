@@ -289,7 +289,8 @@ Formularza domyślnego (`contact`) nie można usunąć.
 Tylko administrator. Jeden formularz z kilkoma blokami; zakładki języków u góry dotyczą bloku tekstów.
 
 - **Ogólne** — nazwa strony (nie jest tłumaczona) i logo z biblioteki mediów (bez logo wyświetlana jest nazwa).
-- **Wygląd** — kolor akcentu (pomarańczowy, niebieski, fioletowy, różowy, zielony; każdy zachowuje czytelny kontrast), krój nagłówków (nowoczesny lub klasyczny szeryfowy), domyślny motyw (jak w urządzeniu / jasny / ciemny) i ikona w przeglądarce (favicon).
+- **Motyw** — kolory, fonty i dekoracja strony publicznej. Motyw wypróbujesz na stronie, zanim zobaczą go odwiedzający. Link **Edytuj motywy** prowadzi do listy, na której skopiujesz gotowy motyw i zmienisz trzy kolory, fonty, zaokrąglenia i dekorację; panel sprawdza czytelność i sam dobiera tryb ciemny.
+- **Wygląd** — domyślny tryb (jak w urządzeniu / jasny / ciemny) i ikona w przeglądarce (favicon).
 - **Dane kontaktowe** — e-mail, telefon, adres, kod kraju, NIP, link do mapy i godziny otwarcia (widoczne w stopce i dla wyszukiwarek).
 - **Media społecznościowe** — adresy profili (tylko `https://`).
 - **Obraz udostępniania** — domyślny obraz podglądu linku w mediach społecznościowych (1200×630 px) i token Google Search Console.

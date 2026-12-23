@@ -392,6 +392,7 @@ const SECTION_WRITES = [
     ],
     'site_settings' => [
         'edit' => [
+            'admin.assistant.theme',
             'admin.site-settings.update',
             'admin.system.publication.update',
             'admin.system.maintenance.update',

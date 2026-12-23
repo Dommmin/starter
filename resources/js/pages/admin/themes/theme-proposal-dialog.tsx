@@ -30,6 +30,8 @@ export function ThemeProposalDialog({
     const [fieldError, setFieldError] = useState<string | undefined>();
     const [error, setError] = useState<string | undefined>();
     const [isOpeningEditor, setIsOpeningEditor] = useState(false);
+    const [failures, setFailures] = useState(0);
+    const field = useRef<HTMLTextAreaElement>(null);
     const isMounted = useRef(false);
 
     // The answer also arrives after the list was left, e.g. with "back".
@@ -40,6 +42,14 @@ export function ThemeProposalDialog({
             isMounted.current = false;
         };
     }, []);
+
+    // The field was disabled during the request, so it is focused only once
+    // the failure is on the screen.
+    useEffect(() => {
+        if (failures > 0) {
+            field.current?.focus();
+        }
+    }, [failures]);
 
     function clearErrors() {
         http.clearErrors();
@@ -61,6 +71,7 @@ export function ThemeProposalDialog({
 
         if (http.data.description.trim() === '') {
             setFieldError(text('missingText'));
+            setFailures((count) => count + 1);
 
             return;
         }
@@ -70,7 +81,13 @@ export function ThemeProposalDialog({
 
             // A validation error (422) resolves without a response; the
             // messages are in `http.errors`.
-            if (proposal === undefined || !isMounted.current) {
+            if (proposal === undefined) {
+                setFailures((count) => count + 1);
+
+                return;
+            }
+
+            if (!isMounted.current) {
                 return;
             }
 
@@ -80,6 +97,7 @@ export function ThemeProposalDialog({
             });
         } catch (requestError) {
             setError(assistantErrorMessage(requestError, t));
+            setFailures((count) => count + 1);
         }
     }
 
@@ -99,6 +117,7 @@ export function ThemeProposalDialog({
             error={error}
         >
             <TextareaField
+                ref={field}
                 name="description"
                 label={text('text')}
                 description={text('textDescription')}

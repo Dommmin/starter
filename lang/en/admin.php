@@ -3239,7 +3239,7 @@ return [
         'proposal' => [
             'open' => 'Propose from a description',
             'title' => 'Theme from a description',
-            'description' => 'The assistant picks colours, fonts and shapes. The proposal opens in the editor and replaces an unsaved theme draft. Visitors see nothing until you save it and choose it in the site settings.',
+            'description' => 'The assistant picks colours, fonts and shapes. The proposal opens in the editor and replaces an unsaved theme draft. On the site, only you see a preview of it. Visitors see it once you save it and choose it in the site settings.',
             'text' => 'What should the site feel like?',
             'textDescription' => 'For example “warm, for a bakery”. Up to 500 characters, no personal data. The dark mode is made automatically.',
             'submit' => 'Propose',

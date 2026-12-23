@@ -3251,7 +3251,7 @@ return [
         'proposal' => [
             'open' => 'Zaproponuj z opisu',
             'title' => 'Motyw z opisu',
-            'description' => 'Asystent dobierze kolory, fonty i kształty. Propozycja otworzy się w edytorze i zastąpi niezapisany szkic motywu. Odwiedzający nic nie zobaczą, dopóki jej nie zapiszesz i nie wybierzesz w ustawieniach strony.',
+            'description' => 'Asystent dobierze kolory, fonty i kształty. Propozycja otworzy się w edytorze i zastąpi niezapisany szkic motywu. Na stronie zobaczysz jej podgląd tylko Ty. Odwiedzający zobaczą ją dopiero, gdy ją zapiszesz i wybierzesz w ustawieniach strony.',
             'text' => 'Jaka ma być strona?',
             'textDescription' => 'Np. „ciepła, dla piekarni”. Do 500 znaków, bez danych osobowych. Tryb ciemny powstanie automatycznie.',
             'submit' => 'Zaproponuj',

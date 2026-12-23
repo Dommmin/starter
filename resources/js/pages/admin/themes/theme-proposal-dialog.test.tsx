@@ -99,6 +99,10 @@ async function describeSite(value: string) {
 
 async function submit() {
     await act(async () => {
+        // The pending button is disabled, which takes the focus away.
+        document
+            .querySelector<HTMLElement>('[role="dialog"] [type="submit"]')!
+            .focus();
         document
             .querySelector('[role="dialog"] form')!
             .dispatchEvent(
@@ -152,6 +156,7 @@ describe('theme proposal dialog', () => {
 
         expect(postMock).not.toHaveBeenCalled();
         expect(field().getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(field());
         expect(document.body.textContent).toContain(
             'admin.themes.proposal.missingText',
         );
@@ -170,6 +175,7 @@ describe('theme proposal dialog', () => {
 
         expect(alertTexts()).toContain(message);
         expect(field().value).toBe(DESCRIPTION);
+        expect(document.activeElement).toBe(field());
         expect(visitMock).not.toHaveBeenCalled();
     });
 
@@ -183,6 +189,7 @@ describe('theme proposal dialog', () => {
         await submit();
 
         expect(field().getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(field());
         expect(document.body.textContent).toContain('Describe it differently.');
         expect(visitMock).not.toHaveBeenCalled();
     });

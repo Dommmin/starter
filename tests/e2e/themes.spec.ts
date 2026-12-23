@@ -22,13 +22,16 @@ async function open(page: Page, url: string): Promise<void> {
 const hexInput = (page: Page, name: string) =>
     page.getByRole('textbox', { name, exact: true });
 
-async function expectNoAxeViolations(page: Page): Promise<void> {
+async function expectNoAxeViolations(
+    page: Page,
+    scope = 'main',
+): Promise<void> {
     // axe types its `page` from a newer playwright-core than the runner's.
     type AxeOptions = ConstructorParameters<typeof AxeBuilder>[0];
     const { violations } = await new AxeBuilder({
         page,
     } as unknown as AxeOptions)
-        .include('main')
+        .include(scope)
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
     expect(violations).toEqual([]);
@@ -328,6 +331,11 @@ test('an administrator saves a theme proposed from a description', async ({
         await dialog
             .getByRole('textbox', { name: /^What should the site feel like/ })
             .fill('warm, for a bakery');
+        // Colours are measured once the dialog has faded in.
+        await dialog.evaluate((node) =>
+            Promise.all(node.getAnimations().map(({ finished }) => finished)),
+        );
+        await expectNoAxeViolations(page, '[role="dialog"]');
         await dialog
             .getByRole('button', { name: 'Propose', exact: true })
             .click();

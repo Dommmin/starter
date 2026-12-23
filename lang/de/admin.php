@@ -3239,7 +3239,7 @@ return [
         'proposal' => [
             'open' => 'Aus Beschreibung vorschlagen',
             'title' => 'Design aus Beschreibung',
-            'description' => 'Der Assistent wählt Farben, Schriften und Formen. Der Vorschlag öffnet sich im Editor und ersetzt einen nicht gespeicherten Design-Entwurf. Besucher sehen nichts, bis Sie ihn speichern und in den Website-Einstellungen auswählen.',
+            'description' => 'Der Assistent wählt Farben, Schriften und Formen. Der Vorschlag öffnet sich im Editor und ersetzt einen nicht gespeicherten Design-Entwurf. Auf der Website sehen nur Sie eine Vorschau davon. Besucher sehen ihn erst, wenn Sie ihn speichern und in den Website-Einstellungen auswählen.',
             'text' => 'Wie soll die Website wirken?',
             'textDescription' => 'Zum Beispiel „warm, für eine Bäckerei“. Bis zu 500 Zeichen, keine personenbezogenen Daten. Der dunkle Modus entsteht automatisch.',
             'submit' => 'Vorschlagen',

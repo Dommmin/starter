@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { surfaceFor, syncSurface } from './page-resolver';
 
 const pageNames = Object.keys(
@@ -65,5 +65,76 @@ describe('syncSurface', () => {
         syncSurface('welcome');
 
         expect(root.dataset.direction).toBeUndefined();
+    });
+});
+
+describe('syncSurface and the custom css of the theme', () => {
+    /** The element as app.blade.php prints it for the first page. */
+    function printCustomCss(media: string): HTMLStyleElement {
+        const element = document.createElement('style');
+        element.id = 'theme-custom-css';
+        element.media = media;
+        document.head.append(element);
+
+        return element;
+    }
+
+    afterEach(() => {
+        document.getElementById('theme-custom-css')?.remove();
+    });
+
+    it('goes off on the way to a sign-in or account page and back on', () => {
+        const element = printCustomCss('all');
+
+        syncSurface('auth/login', 'default', false);
+        expect(element.media).toBe('not all');
+
+        syncSurface('welcome', 'default', true);
+        expect(element.media).toBe('all');
+
+        syncSurface('settings/profile', 'default', false);
+        expect(element.media).toBe('not all');
+    });
+
+    it('comes on when the first page was a sign-in page', () => {
+        const element = printCustomCss('not all');
+
+        syncSurface('welcome', 'default', true);
+
+        expect(element.media).toBe('all');
+    });
+
+    it('follows the page an error page replaces', () => {
+        const element = printCustomCss('all');
+
+        syncSurface('errors/show', 'default', false);
+        expect(element.media).toBe('not all');
+
+        syncSurface('errors/show', 'default', true);
+        expect(element.media).toBe('all');
+    });
+
+    it('stays off in the panel whatever the page says', () => {
+        const element = printCustomCss('all');
+
+        syncSurface('admin/index', 'default', true);
+        expect(element.media).toBe('not all');
+
+        syncSurface('welcome', 'default', true);
+        expect(element.media).toBe('all');
+    });
+
+    it('is off when the page does not say', () => {
+        const element = printCustomCss('all');
+
+        syncSurface('welcome', 'default');
+
+        expect(element.media).toBe('not all');
+    });
+
+    it('needs no element', () => {
+        syncSurface('welcome', 'default', true);
+
+        expect(document.getElementById('theme-custom-css')).toBeNull();
     });
 });

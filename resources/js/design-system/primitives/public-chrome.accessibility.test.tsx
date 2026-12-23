@@ -618,12 +618,16 @@ describe('PublicChrome theme preview', () => {
         sharedProps.current = {
             theme: { slug: 'ocean', effect: null, ...theme },
         };
-        const container = await render(<PublicChrome>Page</PublicChrome>);
+        await render(<PublicChrome>Page</PublicChrome>);
 
         return [
-            ...container.querySelectorAll<HTMLElement>('[role="status"]'),
+            ...document.querySelectorAll<HTMLElement>('[role="status"]'),
         ].find((status) => status.textContent?.includes('themePreview.'));
     }
+
+    afterEach(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    });
 
     it('leads from a draft back to its form', async () => {
         const status = await notice({
@@ -647,6 +651,19 @@ describe('PublicChrome theme preview', () => {
 
         expect(status?.querySelector('button')).not.toBeNull();
         expect(status?.querySelector('a')).toBeNull();
+    });
+
+    it('stays out of the page, which custom css may hide or cover', async () => {
+        const showPopover = vi.fn();
+        Object.assign(HTMLElement.prototype, { showPopover });
+
+        const status = await notice({ preview: true, editUrl: null });
+
+        // Only <html> and <body> hold it; app.blade.php keeps those visible.
+        expect(status?.parentElement).toBe(document.body);
+        // The top layer is above any z-index.
+        expect(status?.getAttribute('popover')).toBe('manual');
+        expect(showPopover.mock.contexts).toEqual([status]);
     });
 
     it('stays away without a preview', async () => {

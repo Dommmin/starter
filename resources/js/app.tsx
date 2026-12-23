@@ -46,5 +46,7 @@ initializeAccessibilityPreferences();
 rememberVisitStart();
 
 router.on('navigate', (event) => {
-    syncSurface(event.detail.page.component, event.detail.page.props.direction);
+    const { component, props } = event.detail.page;
+
+    syncSurface(component, props.direction, props.appliesCustomCss);
 });

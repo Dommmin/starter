@@ -25,6 +25,7 @@ use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
 use App\Services\Turnstile\TurnstileVerifier;
 use App\Support\AdminMenu\BuildAdminMenu;
+use App\Themes\CustomCssPages;
 use App\Themes\ThemeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +62,7 @@ class HandleInertiaRequests extends Middleware
         protected TurnstileVerifier $turnstile,
         protected BuildAdminMenu $adminMenu,
         protected ThemeResolver $themes,
+        protected CustomCssPages $customCssPages,
     ) {}
 
     /**
@@ -104,7 +106,7 @@ class HandleInertiaRequests extends Middleware
     {
         $assets = parent::version($request);
 
-        return $request->is('admin', 'admin/*')
+        return $this->customCssPages->isPanel($request)
             ? $assets
             : $assets.'-'.$this->siteSettings->appearance()->themeVersion;
     }
@@ -147,6 +149,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'site' => fn () => $this->siteSettings->current(),
             ...$this->themeProps($request),
+            'appliesCustomCss' => $this->customCssPages->includes($request),
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),

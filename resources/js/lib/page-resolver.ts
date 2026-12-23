@@ -84,11 +84,18 @@ export function surfaceFor(name: string): 'admin' | null {
 }
 
 /**
- * Keeps <html> in step with the page across Inertia visits: the surface and,
- * on public pages only, the composition of the theme (`data-direction`).
- * app.blade.php renders the same decision for the first response.
+ * Keeps the document in step with the page across Inertia visits: the surface
+ * and, on public pages only, the composition of the theme (`data-direction`).
+ * The custom CSS of the theme is on where the server says so
+ * (`App\Themes\CustomCssPages`) and never in the panel, whose documents do
+ * not hold it anyway. app.blade.php renders the same decision for the first
+ * response.
  */
-export function syncSurface(name: string, direction?: string): void {
+export function syncSurface(
+    name: string,
+    direction?: string,
+    appliesCustomCss = false,
+): void {
     const surface = surfaceFor(name);
     const root = document.documentElement;
 
@@ -106,6 +113,15 @@ export function syncSurface(name: string, direction?: string): void {
         root.dataset.direction = direction;
     } else {
         delete root.dataset.direction;
+    }
+
+    const customCss = document.querySelector<HTMLStyleElement>(
+        'style#theme-custom-css',
+    );
+
+    if (customCss) {
+        customCss.media =
+            surface === null && appliesCustomCss ? 'all' : 'not all';
     }
 }
 

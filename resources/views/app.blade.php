@@ -4,7 +4,7 @@
 {{-- Theme of the request (App\Themes); neither its tokens nor its composition reach the admin surface. The composition is data-direction, the default needs no attribute; keep in sync with syncSurface() in resources/js/lib/page-resolver.ts --}}
 @php($siteAppearance ??= app(\App\Repositories\Settings\SiteSettingsRepository::class)->appearance())
 @php($direction = $siteAppearance->direction)
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->baseTheme }}" @if($surface === null && $direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark', 'block!' => $siteAppearance->isThemePreview]) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->baseTheme }}" @if($surface === null && $direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -94,11 +94,16 @@
         @if($siteAppearance->themeCss !== '')
             <style nonce="{{ Vite::cspNonce() }}">{!! $siteAppearance->themeCss !!}</style>
         @endif
+        {{-- Custom CSS of the theme, checked by CustomCssValidator. Never in the panel; on the sign-in and account pages `media` switches it off (App\Themes\CustomCssPages), and syncSurface() keeps that current across Inertia visits. --}}
+        @if($siteAppearance->themeCustomCss !== null && ! app(\App\Themes\CustomCssPages::class)->isPanel(request()))
+            <style id="theme-custom-css" nonce="{{ Vite::cspNonce() }}" media="{{ ($page['props']['appliesCustomCss'] ?? false) ? 'all' : 'not all' }}">{!! $siteAppearance->themeCustomCss !!}</style>
+        @endif
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
     </head>
-    <body class="font-sans antialiased">
+    {{-- `block!` on both elements: custom CSS cannot hide the way out of a preview (ThemePreviewNotice). --}}
+    <body @class(['font-sans antialiased', 'block!' => $siteAppearance->isThemePreview])>
         <x-inertia::app />
     </body>
 </html>

@@ -21,6 +21,7 @@ class SiteAppearanceData extends Data
      * @param  string  $theme  Slug of the chosen theme.
      * @param  string  $baseTheme  Theme of the code whose decoration and storefront texts apply.
      * @param  string  $themeVersion  Changes with anything visitors see of the theme.
+     * @param  string|null  $themeCustomCss  Checked by StoredTheme; the root view prints it unescaped.
      * @param  list<string>  $themeStylesheets
      * @param  array{light: string, dark: string}  $backgrounds
      */
@@ -30,6 +31,7 @@ class SiteAppearanceData extends Data
         public string $themeVersion,
         public ?string $themeEffect,
         public string $themeCss,
+        public ?string $themeCustomCss,
         public array $themeStylesheets,
         public array $backgrounds,
         public bool $isThemePreview,

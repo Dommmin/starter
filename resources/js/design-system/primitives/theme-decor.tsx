@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from '@/i18n';
 import { destroy as previewDestroy } from '@/routes/admin/themes/preview';
 import { Button } from './button';
@@ -30,17 +31,36 @@ export function ThemeDecor({
     );
 }
 
+/** Above anything of the page, whatever its z-index. */
+function showInTopLayer(notice: HTMLDivElement | null) {
+    notice?.showPopover?.();
+}
+
 /**
  * Tells the administrator that only they see this theme. `editUrl` leads back
  * to the form of a draft, which keeps the unsaved changes.
+ *
+ * The custom CSS of the theme may hide or cover the page, but not the way out
+ * of its preview: the notice is outside the page, in the top layer, and its
+ * important utilities win over important rules without a cascade layer.
+ * app.blade.php keeps <html> and <body> visible in the same way.
  */
 export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
     const { t } = useTranslation();
+    const [isMounted, setMounted] = useState(false);
 
-    return (
+    useEffect(() => setMounted(true), []);
+
+    if (!isMounted) {
+        return null;
+    }
+
+    return createPortal(
         <div
+            ref={showInTopLayer}
+            popover="manual"
             role="status"
-            className="fixed top-20 right-4 left-4 z-40 ml-auto flex w-fit flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
+            className="pointer-events-auto! visible! fixed! top-20! right-4! bottom-auto! left-4! z-40 ml-auto! flex! h-fit! w-fit! flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground opacity-100! shadow-lg *:inline-flex! **:pointer-events-auto! **:visible! **:opacity-100!"
         >
             <span>{t('themePreview.message')}</span>
             {editUrl && (
@@ -55,6 +75,7 @@ export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
             >
                 {t('themePreview.end')}
             </Button>
-        </div>
+        </div>,
+        document.body,
     );
 }

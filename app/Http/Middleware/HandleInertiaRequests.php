@@ -64,11 +64,6 @@ class HandleInertiaRequests extends Middleware
     ) {}
 
     /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
-    /**
      * Composition and effect of the active theme; colours and decoration
      * come with the document itself. `editUrl` leads the author of a draft back
      * to its form.
@@ -95,10 +90,23 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
+    /**
+     * Determines the current asset version.
+     *
+     * The site and the account pages wear the theme of the document, so any
+     * change of it has to load them again. The panel does not: there a reload
+     * would only drop what a form holds after a refused save. The two versions
+     * differ, so the way between the panel and the site is always a full load.
+     *
+     * @see https://inertiajs.com/asset-versioning
+     */
     public function version(Request $request): ?string
     {
-        // The theme is part of the document, so changing it, or only its colours, forces a full load.
-        return parent::version($request).'-'.$this->siteSettings->appearance()->themeVersion;
+        $assets = parent::version($request);
+
+        return $request->is('admin', 'admin/*')
+            ? $assets
+            : $assets.'-'.$this->siteSettings->appearance()->themeVersion;
     }
 
     /**

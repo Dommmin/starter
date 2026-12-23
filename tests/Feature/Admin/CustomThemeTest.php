@@ -813,3 +813,82 @@ test('the audit log names the changed settings, never the custom css', function 
         ->and($entries[2]->changes['name'])->toEqual(['old' => 'Bakery', 'new' => null])
         ->and($entries->toJson())->not->toContain('secret-rule');
 });
+
+/** The answer to an Inertia visit of a document loaded with this asset version. */
+function inertiaVisit(string $url, string $version): TestResponse
+{
+    return test()->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version])->get($url);
+}
+
+function documentVersion(string $url): string
+{
+    return test()->get($url)->assertOk()->viewData('page')['version'];
+}
+
+test('a refused save of the active theme comes back without a reload', function () {
+    $theme = CustomTheme::factory()->create(['name' => 'Bakery', 'settings' => ['primary' => '#1e52b4']]);
+    publishTheme($theme->slug);
+    $this->actingAs(User::factory()->admin()->create());
+    $edit = route('admin.themes.edit', $theme);
+    $version = documentVersion($edit);
+    $stale = themeForm($theme, ['name' => 'Mine']);
+
+    // Someone else changes the colours visitors see.
+    $theme->update(['settings' => ['primary' => '#b4521e']]);
+    app(SiteSettingsRepository::class)->forget();
+
+    $this->from($edit)->put(route('admin.themes.update', $theme), $stale)->assertRedirect($edit);
+    // A 409 would reload the page and drop the changes the form holds.
+    inertiaVisit($edit, $version)->assertOk()->assertJsonStructure(['props' => ['errors' => ['conflict']]]);
+});
+
+test('a refusal that ends a draft comes back without a reload', function () {
+    $theme = CustomTheme::factory()->create(['name' => 'Bakery', 'settings' => ['primary' => '#1e52b4']]);
+    $draft = themeDraft($theme, ['settings' => ['primary' => '#b4521e']]);
+    $theme->update(['name' => 'Cafe']);
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('admin.themes.draft.store'), $draft)->assertSessionHasNoErrors();
+    $edit = route('admin.themes.edit', $theme);
+    $version = documentVersion($edit);
+
+    $this->from($edit)->put(route('admin.themes.update', $theme), $draft)->assertRedirect($edit);
+    inertiaVisit($edit, $version)->assertOk()->assertJsonStructure(['props' => ['errors' => ['conflict']]]);
+});
+
+test('the answer to a save of the active theme keeps its flash data', function (array $settings, string $flash) {
+    $theme = CustomTheme::factory()->create(['settings' => ['primary' => '#1e52b4']]);
+    publishTheme($theme->slug);
+    $this->actingAs(User::factory()->admin()->create());
+    $edit = route('admin.themes.edit', $theme);
+    $version = documentVersion($edit);
+    // Seen on the site before the save; Back shows the document of before.
+    $this->post(route('admin.themes.draft.store'), themeDraft($theme, ['settings' => ['primary' => '#7a1eb4']]))->assertSessionHasNoErrors();
+
+    $this->from($edit)->put(route('admin.themes.update', $theme), themeForm($theme, ['settings' => $settings]))->assertRedirect($edit);
+
+    expect(inertiaVisit($edit, $version)->assertOk()->json('flash'))->toHaveKey($flash);
+})->with([
+    'saved' => [['primary' => '#b4521e'], 'toast'],
+    'unreadable' => [UNREADABLE, 'contrastFailures'],
+]);
+
+test('the site and the way to it reload after a change of the theme', function () {
+    $theme = CustomTheme::factory()->create(['settings' => ['primary' => '#1e52b4']]);
+    publishTheme($theme->slug);
+    $this->actingAs(User::factory()->admin()->create());
+    $site = documentVersion(route('home'));
+    $panel = documentVersion(route('admin.themes.index'));
+
+    inertiaVisit(route('home'), $site)->assertOk();
+    // The panel does not load the look of the site, so the way there is a full load.
+    inertiaVisit(route('home'), $panel)->assertStatus(409)->assertHeader('X-Inertia-Location', route('home'));
+
+    $this->flushHeaders();
+    $theme->update(['settings' => ['primary' => '#b4521e']]);
+    app(SiteSettingsRepository::class)->forget();
+
+    inertiaVisit(route('home'), $site)->assertStatus(409);
+    // The account pages wear the theme too.
+    inertiaVisit(route('profile.edit'), $site)->assertStatus(409);
+    inertiaVisit(route('admin.themes.index'), $panel)->assertOk();
+});

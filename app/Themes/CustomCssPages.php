@@ -19,6 +19,9 @@ use Illuminate\Support\Str;
  */
 class CustomCssPages
 {
+    /** Panel addresses that show a screen of the site. */
+    private const array SITE_SCREENS = ['admin.pages.preview', 'admin.articles.preview'];
+
     /** Added to the sign-in pages; none of these has a locale prefix. */
     private const array ACCOUNT = ['auth/*', 'passkeys/*', 'user/*', 'settings', 'settings/*'];
 
@@ -27,7 +30,7 @@ class CustomCssPages
     /** The document of a panel page does not hold the CSS at all; the way out of it is a full load. */
     public function isPanel(Request $request): bool
     {
-        return $request->is('admin', 'admin/*');
+        return $request->is('admin', 'admin/*') && ! $request->routeIs(...self::SITE_SCREENS);
     }
 
     public function includes(Request $request): bool

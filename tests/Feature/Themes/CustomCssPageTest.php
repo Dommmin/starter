@@ -1,7 +1,11 @@
 <?php
 
 use App\Enums\Permission;
+use App\Models\Article;
+use App\Models\ArticleTranslation;
 use App\Models\CustomTheme;
+use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
@@ -12,6 +16,7 @@ use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -193,6 +198,44 @@ test('custom css is switched off in the panel', function () {
     // Refused before the panel starts, but still an address of the panel.
     $this->actingAs(User::factory()->create());
     expect(customCssElement($this->get(route('admin.index'))->assertForbidden()))->toBeNull();
+});
+
+test('the previews of a page and an article show it with custom css, and leaving them loads the panel again', function (string $route, string $parameter, Closure $record) {
+    siteWithCss();
+    $record = $record();
+    $this->actingAs(User::factory()->admin()->create());
+    $edit = route("admin.{$parameter}s.edit", $record);
+    $url = URL::temporarySignedRoute($route, now()->addMinutes(5), [$parameter => $record, 'contentLocale' => 'en']);
+
+    $preview = $this->get($url)->assertOk();
+    expectCustomCss($preview, true);
+    $panel = $this->get($edit)->assertOk();
+    expect(customCssElement($panel))->toBeNull();
+
+    // No visit between the two keeps the document, in either direction.
+    foreach ([[$url, $panel], [$edit, $preview]] as [$target, $origin]) {
+        $this->get($target, ['X-Inertia' => 'true', 'X-Inertia-Version' => $origin->viewData('page')['version']])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location');
+    }
+})->with([
+    'page' => ['admin.pages.preview', 'page', fn (): Page => PageTranslation::factory()->draft()->create()->page],
+    'article' => ['admin.articles.preview', 'article', fn (): Article => ArticleTranslation::factory()->draft()->create()->article],
+]);
+
+test('no other address of the panel gets custom css', function () {
+    $pages = app(CustomCssPages::class);
+    $names = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RoutingRoute $route): bool => preg_match('#^admin(/|$)#', $route->uri()) === 1)
+        ->filter(function (RoutingRoute $route) use ($pages): bool {
+            $request = Request::create('/'.preg_replace('/\{[^}]+\}/', 'x', $route->uri()));
+            $request->setRouteResolver(fn (): RoutingRoute => $route);
+
+            return $pages->includes($request) || ! $pages->isPanel($request);
+        })
+        ->map(fn (RoutingRoute $route): ?string => $route->getName());
+
+    expect($names->sort()->values()->all())->toBe(['admin.articles.preview', 'admin.pages.preview']);
 });
 
 test('a change of the custom css alone reaches open pages and the page cache', function () {

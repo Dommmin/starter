@@ -2,10 +2,12 @@
 
 use App\Actions\Demo\RebuildDemoDatabase;
 use App\Models\Article;
+use App\Models\CustomTheme;
 use App\Models\Faq;
 use App\Models\NewsletterSubscriber;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
+use App\Themes\ThemeResolver;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoContent;
 use Database\Seeders\NewsletterSeeder;
@@ -70,6 +72,27 @@ test('on the demo every change is refused for everyone, with a toast or a 403', 
 
     expect(Faq::query()->count())->toBe(0)
         ->and(User::query()->where('email', 'x@example.com')->exists())->toBeFalse();
+});
+
+test('on the demo the theme editor shows its sample, but no theme changes', function () {
+    enableDemo();
+    $theme = CustomTheme::factory()->create(['name' => 'Bakery']);
+    $this->actingAs(User::factory()->admin()->create());
+
+    // It answers with the CSS of the sample and stores nothing.
+    $this->postJson(route('admin.themes.draft.preview'), ['source' => 'studio', 'settings' => ['primary' => '#b4521e']])
+        ->assertOk()
+        ->assertJsonStructure(['css']);
+
+    $blocked = ['form' => __('common.demo.blocked')];
+    $this->post(route('admin.themes.draft.store'), ['source' => 'studio', 'settings' => []])
+        ->assertSessionHasErrors($blocked)
+        ->assertSessionMissing(ThemeResolver::DRAFT_KEY);
+    $this->post(route('admin.themes.store'), ['source' => 'studio', 'name' => 'New', 'settings' => []])->assertSessionHasErrors($blocked);
+    $this->put(route('admin.themes.update', $theme), ['name' => 'Changed', 'settings' => []])->assertSessionHasErrors($blocked);
+    $this->delete(route('admin.themes.destroy', $theme))->assertSessionHasErrors($blocked);
+
+    expect(CustomTheme::query()->sole()->name)->toBe('Bakery');
 });
 
 test('on the demo a refused form gets an error back, so it cannot report success', function (string $route, array $input) {

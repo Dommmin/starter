@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * On the public demo (`config('demo.enabled')`) every request that could
- * change data is refused, whoever sends it: only signing in and out pass.
+ * change data is refused, whoever sends it: only signing in and out and the
+ * sample of the theme editor pass.
  * Pages get a toast and a `form` error, so that no form takes the redirect
  * for success; JSON clients get 403.
  */
@@ -29,6 +30,8 @@ class BlockChangesInDemo
         'localized.two-factor.login.store',
         'passkey.login',
         'demo.login',
+        // Answers with the CSS of the theme editor's sample, stores nothing.
+        'admin.themes.draft.preview',
     ];
 
     /**

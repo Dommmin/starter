@@ -653,6 +653,8 @@ test('no screen offers a view-only role a change or an address it may not open',
     $user = accountWithLevel($sectionId, 'view');
     $granted = [];
     $refused = [];
+    // Most addresses repeat on many screens; each is opened once.
+    $statuses = [];
 
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'admin.')
         && in_array('GET', $route->methods(), true)
@@ -674,7 +676,9 @@ test('no screen offers a view-only role a change or an address it may not open',
         }
 
         foreach (array_unique(panelAddresses($props)) as $address) {
-            if ($this->actingAs($user)->get($address)->status() === 403) {
+            $statuses[$address] ??= $this->actingAs($user)->get($address)->status();
+
+            if ($statuses[$address] === 403) {
                 $refused[] = $route->getName().' '.$address;
             }
         }

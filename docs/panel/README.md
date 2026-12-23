@@ -78,7 +78,7 @@ Operacje spoza uprawnień roli są w panelu niedostępne, a serwer i tak je odrz
 
 > **Tryb zaawansowany motywów** (wszystkie kolory i własny CSS) jest poza rolami, także poza rolą administratora. Nadaje go osoba, która wdraża stronę: na serwerze `php artisan app:user-permission email@example.com themes.advanced`, lokalnie `make artisan ARGS='app:user-permission email@example.com themes.advanced'`. Odbiera go ta sama komenda z `--revoke`. Edycja motywów wymaga też roli z dostępem do ustawień strony.
 >
-> Odebranie uprawnienia nie zmienia wyglądu strony. Jeśli ma wrócić do prostych ustawień, najpierw kliknij w edytorze motywu **Przywróć domyślne** i zapisz albo wybierz inny motyw. Gdy ktoś przejął takie konto, odbierz mu też rolę: `php artisan app:user-role email@example.com none`. Zwykły administrator nie zrobi tego w panelu.
+> Odebranie uprawnienia nie zmienia wyglądu strony. Jeśli ma wrócić do prostych ustawień, najpierw kliknij w edytorze motywu **Przywróć domyślne** i zapisz albo wybierz inny motyw. Gdy ktoś przejął takie konto, odbierz mu też rolę: `php artisan app:user-role email@example.com none`. Dopóki konto ma to uprawnienie, zwykły administrator nie zrobi tego w panelu.
 
 > **Lokalnie:** role działają tak samo jak na serwerze. Konto bez roli nie ma dostępu do panelu; rolę nadasz komendą `make artisan ARGS='app:user-role email@example.com admin'` (`admin`, `editor`, `viewer` albo `none`).
 

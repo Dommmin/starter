@@ -135,9 +135,17 @@ test.describe('themes', () => {
         }
 
         const page = await signedInPage(browser, 'admin');
-        await activateTheme(page, originalTheme);
-        await deleteTheme(page, name);
-        await page.context().close();
+
+        try {
+            await activateTheme(page, originalTheme);
+        } finally {
+            try {
+                await deleteTheme(page, name);
+            } finally {
+                await page.context().close();
+            }
+        }
+
         expect(await guestMainColor(browser)).toBe(originalColor);
     });
 

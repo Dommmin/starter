@@ -158,6 +158,18 @@ return [
     'uuid' => 'The :attribute field must be a valid UUID.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'settings' => 'theme settings',
+        'settings.primary' => 'primary colour',
+        'settings.background' => 'background',
+        'settings.text' => 'text colour',
+        'settings.headingFont' => 'heading font',
+        'settings.bodyFont' => 'text font',
+        'settings.radius' => 'corners',
+        'settings.effect' => 'decoration',
+        'overrides' => 'advanced colours',
+        'custom_css' => 'custom CSS',
+        'accept_contrast' => 'contrast confirmation',
+        'theme_id' => 'theme',
         'days' => 'number of days',
         'publish' => 'publishing',
         'prompt' => 'message',

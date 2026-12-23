@@ -28,6 +28,7 @@ class ThemePreviewController extends Controller
     {
         $theme = $request->validate(['theme' => ['required', 'string', Rule::in(array_keys($catalogue->all()))]])['theme'];
 
+        $request->session()->forget(ThemeResolver::DRAFT_KEY);
         $request->session()->put(ThemeResolver::PREVIEW_KEY, $theme);
 
         // The theme is part of the server-rendered document: load it afresh.
@@ -36,7 +37,7 @@ class ThemePreviewController extends Controller
 
     public function destroy(Request $request): HttpResponse
     {
-        $request->session()->forget(ThemeResolver::PREVIEW_KEY);
+        $request->session()->forget([ThemeResolver::PREVIEW_KEY, ThemeResolver::DRAFT_KEY]);
 
         return Inertia::location(route('admin.site-settings.edit'));
     }

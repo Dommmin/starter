@@ -16,6 +16,7 @@ use App\Models\ContactMessage;
 use App\Models\ContentBlock;
 use App\Models\ContentPreviewLink;
 use App\Models\ContentRevision;
+use App\Models\CustomTheme;
 use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\LeadMagnet;
@@ -145,6 +146,7 @@ function panelRecords(): array
         'leadMagnet' => LeadMagnet::factory()->create(),
         'user' => User::factory()->create(),
         'role' => Role::create(['name' => 'Another role']),
+        'customTheme' => CustomTheme::factory()->create(),
         'savedListView' => SavedListView::factory()->for($owner)->create(),
         'changeSet' => $set,
         'changeEntry' => ChangeEntry::factory()->for($set)->create(),
@@ -407,6 +409,11 @@ const SECTION_WRITES = [
             'admin.search-stats.connection.destroy',
             'admin.themes.preview.store',
             'admin.themes.preview.destroy',
+            'admin.themes.draft.preview',
+            'admin.themes.draft.store',
+            'admin.themes.store',
+            'admin.themes.update',
+            'admin.themes.destroy',
         ],
         'full' => [],
     ],
@@ -754,6 +761,7 @@ function hiddenTitles(): array
     ContactForm::factory()->create(['title' => ['en' => $title('contact_forms')]]);
     SiteSetting::factory()->create(['contact_recipients' => [$title('site_settings').'@example.test']]);
     SearchConsoleSetting::factory()->create(['site_url' => 'https://'.$title('site_settings', 'console').'.test/']);
+    CustomTheme::factory()->create(['name' => $title('site_settings', 'theme')]);
     Project::factory()->create(['published' => false, 'name' => $title('projects')]);
     Service::factory()->create(['published' => false, 'name' => $title('services')]);
     Redirect::factory()->create(['source_path' => '/'.$title('redirects')]);

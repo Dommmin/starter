@@ -42,6 +42,9 @@ class SiteSettingsController extends Controller
         $locales = $this->localization->getPublicLocales();
         $settings = $this->settings->forEditor();
         $themes = $catalogue->all();
+        $preview = $resolver->preview($request);
+        // A draft of a new theme is not on the list, but the notice names it.
+        $named = $preview === null ? $themes : $themes + [$preview->slug() => $preview];
 
         return Inertia::render('admin/site-settings/edit', new SiteSettingsEditorData(
             settings: $settings === null
@@ -50,14 +53,14 @@ class SiteSettingsController extends Controller
             locales: ContentLocalesData::fromConfig($this->localization),
             socialNetworks: SocialNetworkOptionData::options(),
             themes: array_keys($themes),
-            themeNames: array_map(fn (Theme $theme): string => $catalogue->name($theme), $themes),
+            themeNames: array_map(fn (Theme $theme): string => $catalogue->name($theme), $named),
             themeDescriptions: array_map(
                 fn (Theme $theme): string => __("admin.themes.{$theme->slug()}.description"),
                 array_filter($themes, fn (Theme $theme): bool => ! $theme instanceof StoredTheme),
             ),
             themeEffects: array_filter(array_map(fn (Theme $theme): ?string => $theme->effect(), $themes)),
             activeTheme: $resolver->saved($settings?->theme)->slug(),
-            previewTheme: $resolver->preview($request)?->slug(),
+            previewTheme: $preview?->slug(),
             canUpdate: $request->user()?->can('update', SiteSetting::class) ?? false,
         ));
     }

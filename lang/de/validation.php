@@ -158,6 +158,18 @@ return [
     'uuid' => 'Das Feld :attribute muss eine gültige UUID sein.',
     // The first matching pattern wins: specific ones stand above `*` ones.
     'attributes' => [
+        'settings' => 'Design-Einstellungen',
+        'settings.primary' => 'Hauptfarbe',
+        'settings.background' => 'Hintergrund',
+        'settings.text' => 'Textfarbe',
+        'settings.headingFont' => 'Schrift der Überschriften',
+        'settings.bodyFont' => 'Schrift des Textes',
+        'settings.radius' => 'Ecken',
+        'settings.effect' => 'Dekoration',
+        'overrides' => 'erweiterte Farben',
+        'custom_css' => 'eigenes CSS',
+        'accept_contrast' => 'Kontrastbestätigung',
+        'theme_id' => 'Design',
         'days' => 'Anzahl der Tage',
         'publish' => 'Veröffentlichung',
         'prompt' => 'Nachricht',

@@ -10,6 +10,7 @@ use App\Enums\AuditAction;
 use App\Enums\SocialNetwork;
 use App\Exceptions\SiteSettingsConflict;
 use App\Http\Requests\Admin\Settings\UpdateSiteSettingsRequest;
+use App\Models\CustomTheme;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
 use App\Models\User;
@@ -119,7 +120,7 @@ class UpdateSiteSettings
      *
      * @param  User|null  $actor  Null for console commands.
      *
-     * @throws ValidationException When the settings changed in the meantime (`conflict`).
+     * @throws ValidationException When the settings changed (`conflict`) or the chosen theme was deleted (`theme`) in the meantime.
      */
     public function handle(SiteSettingsInputData $input, ?User $actor, ?string $expectedUpdatedAt): SiteSetting
     {
@@ -129,6 +130,8 @@ class UpdateSiteSettings
                     'conflict' => __('admin.siteSettings.conflict'),
                 ]);
             }
+
+            $this->guardChosenTheme($settings, $input->theme);
 
             $settings->forceFill([
                 'site_name' => $input->siteName,
@@ -391,6 +394,23 @@ class UpdateSiteSettings
         ]);
 
         return SiteSetting::query()->whereKey(SiteSetting::SINGLETON_ID)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * DeleteCustomTheme checks the active theme under the lock of the settings
+     * row, so a theme chosen here has to be looked for again under that lock.
+     *
+     * @throws ValidationException
+     */
+    private function guardChosenTheme(SiteSetting $settings, ?string $theme): void
+    {
+        if ($theme === null || $theme === $settings->theme || preg_match(CustomTheme::SLUG_PATTERN, $theme) !== 1) {
+            return;
+        }
+
+        if (CustomTheme::query()->where('slug', $theme)->lockForUpdate()->value('id') === null) {
+            throw ValidationException::withMessages(['theme' => __('admin.themes.chosenDeleted')]);
+        }
     }
 
     private function isVersion(SiteSetting $settings, ?string $expectedUpdatedAt): bool

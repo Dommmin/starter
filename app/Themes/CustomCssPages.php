@@ -2,7 +2,7 @@
 
 namespace App\Themes;
 
-use App\Services\Localization\LocalizationConfig;
+use App\Services\Localization\LocalizationManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -11,20 +11,18 @@ use Illuminate\Support\Str;
  * somebody needs to get into the panel and to look after their account. So no
  * CSS can lock anybody out.
  *
- * This is the only list. The document and the client (`syncSurface()`) both
+ * The sign-in pages come from LocalizationManager::isAuthPath(); this class
+ * adds the account pages. The document and the client (`syncSurface()`) both
  * take the answer from the shared `appliesCustomCss` prop. The address
  * decides, not the page component, so that an error page is treated like the
  * page it replaces.
  */
 class CustomCssPages
 {
-    /** Addresses without the locale prefix. */
-    private const array EXCLUDED = [
-        'login', 'logout', 'register', 'forgot-password', 'reset-password/*', 'two-factor-challenge',
-        'email/verify', 'email/verify/*', 'auth/*', 'passkeys/*', 'user/*', 'settings', 'settings/*',
-    ];
+    /** Added to the sign-in pages; none of these has a locale prefix. */
+    private const array ACCOUNT = ['auth/*', 'passkeys/*', 'user/*', 'settings', 'settings/*'];
 
-    public function __construct(private readonly LocalizationConfig $localization) {}
+    public function __construct(private readonly LocalizationManager $localization) {}
 
     /** The document of a panel page does not hold the CSS at all; the way out of it is a full load. */
     public function isPanel(Request $request): bool
@@ -34,13 +32,8 @@ class CustomCssPages
 
     public function includes(Request $request): bool
     {
-        if ($this->isPanel($request)) {
-            return false;
-        }
-
-        [$first, $rest] = [...explode('/', $request->decodedPath(), 2), ''];
-        $path = in_array($first, $this->localization->getPublicLocales(), true) ? $rest : $request->decodedPath();
-
-        return ! Str::is(self::EXCLUDED, $path);
+        return ! $this->isPanel($request)
+            && ! $this->localization->isAuthPath($request)
+            && ! Str::is(self::ACCOUNT, $request->decodedPath());
     }
 }

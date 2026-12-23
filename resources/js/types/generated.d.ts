@@ -2722,6 +2722,13 @@ declare namespace App {
             | 'article'
             | 'project'
             | 'service';
+        export type SecurityEventType =
+            | 'admin.created'
+            | 'admin.role_changed'
+            | 'admin.mfa_disabled'
+            | 'role.privileges_changed'
+            | 'backup.failed'
+            | 'backup.stale';
         export type SeoAuditStatus = 'running' | 'finished' | 'failed';
         export type SesRegion =
             | 'eu-central-1'

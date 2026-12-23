@@ -4,10 +4,12 @@ namespace App\Console\Commands;
 
 use App\Actions\Users\ChangeUserPermission;
 use App\Enums\Permission;
+use App\Models\CustomTheme;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 #[Signature('app:user-permission {email : The e-mail address of the user} {permission : The reserved permission (themes.advanced)} {--revoke : Take the permission away}')]
 #[Description('Grant or revoke a reserved permission that no panel role holds')]
@@ -41,13 +43,30 @@ class UserPermissionCommand extends Command
         }
 
         $isRevoked = (bool) $this->option('revoke');
-        $changeUserPermission->handle($user, $permission, ! $isRevoked);
+
+        try {
+            $changeUserPermission->handle($user, $permission, ! $isRevoked);
+        } catch (PermissionDoesNotExist) {
+            $this->error(sprintf(
+                'The permission "%s" is not in the database yet. Run the migrations first: php artisan migrate',
+                $permission->value,
+            ));
+
+            return self::FAILURE;
+        }
 
         $this->info(sprintf(
             $isRevoked ? 'Permission "%s" revoked from %s.' : 'Permission "%s" granted to %s.',
             $permission->value,
             $user->email,
         ));
+
+        if (! $isRevoked && ! $user->refresh()->can('advanced', CustomTheme::class)) {
+            $this->warn(sprintf(
+                'The account cannot use it yet: its role does not include "%s".',
+                Permission::SiteSettingsUpdate->value,
+            ));
+        }
 
         return self::SUCCESS;
     }

@@ -104,6 +104,15 @@ export function SelectField({
                     <SelectPrimitive.Content
                         position="popper"
                         sideOffset={4}
+                        // The option was chosen on this key press. Without
+                        // this the browser also clicks whatever has the focus
+                        // by then, e.g. a button of a dialog opened by the
+                        // choice.
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                                event.preventDefault();
+                            }
+                        }}
                         className="relative z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border-subtle bg-popover text-popover-foreground shadow-md"
                     >
                         <SelectPrimitive.Viewport className="p-1">

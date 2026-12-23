@@ -442,6 +442,35 @@ describe('role form', () => {
         );
     });
 
+    it('keeps the question open after Enter chose the template', async () => {
+        const container = await render(<AdminRolesCreate />);
+        await choose(select(container, 'Pages'), 'admin.roles.levels.full');
+
+        const option = (
+            await open(select(container, 'admin.roles.fields.template'))
+        ).find((node) => node.textContent === 'Viewer')!;
+        const enter = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+
+        await act(async () => {
+            option.focus();
+            option.dispatchEvent(enter);
+        });
+        await settle();
+
+        // A browser goes on with a click on whatever has the focus by then,
+        // unless the key press was handled.
+        if (!enter.defaultPrevented) {
+            await click(document.activeElement as HTMLElement);
+        }
+
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.activeElement).toBe(button('admin.roles.cancel'));
+    });
+
     it('starts a copy with the access of the role', async () => {
         pageUrl = '/admin/roles/create?from=2';
         const container = await render(<AdminRolesCreate />);

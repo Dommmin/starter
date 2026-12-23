@@ -85,6 +85,16 @@ function exportAccount(array $permissions): User
 
 test('the export needs the view permission of every section in the archive', function () {
     $required = app(BuildContentExport::class)->requiredPermissions();
+    // The archive holds full bodies: listing a section is not enough where
+    // viewing a record is a permission of its own.
+    expect($required)->toContain(
+        Permission::PagesView,
+        Permission::ArticlesView,
+        Permission::TagsView,
+        Permission::FaqsView,
+        Permission::MenuItemsView,
+        Permission::MediaAssetsView,
+    );
     $base = [Permission::PanelAccess, Permission::SiteSettingsView];
     $user = exportAccount([...$base, Permission::SiteSettingsUpdate, ...$required]);
     $role = $user->roles()->sole();

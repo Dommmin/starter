@@ -19,6 +19,7 @@ use App\Models\Tag;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * The content of the site as one array for a JSON download, so the owner can
@@ -57,16 +58,26 @@ class BuildContentExport
 
     /**
      * The view permissions of the sections whose records the archive holds.
+     * It carries full bodies, so a section that has a permission to view one
+     * record asks for it beside the permission to list.
      *
      * @return list<Permission>
      */
     public function requiredPermissions(): array
     {
-        return array_values(array_unique(array_column($this->types(), 0), SORT_REGULAR));
+        $required = [];
+        foreach (array_column($this->types(), 0) as $list) {
+            $view = Permission::tryFrom(Str::before($list->value, '.').'.view');
+            foreach ($view === null ? [$list] : [$list, $view] as $permission) {
+                $required[$permission->value] = $permission;
+            }
+        }
+
+        return array_values($required);
     }
 
     /**
-     * Every record type of the archive: the permission to view its section and
+     * Every record type of the archive: the permission to list its section and
      * its rows. A type cannot be added without naming the permission.
      *
      * @return array<string, array{0: Permission, 1: Closure(): array<int, array<string, mixed>>}>

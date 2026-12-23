@@ -574,6 +574,24 @@ test('a role writes only on the routes listed for its section', function (string
         ->and(array_filter($allowed, fn (int $code): bool => $code === 403 || $code >= 500))->toBe([]);
 })->with(catalogSectionIds())->with(['edit', 'full']);
 
+// The two tests above leave these routes out of their loops.
+test('the routes of the own account do not break for a panel role', function () {
+    $records = panelRecords();
+    $this->actingAs(accountWithLevel('tags', 'view'))->withSession(['auth.password_confirmed_at' => time()]);
+
+    $broken = [];
+    foreach (Arr::only(panelWriteRoutes(), array_keys(OWN_ACCOUNT_ROUTES)) as $name => $route) {
+        $status = $this->json($route->methods()[0], panelUrl($route, $records))->status();
+        if ($status >= 500) {
+            $broken[$name] = $status;
+        }
+    }
+
+    expect(array_keys(Arr::only(panelWriteRoutes(), array_keys(OWN_ACCOUNT_ROUTES))))
+        ->toEqualCanonicalizing(array_keys(OWN_ACCOUNT_ROUTES))
+        ->and($broken)->toBe([]);
+});
+
 test('every route under the panel address has a name these tests can see', function () {
     $unnamed = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RoutingRoute $route): bool => ($route->uri() === 'admin' || str_starts_with($route->uri(), 'admin/'))
@@ -864,7 +882,7 @@ test('the archive holds only the sections whose view permission it asks for', fu
         $titles,
         fn (array $texts): bool => array_any($texts, fn (string $text): bool => str_contains($archive, $text)),
     ));
-    $asked = array_map(fn (Permission $permission): string => Str::before($permission->value, '.'), $required);
+    $asked = array_values(array_unique(array_map(fn (Permission $permission): string => Str::before($permission->value, '.'), $required)));
 
     expect($exported)->toEqualCanonicalizing($asked);
 });

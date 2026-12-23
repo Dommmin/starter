@@ -224,6 +224,35 @@ test('a shared block used on a published page is not edited or deleted through a
     expect($published->sections()->whereNotNull('content_block_id')->sole()->content->toArray()['title'])->not->toBe('New title');
 });
 
+test('a shared block of a published page in the trash needs the publish right', function () {
+    $draft = sectionsPage(PublicationStatus::Draft);
+    $trashed = sectionsPage(PublicationStatus::Published);
+    $editor = User::factory()->editor()->create();
+    $section = firstSection($draft);
+    $block = app(ContentBlocks::class)->share($draft, $section, 'Shared', $editor);
+    $trashedSection = app(ContentBlocks::class)->insert($trashed, $block, $editor);
+    $trashed->delete();
+    $this->actingAs(contentWriter());
+    $before = contentState();
+
+    $response = sendSectionWrite('update', $draft)->assertForbidden();
+    $this->get(route('admin.pages.sections.index', [$draft, 'locale' => 'en']))
+        ->assertInertia(fn (Assert $assert) => $assert->where('lockedSectionIds', [$section->id]));
+    $screen = $this->get(route('admin.pages.sections.edit', [$draft, $section]))
+        ->assertInertia(fn (Assert $assert) => $assert->where('editor.can.update', false)->where('blockPublishLocked', true));
+
+    expect($response->getContent())->not->toContain("Secret title {$trashed->id}")
+        ->and($screen->getContent())->not->toContain("Secret title {$trashed->id}")
+        ->and(contentState())->toEqual($before);
+
+    $this->actingAs(contentWriter(publishes: true));
+    sendSectionWrite('update', $draft)->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($block->refresh()->content->toArray()['title'])->toBe('New title')
+        ->and($section->refresh()->content->toArray()['title'])->toBe('New title')
+        ->and($trashedSection->refresh()->content->toArray()['title'])->toBe('New title');
+});
+
 test('a shared block used only on drafts is edited, and an unused one deleted, without the publish right', function () {
     $first = sectionsPage(PublicationStatus::Draft);
     $second = sectionsPage(PublicationStatus::Draft);

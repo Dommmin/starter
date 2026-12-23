@@ -32,12 +32,14 @@ final class PublishedContent
     }
 
     /**
-     * Whether a page outside the trash that uses the block is published in
-     * the language of the block.
+     * Whether a page that uses the block is published in the language of the
+     * block. Pages in the trash count: a change of the block is written to
+     * their sections too, and they come back published.
      */
     public static function usesBlock(ContentBlock $block): bool
     {
         return PageTranslation::query()
+            ->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)
             ->where('status', PublicationStatus::Published->value)
             ->where('locale', $block->locale)
             ->whereIn('page_id', $block->sections()->select('page_id'))

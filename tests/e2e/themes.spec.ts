@@ -6,12 +6,18 @@ import {
     type Locator,
     type Page,
 } from '@playwright/test';
-import { signedInPage, uniqueId } from './support';
+import { signedInPage, uniqueId, waitForHydration } from './support';
 
 const desktop = { width: 1440, height: 900 };
 const phone = { width: 320, height: 640 };
 const readable = 'Texts are readable in the light and dark mode.';
 const colors = { primary: '#b4521e', unreadableText: '#f4f4f4' };
+
+/** Every page an action follows is opened here: a click before hydration is lost. */
+async function open(page: Page, url: string): Promise<void> {
+    await page.goto(url);
+    await waitForHydration(page);
+}
 
 const hexInput = (page: Page, name: string) =>
     page.getByRole('textbox', { name, exact: true });
@@ -58,7 +64,7 @@ const themeRadio = (page: Page, theme: string) =>
     page.locator(`input[name="theme-choice"][value="${theme}"]`);
 
 async function chosenTheme(page: Page): Promise<string> {
-    await page.goto('/admin/site-settings');
+    await open(page, '/admin/site-settings');
 
     return page.locator('input[name="theme-choice"]:checked').inputValue();
 }
@@ -82,7 +88,7 @@ async function activateTheme(page: Page, theme: string): Promise<void> {
 }
 
 async function deleteTheme(page: Page, name: string): Promise<void> {
-    await page.goto('/admin/themes');
+    await open(page, '/admin/themes');
     await expect(
         page.getByRole('heading', { name: 'Themes', level: 1 }),
     ).toBeVisible();
@@ -160,7 +166,7 @@ test.describe('themes', () => {
         originalColor = await guestMainColor(browser);
 
         // Copy a ready-made theme.
-        await page.goto('/admin/themes');
+        await open(page, '/admin/themes');
         await expect(
             page.getByRole('heading', { name: 'Themes', level: 1 }),
         ).toBeVisible();
@@ -204,9 +210,11 @@ test.describe('themes', () => {
                 page.getByText('Theme preview: only you see this.'),
             ).toBeVisible();
             await expect(page).toHaveURL(/\/$/);
+            await waitForHydration(page);
         };
         const expectKeptValues = async () => {
             await expect(page).toHaveURL(/\/admin\/themes\/create/);
+            await waitForHydration(page);
             await expect(
                 page.getByRole('textbox', { name: /^Name/ }),
             ).toHaveValue(name);
@@ -237,13 +245,13 @@ test.describe('themes', () => {
         expect(await guestMainColor(browser)).toBe(originalColor);
 
         // Published: visitors get it, and the editor says so.
-        await page.goto('/admin/site-settings');
+        await open(page, '/admin/site-settings');
         const slug = await page
             .getByRole('radio', { name, exact: true })
             .inputValue();
         await activateTheme(page, slug);
         expect(await guestMainColor(browser)).toBe(triedColor);
-        await page.goto(editUrl);
+        await open(page, editUrl);
         await expect(
             page.getByRole('button', { name: 'Save and publish' }),
         ).toBeVisible();

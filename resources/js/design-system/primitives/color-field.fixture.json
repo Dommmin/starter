@@ -1,0 +1,18 @@
+{
+    "fallback": "#3355ff",
+    "chosen": "#b4521e",
+    "picked": "#00aa55",
+    "invalid": "#b45z",
+    "short": {
+        "typed": "ABC",
+        "written": "#aabbcc"
+    },
+    "entries": [
+        ["#B4521E", "#b4521e"],
+        ["b4521e", "#b4521e"],
+        [" #abc ", "#aabbcc"],
+        ["#b4521", null],
+        ["brown", null],
+        ["", null]
+    ]
+}

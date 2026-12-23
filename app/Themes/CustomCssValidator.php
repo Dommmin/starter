@@ -6,6 +6,10 @@ namespace App\Themes;
  * Checks the custom CSS of a theme, which is printed unescaped in a <style>
  * element: it can neither close the element nor load anything from elsewhere.
  * Without `<` and backslashes there is no other spelling of a refused word.
+ *
+ * Stored CSS is checked again on every read, and one refused rule switches the
+ * whole theme off. So before making this stricter, look at what the installed
+ * sites have stored.
  */
 class CustomCssValidator
 {

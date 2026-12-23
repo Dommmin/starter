@@ -66,6 +66,7 @@ type SystemPageProps = {
     system: SystemProps;
     security: SecurityProps;
     modules: ModuleItem[];
+    canExportContent: boolean;
     canViewPages: boolean;
     adminSettings: AdminSettingsProps;
 };
@@ -95,6 +96,7 @@ export default function AdminSystem() {
         system,
         security,
         modules,
+        canExportContent,
         canViewPages,
         adminSettings,
     } = usePage<SystemPageProps>().props;
@@ -125,7 +127,7 @@ export default function AdminSystem() {
 
                 <SiteLaunchPanel launch={launch} />
 
-                {launch.canUpdate && (
+                {canExportContent && (
                     <Surface as="section" padding="default" border>
                         <Stack gap="tight">
                             <Heading level={2} variant="group">

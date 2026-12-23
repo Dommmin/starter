@@ -16,7 +16,10 @@ class GenerateContactReplyRequest extends FormRequest
     {
         abort_unless(AssistantFeature::ReplyDraft->isAvailable(), 404);
 
-        return $this->user()?->can('viewAny', ContactMessage::class) ?? false;
+        // The answer is the same for a message that does not exist.
+        $contactMessage = ContactMessage::query()->find($this->integer('contact_message_id')) ?? new ContactMessage;
+
+        return $this->user()?->can('update', $contactMessage) ?? false;
     }
 
     /**

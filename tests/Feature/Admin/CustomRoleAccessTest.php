@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Content\BuildContentExport;
 use App\Data\Home\CtaContentData;
 use App\Enums\HomeSectionType;
 use App\Enums\Permission;
@@ -235,13 +236,6 @@ const OWN_ACCOUNT_ROUTES = [
     'admin.saved-views.store' => 'own saved list views',
 ];
 
-/** Write routes a view level opens, with the reason. */
-const VIEW_LEVEL_WRITES = [
-    'contact_messages' => [
-        'admin.assistant.contact-reply' => 'suggests a reply and stores nothing',
-    ],
-];
-
 /**
  * Every write route a section opens to the edit level, and what the full
  * level adds. A route missing here must answer 403, so a new one has to be
@@ -383,9 +377,9 @@ const SECTION_WRITES = [
             'admin.newsletter.settings.test',
             'admin.lead-magnets.store',
             'admin.lead-magnets.update',
-            'admin.lead-magnets.destroy',
         ],
         'full' => [
+            'admin.lead-magnets.destroy',
             'admin.newsletter.destroy',
             'admin.articles.newsletter.store',
         ],
@@ -541,7 +535,7 @@ test('a view-only role changes nothing on any route', function (string $sectionI
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
     $before = storedState($records);
 
-    $open = [...OWN_ACCOUNT_ROUTES, ...(VIEW_LEVEL_WRITES[$sectionId] ?? [])];
+    $open = OWN_ACCOUNT_ROUTES;
     $statuses = [];
 
     foreach (array_diff_key(panelWriteRoutes(), $open) as $name => $route) {
@@ -597,7 +591,7 @@ test('the editor of a section opens for the edit level and never offers a change
 })->with(array_keys(SECTION_EDITORS));
 
 /** Flags that stay true for a view level because the action behind them is reading. */
-const READING_FLAGS = ['suggestReply', 'preview', 'view', 'viewTrashed'];
+const READING_FLAGS = ['preview', 'view', 'viewTrashed'];
 
 /**
  * Every `can…` flag and member of a `can` object in the props that is true.
@@ -695,7 +689,6 @@ const SHARED_TITLES = [
     'admin.users.index' => [['roles'], 'an account is listed and filtered by its role'],
     'admin.users.create' => [['roles'], 'a new account is given a role'],
     'admin.users.edit' => [['roles'], 'an account is given another role'],
-    'admin.system.export' => [null, 'the archive of the whole site, for site_settings.update after the password; left for the owner to decide'],
 ];
 
 /** Part of every title below; the searches of the panel look for it. */
@@ -780,3 +773,29 @@ test('no route gives a role the titles of another section', function (string $se
 
     expect($found)->toBe([]);
 })->with(catalogSectionIds())->with(['view', 'full']);
+
+test('the archive holds only the sections whose view permission it asks for', function () {
+    panelRecords();
+    $titles = hiddenTitles();
+    $required = app(BuildContentExport::class)->requiredPermissions();
+    $role = Role::create(['name' => 'archivist']);
+    $role->syncPermissions([
+        Permission::PanelAccess->value,
+        Permission::SiteSettingsUpdate->value,
+        ...array_map(fn (Permission $permission): string => $permission->value, $required),
+    ]);
+
+    $archive = $this->actingAs(User::factory()->create()->assignRole($role))
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('admin.system.export'))
+        ->assertOk()
+        ->streamedContent();
+
+    $exported = array_keys(array_filter(
+        $titles,
+        fn (array $texts): bool => array_any($texts, fn (string $text): bool => str_contains($archive, $text)),
+    ));
+    $asked = array_map(fn (Permission $permission): string => Str::before($permission->value, '.'), $required);
+
+    expect($exported)->toEqualCanonicalizing($asked);
+});

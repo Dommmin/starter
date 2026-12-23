@@ -2,6 +2,8 @@
 
 namespace App\Policies;
 
+use App\Enums\Module;
+use App\Enums\Permission;
 use App\Models\LeadMagnet;
 use App\Models\User;
 
@@ -36,6 +38,6 @@ class LeadMagnetPolicy
 
     public function delete(User $user, LeadMagnet $leadMagnet): bool
     {
-        return $this->newsletter->updateSettings($user);
+        return Module::Newsletter->isEnabled() && $user->hasPermission(Permission::NewsletterDelete);
     }
 }

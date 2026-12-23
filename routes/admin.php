@@ -145,7 +145,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->can('view', SiteSetting::class);
         Route::get('/system/export', ContentExportController::class)
             ->name('system.export')
-            ->can('update', SiteSetting::class)
+            ->can('exportContent', SiteSetting::class)
             ->middleware(['password.confirm', 'throttle:5,1']);
         Route::put('/system/publication', [SitePublicationController::class, 'update'])
             ->name('system.publication.update')

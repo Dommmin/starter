@@ -63,6 +63,7 @@ class SystemStatusController extends Controller
             'adminSettings' => [
                 'defaultAdminLocale' => (string) config('localization.admin_default', 'en'),
             ],
+            'canExportContent' => $user->can('exportContent', SiteSetting::class),
             'canViewPages' => $user->can('viewAny', Page::class),
             'launch' => $launchChecklist->handle($user),
             'push' => new PushSettingsData(

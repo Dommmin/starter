@@ -171,12 +171,17 @@ describe('settings panels of the system page', () => {
 });
 
 describe('system page', () => {
-    const props = (canUpdate: boolean, canViewPages: boolean) => ({
+    const props = (
+        canUpdate: boolean,
+        canViewPages: boolean,
+        canExportContent: boolean,
+    ) => ({
         launch: launch(canUpdate),
         push: push(canUpdate),
         turnstile: turnstile(canUpdate),
         sms: sms(canUpdate),
         canViewPages,
+        canExportContent,
         system: {
             appName: 'Starter',
             environment: 'testing',
@@ -197,11 +202,11 @@ describe('system page', () => {
     });
 
     it('links the export and the pages only for an account that may open them', async () => {
-        pageProps = props(false, false);
+        pageProps = props(true, false, false);
         const viewer = await render(<AdminSystem />);
         expect(viewer.querySelectorAll('a')).toHaveLength(0);
 
-        pageProps = props(true, true);
+        pageProps = props(true, true, true);
         const editor = await render(<AdminSystem />);
         expect(
             Array.from(editor.querySelectorAll('a')).map((link) =>

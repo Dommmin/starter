@@ -231,7 +231,7 @@ test('settings screens say whether the account may change them', function (strin
 })->with([
     'site settings' => ['admin.site-settings.edit', ['canUpdate']],
     'AI' => ['admin.assistant.settings', ['ai.canUpdate']],
-    'system' => ['admin.system.index', ['launch.canUpdate', 'push.canUpdate', 'turnstile.canUpdate', 'sms.canUpdate', 'canViewPages']],
+    'system' => ['admin.system.index', ['launch.canUpdate', 'push.canUpdate', 'turnstile.canUpdate', 'sms.canUpdate', 'canExportContent', 'canViewPages']],
 ]);
 
 test('viewing the AI settings never asks a provider with the stored key', function () {

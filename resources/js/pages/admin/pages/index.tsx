@@ -43,6 +43,9 @@ export default function AdminPagesIndex() {
         locales.available.find((locale) => locale.code === code)?.native ??
         code;
 
+    /** A published record opens read-only without the right to publish. */
+    const canEdit = (row: PageRow) =>
+        can.update && (can.publish || !row.hasPublished);
     const rowTitle = (row: PageRow) => row.title || t('admin.pages.untitled');
 
     function confirmDelete() {
@@ -207,10 +210,10 @@ export default function AdminPagesIndex() {
                     items: (row) => [
                         {
                             id: 'edit',
-                            label: can.update
+                            label: canEdit(row)
                                 ? t('admin.pages.actionEdit')
                                 : t('admin.pages.actionView'),
-                            icon: can.update ? Pencil : Eye,
+                            icon: canEdit(row) ? Pencil : Eye,
                             onSelect: () => router.visit(pagesEdit.url(row.id)),
                         },
                         ...(can.duplicate

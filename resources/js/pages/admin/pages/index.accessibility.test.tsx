@@ -23,6 +23,7 @@ function makeProps(
                 locale: 'en',
                 locales: ['de', 'en'],
                 updatedAt: '2026-09-01T10:00:00Z',
+                hasPublished: true,
             },
             {
                 id: 8,
@@ -32,6 +33,7 @@ function makeProps(
                 locale: 'de',
                 locales: ['de'],
                 updatedAt: null,
+                hasPublished: false,
             },
         ],
         pagination: { page: 1, totalPages: 1, total: 2, perPage: 15 },
@@ -134,6 +136,7 @@ describe('AdminPagesIndex', () => {
             suggestTranslation: false,
             rewriteText: false,
             duplicate: true,
+            publishLocked: false,
         });
         const container = await render();
 
@@ -158,6 +161,7 @@ describe('AdminPagesIndex', () => {
             suggestTranslation: false,
             rewriteText: false,
             duplicate: true,
+            publishLocked: false,
         });
         let container = await render();
 
@@ -185,6 +189,7 @@ describe('AdminPagesIndex', () => {
             suggestTranslation: false,
             rewriteText: false,
             duplicate: false,
+            publishLocked: false,
         });
         container = await render();
 
@@ -201,6 +206,7 @@ describe('AdminPagesIndex', () => {
             suggestTranslation: false,
             rewriteText: false,
             duplicate: true,
+            publishLocked: false,
         });
         pageProps.filters = {
             ...pageProps.filters,

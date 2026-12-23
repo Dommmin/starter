@@ -250,6 +250,125 @@ describe('home sections', () => {
     });
 });
 
+/** Labels of the row menu opened by the first trigger with the given name. */
+async function rowMenu(container: HTMLElement, name: string, index = 0) {
+    await act(async () => {
+        container
+            .querySelectorAll<HTMLButtonElement>(`button[aria-label="${name}"]`)
+            [index].dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+            );
+    });
+
+    return Array.from(document.querySelectorAll('[role="menuitem"]')).map(
+        (item) => item.textContent,
+    );
+}
+
+describe('sections of a page', () => {
+    const sections = (
+        props: Partial<App.Data.Admin.Pages.PageSectionsIndexData>,
+    ) => ({
+        pageId: 1,
+        pageTitle: 'Page',
+        locale: 'en',
+        locales: { available: [], default: 'en' },
+        items: [
+            { id: 7, type: 'hero', title: 'One', enabled: true },
+            { id: 8, type: 'cta', title: 'Two', enabled: true },
+        ],
+        availableTypes: ['hero'],
+        canUpdate: true,
+        blocks: [{ id: 3, name: 'Block', type: 'cta', uses: 0 }],
+        sharedSectionIds: [],
+        publishLocked: false,
+        lockedSectionIds: [],
+        ...props,
+    });
+    const menu = 'admin.pages.sections.rowActionsLabel';
+
+    it('offers nothing but reading on a published page without the right to publish, and says why', async () => {
+        pageProps = sections({ canUpdate: false, publishLocked: true });
+        const container = await render(<AdminPageSectionsIndex />);
+
+        expect(container.textContent).toContain(
+            'admin.pages.sections.publishLocked',
+        );
+        expect(buttonLabels(container).filter(Boolean)).toEqual([]);
+        expect(await rowMenu(container, menu)).toEqual([
+            'admin.pages.sections.actionView',
+        ]);
+    });
+
+    it('keeps every action and no explanation with the right', async () => {
+        pageProps = sections({});
+        const container = await render(<AdminPageSectionsIndex />);
+
+        expect(container.textContent).not.toContain('publishLocked');
+        expect(buttonLabels(container)).toContain('admin.pages.sections.add');
+        expect(await rowMenu(container, menu)).toEqual([
+            'admin.pages.sections.actionEdit',
+            'admin.pages.sections.actionHide',
+            'admin.pages.sections.moveDown',
+            'admin.pages.blocks.share',
+            'admin.pages.sections.delete',
+        ]);
+    });
+
+    it('only views a block that is live on another page, and still detaches it', async () => {
+        pageProps = sections({ sharedSectionIds: [7], lockedSectionIds: [7] });
+        const container = await render(<AdminPageSectionsIndex />);
+        const labels = await rowMenu(container, menu);
+
+        expect(labels).toContain('admin.pages.sections.actionView');
+        expect(labels).toContain('admin.pages.blocks.detach');
+        expect(labels).not.toContain('admin.pages.sections.actionEdit');
+    });
+});
+
+describe('published record without the right to publish', () => {
+    it.each([
+        ['admin.pages', () => <AdminPagesIndex />],
+        ['admin.articles', () => <AdminArticlesIndex />],
+    ])(
+        '%s says "view" for it and "edit" for a draft',
+        async (prefix, screen) => {
+            const item = { title: 'Record', locale: 'en', locales: ['en'] };
+            for (const [hasPublished, publish, label] of [
+                [true, false, 'actionView'],
+                [false, false, 'actionEdit'],
+                [true, true, 'actionEdit'],
+            ] as const) {
+                pageProps = {
+                    items: [{ ...item, id: 1, status: 'draft', hasPublished }],
+                    pagination: {
+                        page: 1,
+                        totalPages: 1,
+                        total: 1,
+                        perPage: 15,
+                    },
+                    filters: {
+                        search: '',
+                        sort: 'updated_at',
+                        direction: 'desc',
+                    },
+                    locales: { available: [], default: 'en' },
+                    can: { update: true, publish },
+                };
+                const container = await render(screen());
+
+                expect(
+                    await rowMenu(container, `${prefix}.rowActionsLabel`),
+                ).toEqual([`${prefix}.${label}`]);
+                await act(async () =>
+                    roots.splice(0).forEach((root) => root.unmount()),
+                );
+                document.body.replaceChildren();
+            }
+        },
+    );
+});
+
 describe('row action that opens the record', () => {
     const record = {
         id: 7,
@@ -305,6 +424,7 @@ describe('row action that opens the record', () => {
                 canUpdate,
                 blocks: [],
                 sharedSectionIds: [],
+                lockedSectionIds: [],
             }),
         ],
     ])(

@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import {
     ActionMenu,
+    Alert,
     Badge,
     Button,
     Card,
@@ -54,6 +55,8 @@ export default function AdminPageSectionsIndex() {
         canUpdate,
         blocks,
         sharedSectionIds,
+        publishLocked,
+        lockedSectionIds,
     } = usePage<IndexProps>().props;
     const { t } = useTranslation();
     const [newType, setNewType] = useState<string>(availableTypes[0] ?? 'hero');
@@ -148,6 +151,10 @@ export default function AdminPageSectionsIndex() {
                     }
                 />
 
+                {publishLocked && (
+                    <Alert title={t('admin.pages.sections.publishLocked')} />
+                )}
+
                 <Tabs
                     ariaLabel={t('admin.pages.fields.locale')}
                     value={locale}
@@ -199,9 +206,11 @@ export default function AdminPageSectionsIndex() {
                     emptyState={
                         <EmptyState
                             title={t('admin.pages.sections.emptyTitle')}
-                            description={t(
-                                'admin.pages.sections.emptyDescription',
-                            )}
+                            description={
+                                canUpdate
+                                    ? t('admin.pages.sections.emptyDescription')
+                                    : undefined
+                            }
                         />
                     }
                     columns={[
@@ -259,6 +268,9 @@ export default function AdminPageSectionsIndex() {
                                 const rowIndex = items.findIndex(
                                     (item) => item.id === row.id,
                                 );
+                                const canEdit =
+                                    canUpdate &&
+                                    !lockedSectionIds.includes(row.id);
 
                                 return (
                                     <ActionMenu
@@ -273,14 +285,14 @@ export default function AdminPageSectionsIndex() {
                                         items={[
                                             {
                                                 id: 'edit',
-                                                label: canUpdate
+                                                label: canEdit
                                                     ? t(
                                                           'admin.pages.sections.actionEdit',
                                                       )
                                                     : t(
                                                           'admin.pages.sections.actionView',
                                                       ),
-                                                icon: canUpdate ? Pencil : Eye,
+                                                icon: canEdit ? Pencil : Eye,
                                                 onSelect: () =>
                                                     router.visit(
                                                         edit.url({

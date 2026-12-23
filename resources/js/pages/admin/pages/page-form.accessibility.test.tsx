@@ -166,6 +166,7 @@ function makeEditor(
             suggestTranslation: false,
             rewriteText: false,
             duplicate: false,
+            publishLocked: false,
             ...can,
         },
         previewUrls,

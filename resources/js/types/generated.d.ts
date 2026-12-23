@@ -1446,6 +1446,20 @@ declare namespace App {
                     delete: boolean;
                     copy: boolean;
                 };
+                export type ThemeAdvancedData = {
+                    overrides: {
+                        light: Record<string, string>;
+                        dark: Record<string, string>;
+                    };
+                    customCss: string;
+                };
+                export type ThemeAdvancedOptionsData = {
+                    groups: { id: string; tokens: string[] }[];
+                    colors: {
+                        light: Record<string, string>;
+                        dark: Record<string, string>;
+                    };
+                };
                 export type ThemeBaseData = {
                     slug: string;
                     name: string;
@@ -1461,10 +1475,15 @@ declare namespace App {
                     name: string | null;
                     settings: App.Data.Admin.Themes.ThemeSettingsData;
                     version: string | null;
+                    advanced: App.Data.Admin.Themes.ThemeAdvancedData | null;
                 };
                 export type ThemeDraftPreviewData = {
                     css: string;
                     failures: App.Data.Admin.Themes.ContrastFailureData[];
+                    colors: {
+                        light: Record<string, string>;
+                        dark: Record<string, string>;
+                    };
                 };
                 export type ThemeEditorData = {
                     theme: App.Data.Admin.Themes.ThemeFormData | null;
@@ -1474,6 +1493,7 @@ declare namespace App {
                     options: App.Data.Admin.Themes.ThemeOptionsData;
                     previewSlug: string;
                     can: App.Data.Admin.Themes.ThemeAbilitiesData;
+                    advanced: App.Data.Admin.Themes.ThemeAdvancedOptionsData | null;
                 };
                 export type ThemeFontOptionData = {
                     value: App.Enums.ThemeFont;
@@ -1486,6 +1506,8 @@ declare namespace App {
                     settings: App.Data.Admin.Themes.ThemeSettingsData;
                     version: string;
                     isActive: boolean;
+                    hasReservedSettings: boolean;
+                    advanced: App.Data.Admin.Themes.ThemeAdvancedData | null;
                 };
                 export type ThemeIndexAbilitiesData = {
                     create: boolean;
@@ -1507,6 +1529,7 @@ declare namespace App {
                     effect: string | null;
                     isActive: boolean;
                     isWorking: boolean;
+                    hasReservedSettings: boolean;
                     can: App.Data.Admin.Themes.ThemeAbilitiesData;
                 };
                 export type ThemeSettingsData = {
@@ -1522,6 +1545,8 @@ declare namespace App {
                     slug: string;
                     name: string;
                     settings: App.Data.Admin.Themes.ThemeSettingsData;
+                    hasReservedSettings: boolean;
+                    advanced: App.Data.Admin.Themes.ThemeAdvancedData | null;
                 };
             }
             namespace Trash {

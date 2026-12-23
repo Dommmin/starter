@@ -6,10 +6,12 @@ use App\Enums\ThemeFont;
 use App\Enums\VisualDirection;
 use App\Models\CustomTheme;
 use App\Themes\Color;
+use App\Themes\CustomCssValidator;
 use App\Themes\Theme;
 use App\Themes\ThemeContrast;
 use App\Themes\ThemePalette;
 use App\Themes\ThemeStylesheet;
+use App\Themes\ThemeValidator;
 use InvalidArgumentException;
 
 /**
@@ -18,8 +20,9 @@ use InvalidArgumentException;
  * overrides. Composition, decoration and storefront texts stay with the base.
  *
  * The record is not trusted: token values are printed unescaped, so anything
- * but the known settings, hex colours and colour tokens throws here, and
- * ThemeCatalogue runs ThemeValidator on the result.
+ * but the known settings, hex colours, colour tokens and CSS that passes
+ * CustomCssValidator throws here, and ThemeCatalogue runs ThemeValidator on the
+ * result.
  */
 final class StoredTheme extends Theme
 {
@@ -36,13 +39,36 @@ final class StoredTheme extends Theme
 
     public const string HEX = '/\A#(?:[0-9a-f]{3}|[0-9a-f]{6})\z/i';
 
-    private const string TRANSLUCENT_OKLCH = '/\Aoklch\([\d.]+%? [\d.]+ [\d.]+ \/ [\d.]+%?\)\z/';
+    /**
+     * Every token an override may set, by what it colours. The other tokens
+     * are fonts and corners, which have settings of their own.
+     */
+    public const array COLOR_GROUPS = [
+        'page' => ['--background', '--foreground', '--muted', '--muted-foreground', '--text-subtle'],
+        'brand' => [
+            '--primary', '--primary-foreground', '--secondary', '--secondary-foreground', '--accent', '--accent-foreground',
+            '--brand-text', '--brand-subtle', '--brand-glow', '--button-shade',
+        ],
+        'surfaces' => [
+            '--card', '--card-foreground', '--popover', '--popover-foreground', '--surface-subtle', '--surface-raised',
+            '--surface-inverted', '--surface-inverted-foreground', '--surface-emphasis', '--surface-emphasis-foreground', '--overlay',
+        ],
+        'lines' => ['--border', '--border-subtle', '--input', '--ring'],
+        'messages' => ['--destructive', '--destructive-foreground'],
+        'charts' => ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5'],
+        'sidebar' => [
+            '--sidebar', '--sidebar-foreground', '--sidebar-primary', '--sidebar-primary-foreground',
+            '--sidebar-accent', '--sidebar-accent-foreground', '--sidebar-border', '--sidebar-ring',
+        ],
+    ];
+
+    private const string TRANSLUCENT_OKLCH = '/\Aoklch\((?:\d+(?:\.\d+)?%? )(?:\d+(?:\.\d+)? ){2}\/ \d+(?:\.\d+)?%?\)\z/';
 
     /** Tokens of the base that stay when a palette replaces its colours. */
     private const string KEPT_BY_PALETTE = '/^--(?:chart-\d|destructive|destructive-foreground|sidebar|sidebar-[a-z-]+|font-[a-z]+|radius|control-radius)$/';
 
     /** The decoration stylesheets set this token, so app.css has no value to fall back to. */
-    private const array DECORATION_DEFAULTS = [
+    public const array DECORATION_DEFAULTS = [
         'light' => ['--button-shade' => 'black'],
         'dark' => ['--button-shade' => 'white'],
     ];
@@ -52,6 +78,8 @@ final class StoredTheme extends Theme
 
     /** @var array{light: array<string, string>, dark: array<string, string>} */
     private readonly array $overrides;
+
+    private readonly ?string $customCss;
 
     /** @var array{light: array<string, string>, dark: array<string, string>}|null */
     private ?array $tokens = null;
@@ -67,6 +95,41 @@ final class StoredTheme extends Theme
 
         $this->settings = $this->parseSettings($record->settings);
         $this->overrides = $this->parseOverrides($record->overrides ?? []);
+        $this->customCss = $this->parseCss($record->custom_css);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function colorTokens(): array
+    {
+        return array_merge(...array_values(self::COLOR_GROUPS));
+    }
+
+    /**
+     * Whether an override may give the token this value. Opaque, so that
+     * contrast can be measured; only the overlay may let the page through.
+     */
+    public static function isOverride(string $token, string $value): bool
+    {
+        if (! in_array($token, self::colorTokens(), true)
+            || trim($value) !== $value
+            || strlen($value) > ThemeValidator::MAX_VALUE
+            || preg_match(ThemeValidator::UNSAFE_VALUE, $value) === 1) {
+            return false;
+        }
+
+        if ($token === '--overlay' && preg_match(self::TRANSLUCENT_OKLCH, $value) === 1) {
+            return true;
+        }
+
+        try {
+            Color::parse($value);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return true;
     }
 
     public function slug(): string
@@ -89,6 +152,12 @@ final class StoredTheme extends Theme
         $effect = $this->settings['effect'] ?? $this->base->effect();
 
         return $effect === self::NO_EFFECT ? null : $effect;
+    }
+
+    /** CSS that passed CustomCssValidator, or null when the theme has none. */
+    public function customCss(): ?string
+    {
+        return $this->customCss;
     }
 
     public function layout(): VisualDirection
@@ -245,7 +314,7 @@ final class StoredTheme extends Theme
             }
 
             foreach ($colors as $token => $value) {
-                if (! is_string($value) || ! $this->isColorToken($token) || ! $this->isColor($token, $value)) {
+                if (! is_string($value) || ! self::isOverride((string) $token, $value)) {
                     throw new InvalidArgumentException("Invalid override of {$token} ({$mode}).");
                 }
 
@@ -256,25 +325,17 @@ final class StoredTheme extends Theme
         return $parsed;
     }
 
-    private function isColorToken(int|string $token): bool
+    /**
+     * The message goes to the error log, so it does not quote the CSS.
+     */
+    private function parseCss(?string $css): ?string
     {
-        return in_array($token, self::TOKENS, true)
-            && ! in_array($token, ['--font-sans', '--font-heading', '--radius', '--control-radius'], true);
-    }
-
-    /** Opaque, so that contrast can be measured; only the overlay may let the page through. */
-    private function isColor(string $token, string $value): bool
-    {
-        if ($token === '--overlay' && preg_match(self::TRANSLUCENT_OKLCH, $value) === 1) {
-            return true;
+        if ($css === null || $css === '') {
+            return null;
         }
 
-        try {
-            Color::parse($value);
-        } catch (InvalidArgumentException) {
-            return false;
-        }
+        $error = (new CustomCssValidator)->error($css);
 
-        return true;
+        return $error === null ? $css : throw new InvalidArgumentException("Invalid custom CSS ({$error}).");
     }
 }

@@ -13,6 +13,9 @@ class ThemeValidator
 {
     public const string UNSAFE_VALUE = '/[{};<>`\\\\\x00-\x1F\x7F]|url\(|@import|expression\(|javascript:/i';
 
+    /** Longest value of a token, in bytes. */
+    public const int MAX_VALUE = 200;
+
     /**
      * @throws InvalidArgumentException
      */
@@ -34,7 +37,7 @@ class ThemeValidator
                     $fail("unknown token {$name}");
                 }
 
-                if ($value === '' || strlen($value) > 200 || preg_match(self::UNSAFE_VALUE, $value) === 1) {
+                if ($value === '' || strlen($value) > self::MAX_VALUE || preg_match(self::UNSAFE_VALUE, $value) === 1) {
                     $fail("unsafe value of {$name} ({$mode})");
                 }
             }

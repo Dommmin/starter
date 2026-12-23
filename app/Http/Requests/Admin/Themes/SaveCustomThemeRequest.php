@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * The theme form. A new theme names the one it copies (`source`), a change the
  * `version` it was loaded with. Contrast is checked by SaveCustomTheme on the
- * whole result.
+ * whole result; with `themes.advanced` the request can accept a poor one.
  */
 class SaveCustomThemeRequest extends FormRequest
 {
@@ -31,6 +31,7 @@ class SaveCustomThemeRequest extends FormRequest
         return [
             'name' => ['required', ...$this->nameRules()],
             ...$this->themeRules(),
+            ...($this->isAdvanced() ? ['accept_contrast' => ['nullable', 'boolean']] : []),
             ...($this->route('customTheme') === null
                 ? ['source' => ['required', ...$this->sourceRules()]]
                 : ['version' => ['required', 'string']]),
@@ -45,6 +46,11 @@ class SaveCustomThemeRequest extends FormRequest
     public function source(): string
     {
         return $this->string('source')->toString();
+    }
+
+    public function acceptsContrast(): bool
+    {
+        return (bool) $this->validated('accept_contrast');
     }
 
     public function expectedVersion(): string

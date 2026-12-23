@@ -222,7 +222,8 @@ test('contrast counts the stored overrides of the dark mode', function () {
 
     expect(array_unique(array_column($failures, 'mode')))->toBe(['dark']);
 
-    $this->put(route('admin.themes.update', $theme), themeForm($theme))->assertSessionHasErrors('contrast');
+    // Without a change of the look only the name would be saved (AdvancedThemeTest).
+    $this->put(route('admin.themes.update', $theme), themeForm($theme, ['settings' => ['radius' => 'none']]))->assertSessionHasErrors('contrast');
 });
 
 test('invalid colours, fonts and effects are rejected', function (array $settings, string $error) {
@@ -802,6 +803,8 @@ test('the audit log names the changed settings, never the custom css', function 
     $this->put(route('admin.themes.update', $theme), themeForm($theme, ['settings' => ['radius' => 'none']]));
     // Nothing changed: no entry.
     $this->put(route('admin.themes.update', $theme), themeForm($theme))->assertSessionHasNoErrors();
+    // The copy keeps the css of its source, so deleting it needs the reserved permission.
+    $admin->givePermissionTo(Permission::ThemesAdvanced->value);
     $this->delete(route('admin.themes.destroy', $theme));
 
     $entries = AuditLog::query()->orderBy('id')->get();

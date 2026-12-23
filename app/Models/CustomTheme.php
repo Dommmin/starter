@@ -49,6 +49,15 @@ class CustomTheme extends Model
     }
 
     /**
+     * Whether the theme holds values that only `themes.advanced` may change,
+     * valid or not.
+     */
+    public function hasAdvancedSettings(): bool
+    {
+        return array_filter($this->overrides ?? []) !== [] || ($this->custom_css ?? '') !== '';
+    }
+
+    /**
      * Not a model event: DatabaseSeeder runs without them.
      *
      * @param  array<string, mixed>  $options

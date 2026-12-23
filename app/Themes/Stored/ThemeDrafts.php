@@ -38,7 +38,8 @@ class ThemeDrafts
 
     /**
      * The record as the draft would save it; null when its theme or source is
-     * gone. Never save the result.
+     * gone. Never save the result. ThemeResolver leaves out the advanced
+     * values of a draft whose author may no longer change them.
      */
     public function record(ThemeDraft $draft): ?CustomTheme
     {
@@ -48,6 +49,10 @@ class ThemeDrafts
             default => null,
         };
 
-        return $record?->forceFill(['settings' => $draft->settings, 'name' => $draft->name ?? $record->name]);
+        return $record?->forceFill([
+            'settings' => $draft->settings,
+            'name' => $draft->name ?? $record->name,
+            ...$draft->advanced,
+        ]);
     }
 }

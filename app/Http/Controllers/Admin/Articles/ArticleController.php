@@ -89,7 +89,7 @@ class ArticleController extends Controller
      */
     private function seriesOptions(?User $user = null, ?Article $article = null): array
     {
-        $readOnly = $article !== null && ! ($user?->can('update', $article) ?? false);
+        $readOnly = $article !== null && ! ($user?->can('updateContent', $article) ?? false);
         $fallback = $this->localization->getPublicDefault();
 
         return array_values(ArticleSeries::query()
@@ -235,7 +235,7 @@ class ArticleController extends Controller
         $offered = OfferedTargets::tags(
             $user,
             $article === null ? [] : array_values($article->tags->modelKeys()),
-            $article === null || ($user?->can('update', $article) ?? false),
+            $article === null || ($user?->can('updateContent', $article) ?? false),
         );
         $locale = app()->getLocale();
         $fallback = $this->localization->getPublicFallback();

@@ -10,6 +10,7 @@ use App\Enums\HomeSectionType;
 use App\Enums\Permission;
 use App\Enums\PublicationStatus;
 use App\Models\Article;
+use App\Models\ArticleSeries;
 use App\Models\ArticleTranslation;
 use App\Models\ContentBlock;
 use App\Models\ContentRevision;
@@ -17,6 +18,7 @@ use App\Models\Page;
 use App\Models\PageSection;
 use App\Models\PageTranslation;
 use App\Models\Role;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
@@ -390,3 +392,20 @@ test('the editor of a published record is read-only and offers no restore withou
         ->where('can.publishLocked', false)
         ->where('revisions.0.restoreUrl', route("admin.{$kind}.revisions.restore", [$record, ContentRevision::query()->sole()->id])));
 })->with(['pages', 'articles']);
+
+test('a read-only published article lists only its own series and tags', function () {
+    [$own, $other] = ArticleSeries::factory()->count(2)->create();
+    [$used, $unused] = Tag::factory()->count(2)->create();
+    $public = Article::factory()->has(ArticleTranslation::factory()->published(), 'translations')->create(['series_id' => $other->id]);
+    $public->tags()->attach($unused);
+    $article = Article::factory()->has(ArticleTranslation::factory()->published(), 'translations')->create(['series_id' => $own->id]);
+    $article->tags()->attach($used);
+
+    $this->actingAs(contentWriter())->get(route('admin.articles.edit', $article))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.update', false)
+            ->has('seriesOptions', 1)
+            ->where('seriesOptions.0.id', $own->id)
+            ->has('tagOptions', 1)
+            ->where('tagOptions.0.id', $used->id));
+});

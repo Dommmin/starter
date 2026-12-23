@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Assistant\ProposeTheme;
 use App\Actions\Assistant\SendChatMessage;
 use App\Ai\Agents\SiteBuilderAgent;
+use App\Ai\Agents\ThemeProposalAgent;
 use App\Enums\ChatRunStatus;
 use App\Enums\PublicationStatus;
 use App\Jobs\RunChatMessage;
@@ -63,7 +65,8 @@ function answerWithFakeSeam(User $user, string $prompt): ChatMessageRun
 test('the seam stays off while its flag is off', function () {
     bootChatFakeSeam();
 
-    expect(SiteBuilderAgent::isFaked())->toBeFalse();
+    expect(SiteBuilderAgent::isFaked())->toBeFalse()
+        ->and(ThemeProposalAgent::isFaked())->toBeFalse();
 });
 
 test('the seam never answers a message in production', function () {
@@ -72,7 +75,8 @@ test('the seam never answers a message in production', function () {
 
     bootChatFakeSeam();
 
-    expect(SiteBuilderAgent::isFaked())->toBeFalse();
+    expect(SiteBuilderAgent::isFaked())->toBeFalse()
+        ->and(ThemeProposalAgent::isFaked())->toBeFalse();
 });
 
 test('the seam answers every message of a worker with a draft page', function () {
@@ -113,4 +117,16 @@ test('the seam answers every message of a worker with a draft page', function ()
         ->all();
 
     expect($answers)->toBe([AssistantChatE2eFakeProvider::ANSWER, AssistantChatE2eFakeProvider::ANSWER]);
+});
+
+test('the seam proposes a theme a client can save', function () {
+    config(['assistant.chat.e2e_fake' => true, 'assistant.features.theme' => true]);
+    bootChatFakeSeam();
+
+    expect(ThemeProposalAgent::isFaked())->toBeTrue();
+
+    $draft = app(ProposeTheme::class)->handle(User::factory()->admin()->create(), 'warm, for a bakery', 'en');
+
+    expect($draft->name)->toBe(AssistantChatE2eFakeProvider::THEME_NAME)
+        ->and($draft->settings['primary'])->toBe('#b4521e');
 });

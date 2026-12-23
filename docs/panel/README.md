@@ -294,6 +294,7 @@ Tylko administrator. Jeden formularz z kilkoma blokami; zakładki języków u g�
 
 - **Ogólne** — nazwa strony (nie jest tłumaczona) i logo z biblioteki mediów (bez logo wyświetlana jest nazwa).
 - **Motyw** — kolory, fonty i dekoracja strony publicznej. Motyw wypróbujesz na stronie, zanim zobaczą go odwiedzający. Link **Edytuj motywy** prowadzi do listy, na której skopiujesz gotowy motyw i zmienisz trzy kolory, fonty, zaokrąglenia i dekorację; panel sprawdza czytelność i sam dobiera tryb ciemny.
+  - **Motyw z opisu:** gdy asystent AI jest włączony, na liście motywów kliknij **Zaproponuj z opisu** i napisz, jaka ma być strona, np. „ciepła, dla piekarni”. Asystent dobierze ustawienia i otworzy je w edytorze jako szkic, który poprawisz i zapiszesz. Opis trafia do dostawcy AI, więc nie wpisuj w nim danych osobowych. Odwiedzający zobaczą motyw dopiero, gdy wybierzesz go tutaj.
   - **Własny CSS motywu** widzi w edytorze tylko konto z [trybem zaawansowanym](#role-i-uprawnienia). Działa na stronie, ale nie w panelu ani na stronach logowania i konta. Każdy, kto otworzy stronę lub podgląd, zobaczy go w źródle strony, więc nie wpisuj tam niczego poufnego. Kontrola czytelności nie uwzględnia własnego CSS.
   - **Gdy CSS zepsuje stronę:** panel i logowanie działają dalej. Popraw CSS w edytorze motywu albo kliknij tam **Przywróć domyślne** i zapisz. Bez trybu zaawansowanego wybierz tu inny motyw. Podgląd zakończysz też w tym miejscu przyciskiem **Zakończ podgląd**.
 - **Wygląd** — domyślny tryb (jak w urządzeniu / jasny / ciemny) i ikona w przeglądarce (favicon).

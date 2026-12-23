@@ -303,3 +303,55 @@ test.describe('themes', () => {
         await page.context().close();
     });
 });
+
+test('an administrator saves a theme proposed from a description', async ({
+    browser,
+}) => {
+    test.setTimeout(90_000);
+
+    // The answer of AssistantChatE2eFakeProvider.
+    const name = 'E2E proposed theme';
+    const page = await signedInPage(browser, 'admin');
+    const originalColor = await guestMainColor(browser);
+
+    try {
+        await open(page, '/admin/themes');
+        await expectAccessibleOnEveryWidth(page);
+        const opener = page.getByRole('button', {
+            name: 'Propose from a description',
+        });
+        await expect(opener).toBeVisible();
+        await opener.click();
+        const dialog = page.getByRole('dialog', {
+            name: 'Theme from a description',
+        });
+        await dialog
+            .getByRole('textbox', { name: /^What should the site feel like/ })
+            .fill('warm, for a bakery');
+        await dialog
+            .getByRole('button', { name: 'Propose', exact: true })
+            .click();
+
+        // An unsaved draft in the usual editor.
+        await expect(page).toHaveURL(/\/admin\/themes\/create/);
+        await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(
+            name,
+        );
+        await expect(hexInput(page, 'Main colour')).toHaveValue(colors.primary);
+        await expect(page.getByText(readable)).toBeVisible();
+        await page
+            .getByRole('button', { name: 'Save theme', exact: true })
+            .click();
+        await expect(page).toHaveURL(/\/admin\/themes\/\d+\/edit$/);
+
+        // Saved, but not on the site.
+        await open(page, '/admin/themes');
+        await expect(
+            page.getByRole('heading', { name, level: 3 }),
+        ).toBeVisible();
+        expect(await guestMainColor(browser)).toBe(originalColor);
+    } finally {
+        await deleteTheme(page, name);
+        await page.context().close();
+    }
+});

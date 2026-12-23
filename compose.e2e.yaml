@@ -28,14 +28,15 @@ services:
             REDIS_PREFIX: e2e-database-
             CACHE_PREFIX: e2e-cache-
             HORIZON_PREFIX: 'e2e-horizon:'
-            # The assistant chat journey: a faked model answers (never a real
-            # provider call), the chat feature on, and the redis queue the
+            # The assistant chat and theme journeys: faked models answer (never
+            # a real provider call), both features on, and the redis queue the
             # chat needs to be available.
             QUEUE_CONNECTION: redis
             AI_CHAT_E2E_FAKE: 'true'
             AI_FEATURES_ENABLED: 'true'
             AI_FEATURE_CHAT: 'true'
-            # Every other AI feature stays off: only the faked chat model
+            AI_FEATURE_THEME: 'true'
+            # Every other AI feature stays off: only the faked models
             # may answer, nothing reaches a provider with the placeholder key.
             AI_FEATURE_SEO_META: 'false'
             AI_FEATURE_MEDIA_ALT_TEXT: 'false'
@@ -67,7 +68,8 @@ services:
             AI_CHAT_E2E_FAKE: 'true'
             AI_FEATURES_ENABLED: 'true'
             AI_FEATURE_CHAT: 'true'
-            # Every other AI feature stays off: only the faked chat model
+            AI_FEATURE_THEME: 'true'
+            # Every other AI feature stays off: only the faked models
             # may answer, nothing reaches a provider with the placeholder key.
             AI_FEATURE_SEO_META: 'false'
             AI_FEATURE_MEDIA_ALT_TEXT: 'false'

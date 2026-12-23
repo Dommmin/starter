@@ -31,6 +31,30 @@ class BackupStatus
         }
     }
 
+    /**
+     * Time of the last failed run when it is newer than the last success,
+     * read from `last-failure` next to the status file.
+     */
+    public function unresolvedFailureAt(): ?CarbonImmutable
+    {
+        $statusFile = $this->statusFile();
+        $failureFile = $statusFile === null ? null : dirname($statusFile).'/last-failure';
+
+        if ($failureFile === null || ! is_file($failureFile) || ! is_readable($failureFile)) {
+            return null;
+        }
+
+        try {
+            $failedAt = CarbonImmutable::parse(trim((string) file_get_contents($failureFile)));
+        } catch (Throwable) {
+            return null;
+        }
+
+        $completedAt = $this->completedAt();
+
+        return $completedAt === null || $failedAt->greaterThan($completedAt) ? $failedAt : null;
+    }
+
     private function statusFile(): ?string
     {
         $statusFile = config('ops.backup.status_file');

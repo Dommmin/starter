@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\SecurityEventType;
 use App\Services\Ops\BackupStatus;
 use App\Services\Ops\OpsAlerter;
+use App\Services\Security\SecurityEvents;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,7 +21,7 @@ class CheckBackupFreshnessCommand extends Command
      * complete, verified backup. This is a second line of defence: the
      * backup unit itself alerts on a non-zero exit (OnFailure=).
      */
-    public function handle(OpsAlerter $alerter, BackupStatus $backup): int
+    public function handle(OpsAlerter $alerter, BackupStatus $backup, SecurityEvents $events): int
     {
         if (! $backup->isConfigured()) {
             $this->components->info('Backup freshness check skipped: BACKUP_STATUS_FILE is not configured.');
@@ -30,8 +32,18 @@ class CheckBackupFreshnessCommand extends Command
         $maxAgeHours = max(1, (int) config('ops.backup.max_age_hours'));
         $completedAt = $backup->completedAt();
 
+        $failedAt = $backup->unresolvedFailureAt();
+
+        if ($failedAt !== null) {
+            $events->record(SecurityEventType::BackupFailed, ['failed_at' => $failedAt->toIso8601String()], outcome: 'failure');
+            $this->components->error(sprintf('The last backup failed at %s.', $failedAt->toIso8601String()));
+
+            return self::FAILURE;
+        }
+
         if ($completedAt === null) {
             $alerter->critical('backup.missing', ['max_age_hours' => $maxAgeHours], dedupeKey: 'backup');
+            $events->record(SecurityEventType::BackupStale, ['age_hours' => null], outcome: 'failure', alert: false);
             $this->components->error('No successful backup recorded.');
 
             return self::FAILURE;
@@ -44,6 +56,7 @@ class CheckBackupFreshnessCommand extends Command
                 'age_hours' => $ageHours,
                 'max_age_hours' => $maxAgeHours,
             ], dedupeKey: 'backup');
+            $events->record(SecurityEventType::BackupStale, ['age_hours' => $ageHours], outcome: 'failure', alert: false);
             $this->components->error(sprintf('Last successful backup is %d h old (limit %d h).', $ageHours, $maxAgeHours));
 
             return self::FAILURE;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Users;
 use App\Actions\Audit\ShareRecordHistory;
 use App\Actions\Users\CreateUser;
 use App\Actions\Users\DeleteUser;
+use App\Actions\Users\ListAssignableRoles;
 use App\Actions\Users\UpdateUser;
 use App\Data\Admin\Users\UserAbilitiesData;
 use App\Data\Admin\Users\UserEditorData;
@@ -29,11 +30,15 @@ class UserController extends Controller
     /**
      * Show the form for a new account.
      */
-    public function create(): Response
+    public function create(Request $request, ListAssignableRoles $assignableRoles): Response
     {
+        /** @var User $actor */
+        $actor = $request->user();
+
         return Inertia::render('admin/users/create', new UserEditorData(
             user: UserFormData::blank(),
             can: new UserAbilitiesData(delete: false, changeRole: true),
+            roles: $assignableRoles->handle($actor),
         ));
     }
 
@@ -54,13 +59,16 @@ class UserController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.created')]);
 
-        return to_route('admin.users.edit', $user);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $actor->can('update', $user)
+            ? to_route('admin.users.edit', $user)
+            : to_route('admin.users.index');
     }
 
     /**
      * Show the form for editing the account.
      */
-    public function edit(Request $request, User $user, ShareRecordHistory $recordHistory): Response
+    public function edit(Request $request, User $user, ShareRecordHistory $recordHistory, ListAssignableRoles $assignableRoles): Response
     {
         $recordHistory->handle($request->user(), $user);
 
@@ -73,6 +81,7 @@ class UserController extends Controller
                 delete: $actor->can('delete', $user),
                 changeRole: $actor->isNot($user),
             ),
+            roles: $assignableRoles->handle($actor),
         ));
     }
 

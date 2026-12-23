@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Observers\UserCommentObserver;
+use App\Support\Permissions\RoleLabel;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -35,12 +36,14 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property string|null $admin_locale
+ * @property-read string|null $role
+ * @property-read string|null $roleLabel
  * @property bool $comment_notifications
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'admin_locale', 'comment_notifications'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'comment_notifications'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'comment_notifications', 'roles', 'permissions'])]
 #[ObservedBy(UserCommentObserver::class)]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
@@ -70,6 +73,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected $appends = [
         'two_factor_enabled',
         'role',
+        'roleLabel',
     ];
 
     /**
@@ -119,27 +123,50 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * The panel role of the account, or null without panel access.
+     * The name of the account's role, built-in or made in the panel; null
+     * without a role.
      */
-    public function panelRole(): ?UserRole
+    public function panelRoleName(): ?string
     {
         $name = $this->relationLoaded('roles')
             ? $this->roles->first()?->getAttribute('name')
             : $this->roles()->value('name');
 
-        return is_string($name) ? UserRole::tryFrom($name) : null;
+        return is_string($name) ? $name : null;
     }
 
     /**
-     * The panel role of the account for the UI and the shared `auth.user` prop.
+     * The built-in role of the account; null without a role and for a role
+     * made in the panel.
+     */
+    public function panelRole(): ?UserRole
+    {
+        $name = $this->panelRoleName();
+
+        return $name === null ? null : UserRole::tryFrom($name);
+    }
+
+    /**
+     * The role name for the UI and the shared `auth.user` prop.
      *
-     * @return Attribute<UserRole|null, never>
+     * @return Attribute<string|null, never>
      */
     protected function role(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?UserRole => $this->panelRole(),
+            get: fn (): ?string => $this->panelRoleName(),
         );
+    }
+
+    /**
+     * The role as shown on screen. A classic accessor, because an appended
+     * camelCase key is not resolved for `Attribute` accessors.
+     */
+    public function getRoleLabelAttribute(): ?string
+    {
+        $name = $this->panelRoleName();
+
+        return $name === null ? null : RoleLabel::of($name);
     }
 
     /**

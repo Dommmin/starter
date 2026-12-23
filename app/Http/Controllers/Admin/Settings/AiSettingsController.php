@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Settings\UpdateAiSettingsRequest;
 use App\Models\AiProviderCredential;
 use App\Models\AiSetting;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Support\Assistant\AiCredentials;
 use App\Support\Assistant\ProviderModels;
@@ -32,6 +33,7 @@ class AiSettingsController extends Controller
     {
         $setting = AiSetting::query()->find(AiSetting::SINGLETON_ID);
         $saved = AiProviderCredential::byProvider($setting);
+        $canUpdate = $request->user()?->can('update', SiteSetting::class) ?? false;
 
         return Inertia::render('admin/assistant/settings', [
             'ai' => new AiSettingsData(
@@ -51,10 +53,16 @@ class AiSettingsController extends Controller
                     ),
                     AiProvider::cases(),
                 ),
+                canUpdate: $canUpdate,
             ),
             // A model list loads only when the form asks for it, so no provider
-            // is called just by opening the page.
-            'providerModels' => Inertia::optional(function () use ($request, $providerModels): ?AiModelListData {
+            // is called just by opening the page. Only the form needs it, and
+            // asking uses the stored key, so a read-only page never asks.
+            'providerModels' => Inertia::optional(function () use ($request, $providerModels, $canUpdate): ?AiModelListData {
+                if (! $canUpdate) {
+                    return null;
+                }
+
                 $provider = AiProvider::tryFrom($request->string('provider')->toString());
 
                 return $provider === null ? null : new AiModelListData($provider, $providerModels->options($provider));

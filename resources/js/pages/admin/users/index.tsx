@@ -27,42 +27,38 @@ type UserRow = {
     id: number;
     name: string;
     email: string;
-    role: App.Enums.UserRole | null;
+    role: string | null;
+    roleLabel: string | null;
     verified: boolean;
     isSelf: boolean;
     createdAt: string | null;
+    can: { update: boolean; delete: boolean };
 };
 
 type AdminUsersPageProps = {
     items: UserRow[];
     pagination: ResourceListPagination;
     filters: ResourceListFilters;
-    can: { create: boolean; update: boolean; delete: boolean };
+    roleOptions: App.Data.Admin.Users.RoleOptionData[];
+    can: { create: boolean };
 };
 
 export default function AdminUsersIndex() {
-    const { items, pagination, filters, can } =
+    const { items, pagination, filters, roleOptions, can, errors } =
         usePage<AdminUsersPageProps>().props;
     const { t, formatDate } = useTranslation();
     const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     function confirmDelete() {
         if (!userToDelete) {
             return;
         }
 
-        setIsDeleting(true);
-        setDeleteError(null);
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks. A refusal is shown on the page.
+        setUserToDelete(null);
         router.delete(usersDestroy.url(userToDelete.id), {
             preserveScroll: true,
-            onSuccess: () => setUserToDelete(null),
-            onError: (received) => {
-                setUserToDelete(null);
-                setDeleteError(Object.values(received)[0] ?? null);
-            },
-            onFinish: () => setIsDeleting(false),
         });
     }
 
@@ -70,9 +66,9 @@ export default function AdminUsersIndex() {
         <>
             <Head title={t('admin.users.title')} />
 
-            {deleteError && (
+            {errors.user && (
                 <Stack gap="default">
-                    <Alert tone="danger" title={deleteError} />
+                    <Alert tone="danger" title={errors.user} />
                 </Stack>
             )}
 
@@ -130,12 +126,11 @@ export default function AdminUsersIndex() {
                                 value: 'all',
                                 label: t('admin.users.filterRoleAll'),
                             },
-                            ...(
-                                ['none', 'admin', 'editor', 'viewer'] as const
-                            ).map((value) => ({
-                                value,
-                                label: t(`admin.users.role.${value}`),
-                            })),
+                            {
+                                value: 'none',
+                                label: t('admin.users.role.none'),
+                            },
+                            ...roleOptions,
                         ],
                     },
                     {
@@ -179,7 +174,7 @@ export default function AdminUsersIndex() {
                         label: t('admin.users.columnRole'),
                         render: (row) => (
                             <Badge tone={row.role ? 'primary' : 'outline'}>
-                                {t(`admin.users.role.${row.role ?? 'none'}`)}
+                                {row.roleLabel ?? t('admin.users.role.none')}
                             </Badge>
                         ),
                     },
@@ -208,7 +203,7 @@ export default function AdminUsersIndex() {
                     label: (row) =>
                         t('admin.users.rowActionsLabel', { name: row.name }),
                     items: (row) => [
-                        ...(can.update
+                        ...(row.can.update
                             ? [
                                   {
                                       id: 'edit',
@@ -234,7 +229,7 @@ export default function AdminUsersIndex() {
                                 window.location.assign(`mailto:${row.email}`);
                             },
                         },
-                        ...(row.isSelf || !can.delete
+                        ...(!row.can.delete
                             ? []
                             : [
                                   {
@@ -262,7 +257,6 @@ export default function AdminUsersIndex() {
                 cancelLabel={t('admin.users.cancel')}
                 closeLabel={t('actions.close')}
                 tone="destructive"
-                isPending={isDeleting}
                 onConfirm={confirmDelete}
             />
         </>

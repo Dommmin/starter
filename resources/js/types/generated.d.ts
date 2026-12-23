@@ -110,6 +110,7 @@ declare namespace App {
                     suggestTranslation: boolean;
                     rewriteText: boolean;
                     duplicate: boolean;
+                    publishLocked: boolean;
                 };
                 export type ArticleEditorData = {
                     article: App.Data.Admin.Articles.ArticleFormData;
@@ -159,6 +160,7 @@ declare namespace App {
                     locale: string;
                     locales: string[];
                     updatedAt: string | null;
+                    hasPublished: boolean;
                 };
                 export type ArticleTranslationFormData = {
                     title: string;
@@ -398,6 +400,7 @@ declare namespace App {
                     quarantinedMedia: number | null;
                     rejectedMedia: number | null;
                     scheduledSoon: number | null;
+                    scheduledSoonInArticles: boolean;
                     staleDrafts: number | null;
                     adminsWithoutTwoFactor: number | null;
                     soonHours: number;
@@ -535,6 +538,7 @@ declare namespace App {
                     title: string;
                 };
                 export type HomeSectionAbilitiesData = {
+                    view: boolean;
                     update: boolean;
                     reorder: boolean;
                 };
@@ -802,7 +806,7 @@ declare namespace App {
                     id: string;
                     kind: App.Enums.PanelNotificationKind;
                     label: string | null;
-                    url: string;
+                    url: string | null;
                     read: boolean;
                     createdAt: string;
                 };
@@ -823,6 +827,7 @@ declare namespace App {
                     suggestTranslation: boolean;
                     rewriteText: boolean;
                     duplicate: boolean;
+                    publishLocked: boolean;
                 };
                 export type PageEditorData = {
                     page: App.Data.Admin.Pages.PageFormData;
@@ -863,12 +868,15 @@ declare namespace App {
                     locale: string;
                     locales: string[];
                     updatedAt: string | null;
+                    hasPublished: boolean;
                 };
                 export type PageSectionEditorData = {
                     pageId: number;
                     pageTitle: string | null;
                     editor: App.Data.Admin.HomeSections.HomeSectionEditorData;
                     sharedUses: number | null;
+                    publishLocked: boolean;
+                    blockPublishLocked: boolean;
                 };
                 export type PageSectionsIndexData = {
                     pageId: number;
@@ -880,6 +888,8 @@ declare namespace App {
                     canUpdate: boolean;
                     blocks: App.Data.Admin.Pages.ContentBlockData[];
                     sharedSectionIds: number[];
+                    publishLocked: boolean;
+                    lockedSectionIds: number[];
                 };
                 export type PageTranslationFormData = {
                     title: string;
@@ -972,7 +982,7 @@ declare namespace App {
                     type: App.Enums.ContentIssueType;
                     label: string;
                     locale: string | null;
-                    editUrl: string;
+                    editUrl: string | null;
                     detail: string | null;
                 };
                 export type ContentQualityData = {
@@ -999,6 +1009,7 @@ declare namespace App {
                 export type NotFoundLogIndexData = {
                     items: App.Data.Admin.Redirects.NotFoundLogItemData[];
                     canCreateRedirect: boolean;
+                    canDismiss: boolean;
                 };
                 export type NotFoundLogItemData = {
                     id: number;
@@ -1068,7 +1079,57 @@ declare namespace App {
                     authorName: string | null;
                     titles: string[];
                     showUrl: string;
-                    restoreUrl: string;
+                    restoreUrl: string | null;
+                };
+            }
+            namespace Roles {
+                export type PermissionSectionData = {
+                    id: string;
+                    label: string;
+                    view: string[];
+                    edit: string[];
+                    full: string[];
+                };
+                export type RoleAbilitiesData = {
+                    update: boolean;
+                    delete: boolean;
+                    copy: boolean;
+                };
+                export type RoleEditorData = {
+                    role: App.Data.Admin.Roles.RoleFormData | null;
+                    sections: App.Data.Admin.Roles.PermissionSectionData[];
+                    grantable: string[];
+                    templates: App.Data.Admin.Roles.RoleTemplateData[];
+                    can: App.Data.Admin.Roles.RoleAbilitiesData;
+                    readOnlyReason: App.Enums.RoleReadOnlyReason | null;
+                };
+                export type RoleFormData = {
+                    id: number;
+                    name: string;
+                    builtIn: boolean;
+                    usersCount: number;
+                    permissions: string[];
+                    version: string;
+                };
+                export type RoleIndexAbilitiesData = {
+                    create: boolean;
+                };
+                export type RoleIndexData = {
+                    items: App.Data.Admin.Roles.RoleRowData[];
+                    can: App.Data.Admin.Roles.RoleIndexAbilitiesData;
+                };
+                export type RoleRowData = {
+                    id: number;
+                    name: string;
+                    label: string;
+                    builtIn: boolean;
+                    usersCount: number;
+                    can: App.Data.Admin.Roles.RoleAbilitiesData;
+                };
+                export type RoleTemplateData = {
+                    value: string;
+                    label: string;
+                    permissions: string[];
                 };
             }
             namespace SavedViews {
@@ -1098,7 +1159,7 @@ declare namespace App {
                     id: number;
                     label: string;
                     description: string | null;
-                    url: string;
+                    url: string | null;
                 };
                 export type ContentLinkSearchData = {
                     results: App.Data.Search.PublicSearchResultData[];
@@ -1205,6 +1266,7 @@ declare namespace App {
                     themeEffects: Record<string, string>;
                     activeTheme: string;
                     previewTheme: string | null;
+                    canUpdate: boolean;
                 };
                 export type SiteSettingsFormData = {
                     updatedAt: string | null;
@@ -1310,6 +1372,7 @@ declare namespace App {
                     environmentConfigured: boolean;
                     assistantEnabled: boolean;
                     providers: App.Data.Admin.System.AiProviderOptionData[];
+                    canUpdate: boolean;
                 };
                 export type LaunchCheckData = {
                     key: App.Enums.LaunchCheck;
@@ -1319,6 +1382,7 @@ declare namespace App {
                     readonly enabled: boolean;
                     readonly contactEmail: string | null;
                     readonly devices: number;
+                    readonly canUpdate: boolean;
                 };
                 export type SiteLaunchData = {
                     comingSoon: boolean;
@@ -1327,16 +1391,19 @@ declare namespace App {
                     maintenanceUntil: string | null;
                     checklist: App.Data.Admin.System.LaunchCheckData[];
                     testMailRecipient: string;
+                    canUpdate: boolean;
                 };
                 export type SmsSettingsData = {
                     senderName: string | null;
                     hasToken: boolean;
                     live: boolean;
+                    canUpdate: boolean;
                 };
                 export type TurnstileSettingsData = {
                     siteKey: string | null;
                     hasSecret: boolean;
                     enabled: boolean;
+                    canUpdate: boolean;
                 };
             }
             namespace Tags {
@@ -1381,6 +1448,10 @@ declare namespace App {
                 };
             }
             namespace Users {
+                export type RoleOptionData = {
+                    value: string;
+                    label: string;
+                };
                 export type UserAbilitiesData = {
                     delete: boolean;
                     changeRole: boolean;
@@ -1388,13 +1459,14 @@ declare namespace App {
                 export type UserEditorData = {
                     user: App.Data.Admin.Users.UserFormData;
                     can: App.Data.Admin.Users.UserAbilitiesData;
+                    roles: App.Data.Admin.Users.RoleOptionData[];
                 };
                 export type UserFormData = {
                     id: number | null;
                     updatedAt: string | null;
                     name: string;
                     email: string;
-                    role: App.Enums.UserRole | null;
+                    role: string | null;
                     emailVerified: boolean;
                     twoFactorEnabled: boolean;
                 };
@@ -2213,6 +2285,9 @@ declare namespace App {
             | 'user.updated'
             | 'user.role_changed'
             | 'user.deleted'
+            | 'role.created'
+            | 'role.updated'
+            | 'role.deleted'
             | 'media.uploaded'
             | 'media.cleaned'
             | 'media.rejected'
@@ -2504,11 +2579,13 @@ declare namespace App {
             | 'users.view_any'
             | 'users.create'
             | 'users.update'
-            | 'users.delete';
+            | 'users.delete'
+            | 'roles.manage';
         export type PricingLayout = 'cards' | 'list';
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
+        export type RoleReadOnlyReason = 'built_in' | 'own' | 'broader';
         export type SearchReportError =
             | 'credentials'
             | 'access'

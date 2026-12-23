@@ -30,6 +30,7 @@ use App\Models\MenuItem;
 use App\Models\User;
 use App\Repositories\Navigation\MenuItemRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -192,9 +193,11 @@ class MenuItemController extends Controller
     private function editor(Request $request, MenuItemFormData $item, ?int $exceptParentId = null): MenuItemEditorData
     {
         $now = CarbonImmutable::now();
+        $can = $this->abilities($request);
+        $editable = $exceptParentId === null ? $can->create : $can->update;
 
         $pages = [];
-        foreach ($this->items->pageTargets($item->locale) as $translation) {
+        foreach ($this->items->pageTargets(OfferedTargets::pages($request->user(), $item->locale, array_filter([$item->pageId]), $editable)) as $translation) {
             $pages[] = new MenuTargetOptionData(
                 id: $translation->page_id,
                 title: $translation->title,
@@ -203,7 +206,7 @@ class MenuItemController extends Controller
         }
 
         $articles = [];
-        foreach ($this->items->articleTargets($item->locale) as $translation) {
+        foreach ($this->items->articleTargets(OfferedTargets::articles($request->user(), $item->locale, array_filter([$item->articleId]), $editable)) as $translation) {
             $articles[] = new MenuTargetOptionData(
                 id: $translation->article_id,
                 title: $translation->title,
@@ -241,7 +244,7 @@ class MenuItemController extends Controller
             articles: $articles,
             parents: $parents,
             homeAnchors: $homeAnchors,
-            can: $this->abilities($request),
+            can: $can,
         );
     }
 

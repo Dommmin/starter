@@ -3,10 +3,8 @@
 namespace App\Http\Requests\Admin\Users;
 
 use App\Concerns\ProfileValidationRules;
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -32,13 +30,14 @@ class UpdateUserRequest extends FormRequest
         return [
             'updated_at' => ['required', 'string', 'date'],
             ...$this->profileRules($target->id),
-            'role' => ['nullable', Rule::enum(UserRole::class)],
+            // Which roles the actor may assign is decided by the action, under lock.
+            'role' => ['nullable', 'string', 'max:255'],
         ];
     }
 
-    public function role(): ?UserRole
+    public function role(): ?string
     {
-        return $this->enum('role', UserRole::class);
+        return $this->filled('role') ? $this->string('role')->toString() : null;
     }
 
     public function expectedUpdatedAt(): string

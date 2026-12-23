@@ -4,15 +4,19 @@ namespace App\Policies;
 
 use App\Enums\Permission;
 use App\Models\User;
+use App\Support\Permissions\GrantGuard;
 
 /**
- * Only administrators manage user accounts. Nobody deletes their own
- * account from the panel (that is the self-service settings flow). Business
- * guards that depend on other rows (last administrator, own role) live in
- * the user actions.
+ * Who manages user accounts. An account that holds a permission the actor
+ * does not hold can be neither edited nor deleted by them. Nobody deletes
+ * their own account from the panel (that is the self-service settings flow).
+ * Business guards that depend on other rows (last administrator, own role,
+ * the role to assign) live in the user actions.
  */
 class UserPolicy
 {
+    public function __construct(private readonly GrantGuard $grantGuard) {}
+
     /**
      * Determine whether the user can list and manage user accounts.
      */
@@ -34,7 +38,8 @@ class UserPolicy
      */
     public function update(User $user, User $target): bool
     {
-        return $user->hasPermission(Permission::UsersUpdate);
+        return $user->hasPermission(Permission::UsersUpdate)
+            && $this->grantGuard->coversAccount($user, $target);
     }
 
     /**
@@ -42,6 +47,8 @@ class UserPolicy
      */
     public function delete(User $user, User $target): bool
     {
-        return $user->hasPermission(Permission::UsersDelete) && $user->isNot($target);
+        return $user->hasPermission(Permission::UsersDelete)
+            && $user->isNot($target)
+            && $this->grantGuard->coversAccount($user, $target);
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Message to draft a reply for. 404 while the feature is unavailable, so no
- * sender data reaches the AI provider; only users who may read messages ask.
+ * sender data reaches the AI provider; only users who may change messages ask.
  */
 class GenerateContactReplyRequest extends FormRequest
 {
@@ -16,7 +16,10 @@ class GenerateContactReplyRequest extends FormRequest
     {
         abort_unless(AssistantFeature::ReplyDraft->isAvailable(), 404);
 
-        return $this->user()?->can('viewAny', ContactMessage::class) ?? false;
+        // The answer is the same for a message that does not exist.
+        $contactMessage = ContactMessage::query()->find($this->integer('contact_message_id')) ?? new ContactMessage;
+
+        return $this->user()?->can('update', $contactMessage) ?? false;
     }
 
     /**

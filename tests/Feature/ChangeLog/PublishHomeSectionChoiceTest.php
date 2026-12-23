@@ -90,7 +90,7 @@ test('the request rejects ids that are not integers', function () {
 test('the set data lists the home sections its steps touched', function () {
     [, $context, $section] = choiceSet();
 
-    $data = ChangeSetData::fromSet($context->set);
+    $data = ChangeSetData::fromSet($context->set, $context->user);
 
     expect($data->homeSections)->toBe([['id' => $section->id, 'type' => 'hero', 'enabled' => false]]);
 });
@@ -100,7 +100,7 @@ test('the set data does not list a section the set created', function () {
 
     $context->set->entries()->update(['operation' => ChangeOperation::Create->value]);
 
-    expect(ChangeSetData::fromSet($context->set)->homeSections)->toBe([]);
+    expect(ChangeSetData::fromSet($context->set, $context->user)->homeSections)->toBe([]);
 });
 
 test('the request rejects a list longer than 50 and a duplicated id, and publishes nothing', function () {
@@ -133,7 +133,7 @@ test('a section whose step was undone is not listed and not enabled', function (
 
     app(UndoChangeEntry::class)->handle($entry, $actor);
 
-    expect(ChangeSetData::fromSet($context->set->fresh())->homeSections)->toBe([]);
+    expect(ChangeSetData::fromSet($context->set->fresh(), $context->user)->homeSections)->toBe([]);
 
     $outcome = app(PublishChangeSet::class)->handle($context->set->fresh(), $actor, [$section->id]);
 
@@ -146,5 +146,5 @@ test('a section whose step was pruned is not listed', function () {
     [, $context] = choiceSet();
     $context->set->entries()->update(['pruned_at' => now()]);
 
-    expect(ChangeSetData::fromSet($context->set->fresh())->homeSections)->toBe([]);
+    expect(ChangeSetData::fromSet($context->set->fresh(), $context->user)->homeSections)->toBe([]);
 });

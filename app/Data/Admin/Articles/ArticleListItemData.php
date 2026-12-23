@@ -4,6 +4,7 @@ namespace App\Data\Admin\Articles;
 
 use App\Enums\PublicationStatus;
 use App\Models\Article;
+use App\Models\ArticleTranslation;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -17,6 +18,7 @@ class ArticleListItemData extends Data
 {
     /**
      * @param  list<string>  $locales  Locales that have a translation.
+     * @param  bool  $hasPublished  Whether any translation is published; editing then needs `publish`.
      */
     public function __construct(
         public int $id,
@@ -28,6 +30,7 @@ class ArticleListItemData extends Data
         public string $locale,
         public array $locales,
         public ?string $updatedAt,
+        public bool $hasPublished = false,
     ) {}
 
     /**
@@ -58,6 +61,7 @@ class ArticleListItemData extends Data
             locale: $translation->locale ?? $contentLocale,
             locales: $locales,
             updatedAt: $article->updated_at?->toIso8601String(),
+            hasPublished: $article->translations->contains(static fn (ArticleTranslation $item): bool => $item->isPublished()),
         );
     }
 }

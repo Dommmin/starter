@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Permission;
+use App\Data\Admin\Users\RoleOptionData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ListAdminUsersRequest;
 use App\Models\User;
@@ -13,14 +13,14 @@ class UserIndexController extends Controller
 {
     /**
      * Display a searchable, sortable, filtered, paginated list of platform
-     * users with their panel role.
+     * users with their role.
      */
     public function index(ListAdminUsersRequest $request): Response
     {
         $listQuery = $request->listQuery();
         $validated = $request->validated();
 
-        $paginator = $listQuery->paginate(User::query()->with('roles'), $validated);
+        $paginator = $listQuery->paginate(User::query()->with(['permissions', 'roles.permissions']), $validated);
 
         /** @var User $actor */
         $actor = $request->user();
@@ -32,17 +32,21 @@ class UserIndexController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->panelRole()?->value,
+                    'role' => $user->panelRoleName(),
+                    'roleLabel' => $user->roleLabel,
                     'verified' => $user->email_verified_at !== null,
                     'isSelf' => $actor->is($user),
                     'createdAt' => $user->created_at?->toIso8601String(),
+                    'can' => [
+                        'update' => $actor->can('update', $user),
+                        'delete' => $actor->can('delete', $user),
+                    ],
                 ],
                 $validated,
             ),
+            'roleOptions' => array_map(RoleOptionData::named(...), $request->roleNames()),
             'can' => [
                 'create' => $actor->can('create', User::class),
-                'update' => $actor->hasPermission(Permission::UsersUpdate),
-                'delete' => $actor->hasPermission(Permission::UsersDelete),
             ],
         ]);
     }

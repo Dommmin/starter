@@ -187,7 +187,7 @@ class PageController extends Controller
         return new PageAbilitiesData(
             create: $user?->can('create', Page::class) ?? false,
             update: $page !== null
-                ? ($user?->can('update', $page) ?? false)
+                ? ($user?->can('updateContent', $page) ?? false)
                 : ($user?->hasPermission($creating ? Permission::PagesCreate : Permission::PagesUpdate) ?? false),
             publish: $user?->can('publish', Page::class) ?? false,
             delete: $page !== null
@@ -202,7 +202,7 @@ class PageController extends Controller
             duplicate: $page !== null
                 ? ($user?->can('duplicate', $page) ?? false)
                 : ($user?->can('create', Page::class) ?? false),
-
+            publishLocked: $page !== null && ($user?->can('update', $page) ?? false) && ! $user->can('updateContent', $page),
         );
     }
 }

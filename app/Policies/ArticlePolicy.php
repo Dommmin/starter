@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\Article;
 use App\Models\User;
+use App\Support\Content\PublishedContent;
 
 /**
  * Articles are written and published by admins and editors; a viewer
@@ -45,6 +46,17 @@ class ArticlePolicy
     public function update(User $user, Article $article): bool
     {
         return $user->hasPermission(Permission::ArticlesUpdate);
+    }
+
+    /**
+     * Determine whether the user can change what the article shows: on a
+     * draft with `update`, on a published or scheduled one with `publish` as
+     * well.
+     */
+    public function updateContent(User $user, Article $article): bool
+    {
+        return $this->update($user, $article)
+            && ($this->publish($user) || ! PublishedContent::has($article));
     }
 
     /**

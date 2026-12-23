@@ -17,6 +17,7 @@ class AttentionData extends Data
      * @param  int|null  $quarantinedMedia  Files still waiting for the virus scan.
      * @param  int|null  $rejectedMedia  Files the virus scan rejected.
      * @param  int|null  $scheduledSoon  Articles and pages going live in the next `$soonHours` hours.
+     * @param  bool  $scheduledSoonInArticles  Whether any of them is an article; otherwise they are all pages.
      * @param  int|null  $staleDrafts  Article drafts untouched for `$staleDays` days.
      * @param  int|null  $adminsWithoutTwoFactor  Administrators without confirmed two-factor authentication.
      */
@@ -25,6 +26,7 @@ class AttentionData extends Data
         public ?int $quarantinedMedia,
         public ?int $rejectedMedia,
         public ?int $scheduledSoon,
+        public bool $scheduledSoonInArticles,
         public ?int $staleDrafts,
         public ?int $adminsWithoutTwoFactor,
         public int $soonHours,

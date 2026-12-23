@@ -22,7 +22,8 @@ const KEPT_REVISIONS = 20;
 /**
  * Earlier versions of the edited record, newest first, with a confirmed
  * restore. Rendered only when the server shares `revisions`, i.e. for users
- * who may change the record; every version carries its own addresses.
+ * who may change the record; every version carries its own addresses, the one
+ * of the restore only when the account may use it.
  */
 export function ContentRevisions() {
     const { revisions } = usePage<RevisionsProps>().props;
@@ -43,7 +44,7 @@ export function ContentRevisions() {
     );
 
     const restore = () => {
-        if (selectedRevision === undefined) {
+        if (!selectedRevision?.restoreUrl) {
             return;
         }
 
@@ -111,12 +112,16 @@ export function ContentRevisions() {
                                                 : 'admin.revisions.diff.show',
                                         )}
                                     </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => setSelected(revision.id)}
-                                    >
-                                        {t('admin.revisions.restore')}
-                                    </Button>
+                                    {revision.restoreUrl !== null && (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() =>
+                                                setSelected(revision.id)
+                                            }
+                                        >
+                                            {t('admin.revisions.restore')}
+                                        </Button>
+                                    )}
                                 </Inline>
                             ),
                         }))}

@@ -9,7 +9,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * `launch` prop of the System page: the publication and maintenance
  * switches and the launch checklist. `maintenanceUntil` is the planned end
  * (ISO 8601, null = not given). `testMailRecipient` is the signed-in
- * administrator's address.
+ * administrator's address. Without `canUpdate` the panel is read-only.
  */
 #[TypeScript]
 class SiteLaunchData extends Data
@@ -24,5 +24,6 @@ class SiteLaunchData extends Data
         public ?string $maintenanceUntil,
         public array $checklist,
         public string $testMailRecipient,
+        public bool $canUpdate,
     ) {}
 }

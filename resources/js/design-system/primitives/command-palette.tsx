@@ -15,7 +15,8 @@ export type CommandPaletteItem = {
     label: string;
     /** Visible group heading, e.g. "Navigation"; a query does not match it. */
     group: string;
-    href: NonNullable<InertiaLinkProps['href']>;
+    /** Null for a record the user may see but not open. */
+    href: NonNullable<InertiaLinkProps['href']> | null;
     icon: LucideIcon;
     /**
      * Secondary line, e.g. the parent of a sub-entry or the e-mail of a found
@@ -204,7 +205,7 @@ export function CommandPalette({
     };
 
     const runItem = (item: CommandPaletteItem | undefined) => {
-        if (!item) {
+        if (!item || item.href === null) {
             return;
         }
 
@@ -333,6 +334,9 @@ export function CommandPalette({
                                             id={optionId(index)}
                                             role="option"
                                             aria-selected={isActive}
+                                            aria-disabled={
+                                                item.href === null || undefined
+                                            }
                                             onMouseMove={() => {
                                                 if (!isActive) {
                                                     setActiveIndex(index);
@@ -340,7 +344,10 @@ export function CommandPalette({
                                             }}
                                             onClick={() => runItem(item)}
                                             className={cn(
-                                                'flex h-[38px] cursor-pointer items-center gap-2.5 rounded-[5px] px-2 max-md:h-11 pointer-coarse:h-11',
+                                                'flex h-[38px] items-center gap-2.5 rounded-[5px] px-2 max-md:h-11 pointer-coarse:h-11',
+                                                item.href === null
+                                                    ? 'cursor-default'
+                                                    : 'cursor-pointer',
                                                 isActive &&
                                                     'bg-accent shadow-[inset_2px_0_0_var(--primary)]',
                                             )}

@@ -13,6 +13,7 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Models\Service;
 use App\Models\SiteSetting;
+use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Content\LegalPages;
 
@@ -24,6 +25,10 @@ use App\Support\Content\LegalPages;
 final class SiteOverview
 {
     /**
+     * The content sections are left out one by one when the author may not
+     * list them: `counts` holds only the known ones, the other keys are
+     * missing.
+     *
      * @return array{
      *     siteName: string,
      *     tagline: string,
@@ -33,14 +38,15 @@ final class SiteOverview
      *     contact: array{email: string, phone: string, address: string, postalCode: string, city: string},
      *     socialLinks: array<string, string>,
      *     locales: array{default: string, public: list<string>},
-     *     counts: array{pages: int, articles: int, services: int, faqs: int},
-     *     menu: array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>},
-     *     unlinkedPages: array{header: list<array{id: int, title: string}>, footer: list<array{id: int, title: string}>},
-     *     homeSections: list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>, buttons?: array{primaryAction: bool, secondaryAction: bool, allowedTargets: list<string>}}>
+     *     counts: array{pages?: int, articles?: int, services?: int, faqs?: int},
+     *     menu?: array{header: list<array{id: int, title: string, hidden: bool, published: bool}>, footer: list<array{id: int, title: string, hidden: bool, published: bool}>},
+     *     unlinkedPages?: array{header: list<array{id: int, title: string}>, footer: list<array{id: int, title: string}>},
+     *     homeSections?: list<array{id: int, type: string, enabled: bool, writableFields: list<string>, writable: array<string, string>, buttons?: array{primaryAction: bool, secondaryAction: bool, allowedTargets: list<string>}}>
      * }
      */
-    public static function forLocale(string $locale): array
+    public static function forLocale(string $locale, User $author): array
     {
+        $lists = static fn (string $model): bool => $author->can('viewAny', $model);
         $config = app(LocalizationConfig::class);
         $setting = SiteSetting::query()->with('translations')->find(SiteSetting::SINGLETON_ID);
         $own = $setting?->translations->firstWhere('locale', $locale);
@@ -71,14 +77,14 @@ final class SiteOverview
                 'public' => $config->getPublicLocales(),
             ],
             'counts' => [
-                'pages' => Page::query()->count(),
-                'articles' => Article::query()->count(),
-                'services' => Service::query()->count(),
-                'faqs' => Faq::query()->count(),
+                ...($lists(Page::class) ? ['pages' => Page::query()->count()] : []),
+                ...($lists(Article::class) ? ['articles' => Article::query()->count()] : []),
+                ...($lists(Service::class) ? ['services' => Service::query()->count()] : []),
+                ...($lists(Faq::class) ? ['faqs' => Faq::query()->count()] : []),
             ],
-            'menu' => self::menu($locale),
-            'unlinkedPages' => self::unlinkedPages($locale),
-            'homeSections' => self::homeSections($locale),
+            ...($lists(MenuItem::class) ? ['menu' => self::menu($locale)] : []),
+            ...($lists(MenuItem::class) && $lists(Page::class) ? ['unlinkedPages' => self::unlinkedPages($locale)] : []),
+            ...($lists(HomeSection::class) ? ['homeSections' => self::homeSections($locale)] : []),
         ];
     }
 

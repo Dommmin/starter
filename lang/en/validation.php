@@ -176,6 +176,8 @@ return [
         'current_password' => 'current password',
         'verified' => 'email verification',
         'role' => 'role',
+        'permissions' => 'permissions',
+        'permissions.*' => 'permission',
         'action' => 'action',
         'force' => 'forced undo',
         'force.*' => 'forced entry',

@@ -17,6 +17,11 @@ class UserRepository implements AdminSearchSource
         return User::class;
     }
 
+    public function openAbility(): string
+    {
+        return 'update';
+    }
+
     /**
      * Accounts whose name or e-mail contains the term.
      */

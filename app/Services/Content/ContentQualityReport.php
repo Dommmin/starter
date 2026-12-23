@@ -10,6 +10,7 @@ use App\Enums\ContentIssueType;
 use App\Enums\HomeSectionType;
 use App\Enums\MediaStatus;
 use App\Enums\MenuItemType;
+use App\Enums\Permission;
 use App\Models\ArticleCta;
 use App\Models\ArticleTranslation;
 use App\Models\HomeSection;
@@ -17,6 +18,7 @@ use App\Models\MediaAsset;
 use App\Models\MenuItem;
 use App\Models\PageSection;
 use App\Models\PageTranslation;
+use App\Models\User;
 use App\Repositories\Media\MediaAssetRepository;
 use App\Services\Localization\LocalizationConfig;
 use Illuminate\Support\Str;
@@ -38,17 +40,36 @@ class ContentQualityReport
         private readonly LocalizationConfig $localization,
     ) {}
 
-    public function build(): ContentQualityData
+    /**
+     * The problems in the sections the viewer may list. The address of the
+     * editor is given only when the viewer may open it.
+     */
+    public function build(User $viewer): ContentQualityData
     {
         /** @var array<string, list<ContentIssueData>> $found */
         $found = [];
 
-        $this->translations(PageTranslation::query()->published()->with('page')->lazyById(200), 'admin.pages.edit', 'page_id', $found);
-        $this->translations(ArticleTranslation::query()->published()->lazyById(200), 'admin.articles.edit', 'article_id', $found);
-        $this->callsToAction($found);
-        $this->menuItems($found);
-        $this->portfolioProjects($found);
-        $this->images($found);
+        if ($viewer->hasPermission(Permission::PagesViewAny)) {
+            $this->translations(PageTranslation::query()->published()->with('page')->lazyById(200), 'admin.pages.edit', 'page_id', $viewer->hasPermission(Permission::PagesView), $found);
+        }
+
+        if ($viewer->hasPermission(Permission::ArticlesViewAny)) {
+            $opens = $viewer->hasPermission(Permission::ArticlesView);
+            $this->translations(ArticleTranslation::query()->published()->lazyById(200), 'admin.articles.edit', 'article_id', $opens, $found);
+            $this->callsToAction($opens, $found);
+        }
+
+        if ($viewer->hasPermission(Permission::MenuItemsViewAny)) {
+            $this->menuItems($viewer->hasPermission(Permission::MenuItemsView), $found);
+        }
+
+        if ($viewer->hasPermission(Permission::HomeSectionsViewAny)) {
+            $this->portfolioProjects($viewer->hasPermission(Permission::HomeSectionsView), $found);
+        }
+
+        if ($viewer->hasPermission(Permission::MediaAssetsViewAny)) {
+            $this->images($viewer->hasPermission(Permission::MediaAssetsView), $found);
+        }
 
         $issues = [];
         foreach (ContentIssueType::cases() as $type) {
@@ -65,12 +86,12 @@ class ContentQualityReport
      * @param  iterable<int, PageTranslation|ArticleTranslation>  $translations
      * @param  array<string, list<ContentIssueData>>  $found
      */
-    private function translations(iterable $translations, string $editRoute, string $parentKey, array &$found): void
+    private function translations(iterable $translations, string $editRoute, string $parentKey, bool $opens, array &$found): void
     {
         $titles = [];
 
         foreach ($translations as $translation) {
-            $editUrl = route($editRoute, (int) $translation->getAttribute($parentKey));
+            $editUrl = $opens ? route($editRoute, (int) $translation->getAttribute($parentKey)) : null;
             $add = function (ContentIssueType $type, ?string $detail = null) use (&$found, $translation, $editUrl, $parentKey): void {
                 $found[$type->value][] = new ContentIssueData(
                     id: implode(':', [$type->value, $parentKey, $translation->id, md5((string) $detail)]),
@@ -111,7 +132,7 @@ class ContentQualityReport
     /**
      * @param  array<string, list<ContentIssueData>>  $found
      */
-    private function callsToAction(array &$found): void
+    private function callsToAction(bool $opens, array &$found): void
     {
         $fallback = $this->localization->getPublicDefault();
 
@@ -122,7 +143,7 @@ class ContentQualityReport
                     'cta:'.$cta->id.':'.$locale,
                     $content['title'] ?: $cta->titleIn($locale, $fallback),
                     $locale,
-                    route('admin.article-ctas.edit', $cta),
+                    $opens ? route('admin.article-ctas.edit', $cta) : null,
                     $found,
                 );
             }
@@ -132,7 +153,7 @@ class ContentQualityReport
     /**
      * @param  array<string, list<ContentIssueData>>  $found
      */
-    private function menuItems(array &$found): void
+    private function menuItems(bool $opens, array &$found): void
     {
         foreach (MenuItem::query()->where('type', MenuItemType::External)->lazyById(200) as $item) {
             $this->typedAddress(
@@ -140,7 +161,7 @@ class ContentQualityReport
                 'menu:'.$item->id,
                 $item->label ?: (string) $item->url,
                 $item->locale,
-                route('admin.navigation.edit', $item),
+                $opens ? route('admin.navigation.edit', $item) : null,
                 $found,
             );
         }
@@ -149,7 +170,7 @@ class ContentQualityReport
     /**
      * @param  array<string, list<ContentIssueData>>  $found
      */
-    private function portfolioProjects(array &$found): void
+    private function portfolioProjects(bool $opens, array &$found): void
     {
         $sections = HomeSection::query()
             ->where('type', HomeSectionType::Portfolio)
@@ -166,7 +187,7 @@ class ContentQualityReport
                     'portfolio:'.$section->id.':'.$index,
                     $project->title,
                     $section->locale,
-                    route('admin.home-sections.edit', $section),
+                    $opens ? route('admin.home-sections.edit', $section) : null,
                     $found,
                 );
             }
@@ -176,7 +197,7 @@ class ContentQualityReport
     /**
      * @param  array<string, list<ContentIssueData>>  $found
      */
-    private function typedAddress(string $href, string $key, string $label, string $locale, string $editUrl, array &$found): void
+    private function typedAddress(string $href, string $key, string $label, string $locale, ?string $editUrl, array &$found): void
     {
         if (! $this->links->isBroken($href)) {
             return;
@@ -269,7 +290,7 @@ class ContentQualityReport
     /**
      * @param  array<string, list<ContentIssueData>>  $found
      */
-    private function images(array &$found): void
+    private function images(bool $opens, array &$found): void
     {
         $images = MediaAsset::query()
             ->where('status', MediaStatus::Clean)
@@ -283,7 +304,7 @@ class ContentQualityReport
                 type: ContentIssueType::MissingAltText,
                 label: $image->original_name,
                 locale: null,
-                editUrl: route('admin.media.edit', $image),
+                editUrl: $opens ? route('admin.media.edit', $image) : null,
             );
         }
     }

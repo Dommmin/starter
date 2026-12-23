@@ -83,9 +83,7 @@ export default function AdminLayout({
         }),
     );
 
-    const roleLabel = auth.user.role
-        ? t(`admin.users.role.${auth.user.role}`)
-        : undefined;
+    const roleLabel = auth.user.roleLabel ?? undefined;
 
     return (
         <AdminShell

@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 use App\Ai\Agents\ContactReplyAgent;
 use App\Enums\LeadStatus;
+use App\Enums\Permission;
+use App\Models\AuditLog;
 use App\Models\ContactMessage;
+use App\Models\Role;
 use App\Models\User;
+use App\Support\Assistant\TokenBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -91,3 +97,38 @@ it('returns 404 and sends nothing to the AI provider while reply drafts are unav
     'assistant disabled' => 'assistant.enabled',
     'feature disabled' => 'assistant.features.reply_draft',
 ]);
+
+it('refuses a reply draft without the right to change messages', function (): void {
+    config()->set('assistant.enabled', true);
+    config()->set('assistant.features.reply_draft', true);
+    config()->set('assistant.monthly_token_budget', 1_000);
+    config()->set('ai.default', 'openai');
+    config()->set('ai.providers.openai.key', 'test-key');
+    ContactReplyAgent::fake();
+
+    $role = Role::create(['name' => 'message reader']);
+    $role->syncPermissions([
+        Permission::PanelAccess->value,
+        Permission::ContactMessagesViewAny->value,
+        Permission::ContactMessagesView->value,
+    ]);
+    $user = User::factory()->create()->assignRole($role);
+    $message = ContactMessage::factory()->create();
+    $budget = app(TokenBudget::class)->key();
+
+    $this->actingAs($user)->get(route('admin.contact.show', $message))
+        ->assertInertia(fn (Assert $page) => $page->where('can.suggestReply', false));
+    $this->postJson(route('admin.assistant.contact-reply'), ['contact_message_id' => $message->id])
+        ->assertForbidden();
+    // The refusal does not tell which messages exist.
+    $this->postJson(route('admin.assistant.contact-reply'), ['contact_message_id' => $message->id + 1])
+        ->assertForbidden();
+
+    ContactReplyAgent::assertNeverPrompted();
+    expect(Cache::get($budget))->toBeNull()
+        ->and(AuditLog::query()->count())->toBe(0);
+
+    $role->givePermissionTo(Permission::ContactMessagesUpdate->value);
+    $this->actingAs($user->fresh())->get(route('admin.contact.show', $message))
+        ->assertInertia(fn (Assert $page) => $page->where('can.suggestReply', true));
+});

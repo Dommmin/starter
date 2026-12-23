@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Permission;
 use App\Models\AuditLog;
 use App\Models\LeadMagnet;
 use App\Models\LeadMagnetRequest;
@@ -7,6 +8,7 @@ use App\Models\MediaAsset;
 use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Models\Role;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -80,6 +82,28 @@ test('an editor and a viewer reach nothing and change nothing', function (string
         ->and($magnet->fresh()->slug)->not->toBe('changed')
         ->and(AuditLog::query()->count())->toBe(0);
 })->with(['editor', 'viewer']);
+
+test('deleting a material needs the right to delete in the newsletter', function () {
+    $magnet = LeadMagnet::factory()->create();
+    $role = Role::create(['name' => 'materials editor']);
+    $role->syncPermissions([Permission::PanelAccess->value, Permission::NewsletterViewAny->value, Permission::NewsletterUpdate->value]);
+    $user = User::factory()->create()->assignRole($role);
+
+    $this->actingAs($user)->get(route('admin.lead-magnets.edit', $magnet))
+        ->assertInertia(fn (Assert $page) => $page->where('canDelete', false));
+    $this->delete(route('admin.lead-magnets.destroy', $magnet))->assertForbidden();
+
+    expect(LeadMagnet::query()->whereKey($magnet->id)->exists())->toBeTrue()
+        ->and(MediaAsset::query()->whereKey($magnet->media_asset_id)->exists())->toBeTrue()
+        ->and(AuditLog::query()->count())->toBe(0);
+
+    $role->givePermissionTo(Permission::NewsletterDelete->value);
+    $this->actingAs($user->fresh())->get(route('admin.lead-magnets.edit', $magnet))
+        ->assertInertia(fn (Assert $page) => $page->where('canDelete', true));
+    $this->delete(route('admin.lead-magnets.destroy', $magnet))->assertRedirect(route('admin.lead-magnets.index'));
+
+    expect(LeadMagnet::query()->count())->toBe(0);
+});
 
 test('a switched off module hides the panel', function () {
     config(['modules.lead_magnets' => false]);

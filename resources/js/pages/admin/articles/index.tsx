@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { SavedViewsMenu } from '@/components/admin/saved-views-menu';
 import {
@@ -45,6 +45,9 @@ export default function AdminArticlesIndex() {
         locales.available.find((locale) => locale.code === code)?.native ??
         code;
 
+    /** A published record opens read-only without the right to publish. */
+    const canEdit = (row: ArticleRow) =>
+        can.update && (can.publish || !row.hasPublished);
     const rowTitle = (row: ArticleRow) =>
         row.title || t('admin.articles.untitled');
 
@@ -222,8 +225,10 @@ export default function AdminArticlesIndex() {
                     items: (row) => [
                         {
                             id: 'edit',
-                            label: t('admin.articles.actionEdit'),
-                            icon: Pencil,
+                            label: canEdit(row)
+                                ? t('admin.articles.actionEdit')
+                                : t('admin.articles.actionView'),
+                            icon: canEdit(row) ? Pencil : Eye,
                             onSelect: () =>
                                 router.visit(articlesEdit.url(row.id)),
                         },

@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools\Chat\Concerns;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
@@ -17,13 +18,16 @@ trait ValidatesChatInput
 {
     /**
      * The rules of the panel forms read their input from a request; this is
-     * the request holding the arguments of the tool.
+     * the request of the message author holding the arguments of the tool.
      *
      * @param  array<string, mixed>  $input
      */
     protected function ruleRequest(array $input): FormRequest
     {
-        return FormRequest::create('/', 'POST', $input);
+        $request = FormRequest::create('/', 'POST', $input);
+        $request->setUserResolver(fn (): User => $this->context->user);
+
+        return $request;
     }
 
     /**

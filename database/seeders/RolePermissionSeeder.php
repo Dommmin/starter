@@ -4,10 +4,10 @@ namespace Database\Seeders;
 
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Support\Permissions\GeneratedPermissions;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission as PermissionModel;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**

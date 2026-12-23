@@ -10,6 +10,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { destroy, test, update } from '@/routes/admin/system/sms';
 
@@ -31,7 +32,6 @@ export type SmsSettingsPanelProps = {
 export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<SmsSettingsValues>({
         api_token: '',
         sender_name: sms.senderName ?? '',
@@ -39,12 +39,12 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
     const testForm = useForm<{ phone: string }>({ phone: '' });
     const stored = sms.hasToken || sms.senderName !== null;
 
+    useVisitSuccess(update(), () => form.setData('api_token', ''));
+    useVisitSuccess(destroy(), () => form.setData('sender_name', ''));
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('api_token'),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     function sendTest(event: FormEvent<HTMLFormElement>) {
@@ -53,15 +53,10 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
     }
 
     function remove() {
-        router.delete(destroy.url(), {
-            preserveScroll: true,
-            onStart: () => setIsRemoving(true),
-            onSuccess: () => form.setData('sender_name', ''),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
+        router.delete(destroy.url(), { preserveScroll: true });
     }
 
     return (
@@ -84,22 +79,26 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
 
             <form onSubmit={submit} noValidate>
                 <Stack gap="default">
-                    <PasswordField
-                        name="api_token"
-                        label={t('admin.sms.token')}
-                        value={form.data.api_token}
-                        onChange={(value) => form.setData('api_token', value)}
-                        description={
-                            sms.hasToken
-                                ? t('admin.sms.tokenHint')
-                                : t('admin.sms.tokenRequiredHint')
-                        }
-                        error={form.errors.api_token}
-                        required={!sms.hasToken}
-                        autoComplete="off"
-                        showPasswordLabel={t('auth.passwordField.show')}
-                        hidePasswordLabel={t('auth.passwordField.hide')}
-                    />
+                    {sms.canUpdate && (
+                        <PasswordField
+                            name="api_token"
+                            label={t('admin.sms.token')}
+                            value={form.data.api_token}
+                            onChange={(value) =>
+                                form.setData('api_token', value)
+                            }
+                            description={
+                                sms.hasToken
+                                    ? t('admin.sms.tokenHint')
+                                    : t('admin.sms.tokenRequiredHint')
+                            }
+                            error={form.errors.api_token}
+                            required={!sms.hasToken}
+                            autoComplete="off"
+                            showPasswordLabel={t('auth.passwordField.show')}
+                            hidePasswordLabel={t('auth.passwordField.hide')}
+                        />
+                    )}
                     <TextField
                         name="sender_name"
                         label={t('admin.sms.sender')}
@@ -107,54 +106,61 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
                         onChange={(value) => form.setData('sender_name', value)}
                         description={t('admin.sms.senderHint')}
                         error={form.errors.sender_name}
+                        readOnly={!sms.canUpdate}
                         autoComplete="off"
                     />
-                    <FormActions align={stored ? 'between' : 'end'}>
-                        {stored && (
+                    {sms.canUpdate && (
+                        <FormActions align={stored ? 'between' : 'end'}>
+                            {stored && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setConfirmOpen(true)}
+                                >
+                                    {t('admin.sms.remove')}
+                                </Button>
+                            )}
                             <Button
-                                variant="outline"
-                                onClick={() => setConfirmOpen(true)}
+                                type="submit"
+                                isPending={form.processing}
+                                disabled={form.processing}
                             >
-                                {t('admin.sms.remove')}
+                                {t('admin.sms.save')}
                             </Button>
-                        )}
-                        <Button
-                            type="submit"
-                            isPending={form.processing}
-                            disabled={form.processing}
-                        >
-                            {t('admin.sms.save')}
-                        </Button>
-                    </FormActions>
+                        </FormActions>
+                    )}
                 </Stack>
             </form>
 
-            <form onSubmit={sendTest} noValidate>
-                <Stack gap="default">
-                    <TextField
-                        name="phone"
-                        label={t('admin.sms.testPhone')}
-                        value={testForm.data.phone}
-                        onChange={(value) => testForm.setData('phone', value)}
-                        description={t('admin.sms.testPhoneHint')}
-                        error={testForm.errors.phone}
-                        autoComplete="off"
-                    />
-                    <FormActions align="end">
-                        <Button
-                            type="submit"
-                            variant="outline"
-                            isPending={testForm.processing}
-                            disabled={
-                                testForm.processing ||
-                                (sms.live && !sms.hasToken)
+            {sms.canUpdate && (
+                <form onSubmit={sendTest} noValidate>
+                    <Stack gap="default">
+                        <TextField
+                            name="phone"
+                            label={t('admin.sms.testPhone')}
+                            value={testForm.data.phone}
+                            onChange={(value) =>
+                                testForm.setData('phone', value)
                             }
-                        >
-                            {t('admin.sms.testSend')}
-                        </Button>
-                    </FormActions>
-                </Stack>
-            </form>
+                            description={t('admin.sms.testPhoneHint')}
+                            error={testForm.errors.phone}
+                            autoComplete="off"
+                        />
+                        <FormActions align="end">
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                isPending={testForm.processing}
+                                disabled={
+                                    testForm.processing ||
+                                    (sms.live && !sms.hasToken)
+                                }
+                            >
+                                {t('admin.sms.testSend')}
+                            </Button>
+                        </FormActions>
+                    </Stack>
+                </form>
+            )}
 
             <ConfirmDialog
                 open={confirmOpen}
@@ -166,7 +172,6 @@ export function SmsSettingsPanel({ sms }: SmsSettingsPanelProps) {
                 closeLabel={t('admin.sms.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </DisclosureCard>
     );

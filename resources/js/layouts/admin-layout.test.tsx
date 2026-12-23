@@ -10,7 +10,6 @@ import {
     vi,
 } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
-import type { UserRole } from '@/types/auth';
 import AdminLayout from './admin-layout';
 
 const page: { url: string; props: Record<string, unknown> } = {
@@ -120,12 +119,12 @@ const adminMenu = {
 async function render(
     url: string,
     props: Record<string, unknown> = { adminMenu },
-    role: UserRole | null = 'admin',
+    roleLabel: string | null = 'Administrator',
 ): Promise<HTMLElement> {
     page.url = url;
     page.props = {
         auth: {
-            user: { name: 'Anna', email: 'anna@example.test', role },
+            user: { name: 'Anna', email: 'anna@example.test', roleLabel },
         },
         ...props,
     };
@@ -241,22 +240,19 @@ describe('AdminLayout', () => {
         expect(sidebar.querySelector('[aria-current="page"]')).toBeNull();
     });
 
-    it.each(['admin', 'editor', 'viewer'] as const)(
-        'names the %s role in the user menu',
-        async (role) => {
-            await render('/admin', { adminMenu }, role);
+    it('names the role in the user menu as the server labels it', async () => {
+        await render('/admin', { adminMenu }, 'Sklep');
 
-            expect(document.querySelector('header')?.textContent).toContain(
-                `admin.users.role.${role}`,
-            );
-        },
-    );
+        expect(document.querySelector('header')?.textContent).toContain(
+            'Sklep',
+        );
+    });
 
     it('shows no role label to an account without a role', async () => {
         await render('/admin', { adminMenu }, null);
 
-        expect(document.querySelector('header')?.textContent).not.toContain(
-            'admin.users.role',
-        );
+        const header = document.querySelector('header')?.textContent;
+        expect(header).not.toContain('admin.users.role');
+        expect(header).not.toContain('Administrator');
     });
 });

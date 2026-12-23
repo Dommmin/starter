@@ -906,7 +906,7 @@ test('allowed badge tones match the Badge primitive', function () {
 test('the reserved names cover the starter models and the navigation modules', function (string $name) {
     expect(fn () => ResourceBlueprint::parse($name, 'name:string'))
         ->toThrow(InvalidArgumentException::class, "Resource name [{$name}] is reserved.");
-})->with(['Menu', 'MenuItem', 'Navigation', 'HomeSection', 'SiteSetting', 'Article', 'AuditLog', 'ContactMessage', 'Faq']);
+})->with(['Menu', 'MenuItem', 'Navigation', 'HomeSection', 'SiteSetting', 'Article', 'AuditLog', 'ContactMessage', 'Faq', 'Role', 'System']);
 
 test('an unknown operation is rejected before planning', function () {
     $before = sandboxSnapshot($this->files, $this->sandbox);

@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { SavedViewsMenu } from '@/components/admin/saved-views-menu';
 import {
@@ -189,8 +189,10 @@ export default function AdminFaqsIndex() {
                     items: (row) => [
                         {
                             id: 'edit',
-                            label: t('admin.faqs.actionEdit'),
-                            icon: Pencil,
+                            label: can.update
+                                ? t('admin.faqs.actionEdit')
+                                : t('admin.faqs.actionView'),
+                            icon: can.update ? Pencil : Eye,
                             onSelect: () => router.visit(edit.url(row.id)),
                         },
                         ...(can.duplicate

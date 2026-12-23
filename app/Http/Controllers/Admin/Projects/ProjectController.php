@@ -24,8 +24,9 @@ use App\Http\Requests\Admin\Projects\ReorderProjectsRequest;
 use App\Http\Requests\Admin\Projects\StoreProjectRequest;
 use App\Http\Requests\Admin\Projects\UpdateProjectRequest;
 use App\Models\Project;
-use App\Models\Service;
+use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +113,10 @@ class ProjectController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.projects.created')]);
 
-        return to_route('admin.projects.edit', $project);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $request->user()?->can('update', $project)
+            ? to_route('admin.projects.edit', $project)
+            : to_route('admin.projects.index');
     }
 
     /**
@@ -171,7 +175,7 @@ class ProjectController extends Controller
 
     private function editor(Request $request, ProjectFormData $form, ?Project $project): ProjectEditorData
     {
-        [$servicesOptions, $servicesOptionsTruncated] = $this->servicesOptions();
+        [$servicesOptions, $servicesOptionsTruncated] = $this->servicesOptions($request->user(), $project);
 
         return new ProjectEditorData(
             project: $form,
@@ -203,9 +207,12 @@ class ProjectController extends Controller
      *
      * @return array{0: list<RecordOptionData>, 1: bool} The options and whether the list was truncated.
      */
-    private function servicesOptions(): array
+    private function servicesOptions(?User $user, ?Project $project): array
     {
-        $records = Service::query()
+        $selected = $project === null ? [] : array_values($project->services->modelKeys());
+        $editable = $project === null || ($user?->can('update', $project) ?? false);
+
+        $records = OfferedTargets::services($user, $selected, $editable)->query()
             ->orderBy('name')
             ->orderBy('id')
             ->limit(RecordOptionData::LIMIT + 1)

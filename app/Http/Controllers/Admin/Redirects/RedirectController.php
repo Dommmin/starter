@@ -81,7 +81,10 @@ class RedirectController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.redirects.created')]);
 
-        return to_route('admin.redirects.edit', $redirect);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $this->user($request)->can('update', $redirect)
+            ? to_route('admin.redirects.edit', $redirect)
+            : to_route('admin.redirects.index');
     }
 
     /**

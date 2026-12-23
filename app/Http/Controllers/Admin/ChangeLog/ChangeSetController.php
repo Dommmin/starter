@@ -44,9 +44,9 @@ class ChangeSetController extends Controller
      */
     public function show(Request $request, ChangeSet $changeSet): ChangeSetData
     {
-        $this->authorized($request, 'view', $changeSet);
+        $user = $this->authorized($request, 'view', $changeSet);
 
-        return ChangeSetData::fromSet($changeSet);
+        return ChangeSetData::fromSet($changeSet, $user);
     }
 
     /**

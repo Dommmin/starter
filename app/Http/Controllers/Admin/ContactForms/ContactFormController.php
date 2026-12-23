@@ -62,7 +62,10 @@ class ContactFormController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.contactForms.created')]);
 
-        return to_route('admin.contact-forms.edit', $form);
+        // Without the right to edit, the edit screen would refuse the author.
+        return $user->can('update', $form)
+            ? to_route('admin.contact-forms.edit', $form)
+            : to_route('admin.contact-forms.index');
     }
 
     public function edit(Request $request, ContactForm $contactForm, ShareRecordHistory $recordHistory): Response

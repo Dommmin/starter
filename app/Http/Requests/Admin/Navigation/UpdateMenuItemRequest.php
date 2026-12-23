@@ -37,9 +37,11 @@ class UpdateMenuItemRequest extends FormRequest
      */
     public function rules(): array
     {
+        $menuItem = $this->route('menuItem');
+
         return [
             'updated_at' => ['required', 'string', 'date'],
-            ...MenuItemInputRules::rules($this),
+            ...MenuItemInputRules::rules($this, $menuItem instanceof MenuItem ? $menuItem : null),
         ];
     }
 

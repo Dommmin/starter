@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\Quality\ContentQualityController;
 use App\Http\Controllers\Admin\Quality\SeoAuditController;
 use App\Http\Controllers\Admin\Redirects\NotFoundLogController;
 use App\Http\Controllers\Admin\Redirects\RedirectController;
+use App\Http\Controllers\Admin\Roles\RoleController;
 use App\Http\Controllers\Admin\SavedViews\SavedListViewController;
 use App\Http\Controllers\Admin\Search\AdminSearchController;
 use App\Http\Controllers\Admin\Search\ContentLinkSearchController;
@@ -75,6 +76,7 @@ use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Redirect;
+use App\Models\Role;
 use App\Models\Service;
 use App\Models\SiteSetting;
 use App\Models\Tag;
@@ -143,7 +145,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->can('view', SiteSetting::class);
         Route::get('/system/export', ContentExportController::class)
             ->name('system.export')
-            ->can('update', SiteSetting::class)
+            ->can('exportContent', SiteSetting::class)
             ->middleware(['password.confirm', 'throttle:5,1']);
         Route::put('/system/publication', [SitePublicationController::class, 'update'])
             ->name('system.publication.update')
@@ -223,6 +225,30 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
             ->name('users.destroy')
             ->can('delete', 'user')
             ->middleware('password.confirm');
+        Route::get('/roles', [RoleController::class, 'index'])
+            ->name('roles.index')
+            ->can('viewAny', Role::class);
+        Route::get('/roles/create', [RoleController::class, 'create'])
+            ->name('roles.create')
+            ->can('create', Role::class);
+        Route::post('/roles', [RoleController::class, 'store'])
+            ->name('roles.store')
+            ->can('create', Role::class)
+            ->middleware('password.confirm');
+        Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])
+            ->name('roles.edit')
+            ->whereNumber('role')
+            ->can('view', 'role');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])
+            ->name('roles.update')
+            ->whereNumber('role')
+            ->can('update', 'role')
+            ->middleware('password.confirm');
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+            ->name('roles.destroy')
+            ->whereNumber('role')
+            ->can('delete', 'role')
+            ->middleware('password.confirm');
         Route::get('/audit', [AuditLogController::class, 'index'])
             ->name('audit.index')
             ->can('viewAny', AuditLog::class);
@@ -287,15 +313,18 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::put('/pages/{page}/sections/{pageSection}', [PageSectionController::class, 'update'])
             ->whereNumber('pageSection')
             ->name('pages.sections.update')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('update', ['pageSection', 'page']);
         Route::patch('/pages/{page}/sections/{pageSection}/visibility', [PageSectionController::class, 'visibility'])
             ->whereNumber('pageSection')
             ->name('pages.sections.visibility')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::delete('/pages/{page}/sections/{pageSection}', [PageSectionController::class, 'destroy'])
             ->whereNumber('pageSection')
             ->name('pages.sections.destroy')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::get('/pages/{page}/revisions/{revision}', [ContentRevisionController::class, 'pageChanges'])
             ->whereNumber('revision')
             ->name('pages.revisions.show')
@@ -303,7 +332,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/pages/{page}/revisions/{revision}/restore', [ContentRevisionController::class, 'page'])
             ->whereNumber('revision')
             ->name('pages.revisions.restore')
-            ->can('update', 'page');
+            ->can('updateContent', 'page');
         Route::post('/pages/{page}/preview-links', [ContentPreviewLinkController::class, 'storeForPage'])
             ->name('pages.preview-links.store')
             ->can('update', 'page')
@@ -315,18 +344,21 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/pages/{page}/sections/{pageSection}/share', [ContentBlockController::class, 'share'])
             ->whereNumber('pageSection')
             ->name('pages.sections.share')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::post('/pages/{page}/sections/{pageSection}/detach', [ContentBlockController::class, 'detach'])
             ->whereNumber('pageSection')
             ->name('pages.sections.detach')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::post('/pages/{page}/blocks', [ContentBlockController::class, 'insert'])
             ->name('pages.blocks.insert')
             ->can('update', 'page');
         Route::delete('/pages/{page}/blocks/{contentBlock}', [ContentBlockController::class, 'destroy'])
             ->whereNumber('contentBlock')
             ->name('pages.blocks.destroy')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('delete', 'contentBlock');
         Route::post('/pages/{page}/duplicate', [PageController::class, 'duplicate'])
             ->name('pages.duplicate')
             ->can('duplicate', 'page');
@@ -360,7 +392,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/articles/{article}/revisions/{revision}/restore', [ContentRevisionController::class, 'article'])
             ->whereNumber('revision')
             ->name('articles.revisions.restore')
-            ->can('update', 'article');
+            ->can('updateContent', 'article');
         Route::post('/articles/{article}/preview-links', [ContentPreviewLinkController::class, 'storeForArticle'])
             ->name('articles.preview-links.store')
             ->can('update', 'article')
@@ -403,7 +435,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
 
         Route::get('/trash', [TrashController::class, 'index'])
             ->name('trash.index')
-            ->can('viewTrashed', Page::class);
+            ->can('view-trash');
         Route::put('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])
             ->whereIn('type', ['pages', 'articles'])
             ->whereNumber('id')
@@ -699,7 +731,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/redirects/not-found/{notFoundLog}', [NotFoundLogController::class, 'destroy'])
             ->whereNumber('notFoundLog')
             ->name('redirects.not-found.destroy')
-            ->can('viewAny', Redirect::class);
+            ->can('dismissNotFound', Redirect::class);
         Route::delete('/redirects', [RedirectController::class, 'destroyMany'])
             ->name('redirects.destroy-many')
             ->can('viewAny', Redirect::class);

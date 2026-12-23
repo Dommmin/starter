@@ -19,6 +19,7 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\PublishedContent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -146,7 +147,7 @@ final class SavePageDraftTool implements Tool
             },
         );
 
-        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic strony.', $arguments));
+        return $this->saved($page, $this->withUnverifiedWarning($this->context, 'Zapisano nowy szkic strony.', $arguments));
     }
 
     /**
@@ -168,7 +169,7 @@ final class SavePageDraftTool implements Tool
             return $this->refused($elsewhere);
         }
 
-        return $this->isPublished($page)
+        return PublishedContent::has($page)
             ? $this->changeWorkingCopy($page, $arguments)
             : $this->changeDraft($page, $arguments);
     }
@@ -192,7 +193,7 @@ final class SavePageDraftTool implements Tool
 
         app(ChangeRecorder::class)->update($this->context->set, $page, fn (): Page => $this->write($page, $input, $arguments));
 
-        return $this->saved($page, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments, $existing));
+        return $this->saved($page, $this->withUnverifiedWarning($this->context, 'Zapisano zmiany szkicu strony.', $arguments, $existing));
     }
 
     /**
@@ -238,7 +239,7 @@ final class SavePageDraftTool implements Tool
             },
         );
 
-        return $this->saved($copy, 'admin.pages.edit', $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments, $existing));
+        return $this->saved($copy, $this->withUnverifiedWarning($this->context, "Zapisano kopię roboczą strony #{$page->id}; wersja na żywo bez zmian.", $arguments, $existing));
     }
 
     /**
@@ -301,7 +302,7 @@ final class SavePageDraftTool implements Tool
                 ...($locale === $this->context->locale && $intro !== '' ? ['description' => $intro] : []),
             ];
 
-            if (($error = $this->firstError(['content' => $content], app(HomeSectionContentRules::class)->rules(HomeSectionType::Contact, $locale))) !== null) {
+            if (($error = $this->firstError(['content' => $content], app(HomeSectionContentRules::class)->rules(HomeSectionType::Contact, $locale, $this->context->user, $current))) !== null) {
                 throw ValidationException::withMessages(['form_intro' => $error]);
             }
 
@@ -447,14 +448,6 @@ final class SavePageDraftTool implements Tool
         return $page->translations()
             ->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)
             ->where('slug', $slug)
-            ->exists();
-    }
-
-    private function isPublished(Page $page): bool
-    {
-        return $page->translations()
-            ->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)
-            ->where('status', PublicationStatus::Published->value)
             ->exists();
     }
 

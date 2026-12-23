@@ -10,15 +10,15 @@ use Illuminate\Validation\Rule;
 class UpdatePageRequest extends FormRequest
 {
     /**
-     * The route checks `update`; publishing any translation additionally
-     * requires the `publish` ability.
+     * The route checks `update`; publishing any translation and changing a
+     * published page, also back to a draft, additionally require `publish`.
      */
     public function authorize(): bool
     {
         $user = $this->user();
         $page = $this->route('page');
 
-        if ($user === null || ! $page instanceof Page || ! $user->can('update', $page)) {
+        if ($user === null || ! $page instanceof Page || ! $user->can('updateContent', $page)) {
             return false;
         }
 

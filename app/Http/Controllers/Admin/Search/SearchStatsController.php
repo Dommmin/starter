@@ -29,7 +29,7 @@ class SearchStatsController extends Controller
         return Inertia::render('admin/search/index', [
             'connection' => new SearchConnectionData(
                 connected: $setting !== null,
-                siteUrl: $setting?->site_url,
+                siteUrl: $user->can('view', SiteSetting::class) ? $setting?->site_url : null,
                 clientEmail: $canManage ? $setting?->client_email : null,
                 canManage: $canManage,
                 suggestedSiteUrl: 'sc-domain:'.(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'example.com'),

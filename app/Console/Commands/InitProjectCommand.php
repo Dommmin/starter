@@ -138,7 +138,7 @@ class InitProjectCommand extends Command
         $administrator = $existingAdministrator;
 
         if ($administrator === null) {
-            $administrator = $createUser->handle(null, (string) $input['admin_name'], (string) $input['admin_email'], UserRole::Admin);
+            $administrator = $createUser->handle(null, (string) $input['admin_name'], (string) $input['admin_email'], UserRole::Admin->value);
             $this->info(sprintf('Administrator created. Invitation queued for %s.', $administrator->email));
         } else {
             $this->line('Administrator: an administrator account already exists — skipped.');

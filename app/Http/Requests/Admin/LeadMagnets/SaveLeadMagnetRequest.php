@@ -7,6 +7,7 @@ use App\Models\LeadMagnet;
 use App\Models\MediaAsset;
 use App\Models\PageTranslation;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -58,6 +59,7 @@ class SaveLeadMagnetRequest extends FormRequest
                 Rule::exists('media_assets', 'id')->where(
                     fn (Builder $query): Builder => $query->whereNotIn('mime', MediaAsset::IMAGE_MIMES),
                 ),
+                OfferedTargets::media($this->user(), $magnet instanceof LeadMagnet ? array_filter([$magnet->media_asset_id]) : [])->rule(),
             ],
             'cover_media_id' => [
                 'nullable',
@@ -65,6 +67,7 @@ class SaveLeadMagnetRequest extends FormRequest
                 Rule::exists('media_assets', 'id')->where(
                     fn (Builder $query): Builder => $query->whereIn('mime', MediaAsset::IMAGE_MIMES),
                 ),
+                OfferedTargets::media($this->user(), $magnet instanceof LeadMagnet ? array_filter([$magnet->cover_media_id]) : [])->rule(),
             ],
             'enabled' => ['required', 'boolean'],
         ];

@@ -131,7 +131,7 @@ final class ListContentTool implements Tool
     {
         $query = Page::query()->with(['translations' => fn ($translations) => $translations->select(['id', 'page_id', 'locale', 'title', 'status'])]);
 
-        if ($this->context->user->can('viewTrashed', Page::class)) {
+        if ($this->context->authorize('viewTrashed', Page::class) === null) {
             $query->withTrashed();
         }
 
@@ -148,7 +148,7 @@ final class ListContentTool implements Tool
     {
         $query = Article::query()->with(['translations' => fn ($translations) => $translations->select(['id', 'article_id', 'locale', 'title', 'status'])]);
 
-        if ($this->context->user->can('viewTrashed', Article::class)) {
+        if ($this->context->authorize('viewTrashed', Article::class) === null) {
             $query->withTrashed();
         }
 

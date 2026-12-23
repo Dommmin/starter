@@ -5,6 +5,7 @@ namespace App\Data\ChangeLog;
 use App\Actions\Content\ApplySnapshot;
 use App\Enums\ChangeOperation;
 use App\Models\ChangeEntry;
+use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
 use App\Support\Assistant\SiteSettingsProposal;
 use App\Support\Audit\AuditSubjectLinks;
@@ -24,6 +25,7 @@ class ChangeEntryData extends Data
      * @param  string  $title  Title of the record after the step, or `<type> #<id>` when no title is stored.
      * @param  list<string>  $changedFields  Flattened keys the step changed; empty after pruning.
      * @param  bool  $pruned  True when retention removed the stored states; such a step cannot be undone.
+     * @param  string|null  $editUrl  Null when the record is gone or the viewer may not open it.
      * @param  list<array{field: string, before: string|null, after: string|null}>  $settingsChanges  Site settings steps only: the values the proposal changes, for the allowlisted keys. Other steps never expose their stored states.
      */
     public function __construct(
@@ -40,7 +42,7 @@ class ChangeEntryData extends Data
         public array $settingsChanges = [],
     ) {}
 
-    public static function fromEntry(ChangeEntry $entry): self
+    public static function fromEntry(ChangeEntry $entry, User $viewer): self
     {
         $type = AuditSubjectLinks::isSiteSettings($entry->subject_type)
             ? AuditSubjectLinks::SITE_SETTINGS
@@ -56,7 +58,7 @@ class ChangeEntryData extends Data
             changedFields: ApplySnapshot::changedFields($entry->before ?? [], $entry->after ?? []),
             undoneAt: $entry->undone_at?->toIso8601String(),
             pruned: $entry->pruned_at !== null,
-            editUrl: AuditSubjectLinks::urlFor($entry->subject_type, $entry->subject_id),
+            editUrl: AuditSubjectLinks::urlFor($entry->subject_type, $entry->subject_id, $viewer),
             settingsChanges: $type === AuditSubjectLinks::SITE_SETTINGS ? self::settingsChanges($entry) : [],
         );
     }

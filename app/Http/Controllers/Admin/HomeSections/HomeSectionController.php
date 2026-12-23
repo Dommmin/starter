@@ -28,11 +28,12 @@ use App\Http\Requests\Admin\HomeSections\UpdateHomeSectionRequest;
 use App\Models\ContactForm;
 use App\Models\HomeSection;
 use App\Models\User;
-use App\Repositories\Contact\ContactFormRepository;
 use App\Repositories\Content\PageRepository;
 use App\Repositories\Home\HomeSectionRepository;
 use App\Services\Home\HomeLinkResolver;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\HomeSectionTargets;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -81,8 +82,11 @@ class HomeSectionController extends Controller
         $recordHistory->handle($request->user(), $homeSection);
         $revisions->handle($request->user(), $homeSection);
 
+        $can = $this->abilities($request, $homeSection);
+        $selected = HomeSectionTargets::selected($homeSection->content);
+
         $pages = [];
-        foreach ($this->pages->publishedInLocale($homeSection->locale) as $pageId => $translation) {
+        foreach ($this->pages->publishedInLocale($homeSection->locale, $can->update ? null : $selected->pageIds) as $pageId => $translation) {
             $pages[] = new HomePageOptionData(id: $pageId, title: $translation->title);
         }
 
@@ -98,15 +102,15 @@ class HomeSectionController extends Controller
             ),
             linkTargets: $this->links->availableTargets(),
             pages: $pages,
-            can: $this->abilities($request, $homeSection),
-            contactForms: array_values(app(ContactFormRepository::class)->all()->map(
+            can: $can,
+            contactForms: array_values(OfferedTargets::contactForms($selected->formKeys, $can->update)->query()->orderBy('key')->get()->map(
                 fn (ContactForm $form): HomeContactFormOptionData => new HomeContactFormOptionData(
                     key: $form->key,
                     title: $form->titleIn($homeSection->locale, $this->localization->getPublicFallback()),
                 ),
             )->all()),
-            projects: $homeSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($homeSection->locale) : [],
-            services: $homeSection->type === HomeSectionType::Pricing ? $serviceOptions->handle($homeSection->locale) : [],
+            projects: $homeSection->type === HomeSectionType::Portfolio ? $projectOptions->handle($homeSection->locale, OfferedTargets::projects($request->user(), $selected->projectIds, $can->update)) : [],
+            services: $homeSection->type === HomeSectionType::Pricing ? $serviceOptions->handle($homeSection->locale, OfferedTargets::services($request->user(), $selected->serviceIds, $can->update)) : [],
         ));
     }
 
@@ -161,6 +165,9 @@ class HomeSectionController extends Controller
         $user = $request->user();
 
         return new HomeSectionAbilitiesData(
+            view: $section !== null
+                ? ($user?->can('view', $section) ?? false)
+                : ($user?->hasPermission(Permission::HomeSectionsView) ?? false),
             update: $section !== null
                 ? ($user?->can('update', $section) ?? false)
                 : ($user?->hasPermission(Permission::HomeSectionsUpdate) ?? false),

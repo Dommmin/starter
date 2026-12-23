@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\Content\PublishedContent;
 
 /**
  * Content pages are edited and published by admins and editors; a viewer
@@ -45,6 +46,17 @@ class PagePolicy
     public function update(User $user, Page $page): bool
     {
         return $user->hasPermission(Permission::PagesUpdate);
+    }
+
+    /**
+     * Determine whether the user can change what the page shows: on a draft
+     * with `update`, on a published page with `publish` as well. Sections
+     * belong to one language, so only its translation counts for them.
+     */
+    public function updateContent(User $user, Page $page, ?string $locale = null): bool
+    {
+        return $this->update($user, $page)
+            && ($this->publish($user) || ! PublishedContent::has($page, $locale));
     }
 
     /**

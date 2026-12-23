@@ -17,6 +17,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { destroy, index, store } from '@/routes/api-tokens';
@@ -35,10 +36,12 @@ export default function ApiTokens({
     const { t, formatDate } = useTranslation();
     const form = useForm({ name: '', days: '90', publish: false });
     const [createdToken, setCreatedToken] = useState<string | null>(null);
+    // Kept after the question closes: the success below needs its address.
     const [revoking, setRevoking] = useState<Props['tokens'][number] | null>(
         null,
     );
-    const [isRevoking, setIsRevoking] = useState(false);
+    const [asking, setAsking] = useState(false);
+    useVisitSuccess(destroy(revoking?.id ?? 0), () => setCreatedToken(null));
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -68,15 +71,10 @@ export default function ApiTokens({
     };
 
     const revoke = (id: number) => {
-        router.delete(destroy(id), {
-            preserveScroll: true,
-            onStart: () => setIsRevoking(true),
-            onFinish: () => setIsRevoking(false),
-            onSuccess: () => {
-                setRevoking(null);
-                setCreatedToken(null);
-            },
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setAsking(false);
+        router.delete(destroy(id), { preserveScroll: true });
     };
 
     const date = (value: string) => formatDate(value, { dateStyle: 'medium' });
@@ -243,7 +241,10 @@ export default function ApiTokens({
                                 end: (
                                     <Button
                                         variant="outline"
-                                        onClick={() => setRevoking(token)}
+                                        onClick={() => {
+                                            setRevoking(token);
+                                            setAsking(true);
+                                        }}
                                     >
                                         {t('settings.apiTokens.revoke')}
                                     </Button>
@@ -255,8 +256,8 @@ export default function ApiTokens({
             </Stack>
 
             <ConfirmDialog
-                open={revoking !== null}
-                onOpenChange={(open) => !open && setRevoking(null)}
+                open={asking}
+                onOpenChange={setAsking}
                 tone="destructive"
                 title={t('settings.apiTokens.revokeTitle')}
                 description={t('settings.apiTokens.revokeDescription', {
@@ -266,7 +267,6 @@ export default function ApiTokens({
                 cancelLabel={t('settings.apiTokens.cancel')}
                 closeLabel={t('actions.close')}
                 onConfirm={() => revoking && revoke(revoking.id)}
-                isPending={isRevoking}
             />
         </>
     );

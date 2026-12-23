@@ -12,7 +12,7 @@ class RevisionListItemData extends Data
     /**
      * @param  list<string>  $titles  One "locale: title" per stored language.
      * @param  string  $showUrl  Address of the comparison of this version with the saved content.
-     * @param  string  $restoreUrl  Address that puts this version back on the record.
+     * @param  string|null  $restoreUrl  Address that puts this version back on the record; null when the account may not restore it.
      */
     public function __construct(
         public int $id,
@@ -20,10 +20,10 @@ class RevisionListItemData extends Data
         public ?string $authorName,
         public array $titles,
         public string $showUrl,
-        public string $restoreUrl,
+        public ?string $restoreUrl,
     ) {}
 
-    public static function fromRevision(ContentRevision $revision, string $showUrl, string $restoreUrl): self
+    public static function fromRevision(ContentRevision $revision, string $showUrl, ?string $restoreUrl): self
     {
         return new self(
             id: $revision->id,

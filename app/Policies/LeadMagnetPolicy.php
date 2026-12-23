@@ -2,13 +2,16 @@
 
 namespace App\Policies;
 
+use App\Enums\Module;
+use App\Enums\Permission;
 use App\Models\LeadMagnet;
 use App\Models\User;
 
 /**
  * Materials are part of the newsletter: reading them takes the right to see
- * the subscribers, changing them the right to change the newsletter
- * settings. A disabled newsletter module denies everything.
+ * the subscribers, adding and changing them the right to change the
+ * newsletter settings, deleting one `newsletter.delete`. A disabled
+ * newsletter module denies everything.
  */
 class LeadMagnetPolicy
 {
@@ -36,6 +39,6 @@ class LeadMagnetPolicy
 
     public function delete(User $user, LeadMagnet $leadMagnet): bool
     {
-        return $this->newsletter->updateSettings($user);
+        return Module::Newsletter->isEnabled() && $user->hasPermission(Permission::NewsletterDelete);
     }
 }

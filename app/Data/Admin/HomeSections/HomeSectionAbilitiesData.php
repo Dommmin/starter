@@ -12,6 +12,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 class HomeSectionAbilitiesData extends Data
 {
     public function __construct(
+        public bool $view,
         public bool $update,
         public bool $reorder,
     ) {}

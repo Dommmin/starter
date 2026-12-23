@@ -15,6 +15,8 @@ class PageSectionsIndexData extends Data
      * @param  list<string>  $availableTypes
      * @param  list<ContentBlockData>  $blocks  Shared blocks of the language.
      * @param  list<int>  $sharedSectionIds  Listed sections that follow a block.
+     * @param  bool  $publishLocked  Read-only only because the language is published and the account may not publish.
+     * @param  list<int>  $lockedSectionIds  Sections of an editable list whose shared content is live on another page, so the account may not change it.
      */
     public function __construct(
         public int $pageId,
@@ -26,5 +28,7 @@ class PageSectionsIndexData extends Data
         public bool $canUpdate,
         public array $blocks = [],
         public array $sharedSectionIds = [],
+        public bool $publishLocked = false,
+        public array $lockedSectionIds = [],
     ) {}
 }

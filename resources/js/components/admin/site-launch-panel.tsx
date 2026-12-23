@@ -44,7 +44,8 @@ export type SiteLaunchPanelProps = {
 /**
  * Launch tools of the System page: the coming soon and site-wide noindex
  * switches, the maintenance switch with its expected duration, the launch checklist (each item done or to do, never colour
- * alone) and the test e-mail to the signed-in administrator.
+ * alone) and the test e-mail to the signed-in administrator. An account that
+ * only views gets the state without the buttons.
  */
 export function SiteLaunchPanel({ launch }: SiteLaunchPanelProps) {
     const { t, formatDate } = useTranslation();
@@ -130,6 +131,7 @@ export function SiteLaunchPanel({ launch }: SiteLaunchPanelProps) {
                         errorSummaryTitle: t('admin.launch.errorSummaryTitle'),
                         saved: t('admin.launch.publicationSaved'),
                     }}
+                    readOnly={!launch.canUpdate}
                 />
 
                 <ResourceForm<MaintenanceValues>
@@ -188,6 +190,7 @@ export function SiteLaunchPanel({ launch }: SiteLaunchPanelProps) {
                         errorSummaryTitle: t('admin.launch.errorSummaryTitle'),
                         saved: t('admin.launch.maintenanceSaved'),
                     }}
+                    readOnly={!launch.canUpdate}
                 />
 
                 <Stack gap="default">
@@ -224,21 +227,23 @@ export function SiteLaunchPanel({ launch }: SiteLaunchPanelProps) {
                             </Inline>
                         ))}
                     </Stack>
-                    <Inline gap="default" align="center" wrap>
-                        <Button
-                            variant="outline"
-                            onClick={sendMail}
-                            isPending={isSendingMail}
-                            disabled={isSendingMail}
-                        >
-                            {t('admin.launch.sendTestMail')}
-                        </Button>
-                        <Text variant="caption" tone="muted">
-                            {t('admin.launch.testMailHelp', {
-                                email: launch.testMailRecipient,
-                            })}
-                        </Text>
-                    </Inline>
+                    {launch.canUpdate && (
+                        <Inline gap="default" align="center" wrap>
+                            <Button
+                                variant="outline"
+                                onClick={sendMail}
+                                isPending={isSendingMail}
+                                disabled={isSendingMail}
+                            >
+                                {t('admin.launch.sendTestMail')}
+                            </Button>
+                            <Text variant="caption" tone="muted">
+                                {t('admin.launch.testMailHelp', {
+                                    email: launch.testMailRecipient,
+                                })}
+                            </Text>
+                        </Inline>
+                    )}
                 </Stack>
             </Stack>
         </Surface>

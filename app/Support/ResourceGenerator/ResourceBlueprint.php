@@ -13,12 +13,13 @@ final readonly class ResourceBlueprint
 {
     /**
      * Model names that already exist in the starter or would shadow framework
-     * and language concepts. Compared case-insensitively.
+     * and language concepts; `role` and `system` are also sections of the role
+     * editor. Compared case-insensitively.
      */
     private const array RESERVED_NAMES = [
         'admin', 'controller', 'dashboard', 'data', 'enum', 'error', 'listing', 'locale', 'media',
         'mediaasset', 'model', 'page', 'pagetranslation', 'policy', 'request', 'resource', 'role',
-        'seo', 'setting', 'settings', 'sitemap', 'user', 'content',
+        'seo', 'setting', 'settings', 'sitemap', 'system', 'user', 'content',
         'article', 'articletranslation', 'articleslugredirect', 'pageslugredirect', 'auditlog',
         'contactmessage', 'faq', 'menu', 'menuitem', 'menuitems', 'navigation', 'homesection',
         'homesections', 'sitesetting', 'sitesettings', 'sitesettingtranslation',

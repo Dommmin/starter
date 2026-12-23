@@ -70,6 +70,7 @@ describe('SiteLaunchPanel', () => {
             maintenance: false,
             maintenanceUntil: null,
             testMailRecipient: 'owner@acme.test',
+            canUpdate: true,
             checklist: [
                 { key: 'admin_two_factor', done: true },
                 { key: 'test_mail', done: false },
@@ -92,6 +93,7 @@ describe('SiteLaunchPanel', () => {
             maintenance: false,
             maintenanceUntil: null,
             testMailRecipient: 'owner@acme.test',
+            canUpdate: true,
             checklist: [],
         });
 
@@ -115,6 +117,7 @@ describe('SiteLaunchPanel', () => {
             maintenance: true,
             maintenanceUntil: '2026-10-28T15:00:00+00:00',
             testMailRecipient: 'owner@acme.test',
+            canUpdate: true,
             checklist: [],
         });
 
@@ -127,6 +130,7 @@ describe('SiteLaunchPanel', () => {
             maintenance: false,
             maintenanceUntil: null,
             testMailRecipient: 'owner@acme.test',
+            canUpdate: true,
             checklist: [],
         });
 

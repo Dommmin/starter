@@ -678,6 +678,10 @@ export function ArticleForm({ editor }: ArticleFormProps) {
                 </Text>
             )}
 
+            {can.publishLocked && (
+                <Alert title={t('admin.articles.publishLocked')} />
+            )}
+
             {generalErrors.length > 0 && (
                 <Alert
                     tone="danger"

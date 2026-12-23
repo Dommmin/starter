@@ -4,6 +4,7 @@ namespace App\Data\Admin\Pages;
 
 use App\Enums\PublicationStatus;
 use App\Models\Page;
+use App\Models\PageTranslation;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -16,6 +17,7 @@ class PageListItemData extends Data
 {
     /**
      * @param  list<string>  $locales  Locales that have a translation.
+     * @param  bool  $hasPublished  Whether any translation is published; editing then needs `publish`.
      */
     public function __construct(
         public int $id,
@@ -25,6 +27,7 @@ class PageListItemData extends Data
         public string $locale,
         public array $locales,
         public ?string $updatedAt,
+        public bool $hasPublished = false,
     ) {}
 
     /**
@@ -50,6 +53,7 @@ class PageListItemData extends Data
             locale: $translation->locale ?? $contentLocale,
             locales: $locales,
             updatedAt: $page->updated_at?->toIso8601String(),
+            hasPublished: $page->translations->contains(static fn (PageTranslation $item): bool => $item->isPublished()),
         );
     }
 }

@@ -17,5 +17,6 @@ class TurnstileSettingsData extends Data
         public ?string $siteKey,
         public bool $hasSecret,
         public bool $enabled,
+        public bool $canUpdate,
     ) {}
 }

@@ -17,14 +17,14 @@ class BuildNotificationCenter
     {
         return new NotificationCenterData(
             unread: $this->notifications->unreadCount($user),
-            items: array_values($this->notifications->latest($user)->map(function (DatabaseNotification $notification): PanelNotificationData {
+            items: array_values($this->notifications->latest($user)->map(function (DatabaseNotification $notification) use ($user): PanelNotificationData {
                 $kind = PanelNotificationKind::from($notification->type);
 
                 return new PanelNotificationData(
                     id: $notification->id,
                     kind: $kind,
                     label: $notification->data['label'] ?? null,
-                    url: $kind->url((int) $notification->data['subjectId']),
+                    url: $user->hasPermission($kind->screenPermission()) ? $kind->url((int) $notification->data['subjectId']) : null,
                     read: $notification->read_at !== null,
                     createdAt: (string) $notification->created_at?->toIso8601String(),
                 );

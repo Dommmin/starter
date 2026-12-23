@@ -17,5 +17,6 @@ class NotFoundLogIndexData extends Data
     public function __construct(
         public array $items,
         public bool $canCreateRedirect,
+        public bool $canDismiss,
     ) {}
 }

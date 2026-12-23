@@ -22,6 +22,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { destroy, update } from '@/routes/admin/system/ai';
 
@@ -55,12 +56,11 @@ function formatPrice(value: number | null): string {
  * which one is active, and the form of the chosen one. Every provider keeps
  * its own key. Keys are write-only: they are never sent back. Saving and
  * removing ask for the password (423 handled globally by
- * PasswordConfirmationModal).
+ * PasswordConfirmationModal). An account that only views sees what is saved.
  */
 export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<AiSettingsValues>({
         provider: ai.provider ?? 'anthropic',
         model: ai.model ?? '',
@@ -96,10 +96,10 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
 
     // A list is loaded only for the provider whose form is open.
     useEffect(() => {
-        if (open && listsModels && models === undefined) {
+        if (ai.canUpdate && open && listsModels && models === undefined) {
             loadModels();
         }
-    }, [open, listsModels, models, loadModels]);
+    }, [ai.canUpdate, open, listsModels, models, loadModels]);
 
     const modelOptions = useMemo(() => {
         const list = models ?? [];
@@ -165,34 +165,43 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
         );
     }
 
+    useVisitSuccess(update(), () => form.setData('api_key', ''));
+    useVisitSuccess(destroy(form.data.provider), () =>
+        form.setData({
+            provider: form.data.provider,
+            model: '',
+            url: '',
+            region: '',
+            api_key: '',
+        }),
+    );
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('api_key'),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     function remove() {
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
         router.delete(destroy.url(form.data.provider), {
             preserveScroll: true,
-            onSuccess: () =>
-                form.setData({
-                    provider: form.data.provider,
-                    model: '',
-                    url: '',
-                    region: '',
-                    api_key: '',
-                }),
-            onStart: () => setIsRemoving(true),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
         });
     }
 
     function modelField() {
+        if (!ai.canUpdate) {
+            return (
+                <TextField
+                    name="model"
+                    label={t('admin.ai.model')}
+                    value={form.data.model}
+                    readOnly
+                />
+            );
+        }
+
         if (typesModel) {
             return (
                 <TextField
@@ -285,6 +294,7 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
                         description={t('admin.ai.urlHint')}
                         error={form.errors.url}
                         required
+                        readOnly={!ai.canUpdate}
                         autoComplete="off"
                     />
                 )}
@@ -297,44 +307,49 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
                         description={t('admin.ai.regionHint')}
                         error={form.errors.region}
                         required
+                        readOnly={!ai.canUpdate}
                         autoComplete="off"
                     />
                 )}
-                <PasswordField
-                    name="api_key"
-                    label={t('admin.ai.apiKey')}
-                    value={form.data.api_key}
-                    onChange={(value) => form.setData('api_key', value)}
-                    description={
-                        keyRequired
-                            ? t('admin.ai.apiKeyRequiredHint')
-                            : option?.requiresKey
-                              ? t('admin.ai.apiKeyHint')
-                              : t('admin.ai.apiKeyOptionalHint')
-                    }
-                    error={form.errors.api_key}
-                    required={keyRequired}
-                    autoComplete="off"
-                    showPasswordLabel={t('auth.passwordField.show')}
-                    hidePasswordLabel={t('auth.passwordField.hide')}
-                />
-                <FormActions align={option?.saved ? 'between' : 'end'}>
-                    {option?.saved && (
+                {ai.canUpdate && (
+                    <PasswordField
+                        name="api_key"
+                        label={t('admin.ai.apiKey')}
+                        value={form.data.api_key}
+                        onChange={(value) => form.setData('api_key', value)}
+                        description={
+                            keyRequired
+                                ? t('admin.ai.apiKeyRequiredHint')
+                                : option?.requiresKey
+                                  ? t('admin.ai.apiKeyHint')
+                                  : t('admin.ai.apiKeyOptionalHint')
+                        }
+                        error={form.errors.api_key}
+                        required={keyRequired}
+                        autoComplete="off"
+                        showPasswordLabel={t('auth.passwordField.show')}
+                        hidePasswordLabel={t('auth.passwordField.hide')}
+                    />
+                )}
+                {ai.canUpdate && (
+                    <FormActions align={option?.saved ? 'between' : 'end'}>
+                        {option?.saved && (
+                            <Button
+                                variant="outline"
+                                onClick={() => setConfirmOpen(true)}
+                            >
+                                {t('admin.ai.remove')}
+                            </Button>
+                        )}
                         <Button
-                            variant="outline"
-                            onClick={() => setConfirmOpen(true)}
+                            type="submit"
+                            isPending={form.processing}
+                            disabled={form.processing}
                         >
-                            {t('admin.ai.remove')}
+                            {t('admin.ai.save')}
                         </Button>
-                    )}
-                    <Button
-                        type="submit"
-                        isPending={form.processing}
-                        disabled={form.processing}
-                    >
-                        {t('admin.ai.save')}
-                    </Button>
-                </FormActions>
+                    </FormActions>
+                )}
             </Stack>
         </form>
     );
@@ -391,7 +406,7 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
                                 }
                             >
                                 <Stack gap="default">
-                                    {item.saved && !active && (
+                                    {ai.canUpdate && item.saved && !active && (
                                         <Inline>
                                             <Button
                                                 variant="outline"
@@ -421,7 +436,6 @@ export function AiSettingsPanel({ ai, providerModels }: AiSettingsPanelProps) {
                 closeLabel={t('admin.ai.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </Stack>
     );

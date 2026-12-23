@@ -162,7 +162,7 @@ test('a run creates the administrator with a queued invitation and never prints 
     $administrator = User::query()->where('email', 'owner@example.test')->sole();
 
     expect($exitCode)->toBe(0)
-        ->and($administrator->role)->toBe(UserRole::Admin)
+        ->and($administrator->role)->toBe(UserRole::Admin->value)
         ->and($administrator->name)->toBe('Owner')
         ->and($output)->toContain('Invitation queued for owner@example.test')
         ->and($output)->not->toContain('reset-password')->not->toContain('token')->not->toContain('password')
@@ -214,7 +214,7 @@ test('an e-mail of an existing non-administrator is refused without changes', fu
 
     expect($exitCode)->toBe(1)
         ->and($output)->toContain('app:user-role')
-        ->and($editor->refresh()->role)->toBe(UserRole::Editor)
+        ->and($editor->refresh()->role)->toBe(UserRole::Editor->value)
         ->and(recordCounts())->toBe($before)
         ->and(file_get_contents($this->envPath))->toBe(INIT_ENV)
         ->and($this->siteName->calls)->toBe([]);
@@ -368,7 +368,7 @@ test('--remove-demo removes only unedited registry records and then the sample a
         ->and(Article::query()->count())->toBe(0)
         ->and(Article::withTrashed()->count())->toBe(0)
         ->and(User::query()->where('email', DemoContent::USER_EMAIL)->exists())->toBeFalse()
-        ->and(User::query()->where('email', 'owner@example.test')->sole()->role)->toBe(UserRole::Admin);
+        ->and(User::query()->where('email', 'owner@example.test')->sole()->role)->toBe(UserRole::Admin->value);
 });
 
 test('the site name is stored in the site settings with an audit entry and APP_NAME is kept', function () {

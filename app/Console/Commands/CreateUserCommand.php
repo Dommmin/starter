@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Actions\Users\CreateUser;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
-use App\Enums\UserRole;
+use App\Concerns\ResolvesRoleArgument;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -20,17 +20,12 @@ use Illuminate\Support\Facades\Validator;
 #[Signature('app:create-user
     {email : The e-mail address of the new user}
     {--name= : Display name (asked when omitted)}
-    {--role=admin : Panel role (admin|editor|viewer|none)}
+    {--role=admin : Panel role (admin|editor|viewer|none or the exact name of a panel role)}
     {--password : Ask for a password instead of sending the e-mail invitation}')]
 #[Description('Create a user account from the console')]
 class CreateUserCommand extends Command
 {
-    use PasswordValidationRules, ProfileValidationRules;
-
-    /**
-     * The value that creates an account without a panel role.
-     */
-    private const string NO_ROLE = 'none';
+    use PasswordValidationRules, ProfileValidationRules, ResolvesRoleArgument;
 
     /**
      * Execute the console command.
@@ -38,12 +33,9 @@ class CreateUserCommand extends Command
     public function handle(CreateUser $createUser): int
     {
         $roleOption = $this->option('role');
-        $roleInput = strtolower(is_string($roleOption) ? $roleOption : self::NO_ROLE);
-        $allowedRoles = [...array_column(UserRole::cases(), 'value'), self::NO_ROLE];
+        $role = $this->resolveRole(is_string($roleOption) ? $roleOption : self::NO_ROLE);
 
-        if (! in_array($roleInput, $allowedRoles, true)) {
-            $this->error(sprintf('Unknown role "%s". Allowed values: %s.', $roleInput, implode(', ', $allowedRoles)));
-
+        if ($role === false) {
             return self::INVALID;
         }
 
@@ -71,10 +63,9 @@ class CreateUserCommand extends Command
             return self::FAILURE;
         }
 
-        $role = $roleInput === self::NO_ROLE ? null : UserRole::from($roleInput);
         $user = $createUser->handle(null, $input['name'], $input['email'], $role, $input['password'] ?? null);
 
-        $this->info(sprintf('User %s created%s.', $user->email, $role === null ? '' : sprintf(' with the "%s" role', $role->value)));
+        $this->info(sprintf('User %s created%s.', $user->email, $role === null ? '' : sprintf(' with the "%s" role', $role)));
         $this->line(isset($input['password'])
             ? 'Sign in with the password you entered.'
             : 'Invitation with a set-password link queued.');

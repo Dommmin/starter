@@ -6,8 +6,11 @@ import { I18nProvider } from '@/i18n';
 import AdminUsersIndex from './index';
 
 const getMock = vi.fn();
+const deleteMock = vi.fn();
 
-let can = { create: true, update: true, delete: true };
+let can = { create: true };
+let rowCan = { update: true, delete: true };
+let pageErrors: Record<string, string> = {};
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
@@ -17,10 +20,12 @@ vi.mock('@inertiajs/react', () => ({
                     id: 1,
                     name: 'Ada Lovelace',
                     email: 'ada@example.com',
-                    role: 'editor',
+                    role: 'shop',
+                    roleLabel: 'Shop assistant',
                     verified: true,
                     isSelf: false,
                     createdAt: '2026-01-01T00:00:00Z',
+                    can: rowCan,
                 },
             ],
             pagination: { page: 1, totalPages: 1, total: 1, perPage: 10 },
@@ -30,13 +35,18 @@ vi.mock('@inertiajs/react', () => ({
                 sort: 'created_at',
                 direction: 'desc',
             },
+            roleOptions: [
+                { value: 'admin', label: 'Administrator' },
+                { value: 'shop', label: 'Shop assistant' },
+            ],
             can,
+            errors: pageErrors,
         },
     }),
     router: {
         get: (...args: unknown[]) => getMock(...args),
         visit: vi.fn(),
-        delete: vi.fn(),
+        delete: (...args: unknown[]) => deleteMock(...args),
         on: () => () => {},
     },
     Head: ({ children }: { children?: ReactNode }) => <>{children}</>,
@@ -93,6 +103,8 @@ async function render(node: ReactNode): Promise<HTMLElement> {
 
 afterEach(async () => {
     getMock.mockClear();
+    deleteMock.mockClear();
+    pageErrors = {};
     await act(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
@@ -222,7 +234,8 @@ describe('AdminUsersIndex', () => {
     });
 
     it('offers editing and deleting only with the abilities', async () => {
-        can = { create: false, update: false, delete: false };
+        can = { create: false };
+        rowCan = { update: false, delete: false };
         const container = await render(<AdminUsersIndex />);
 
         expect(
@@ -231,5 +244,98 @@ describe('AdminUsersIndex', () => {
             'admin.users.actionCopyEmail',
             'admin.users.actionEmailUser',
         ]);
+    });
+
+    it('offers the filter exactly the roles the server sends', async () => {
+        const container = await render(<AdminUsersIndex />);
+        const label = Array.from(container.querySelectorAll('label')).find(
+            (node) => node.textContent === 'admin.users.filterRoleLabel',
+        );
+        const trigger = container.querySelector<HTMLButtonElement>(
+            `[id="${label?.htmlFor}"]`,
+        );
+
+        await act(async () => {
+            trigger?.focus();
+            trigger?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+            );
+        });
+
+        expect(
+            Array.from(document.querySelectorAll('[role="option"]')).map(
+                (option) => option.textContent,
+            ),
+        ).toEqual([
+            'admin.users.filterRoleAll',
+            'admin.users.role.none',
+            'Administrator',
+            'Shop assistant',
+        ]);
+    });
+
+    it('shows the role of an account as the server labels it', async () => {
+        const container = await render(<AdminUsersIndex />);
+
+        expect(container.querySelector('tbody')?.textContent).toContain(
+            'Shop assistant',
+        );
+        expect(container.querySelector('tbody')?.textContent).not.toContain(
+            'admin.users.role',
+        );
+    });
+
+    it.each([
+        { allowed: { update: true, delete: false }, action: 'actionEdit' },
+        { allowed: { update: false, delete: true }, action: 'actionDelete' },
+    ])('offers only $action when only that is allowed', async (row) => {
+        rowCan = row.allowed;
+        const container = await render(<AdminUsersIndex />);
+
+        expect(
+            (await menuLabels(container, 'admin.users.rowActionsLabel')).filter(
+                (label) => /action(Edit|Delete)$/.test(label ?? ''),
+            ),
+        ).toEqual([`admin.users.${row.action}`]);
+    });
+
+    it('closes the question before the server answers', async () => {
+        rowCan = { update: true, delete: true };
+        const container = await render(<AdminUsersIndex />);
+        await menuLabels(container, 'admin.users.rowActionsLabel');
+
+        await act(async () => {
+            Array.from(
+                document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+            )
+                .find((item) => item.textContent === 'admin.users.actionDelete')
+                ?.click();
+        });
+        // ActionMenu acts once the menu gives the focus back, in a timer.
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+
+        await act(async () => {
+            Array.from(document.querySelectorAll('button'))
+                .find(
+                    (item) => item.textContent === 'admin.users.deleteConfirm',
+                )
+                ?.click();
+        });
+
+        // The password prompt repeats the request without its callbacks.
+        expect(deleteMock).toHaveBeenCalledOnce();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('shows why the server refused the deletion', async () => {
+        pageErrors = { user: 'This is the last administrator.' };
+        const container = await render(<AdminUsersIndex />);
+
+        expect(container.textContent).toContain(
+            'This is the last administrator.',
+        );
     });
 });

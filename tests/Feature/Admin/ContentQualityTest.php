@@ -57,7 +57,7 @@ test('the report lists problems of published content and images', function () {
     qualityPage('ignored-draft', ['meta_description' => null, 'body' => null], 'draft');
     MediaAsset::factory()->clean()->create(['alt' => null]);
 
-    $report = app(ContentQualityReport::class)->build();
+    $report = app(ContentQualityReport::class)->build(User::factory()->admin()->create());
     $found = array_map(fn ($issue): string => $issue->type->value.' '.$issue->label, $report->issues);
 
     expect($found)->toContain('broken_link complete', 'empty_content bare', 'missing_description bare')
@@ -81,7 +81,7 @@ test('markdown bodies are checked for links, missing text and media references',
         'body_markdown' => "```php\necho 'Fresh bread';\n```",
     ]);
 
-    $report = app(ContentQualityReport::class)->build();
+    $report = app(ContentQualityReport::class)->build(User::factory()->admin()->create());
     $found = array_map(fn ($issue): string => $issue->type->value.' '.$issue->label, $report->issues);
     $details = array_map(fn ($issue): string => $issue->type->value.' '.$issue->detail, $report->issues);
 
@@ -123,7 +123,7 @@ test('addresses typed into call to action boxes, menus and portfolio projects ar
         'content' => new PortfolioContentData(items: [new PortfolioItemData(title: 'Hidden', url: '/gone-hidden')]),
     ]);
 
-    $issues = app(ContentQualityReport::class)->build()->issues;
+    $issues = app(ContentQualityReport::class)->build(User::factory()->admin()->create())->issues;
     $found = array_map(fn ($issue): array => [$issue->type->value, $issue->label, $issue->locale, $issue->detail, $issue->editUrl], $issues);
 
     expect($found)->toBe([

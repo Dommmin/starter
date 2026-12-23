@@ -193,6 +193,7 @@ function makeEditor(
         themeEffects: { ocean: 'bubbles' },
         activeTheme: 'studio',
         previewTheme: null,
+        canUpdate: true,
         socialNetworks: [
             { network: 'facebook', label: 'Facebook' },
             { network: 'linkedin', label: 'LinkedIn' },
@@ -507,5 +508,57 @@ describe('SiteSettingsForm', () => {
         expect(submitMock.mock.lastCall![1]).toMatchObject({
             theme: 'ocean',
         });
+    });
+
+    it('shows an account that only views the values, without saving or previewing', async () => {
+        editorProps = {
+            ...makeEditor({ contactRecipients: ['owner@example.test'] }),
+            previewTheme: 'ocean',
+            canUpdate: false,
+        };
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(field(container, 'site_name').value).toBe('Starter');
+        expect(
+            Array.from(
+                container.querySelectorAll<HTMLInputElement>(
+                    'input, textarea, button[role="combobox"], button[role="switch"]',
+                ),
+            )
+                .filter(
+                    (control) =>
+                        control.type !== 'hidden' &&
+                        !control.matches(':disabled') &&
+                        !control.closest('fieldset:disabled'),
+                )
+                // The light and dark miniatures are only a way to look.
+                .filter((control) => !control.name.endsWith('-mode')),
+        ).toEqual([]);
+
+        const labels = Array.from(container.querySelectorAll('button')).map(
+            (button) => button.textContent,
+        );
+
+        expect(
+            Array.from(
+                container.querySelectorAll<HTMLButtonElement>(
+                    '[role="tabpanel"] button:not(:disabled):not([aria-expanded])',
+                ),
+            ).map((button) => button.textContent),
+        ).toEqual([]);
+
+        // Nothing to cancel either.
+        expect(container.textContent).not.toContain(
+            'admin.siteSettings.cancel',
+        );
+
+        for (const label of [
+            'admin.siteSettings.save',
+            'admin.themes.preview',
+            'admin.themes.save',
+            'admin.themes.endPreview',
+        ]) {
+            expect(labels).not.toContain(label);
+        }
     });
 });

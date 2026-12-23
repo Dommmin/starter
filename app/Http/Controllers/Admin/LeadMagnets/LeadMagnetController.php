@@ -17,6 +17,7 @@ use App\Models\LeadMagnet;
 use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -57,9 +58,10 @@ class LeadMagnetController extends Controller
         ));
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('admin/lead-magnets/create', $this->editor(
+            $request->user(),
             LeadMagnetData::blank($this->localization->getPublicLocales()),
             canDelete: false,
         ));
@@ -81,6 +83,7 @@ class LeadMagnetController extends Controller
         $recordHistory->handle($request->user(), $leadMagnet);
 
         return Inertia::render('admin/lead-magnets/edit', $this->editor(
+            $request->user(),
             LeadMagnetData::fromModel($leadMagnet, $this->localization->getPublicLocales()),
             canDelete: $request->user()?->can('delete', $leadMagnet) ?? false,
             canUpdate: $request->user()?->can('update', $leadMagnet) ?? false,
@@ -109,11 +112,11 @@ class LeadMagnetController extends Controller
         return to_route('admin.lead-magnets.index');
     }
 
-    private function editor(LeadMagnetData $magnet, bool $canDelete, bool $canUpdate = true): LeadMagnetEditorData
+    private function editor(?User $user, LeadMagnetData $magnet, bool $canDelete, bool $canUpdate = true): LeadMagnetEditorData
     {
         // The saved file and cover stay in the list even when they no longer
         // meet the conditions, so a save of another field keeps them.
-        $files = MediaAsset::query()
+        $files = OfferedTargets::media($user, array_filter([$magnet->mediaAssetId]), $canUpdate)->query()
             ->where(fn (Builder $query): Builder => $query
                 ->where('status', MediaStatus::Clean)
                 ->whereNotIn('mime', MediaAsset::IMAGE_MIMES)
@@ -122,7 +125,7 @@ class LeadMagnetController extends Controller
             ->limit(self::FILES_LISTED)
             ->get(['id', 'original_name']);
 
-        $covers = MediaAsset::query()
+        $covers = OfferedTargets::media($user, array_filter([$magnet->coverMediaId]), $canUpdate)->query()
             ->where(fn (Builder $query): Builder => $query
                 ->usableImages()
                 ->orWhere('id', $magnet->coverMediaId))

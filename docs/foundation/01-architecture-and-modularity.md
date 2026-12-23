@@ -119,7 +119,7 @@ Transakcja obejmuje zapis i jego wymagany audit. Zewnętrznych wywołań HTTP ni
 
 ## Dostęp i audit
 
-Role `admin`, `editor`, `viewer` i uprawnienia `{resource}.{ability}` (np. `pages.view`, `pages.update`, `pages.publish`) są przechowywane w bazie (`spatie/laravel-permission`); polityki sprawdzają je przez `User::hasPermission()`, a warunki modelowe zostają w politykach. Editor nie zarządza rolami ani bezpieczeństwem. Nie wprowadzać edytora dowolnych uprawnień w P0. UI otrzymuje flagi `can`, ale backend za każdym razem sprawdza dostęp. Szczegóły: [ADR-024](02-security-and-access.md#adr-024-role-i-uprawnienia-w-bazie-spatielaravel-permission). Audit: aktor, akcja, zasób, wynik, timestamp UTC, request ID, zredagowana lista zmian. Szczegóły i wymagane approval w [02](02-security-and-access.md).
+Role `admin`, `editor`, `viewer` i uprawnienia `{resource}.{ability}` (np. `pages.view`, `pages.update`, `pages.publish`) są przechowywane w bazie (`spatie/laravel-permission`); polityki sprawdzają je przez `User::hasPermission()`, a warunki modelowe zostają w politykach. Editor nie zarządza rolami ani bezpieczeństwem. Od 2026-12-22 (decyzja właściciela) role własne z zamkniętego zestawu uprawnień tworzy się w panelu; nadal nie wprowadzać dowolnych uprawnień. UI otrzymuje flagi `can`, ale backend za każdym razem sprawdza dostęp. Szczegóły: [ADR-024](02-security-and-access.md#adr-024-role-i-uprawnienia-w-bazie-spatielaravel-permission). Audit: aktor, akcja, zasób, wynik, timestamp UTC, request ID, zredagowana lista zmian. Szczegóły i wymagane approval w [02](02-security-and-access.md).
 
 ## Cache, kolejki, scheduler i integracje
 

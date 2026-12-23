@@ -85,6 +85,7 @@ async function render(
         url: null,
         region: null,
         hasPanelSettings: stored.hasPanelKey,
+        canUpdate: true,
         ...stored,
         providers: providers.map((item) =>
             item.value === stored.provider
@@ -316,6 +317,44 @@ describe('AiSettingsPanel', () => {
 
         expect(modelTrigger(container)?.textContent).toBe('Claude X');
         expect(container.textContent).toContain('admin.ai.modelsHintNoPrices');
+    });
+
+    it('shows an account that only views what is saved, and never asks a provider', async () => {
+        reload.mockClear();
+
+        const container = await render({
+            provider: 'openrouter',
+            model: 'vendor/good',
+            hasPanelKey: true,
+            environmentConfigured: false,
+            assistantEnabled: true,
+            canUpdate: false,
+            providers: [
+                {
+                    ...providers[0],
+                    saved: true,
+                    hasKey: true,
+                    model: 'synthetic-model',
+                },
+            ],
+        });
+        const model = container.querySelector<HTMLInputElement>(
+            'input[name="model"]',
+        );
+
+        expect(model?.value).toBe('vendor/good');
+        expect(model?.readOnly).toBe(true);
+        expect(container.querySelector('input[name="api_key"]')).toBeNull();
+        expect(container.textContent).toContain('admin.ai.badgeKey');
+        expect(reload).not.toHaveBeenCalled();
+
+        await act(async () => row(container, 'anthropic')?.click());
+
+        expect(
+            buttonLabels(container).filter((label) =>
+                /^admin\.ai\.(save|remove|use)$/.test(label),
+            ),
+        ).toEqual([]);
     });
 
     describe('OpenRouter model list', () => {

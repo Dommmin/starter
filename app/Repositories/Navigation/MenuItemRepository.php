@@ -7,6 +7,7 @@ use App\Enums\PublicationStatus;
 use App\Models\ArticleTranslation;
 use App\Models\MenuItem;
 use App\Models\PageTranslation;
+use App\Support\Permissions\OfferedTargets;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -92,12 +93,12 @@ class MenuItemRepository
     /**
      * Page translations in the locale, for the target select.
      *
+     * @param  OfferedTargets<PageTranslation>  $offered
      * @return Collection<int, PageTranslation>
      */
-    public function pageTargets(string $locale): Collection
+    public function pageTargets(OfferedTargets $offered): Collection
     {
-        return PageTranslation::query()
-            ->where('locale', $locale)
+        return $offered->query()
             ->orderBy('title')
             ->get(['id', 'page_id', 'locale', 'title', 'status']);
     }
@@ -105,12 +106,12 @@ class MenuItemRepository
     /**
      * Article translations in the locale, for the target select.
      *
+     * @param  OfferedTargets<ArticleTranslation>  $offered
      * @return Collection<int, ArticleTranslation>
      */
-    public function articleTargets(string $locale): Collection
+    public function articleTargets(OfferedTargets $offered): Collection
     {
-        return ArticleTranslation::query()
-            ->where('locale', $locale)
+        return $offered->query()
             ->orderBy('title')
             ->get(['id', 'article_id', 'locale', 'title', 'status', 'published_at']);
     }

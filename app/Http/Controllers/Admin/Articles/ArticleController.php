@@ -32,10 +32,11 @@ use App\Models\NewsletterSubscriber;
 use App\Models\Tag;
 use App\Models\User;
 use App\Repositories\Content\ArticleRepository;
-use App\Repositories\Content\TagRepository;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Content\ContentPreviewLinks;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Permissions\OfferedTargets;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -49,7 +50,6 @@ class ArticleController extends Controller
 {
     public function __construct(
         private readonly ArticleRepository $articles,
-        private readonly TagRepository $tags,
         private readonly ContentPreviewLinks $previewLinks,
         private readonly LocalizationConfig $localization,
         private readonly SiteSettingsRepository $settings,
@@ -82,15 +82,20 @@ class ArticleController extends Controller
     }
 
     /**
-     * Every series, named in the panel locale.
+     * Every series, named in the panel locale; for a reader of the article
+     * only the one it belongs to.
      *
      * @return list<RecordOptionData>
      */
-    private function seriesOptions(): array
+    private function seriesOptions(?User $user = null, ?Article $article = null): array
     {
+        $readOnly = $article !== null && ! ($user?->can('updateContent', $article) ?? false);
         $fallback = $this->localization->getPublicDefault();
 
-        return array_values(ArticleSeries::query()->orderBy('id')->get()
+        return array_values(ArticleSeries::query()
+            ->when($readOnly, fn (Builder $query): Builder => $query->whereKey($article?->series_id))
+            ->orderBy('id')
+            ->get()
             ->map(fn (ArticleSeries $series): RecordOptionData => new RecordOptionData(
                 id: $series->id,
                 label: $series->nameIn(app()->getLocale(), $fallback),
@@ -108,7 +113,7 @@ class ArticleController extends Controller
             article: ArticleFormData::blank($this->localization->getPublicLocales()),
             locales: ContentLocalesData::fromConfig($this->localization),
             can: $this->abilities($request, null, creating: true),
-            tagOptions: $this->tagOptions(),
+            tagOptions: $this->tagOptions($request->user(), null),
             seriesOptions: $this->seriesOptions(),
             maxTags: ArticleInputRules::MAX_TAGS,
             trashDays: (int) config('content.trash_days'),
@@ -158,8 +163,8 @@ class ArticleController extends Controller
             locales: ContentLocalesData::fromConfig($this->localization),
             can: $this->abilities($request, $article),
             previewUrls: $this->previewLinks->forArticle($article, $this->localization->getPublicLocales()),
-            tagOptions: $this->tagOptions(),
-            seriesOptions: $this->seriesOptions(),
+            tagOptions: $this->tagOptions($request->user(), $article),
+            seriesOptions: $this->seriesOptions($request->user(), $article),
             maxTags: ArticleInputRules::MAX_TAGS,
             trashDays: (int) config('content.trash_days'),
             defaultContentFormat: $this->settings->defaultContentFormat(),
@@ -225,12 +230,17 @@ class ArticleController extends Controller
     /**
      * @return list<RecordOptionData>
      */
-    private function tagOptions(): array
+    private function tagOptions(?User $user, ?Article $article): array
     {
+        $offered = OfferedTargets::tags(
+            $user,
+            $article === null ? [] : array_values($article->tags->modelKeys()),
+            $article === null || ($user?->can('updateContent', $article) ?? false),
+        );
         $locale = app()->getLocale();
         $fallback = $this->localization->getPublicFallback();
 
-        return array_values($this->tags->all()->map(
+        return array_values($offered->query()->orderBy('slug')->get()->map(
             fn (Tag $tag): RecordOptionData => new RecordOptionData($tag->id, $tag->nameIn($locale, $fallback)),
         )->all());
     }
@@ -246,7 +256,7 @@ class ArticleController extends Controller
         return new ArticleAbilitiesData(
             create: $user?->can('create', Article::class) ?? false,
             update: $article !== null
-                ? ($user?->can('update', $article) ?? false)
+                ? ($user?->can('updateContent', $article) ?? false)
                 : ($user?->hasPermission($creating ? Permission::ArticlesCreate : Permission::ArticlesUpdate) ?? false),
             publish: $user?->can('publish', Article::class) ?? false,
             delete: $article !== null
@@ -261,7 +271,7 @@ class ArticleController extends Controller
             duplicate: $article !== null
                 ? ($user?->can('duplicate', $article) ?? false)
                 : ($user?->can('create', Article::class) ?? false),
-
+            publishLocked: $article !== null && ($user?->can('update', $article) ?? false) && ! $user->can('updateContent', $article),
         );
     }
 }

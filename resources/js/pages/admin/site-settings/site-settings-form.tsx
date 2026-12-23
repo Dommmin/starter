@@ -195,7 +195,8 @@ export type SiteSettingsFormProps = {
  * language (brand, appearance, contact, social links, sharing image, contact
  * form recipients), then one tab per active public locale with only the texts
  * of that language. Each tab is a `ResourceForm`; submitting any tab saves
- * everything. A stale version opens the conflict dialog.
+ * everything. A stale version opens the conflict dialog. An account that only
+ * views gets the values without saving.
  */
 export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
     const { settings, locales, socialNetworks } = editor;
@@ -1175,6 +1176,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 value={form.data.theme}
                 activeTheme={editor.activeTheme}
                 previewTheme={editor.previewTheme}
+                readOnly={!editor.canUpdate}
                 disabled={form.processing}
                 onSelect={(theme) => form.setData('theme', theme)}
                 onSave={submit}
@@ -1252,6 +1254,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                         content: (
                             <ResourceForm<TabValues>
                                 stickyActions
+                                readOnly={!editor.canUpdate}
                                 values={values}
                                 errors={{
                                     ...errors,
@@ -1280,7 +1283,9 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                                 onSubmit={submit}
                                 isPending={form.processing}
                                 recentlySuccessful={form.recentlySuccessful}
-                                cancelHref={adminIndex()}
+                                cancelHref={
+                                    editor.canUpdate ? adminIndex() : undefined
+                                }
                                 labels={{
                                     submit: form.processing
                                         ? t('admin.siteSettings.saving')

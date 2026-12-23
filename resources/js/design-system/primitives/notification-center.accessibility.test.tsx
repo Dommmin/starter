@@ -125,4 +125,32 @@ describe('NotificationCenter', () => {
 
         expect(handlers.onOpen).toHaveBeenCalledTimes(2);
     });
+
+    it('marks an entry without a screen as read, without a link', () => {
+        const handlers = render({
+            items: [
+                {
+                    id: 'b',
+                    title: 'Comment to review',
+                    time: '1 minute ago',
+                    dateTime: '2026-12-10T10:00:00Z',
+                    href: null,
+                    icon: Mail,
+                    read: false,
+                },
+            ],
+        });
+
+        act(() => bell().click());
+
+        expect(document.querySelector('[role="dialog"] li a')).toBeNull();
+
+        act(() =>
+            document
+                .querySelector<HTMLButtonElement>('[role="dialog"] li button')
+                ?.click(),
+        );
+
+        expect(handlers.onSelect).toHaveBeenCalledWith('b');
+    });
 });

@@ -176,6 +176,7 @@ class ContactMessageController extends Controller
                 $contactMessage->load('form.fields'),
                 app()->getLocale(),
                 app(LocalizationConfig::class)->getPublicFallback(),
+                withNotes: $user?->can('update', $contactMessage) ?? false,
             ),
             can: new ContactMessageAbilitiesData(
                 retry: $contactMessage->status === ContactMessageStatus::Failed
@@ -183,7 +184,7 @@ class ContactMessageController extends Controller
                 delete: $user?->can('delete', $contactMessage) ?? false,
                 update: $user?->can('update', $contactMessage) ?? false,
                 suggestReply: AssistantFeature::ReplyDraft->isAvailable()
-                    && ($user?->can('view', $contactMessage) ?? false),
+                    && ($user?->can('update', $contactMessage) ?? false),
             ),
         ));
     }

@@ -1,11 +1,17 @@
 <?php
 
+use App\Actions\Content\BuildContentExport;
+use App\Enums\Permission;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 beforeEach(function () {
     config(['fortify.require_two_factor_for_admin' => false]);
@@ -67,3 +73,55 @@ test('editors and viewers cannot export', function (string $role) {
 
     expect(AuditLog::query()->count())->toBe(0);
 })->with(['editor', 'viewer']);
+
+/** @param  list<Permission>  $permissions */
+function exportAccount(array $permissions): User
+{
+    $role = Role::create(['name' => 'export role']);
+    $role->syncPermissions(array_map(fn (Permission $permission): string => $permission->value, $permissions));
+
+    return User::factory()->create()->assignRole($role);
+}
+
+test('the export needs the view permission of every section in the archive', function () {
+    $required = app(BuildContentExport::class)->requiredPermissions();
+    // The archive holds full bodies: listing a section is not enough where
+    // viewing a record is a permission of its own.
+    expect($required)->toContain(
+        Permission::PagesView,
+        Permission::ArticlesView,
+        Permission::TagsView,
+        Permission::FaqsView,
+        Permission::MenuItemsView,
+        Permission::MediaAssetsView,
+    );
+    $base = [Permission::PanelAccess, Permission::SiteSettingsView];
+    $user = exportAccount([...$base, Permission::SiteSettingsUpdate, ...$required]);
+    $role = $user->roles()->sole();
+    $this->withSession(['auth.password_confirmed_at' => time()])->withoutMiddleware(ThrottleRequests::class);
+
+    foreach ([Permission::SiteSettingsUpdate, ...$required] as $missing) {
+        $role->syncPermissions(array_map(
+            fn (Permission $permission): string => $permission->value,
+            array_filter([...$base, Permission::SiteSettingsUpdate, ...$required], fn (Permission $permission): bool => $permission !== $missing),
+        ));
+
+        $response = $this->actingAs($user->fresh())->get(route('admin.system.export'));
+        expect($response->getStatusCode())->toBe(403, $missing->value)
+            ->and($response->baseResponse)->not->toBeInstanceOf(StreamedResponse::class);
+        $this->get(route('admin.system.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('canExportContent', false));
+    }
+
+    expect(AuditLog::query()->where('action', 'resource.exported')->count())->toBe(0);
+
+    $role->syncPermissions(array_map(fn (Permission $permission): string => $permission->value, [...$base, Permission::SiteSettingsUpdate, ...$required]));
+    $this->actingAs($user->fresh())->get(route('admin.system.export'))->assertOk()->assertDownload();
+    $this->get(route('admin.system.index'))->assertInertia(fn (Assert $page) => $page->where('canExportContent', true));
+});
+
+test('an account without a section in the archive is refused before the password question', function () {
+    $user = exportAccount([Permission::PanelAccess, Permission::SiteSettingsView, Permission::SiteSettingsUpdate]);
+
+    $this->actingAs($user)->get(route('admin.system.export'))->assertForbidden();
+});

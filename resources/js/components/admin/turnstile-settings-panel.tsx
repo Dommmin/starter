@@ -10,6 +10,7 @@ import {
     Text,
     TextField,
 } from '@/design-system/primitives';
+import { useVisitSuccess } from '@/hooks/use-visit-success';
 import { useTranslation } from '@/i18n';
 import { destroy, update } from '@/routes/admin/system/turnstile';
 
@@ -34,30 +35,24 @@ export function TurnstileSettingsPanel({
 }: TurnstileSettingsPanelProps) {
     const { t } = useTranslation();
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
     const form = useForm<TurnstileSettingsValues>({
         site_key: turnstile.siteKey ?? '',
         secret_key: '',
     });
     const stored = turnstile.siteKey !== null || turnstile.hasSecret;
 
+    useVisitSuccess(update(), () => form.setData('secret_key', ''));
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.submit(update(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('secret_key'),
-        });
+        form.submit(update(), { preserveScroll: true });
     }
 
     function remove() {
-        router.delete(destroy.url(), {
-            preserveScroll: true,
-            onStart: () => setIsRemoving(true),
-            onFinish: () => {
-                setIsRemoving(false);
-                setConfirmOpen(false);
-            },
-        });
+        // Closed before the answer: a request repeated after the password
+        // prompt does not run its callbacks.
+        setConfirmOpen(false);
+        router.delete(destroy.url(), { preserveScroll: true });
     }
 
     return (
@@ -83,41 +78,48 @@ export function TurnstileSettingsPanel({
                         description={t('admin.turnstile.siteKeyHint')}
                         error={form.errors.site_key}
                         required
+                        readOnly={!turnstile.canUpdate}
                         autoComplete="off"
                     />
-                    <PasswordField
-                        name="secret_key"
-                        label={t('admin.turnstile.secretKey')}
-                        value={form.data.secret_key}
-                        onChange={(value) => form.setData('secret_key', value)}
-                        description={
-                            turnstile.hasSecret
-                                ? t('admin.turnstile.secretKeyHint')
-                                : t('admin.turnstile.secretKeyRequiredHint')
-                        }
-                        error={form.errors.secret_key}
-                        required={!turnstile.hasSecret}
-                        autoComplete="off"
-                        showPasswordLabel={t('auth.passwordField.show')}
-                        hidePasswordLabel={t('auth.passwordField.hide')}
-                    />
-                    <FormActions align={stored ? 'between' : 'end'}>
-                        {stored && (
+                    {turnstile.canUpdate && (
+                        <PasswordField
+                            name="secret_key"
+                            label={t('admin.turnstile.secretKey')}
+                            value={form.data.secret_key}
+                            onChange={(value) =>
+                                form.setData('secret_key', value)
+                            }
+                            description={
+                                turnstile.hasSecret
+                                    ? t('admin.turnstile.secretKeyHint')
+                                    : t('admin.turnstile.secretKeyRequiredHint')
+                            }
+                            error={form.errors.secret_key}
+                            required={!turnstile.hasSecret}
+                            autoComplete="off"
+                            showPasswordLabel={t('auth.passwordField.show')}
+                            hidePasswordLabel={t('auth.passwordField.hide')}
+                        />
+                    )}
+                    {turnstile.canUpdate && (
+                        <FormActions align={stored ? 'between' : 'end'}>
+                            {stored && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setConfirmOpen(true)}
+                                >
+                                    {t('admin.turnstile.remove')}
+                                </Button>
+                            )}
                             <Button
-                                variant="outline"
-                                onClick={() => setConfirmOpen(true)}
+                                type="submit"
+                                isPending={form.processing}
+                                disabled={form.processing}
                             >
-                                {t('admin.turnstile.remove')}
+                                {t('admin.turnstile.save')}
                             </Button>
-                        )}
-                        <Button
-                            type="submit"
-                            isPending={form.processing}
-                            disabled={form.processing}
-                        >
-                            {t('admin.turnstile.save')}
-                        </Button>
-                    </FormActions>
+                        </FormActions>
+                    )}
                 </Stack>
             </form>
 
@@ -131,7 +133,6 @@ export function TurnstileSettingsPanel({
                 closeLabel={t('admin.turnstile.close')}
                 onConfirm={remove}
                 tone="destructive"
-                isPending={isRemoving}
             />
         </DisclosureCard>
     );

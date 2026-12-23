@@ -602,6 +602,10 @@ export function PageForm({ editor }: PageFormProps) {
                 </Text>
             )}
 
+            {can.publishLocked && (
+                <Alert title={t('admin.pages.publishLocked')} />
+            )}
+
             {generalErrors.length > 0 && (
                 <Alert
                     tone="danger"

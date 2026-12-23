@@ -14,7 +14,12 @@ Glob: `app/Http/Middleware/**`, `app/Policies/**`, `app/Actions/Fortify/**`, `ap
 - FormRequest nie zastępuje policy. Policy nie zastępuje walidacji.
 - Role `admin`, `editor`, `viewer` i uprawnienia `{resource}.{ability}` są w bazie (`spatie/laravel-permission`, ADR-024 w `docs/foundation/02-security-and-access.md`). Polityki sprawdzają `User::hasPermission(Permission::…)`; własne metody ról (`isAdmin()`, `canEditContent()`) są zakazane.
 - Zestaw uprawnień jest zamknięty w `App\Enums\Permission`; zasoby z `app:make-resource` rejestrują się w `config/permissions.php`. Po zmianie któregokolwiek z tych miejsc uruchom `RolePermissionSeeder`.
-- Nie dodawaj edytora ról ani dowolnych uprawnień w panelu bez osobnej decyzji właściciela.
+- Role własne tworzy się w panelu (decyzja właściciela 2026-12-22): `roles.manage` ma `admin`, także klient może tworzyć role, ale nikt nie nadaje więcej, niż sam ma (`GrantGuard::covers` na efektywnych uprawnieniach, bez wyjątków dla nazw ról). Role wbudowane i rola aktora są tylko do odczytu. Zasady egzekwują akcje `SaveRole`/`DeleteRole`, nie tylko request i policy.
+- Cache uprawnień spatie żyje minutę (`config/permission.php`): to granica czasu, przez który odebrane uprawnienie może jeszcze działać po wyścigu z unieważnieniem. Nie wydłużaj jej.
+- Role przypisuj po modelu lub id, nie po nazwie z wejścia: nazwy ról własnych są dowolnym tekstem.
+- Konta: nie edytujesz ani nie usuwasz konta, które ma uprawnienie, którego sam nie masz (`GrantGuard::coversAccount`), i nie nadajesz takiej roli (`ResolveAssignableRole`). Porównuj surowe nazwy uprawnień, także spoza zamkniętego zestawu. Każda nowa operacja na cudzym koncie przechodzi przez `UserPolicy`.
+- Kolejność blokad: najpierw wiersze `users` po id (`LockAccounts`; przy odbieraniu roli `admin` razem z pozostałymi administratorami), potem wiersze ról.
+- Nie dodawaj dowolnych uprawnień spoza zamkniętego zestawu bez osobnej decyzji właściciela.
 
 ## Auth i sesje
 

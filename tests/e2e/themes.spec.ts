@@ -267,10 +267,17 @@ test.describe('themes', () => {
             .click({ trial: true });
         await back.click();
         await expectKeptValues();
-        // The panel is a new document, so the rules did not come along.
+        // The panel is a new document, so the rules did not come along. The
+        // editor adopts a sheet of its own for the sample.
         expect(
-            await page.evaluate(() => document.adoptedStyleSheets.length),
-        ).toBe(0);
+            await page.evaluate(() =>
+                document.adoptedStyleSheets.some((sheet) =>
+                    [...sheet.cssRules].some((rule) =>
+                        rule.cssText.startsWith('html::after'),
+                    ),
+                ),
+            ),
+        ).toBe(false);
 
         // Saved, but not published.
         await page

@@ -124,7 +124,7 @@ test('every theme of the code can be copied unchanged', function () {
             ->assertSessionHasNoErrors();
     }
 
-    expect(CustomTheme::query()->pluck('base_theme')->all())->toBe(array_keys(app(ThemeRegistry::class)->all()));
+    expect(CustomTheme::query()->orderBy('id')->pluck('base_theme')->all())->toBe(array_keys(app(ThemeRegistry::class)->all()));
 });
 
 test('a copy of a custom theme keeps what the form does not show', function () {

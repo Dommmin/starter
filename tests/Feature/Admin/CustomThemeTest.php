@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Settings\UpdateSiteSettings;
+use App\Actions\Themes\DeleteCustomTheme;
 use App\Actions\Themes\SaveCustomTheme;
 use App\Data\Admin\Themes\ThemeFormData;
 use App\Enums\AuditAction;
@@ -14,10 +15,13 @@ use App\Repositories\Settings\SiteSettingsRepository;
 use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeRegistry;
 use App\Themes\ThemeResolver;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /** Readable in both modes on the studio theme. */
@@ -121,7 +125,7 @@ test('a copy of a custom theme keeps what the form does not show', function () {
     $this->actingAs(User::factory()->admin()->create());
 
     $page = $this->get(route('admin.themes.create', ['source' => $source->slug]))->assertOk();
-    expect($page->getContent())->not->toContain('letter-spacing', 'ffe7d6');
+    expect($page->getContent())->not->toContain('letter-spacing')->not->toContain('ffe7d6');
 
     $this->post(route('admin.themes.store'), ['source' => $source->slug, 'name' => 'Second', 'settings' => ['primary' => '#1e52b4']])
         ->assertSessionHasNoErrors();
@@ -141,7 +145,8 @@ test('an update keeps the base theme, the slug and the advanced fields', functio
     $slug = $theme->slug;
     $this->actingAs(User::factory()->admin()->create());
 
-    expect($this->get(route('admin.themes.edit', $theme))->assertOk()->getContent())->not->toContain('letter-spacing');
+    expect($this->get(route('admin.themes.edit', $theme))->assertOk()->getContent())
+        ->not->toContain('letter-spacing')->not->toContain('ffe7d6');
 
     $this->put(route('admin.themes.update', $theme), themeForm($theme, [
         'settings' => ['primary' => '#b4521e'], 'slug' => 'custom-aaaaaaaa', 'base_theme' => 'purple',
@@ -270,17 +275,62 @@ test('a taken slug is drawn again', function () {
     expect($theme->slug)->toBe('custom-bbbbbbbb');
 });
 
-test('a stale form is rejected', function () {
-    $theme = CustomTheme::factory()->create(['name' => 'Bakery', 'settings' => ['primary' => '#b4521e']]);
+test('a stale form is rejected', function (array $change) {
+    $theme = CustomTheme::factory()->create([
+        'name' => 'Bakery',
+        'settings' => ['primary' => '#b4521e'],
+        'overrides' => ['light' => ['--accent' => '#ffe7d6'], 'dark' => []],
+        'custom_css' => '.hero { letter-spacing: 1px }',
+    ]);
     $stale = themeForm($theme, ['name' => 'Mine']);
-    $theme->update(['settings' => ['primary' => '#1e52b4']]);
+    $theme->update($change);
+    $before = $theme->refresh()->getAttributes();
     $this->actingAs(User::factory()->admin()->create());
 
     $this->put(route('admin.themes.update', $theme), $stale)->assertSessionHasErrors('conflict');
-    expect($theme->refresh())->name->toBe('Bakery')->settings->toBe(['primary' => '#1e52b4']);
+    expect($theme->refresh()->getAttributes())->toBe($before);
 
     $this->put(route('admin.themes.update', $theme), themeForm($theme, ['name' => 'Mine']))->assertSessionHasNoErrors();
     expect($theme->refresh()->name)->toBe('Mine');
+})->with([
+    'name' => [['name' => 'Cafe']],
+    'setting' => [['settings' => ['primary' => '#1e52b4']]],
+    'override' => [['overrides' => ['light' => ['--accent' => '#ffd6e7'], 'dark' => []]]],
+    'custom css' => [['custom_css' => '.hero { letter-spacing: 2px }']],
+]);
+
+test('the version of a form cannot be computed without the key of the application', function () {
+    $theme = CustomTheme::factory()->create();
+    $version = ThemeFormData::versionOf($theme);
+
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);
+
+    // Otherwise a viewer could test a guess about the hidden fields.
+    expect(ThemeFormData::versionOf($theme))->not->toBe($version);
+});
+
+test('saving a theme drops a setting that no longer exists', function () {
+    $theme = CustomTheme::factory()->create(['settings' => ['primary' => '#b4521e', 'shadow' => 'large']]);
+    expect(app(ThemeCatalogue::class)->all())->not->toHaveKey($theme->slug);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.themes.update', $theme), themeForm($theme, ['settings' => ['primary' => '#b4521e']]))
+        ->assertSessionHasNoErrors();
+
+    expect($theme->refresh()->settings)->toBe(['primary' => '#b4521e'])
+        ->and(app(ThemeCatalogue::class)->all())->toHaveKey($theme->slug)
+        ->and(AuditLog::query()->where('action', AuditAction::ThemeUpdated)->count())->toBe(1);
+});
+
+test('saving a theme without changes leaves no trace', function () {
+    $theme = CustomTheme::factory()->create(['settings' => ['primary' => '#b4521e', 'radius' => 'none']]);
+    $before = $theme->refresh()->getAttributes();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.themes.update', $theme), themeForm($theme, ['settings' => ['radius' => 'none', 'primary' => '#b4521e']]))
+        ->assertSessionHasNoErrors();
+
+    expect($theme->refresh()->getAttributes())->toBe($before)->and(AuditLog::query()->count())->toBe(0);
 });
 
 test('the live preview returns the styles of the draft and stores nothing', function () {
@@ -459,6 +509,21 @@ test('the active theme cannot be deleted', function () {
     expect(CustomTheme::query()->count())->toBe(0);
 });
 
+test('a theme activated by the first settings save cannot be deleted', function () {
+    $theme = CustomTheme::factory()->create();
+    $admin = User::factory()->admin()->create();
+    // No settings row to lock yet; it appears while the delete waits for the theme.
+    DB::listen(function (QueryExecuted $query) use ($theme): void {
+        if (str_contains($query->sql, 'custom_themes') && SiteSetting::query()->doesntExist()) {
+            SiteSetting::factory()->create(['theme' => $theme->slug]);
+        }
+    });
+
+    expect(fn () => app(DeleteCustomTheme::class)->handle($admin, $theme))
+        ->toThrow(ValidationException::class, __('admin.themes.deleteActive'));
+    expect(CustomTheme::query()->count())->toBe(1);
+});
+
 test('a theme deleted while it was being chosen is not activated', function () {
     $theme = CustomTheme::factory()->create();
     SiteSetting::factory()->create(['theme' => 'studio']);
@@ -477,7 +542,7 @@ test('a theme deleted while it was being chosen is not activated', function () {
         'announcement_tone' => 'info',
         'translations' => ['en' => ['tagline' => ''], 'pl' => ['tagline' => ''], 'de' => ['tagline' => '']],
         'theme' => $theme->slug,
-    ])->assertSessionHasErrors('theme');
+    ])->assertSessionHasErrors(['theme' => __('admin.themes.chosenDeleted')]);
 
     expect(SiteSetting::query()->value('theme'))->toBe('studio');
 });

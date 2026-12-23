@@ -37,15 +37,16 @@ class ThemeFormData extends Data
 
     /**
      * A fingerprint of everything that decides the look, also what this form
-     * does not show. A timestamp would miss two saves within one second.
+     * does not show. Keyed, so that a reader of the page cannot test guesses
+     * about the hidden part. A timestamp would miss two saves in one second.
      */
     public static function versionOf(CustomTheme $theme): string
     {
-        return hash('sha256', json_encode([
+        return hash_hmac('sha256', json_encode([
             $theme->name,
             AuditChanges::canonical($theme->settings),
             AuditChanges::canonical($theme->overrides),
             $theme->custom_css,
-        ], JSON_THROW_ON_ERROR));
+        ], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }
 }

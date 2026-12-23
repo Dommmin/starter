@@ -84,7 +84,8 @@ class SaveCustomTheme
             $locked->fill(['name' => $name, 'settings' => $settings]);
             $this->guardResult($locked);
 
-            if ($changes !== []) {
+            // Also true when only a setting that no longer exists goes away.
+            if ($locked->isDirty()) {
                 $locked->fill(['updated_by' => $actor->id])->save();
                 $this->audit->handle(AuditAction::ThemeUpdated, $locked, $actor, $changes);
             }

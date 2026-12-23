@@ -60,7 +60,7 @@ export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
             ref={showInTopLayer}
             popover="manual"
             role="status"
-            className="pointer-events-auto! visible! fixed! top-20! right-4! bottom-auto! left-4! z-40 ml-auto! flex! h-fit! w-fit! flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground opacity-100! shadow-lg *:inline-flex! **:pointer-events-auto! **:visible! **:opacity-100!"
+            className="visible! fixed! top-20 right-4 bottom-auto left-4 z-40 ml-auto flex! w-fit flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground opacity-100! shadow-lg *:inline-flex! **:pointer-events-auto! **:visible! **:opacity-100!"
         >
             <span>{t('themePreview.message')}</span>
             {editUrl && (

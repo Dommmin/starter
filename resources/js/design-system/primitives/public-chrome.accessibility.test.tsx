@@ -663,6 +663,16 @@ describe('PublicChrome theme preview', () => {
         expect(status?.parentElement).toBe(document.body);
         // The top layer is above any z-index.
         expect(status?.getAttribute('popover')).toBe('manual');
+        // Tests load no stylesheet, so the classes that beat custom CSS are named.
+        for (const guard of [
+            'flex!',
+            'visible!',
+            '**:visible!',
+            '**:opacity-100!',
+            '**:pointer-events-auto!',
+        ]) {
+            expect(status?.classList).toContain(guard);
+        }
         expect(showPopover.mock.contexts).toEqual([status]);
     });
 

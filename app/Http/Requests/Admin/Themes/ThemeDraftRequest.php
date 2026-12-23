@@ -53,6 +53,7 @@ class ThemeDraftRequest extends FormRequest
             name: $name === null ? null : (string) $name,
             settings: $this->settings(),
             version: $id === null ? null : $this->validated('version'),
+            advanced: $this->advanced(),
         );
     }
 }

@@ -15,20 +15,23 @@ import {
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { preview } from '@/routes/admin/themes/draft';
+import type { Overrides } from './theme-overrides';
 
 type Settings = App.Data.Admin.Themes.ThemeSettingsData;
 type Answer = App.Data.Admin.Themes.ThemeDraftPreviewData;
 
 /** The theme whose colours are tried: a stored one, or the one being copied. */
-export type ThemePreviewRequest = { settings: Settings } & (
-    | { theme_id: number }
-    | { source: string }
-);
+export type ThemePreviewRequest = {
+    settings: Settings;
+    /** Only with `themes.advanced`. */
+    overrides?: Overrides;
+} & ({ theme_id: number } | { source: string });
 
 type Checked = {
     /** Request the answer belongs to. */
     key: string;
     failures: Answer['failures'];
+    colors: Answer['colors'];
 };
 
 /** Wait after the last change, so that dragging in a picker sends one request. */
@@ -112,7 +115,11 @@ export function useThemePreview(request: ThemePreviewRequest | null) {
 
                 lastApplied.current = order;
                 sheet.current?.replaceSync(answer.css);
-                setChecked({ key: body, failures: answer.failures });
+                setChecked({
+                    key: body,
+                    failures: answer.failures,
+                    colors: answer.colors,
+                });
 
                 // A newer question that failed is still without an answer.
                 if (order === lastSent.current) {
@@ -142,6 +149,8 @@ export function useThemePreview(request: ThemePreviewRequest | null) {
         isCurrent,
         /** Null before the first answer. */
         failures: checked?.failures ?? null,
+        /** Calculated colours of the last answer, for the advanced part. */
+        colors: checked?.colors ?? null,
     };
 }
 

@@ -27,6 +27,8 @@ declare module '@inertiajs/core' {
                 /** Form of the previewed draft; null for a finished theme. */
                 editUrl: string | null;
             };
+            /** Whether the custom CSS of the theme is on here (`App\Themes\CustomCssPages`). */
+            appliesCustomCss: boolean;
             sidebarOpen: boolean;
             /** Public area only (lazy shared prop). */
             navigation?: App.Data.Navigation.NavigationData;

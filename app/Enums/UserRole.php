@@ -24,7 +24,11 @@ enum UserRole: string
     public function permissions(): array
     {
         return match ($this) {
-            self::Admin => Permission::cases(),
+            // Everything a role may hold; see Permission::reserved().
+            self::Admin => array_values(array_filter(
+                Permission::cases(),
+                fn (Permission $permission): bool => ! in_array($permission, Permission::reserved(), true),
+            )),
             self::Editor => [
                 Permission::PanelAccess,
                 Permission::CommentsViewAny,

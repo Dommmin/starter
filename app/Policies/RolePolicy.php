@@ -9,13 +9,16 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Permissions\GrantGuard;
 use App\Support\Permissions\PermissionCatalog;
+use Illuminate\Support\Collection;
 
 /**
  * Panel roles need `roles.manage`. Changing or deleting one is further limited
  * to roles made in the panel that the user does not hold and whose current
  * permissions the user holds. Names outside the closed set count too, as code
  * may still check them; whoever holds the whole closed set may change such a
- * role anyway, so it can be repaired.
+ * role anyway, so it can be repaired. Nor may a role be changed while one of
+ * its accounts directly holds a permission the user lacks: that would change
+ * an account the user may not touch.
  */
 class RolePolicy
 {
@@ -75,8 +78,22 @@ class RolePolicy
             $user->roles->contains(fn (mixed $held): bool => $role->is($held)) => RoleReadOnlyReason::Own,
             ! $this->grantGuard->covers($user, $role->permissions->pluck('name')->all())
                 && ! $this->grantGuard->covers($user, $this->catalog->names()) => RoleReadOnlyReason::Broader,
+            ! $this->grantGuard->covers($user, $this->directPermissions($role)) => RoleReadOnlyReason::StrongerAccount,
             default => null,
         };
+    }
+
+    /**
+     * @return list<string> Names given directly to accounts of the role.
+     */
+    private function directPermissions(Role $role): array
+    {
+        $role->loadMissing('accountsWithDirectPermissions');
+
+        return array_values($role->accountsWithDirectPermissions
+            ->flatMap(fn (User $account): Collection => $account->permissions->pluck('name'))
+            ->unique()
+            ->all());
     }
 
     private function canChange(User $user, Role $role): bool

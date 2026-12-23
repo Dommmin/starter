@@ -10,5 +10,11 @@
     "steps": ["#b4521e", "#b4521f", "#b45220"],
     "typed": "C06030",
     "written": "#c06030",
-    "invalid": "#b45z"
+    "invalid": "#b45z",
+    "calculated": "#c9ced6",
+    "override": "#7a8899",
+    "otherOverride": "#445566",
+    "oklch": "oklch(60% .1  50)",
+    "oklchPicker": "#b06d47",
+    "translucent": "oklch(0.3 0.01 255 / 0.5)"
 }

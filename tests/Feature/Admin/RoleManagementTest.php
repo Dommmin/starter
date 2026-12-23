@@ -9,6 +9,7 @@ use App\Enums\AuditAction;
 use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\CustomTheme;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\AdminMenu\BuildAdminMenu;
@@ -164,6 +165,25 @@ test('the view permissions added by normalization are checked too', function () 
     expect(roleMatrix())->toBe($before);
 });
 
+test('a custom role cannot receive it', function (bool $isHolder) {
+    $admin = User::factory()->admin()->create();
+    if ($isHolder) {
+        $admin->givePermissionTo(Permission::ThemesAdvanced->value);
+    }
+    $role = panelRole('Readers', ['tags.view_any']);
+    $before = roleMatrix();
+    $names = ['tags.view_any', Permission::ThemesAdvanced->value];
+
+    asConfirmed($admin)
+        ->post(route('admin.roles.store'), ['name' => 'Themes', 'permissions' => $names])
+        ->assertSessionHasErrors('permissions');
+    asConfirmed($admin)
+        ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => $names]))
+        ->assertSessionHasErrors('permissions');
+
+    expect(roleMatrix())->toBe($before)->and(AuditLog::query()->count())->toBe(0);
+})->with(['an administrator' => false, 'the holder of the permission' => true]);
+
 test('names outside the closed set are rejected instead of dropped', function () {
     $admin = User::factory()->admin()->create();
     $before = roleMatrix();
@@ -250,6 +270,74 @@ test('a role that cannot be changed says why', function () {
             ->assertInertia(fn (Assert $page) => $page
                 ->where('readOnlyReason', $reason)
                 ->where('can.update', $reason === null));
+    }
+});
+
+/** The account of whoever built the site: a panel-made role and the reserved permission given directly. */
+function integrator(string $roleName = 'Integrator'): User
+{
+    $integrator = accountWith(['site_settings.view', 'site_settings.update', 'tags.view_any'], $roleName);
+    $integrator->givePermissionTo(Permission::ThemesAdvanced->value);
+
+    return $integrator;
+}
+
+test('an administrator cannot weaken a stronger account through its role', function () {
+    $admin = User::factory()->admin()->create();
+    $integrator = integrator();
+    $role = Role::findByName('Integrator');
+    $version = RoleFormData::versionOf($role);
+    $before = roleMatrix();
+
+    $this->actingAs($admin)->get(route('admin.roles.edit', $role))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('readOnlyReason', 'stronger_account')
+            ->where('can.update', false)
+            ->where('can.delete', false));
+    $this->actingAs($admin)->get(route('admin.roles.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('items', fn (Collection $items): bool => $items->firstWhere('name', 'Integrator')['can']['update'] === false));
+
+    asConfirmed($admin)
+        ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => ['tags.view_any']]))
+        ->assertForbidden();
+    asConfirmed($admin)->delete(route('admin.roles.destroy', $role))->assertForbidden();
+    // The action decides for itself, on the locked role.
+    expect(fn () => app(SaveRole::class)->handle($admin->fresh(), $role, 'Integrator', ['tags.view_any'], $version))
+        ->toThrow(AuthorizationException::class);
+
+    expect(roleMatrix())->toBe($before)
+        ->and(AuditLog::query()->count())->toBe(0)
+        ->and($integrator->fresh()->can('advanced', CustomTheme::class))->toBeTrue();
+});
+
+test('whoever holds the same direct permission may change such a role', function () {
+    integrator();
+    $holder = User::factory()->admin()->create();
+    $holder->givePermissionTo(Permission::ThemesAdvanced->value);
+    $role = Role::findByName('Integrator');
+
+    asConfirmed($holder)
+        ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => ['site_settings.update']]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('admin.roles.edit', $role));
+
+    expect(permissionsOfRole('Integrator'))->toContain('site_settings.update')->not->toContain('tags.view_any');
+});
+
+test('a direct permission matters only for the roles of that account and only when the actor lacks it', function () {
+    $admin = User::factory()->admin()->create();
+    integrator();
+    accountWith(['tags.view_any'], 'Readers');
+    accountWith(['tags.view_any'], 'Writers')->givePermissionTo('tags.update');
+
+    foreach (['Readers', 'Writers'] as $name) {
+        $role = Role::findByName($name);
+
+        asConfirmed($admin)
+            ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => ['pages.view_any']]))
+            ->assertSessionHasNoErrors();
+        expect(permissionsOfRole($name))->toBe(['pages.view', 'pages.view_any', 'panel.access']);
     }
 });
 
@@ -741,11 +829,12 @@ test('the list needs no query per role', function () {
 
         return count(DB::getQueryLog());
     };
+    integrator();
     $queries();
     $before = $queries();
 
     foreach (range(1, 5) as $number) {
-        panelRole("Readers {$number}", ['tags.view_any']);
+        integrator("Integrator {$number}");
     }
     $queries();
 

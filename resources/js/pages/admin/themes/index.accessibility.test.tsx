@@ -80,6 +80,7 @@ const row = (overrides: Partial<Row> = {}): Row => ({
     effect: null,
     isActive: false,
     isWorking: true,
+    hasReservedSettings: false,
     can: { update: true, delete: true, copy: true },
     ...overrides,
 });
@@ -265,5 +266,38 @@ describe('list of themes', () => {
         expect(
             container.querySelector('[data-slot="card"]')?.textContent,
         ).toContain('admin.themes.index.emptyTitle');
+    });
+
+    it('says why a theme with settings of the site builder stays', async () => {
+        const reserved = {
+            isActive: true,
+            hasReservedSettings: true,
+            can: { update: true, delete: false, copy: true },
+        };
+        const text = (container: HTMLElement) =>
+            card(container, 'Bakery').textContent;
+
+        expect(text(await render([row(reserved)]))).toContain(
+            'advanced.deleteReserved',
+        );
+        // Another theme on the site would not help.
+        expect(document.body.textContent).not.toContain('index.activeHint');
+    });
+
+    it('sends a client with a broken theme of the site builder to them', async () => {
+        const container = await render([
+            row({
+                isWorking: false,
+                hasReservedSettings: true,
+                can: { update: true, delete: false, copy: false },
+            }),
+        ]);
+        const broken = card(container, 'Bakery');
+
+        expect(broken.textContent).toContain('index.brokenReserved');
+        // Opening and saving it would not repair it.
+        expect(broken.textContent).not.toContain('index.outdated');
+        // Nothing to do here, so no menu that opens empty.
+        expect(broken.querySelector('[aria-haspopup="menu"]')).toBeNull();
     });
 });

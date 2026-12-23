@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
 import { BrandLogo } from './brand-logo';
+import { bottomBarOverlap } from './bottom-bar';
 import { Button, type ButtonProps } from './button';
 import { HeaderUtility } from './header-utility';
 import { PublicChrome } from './public-chrome';
@@ -618,12 +619,16 @@ describe('PublicChrome theme preview', () => {
         sharedProps.current = {
             theme: { slug: 'ocean', effect: null, ...theme },
         };
-        const container = await render(<PublicChrome>Page</PublicChrome>);
+        await render(<PublicChrome>Page</PublicChrome>);
 
         return [
-            ...container.querySelectorAll<HTMLElement>('[role="status"]'),
+            ...document.querySelectorAll<HTMLElement>('[role="status"]'),
         ].find((status) => status.textContent?.includes('themePreview.'));
     }
+
+    afterEach(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    });
 
     it('leads from a draft back to its form', async () => {
         const status = await notice({
@@ -647,6 +652,90 @@ describe('PublicChrome theme preview', () => {
 
         expect(status?.querySelector('button')).not.toBeNull();
         expect(status?.querySelector('a')).toBeNull();
+    });
+
+    it('stays out of the page, which custom css may hide or cover', async () => {
+        const showPopover = vi.fn();
+        Object.assign(HTMLElement.prototype, { showPopover });
+
+        const status = await notice({ preview: true, editUrl: null });
+
+        // Only <html> and <body> hold it, and the guard in the document keeps
+        // those and this slot visible.
+        expect(status?.parentElement).toBe(document.body);
+        expect(status?.dataset.slot).toBe('theme-preview-notice');
+        // The top layer is above any z-index.
+        expect(status?.getAttribute('popover')).toBe('manual');
+        expect(showPopover.mock.contexts).toEqual([status]);
+    });
+
+    it('lifts the floating buttons and rises above the cookie banner itself', async () => {
+        const banner = document.createElement('section');
+        banner.setAttribute('data-bottom-bar', '');
+        banner.getBoundingClientRect = () =>
+            new DOMRect(0, window.innerHeight - 120, 300, 120);
+        document.body.append(banner);
+
+        const status = await notice({ preview: true, editUrl: null });
+
+        expect(status?.hasAttribute('data-bottom-bar')).toBe(true);
+        expect(status?.style.bottom).toContain('120px');
+        banner.remove();
+    });
+
+    it.each([
+        // getBoundingClientRect() of an element with display: none.
+        ['hides', new DOMRect(0, 0, 0, 0)],
+        ['folds up', new DOMRect(0, 40, 300, 0)],
+    ])('stays at the bottom when css %s the banner', async (_, rect) => {
+        const banner = document.createElement('section');
+        banner.setAttribute('data-bottom-bar', '');
+        banner.getBoundingClientRect = () => rect;
+        document.body.append(banner);
+
+        const status = await notice({ preview: true, editUrl: null });
+
+        expect(status?.style.bottom).toBe('');
+        expect(bottomBarOverlap()).toBe(0);
+        banner.remove();
+    });
+
+    it('stays inside the window when css moves the banner to the top', async () => {
+        const banner = document.createElement('section');
+        banner.setAttribute('data-bottom-bar', '');
+        banner.getBoundingClientRect = () => new DOMRect(0, 0, 300, 120);
+        document.body.append(banner);
+
+        const status = await notice({ preview: true, editUrl: null });
+
+        // The lift ends where the notice would leave the window.
+        expect(status?.style.bottom).toMatch(
+            /^calc\(min\(.+, 100dvh - var\(--theme-preview-clearance.*\)$/,
+        );
+        banner.remove();
+    });
+
+    it('has the floating buttons measure again after it moved', async () => {
+        const status = await notice({ preview: true, editUrl: null });
+        const banner = document.createElement('section');
+        banner.setAttribute('data-bottom-bar', '');
+        banner.getBoundingClientRect = () =>
+            new DOMRect(0, window.innerHeight - 120, 300, 120);
+        document.body.append(banner);
+        const seen: (string | undefined)[] = [];
+        const measure = () => seen.push(status?.style.bottom);
+        window.addEventListener('resize', measure);
+
+        await act(async () => {
+            window.dispatchEvent(new Event('resize'));
+            await new Promise((done) => requestAnimationFrame(done));
+        });
+        await act(async () => {});
+
+        window.removeEventListener('resize', measure);
+        banner.remove();
+        expect(seen[0]).toBe('');
+        expect(seen.at(-1)).toContain('120px');
     });
 
     it('stays away without a preview', async () => {

@@ -59,6 +59,42 @@ function ThemeCard({
         t(`admin.themes.index.${key}`, values);
     const isOwn = row.id !== null;
     const copy = create({ query: { source: row.slug } });
+    const stateText = () => {
+        if (!row.isWorking && row.hasReservedSettings) {
+            return text('brokenReserved');
+        }
+
+        if (row.baseName === null) {
+            return text('baseMissing');
+        }
+
+        return row.isWorking
+            ? text('basedOn', { name: row.baseName })
+            : text('outdated');
+    };
+    const menuItems = [
+        ...(row.can.copy
+            ? [
+                  {
+                      id: 'copy',
+                      label: text('copy'),
+                      icon: Copy,
+                      onSelect: () => router.visit(copy.url),
+                  },
+              ]
+            : []),
+        ...(row.can.delete
+            ? [
+                  {
+                      id: 'delete',
+                      label: text('delete'),
+                      icon: Trash2,
+                      tone: 'destructive' as const,
+                      onSelect: () => onDelete(row),
+                  },
+              ]
+            : []),
+    ];
 
     return (
         <Card padding="compact">
@@ -89,18 +125,17 @@ function ThemeCard({
                 </Inline>
                 {isOwn && (
                     <Text variant="caption" tone="muted">
-                        {row.baseName === null
-                            ? text('baseMissing')
-                            : row.isWorking
-                              ? text('basedOn', { name: row.baseName })
-                              : text('outdated')}
+                        {stateText()}
                     </Text>
                 )}
-                {isOwn && row.isActive && row.can.update && (
-                    <Text variant="caption" tone="muted">
-                        {text('activeHint')}
-                    </Text>
-                )}
+                {row.can.update &&
+                    (row.hasReservedSettings || row.isActive) && (
+                        <Text variant="caption" tone="muted">
+                            {row.hasReservedSettings
+                                ? t('admin.themes.advanced.deleteReserved')
+                                : text('activeHint')}
+                        </Text>
+                    )}
             </Stack>
             {isOwn ? (
                 <Inline justify="between">
@@ -117,33 +152,12 @@ function ThemeCard({
                             {text(row.can.update ? 'edit' : 'view')}
                         </Button>
                     )}
-                    <ActionMenu
-                        triggerLabel={text('actions', { name: row.name })}
-                        items={[
-                            ...(row.can.copy
-                                ? [
-                                      {
-                                          id: 'copy',
-                                          label: text('copy'),
-                                          icon: Copy,
-                                          onSelect: () =>
-                                              router.visit(copy.url),
-                                      },
-                                  ]
-                                : []),
-                            ...(row.can.delete
-                                ? [
-                                      {
-                                          id: 'delete',
-                                          label: text('delete'),
-                                          icon: Trash2,
-                                          tone: 'destructive' as const,
-                                          onSelect: () => onDelete(row),
-                                      },
-                                  ]
-                                : []),
-                        ]}
-                    />
+                    {menuItems.length > 0 && (
+                        <ActionMenu
+                            triggerLabel={text('actions', { name: row.name })}
+                            items={menuItems}
+                        />
+                    )}
                 </Inline>
             ) : (
                 row.can.copy && (

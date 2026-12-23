@@ -2,6 +2,7 @@
 
 namespace App\Themes;
 
+use App\Models\CustomTheme;
 use App\Models\SiteSetting;
 use App\Themes\Stored\ThemeDraft;
 use App\Themes\Stored\ThemeDrafts;
@@ -58,9 +59,17 @@ class ThemeResolver
             ?? $this->registry->default();
     }
 
+    /**
+     * Overrides and custom CSS of the draft count only while its author may
+     * change them; without that right the stored ones do.
+     */
     private function storedDraft(Request $request): ?ThemeDraft
     {
-        return $request->hasSession() ? ThemeDraft::fromArray($request->session()->get(self::DRAFT_KEY)) : null;
+        $draft = $request->hasSession() ? ThemeDraft::fromArray($request->session()->get(self::DRAFT_KEY)) : null;
+
+        return $draft === null || $draft->advanced === [] || $request->user()?->can('advanced', CustomTheme::class)
+            ? $draft
+            : $draft->withoutAdvanced();
     }
 
     /**

@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
  * the sections and levels a panel role is built from.
  *
  * A section is the part of the name before the dot; `panel.access` belongs to
- * none, because every role has it.
+ * none, because every role has it. Reserved permissions are left out, so no
+ * role can be given one.
  */
 final class PermissionCatalog
 {
@@ -130,7 +131,10 @@ final class PermissionCatalog
      */
     private function grouped(): array
     {
-        $names = [...array_column(Permission::cases(), 'value'), ...GeneratedPermissions::names()];
+        $names = array_diff(
+            [...array_column(Permission::cases(), 'value'), ...GeneratedPermissions::names()],
+            array_column(Permission::reserved(), 'value'),
+        );
         $sections = [];
 
         foreach (array_unique($names) as $name) {

@@ -651,6 +651,13 @@ return [
         'colorReset' => 'Przywróć kolor bazowy',
         'colorError' => 'Wpisz kolor w postaci #b4521e.',
         'longColorLabel' => 'Główny kolor przycisków, linków i wyróżnionych elementów na każdej podstronie serwisu',
+        'codeLabel' => 'Własny CSS',
+        'codeDescription' => 'Tylko dla strony publicznej.',
+        'codeError' => 'Usuń regułę @import.',
+        'longCodeLabel' => 'Style dodawane po motywie na każdej stronie publicznej, w jasnym i ciemnym trybie',
+        'codeValue' => "main h1 {\n    letter-spacing: 0.02em;\n}",
+        'codeInvalid' => '@import "theme.css";',
+        'codeLong' => "@media (max-width: 600px) {\n    main > section:first-of-type h1, main > section:first-of-type p { letter-spacing: 0.02em; }\n}",
     ],
     'dates' => [
         'title' => 'ADM-05 — Daty i zakresy',

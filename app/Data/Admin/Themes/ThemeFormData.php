@@ -10,6 +10,11 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * The stored theme on the edit screen. `version` must be sent back on update
  * for optimistic locking. Saving an active theme publishes it.
+ *
+ * `hasReservedSettings` is all that an account without `themes.advanced`
+ * is told about overrides and custom CSS; `advanced` is null for it. The
+ * colours of the overrides can still be seen in the stylesheet of the sample,
+ * as on the site; only the custom CSS is hidden completely.
  */
 #[TypeScript]
 class ThemeFormData extends Data
@@ -21,9 +26,14 @@ class ThemeFormData extends Data
         public ThemeSettingsData $settings,
         public string $version,
         public bool $isActive,
+        public bool $hasReservedSettings,
+        public ?ThemeAdvancedData $advanced,
     ) {}
 
-    public static function fromTheme(CustomTheme $theme, bool $isActive): self
+    /**
+     * @param  bool  $isAdvanced  Whether the reader holds `themes.advanced`.
+     */
+    public static function fromTheme(CustomTheme $theme, bool $isActive, bool $isAdvanced): self
     {
         return new self(
             id: $theme->id,
@@ -32,6 +42,8 @@ class ThemeFormData extends Data
             settings: ThemeSettingsData::fromSettings($theme->settings),
             version: self::versionOf($theme),
             isActive: $isActive,
+            hasReservedSettings: ! $isAdvanced && $theme->hasAdvancedSettings(),
+            advanced: $isAdvanced ? ThemeAdvancedData::fromRecord($theme) : null,
         );
     }
 

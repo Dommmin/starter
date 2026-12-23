@@ -21,6 +21,7 @@ use App\Models\MediaAsset;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Media\ImageVariantGenerator;
+use App\Themes\Stored\StoredTheme;
 use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeResolver;
 use App\Themes\ThemeStylesheet;
@@ -208,7 +209,8 @@ class SiteSettingsRepository
         $preview = $resolver->preview(request());
         $theme = $preview ?? $resolver->saved($snapshot['theme'] ?? null);
         $css = $stylesheet->css($theme);
-        $look = implode('|', [$theme->baseSlug(), $theme->effect(), $theme->layout()->value, $css]);
+        $customCss = $theme instanceof StoredTheme ? $theme->customCss() : null;
+        $look = implode('|', [$theme->baseSlug(), $theme->effect(), $theme->layout()->value, $css, $customCss]);
 
         return new SiteAppearanceData(
             theme: $theme->slug(),
@@ -216,6 +218,7 @@ class SiteSettingsRepository
             themeVersion: $theme->slug().'-'.substr(hash('xxh128', $look), 0, 12),
             themeEffect: $theme->effect(),
             themeCss: $css,
+            themeCustomCss: $customCss,
             themeStylesheets: app(ThemeCatalogue::class)->stylesheets($theme),
             backgrounds: $stylesheet->backgrounds($theme),
             isThemePreview: $preview !== null,

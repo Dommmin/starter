@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin\Themes;
 use App\Data\Admin\Themes\ThemeDraftPreviewData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Themes\ThemeDraftRequest;
+use App\Models\CustomTheme;
 use App\Themes\Stored\StoredTheme;
 use App\Themes\Stored\ThemeDraft;
 use App\Themes\Stored\ThemeDrafts;
+use App\Themes\Stored\ThemeTokenColors;
 use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeReadability;
 use App\Themes\ThemeResolver;
@@ -16,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use InvalidArgumentException;
+use Spatie\LaravelData\Optional;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -30,13 +33,16 @@ class ThemeDraftController extends Controller
         private readonly ThemeCatalogue $catalogue,
     ) {}
 
-    public function preview(ThemeDraftRequest $request, ThemeStylesheet $stylesheet, ThemeReadability $readability): JsonResponse
+    public function preview(ThemeDraftRequest $request, ThemeStylesheet $stylesheet, ThemeReadability $readability, ThemeTokenColors $colors): JsonResponse
     {
-        $theme = $this->theme($request->draft());
+        $draft = $request->draft();
+        $theme = $this->theme($draft);
+        $record = $request->user()?->can('advanced', CustomTheme::class) ? $this->drafts->record($draft) : null;
 
         return response()->json(new ThemeDraftPreviewData(
             css: $stylesheet->previewCss([$theme]),
             failures: $readability->failures($theme),
+            colors: ($record === null ? null : $colors->of($record)) ?? new Optional,
         ));
     }
 

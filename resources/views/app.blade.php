@@ -83,6 +83,10 @@
             <meta name="google-site-verification" content="{{ $siteAppearance->googleSiteVerification }}">
         @endif
 
+        @if($siteAppearance->isThemePreview && $surface === null)
+            @include('theme-preview-guard')
+        @endif
+
         @fonts
 
         @viteReactRefresh
@@ -93,6 +97,10 @@
         {{-- Values are checked by ThemeValidator. --}}
         @if($siteAppearance->themeCss !== '')
             <style nonce="{{ Vite::cspNonce() }}">{!! $siteAppearance->themeCss !!}</style>
+        @endif
+        {{-- Custom CSS of the theme, checked by CustomCssValidator. Never in the panel; on the sign-in and account pages `media` switches it off (App\Themes\CustomCssPages), and syncSurface() keeps that current across Inertia visits. --}}
+        @if($siteAppearance->themeCustomCss !== null && ! app(\App\Themes\CustomCssPages::class)->isPanel(request()))
+            <style id="theme-custom-css" nonce="{{ Vite::cspNonce() }}" media="{{ ($page['props']['appliesCustomCss'] ?? false) ? 'all' : 'not all' }}">{!! $siteAppearance->themeCustomCss !!}</style>
         @endif
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>

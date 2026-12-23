@@ -649,6 +649,13 @@ return [
         'colorReset' => 'Grundfarbe wiederherstellen',
         'colorError' => 'Gib eine Farbe wie #b4521e ein.',
         'longColorLabel' => 'Hauptfarbe der Schaltflächen, Links und hervorgehobenen Elemente auf jeder Seite der Website',
+        'codeLabel' => 'Eigenes CSS',
+        'codeDescription' => 'Nur für die öffentliche Website.',
+        'codeError' => 'Entferne die @import-Regel.',
+        'longCodeLabel' => 'Stile, die nach dem Design auf jeder öffentlichen Seite geladen werden, im hellen und dunklen Modus',
+        'codeValue' => "main h1 {\n    letter-spacing: 0.02em;\n}",
+        'codeInvalid' => '@import "theme.css";',
+        'codeLong' => "@media (max-width: 600px) {\n    main > section:first-of-type h1, main > section:first-of-type p { letter-spacing: 0.02em; }\n}",
     ],
     'dates' => [
         'title' => 'ADM-05 — Daten und Zeiträume',

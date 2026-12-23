@@ -17,6 +17,7 @@ class ThemeEditorData extends Data
      * @param  ThemeDraftData|null  $draft  Null without unsaved changes of this theme, or of a copy of this source.
      * @param  ThemeBaseData|null  $base  Null when the base is gone: the theme can only be deleted.
      * @param  string  $previewSlug  `data-theme` of the live preview.
+     * @param  ThemeAdvancedOptionsData|null  $advanced  Null without `themes.advanced`, and when the base is gone.
      */
     public function __construct(
         public ?ThemeFormData $theme,
@@ -26,5 +27,6 @@ class ThemeEditorData extends Data
         public ThemeOptionsData $options,
         public string $previewSlug,
         public ThemeAbilitiesData $can,
+        public ?ThemeAdvancedOptionsData $advanced,
     ) {}
 }

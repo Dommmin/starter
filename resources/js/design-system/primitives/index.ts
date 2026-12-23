@@ -26,6 +26,7 @@ export * from './chat-message';
 export * from './chat-thread';
 export * from './checkbox-group-field';
 export * from './collapsible';
+export * from './code-field';
 export * from './color-field';
 export * from './command-palette';
 export * from './comment-section';

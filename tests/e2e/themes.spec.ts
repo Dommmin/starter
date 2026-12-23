@@ -129,6 +129,33 @@ async function guestMainColor(browser: Browser): Promise<string> {
     }
 }
 
+/** What custom CSS could do to the page around the preview notice. */
+async function hideAndCoverPage(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(`
+            html, body, body * {
+                display: none !important;
+                visibility: hidden !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
+            html::after {
+                content: '';
+                display: block !important;
+                visibility: visible !important;
+                pointer-events: auto !important;
+                position: fixed;
+                inset: 0;
+                z-index: 2147483647;
+                background: black;
+            }
+        `);
+        document.adoptedStyleSheets = [sheet];
+    });
+    await expect(page.locator('main')).toBeHidden();
+}
+
 test.describe('themes', () => {
     const name = `E2E theme ${uniqueId()}`;
     let originalTheme: string | null = null;
@@ -232,8 +259,25 @@ test.describe('themes', () => {
         await page.goBack();
         await expectKeptValues();
         await seeOnSite();
-        await page.getByRole('link', { name: 'Back to editing' }).click();
+        await hideAndCoverPage(page);
+        const back = page.getByRole('link', { name: 'Back to editing' });
+        // A trial click fails when anything else would take it.
+        await page
+            .getByRole('button', { name: 'End preview' })
+            .click({ trial: true });
+        await back.click();
         await expectKeptValues();
+        // The panel is a new document, so the rules did not come along. The
+        // editor adopts a sheet of its own for the sample.
+        expect(
+            await page.evaluate(() =>
+                document.adoptedStyleSheets.some((sheet) =>
+                    [...sheet.cssRules].some((rule) =>
+                        rule.cssText.startsWith('html::after'),
+                    ),
+                ),
+            ),
+        ).toBe(false);
 
         // Saved, but not published.
         await page

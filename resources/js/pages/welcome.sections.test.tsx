@@ -4,7 +4,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { HomeSections } from '@/components/home/home-sections';
 import { hasOverlayOpening } from '@/design-system/compositions';
+import { PublicChrome } from '@/design-system/primitives';
 import { I18nProvider } from '@/i18n';
+import {
+    CSS_EXAMPLE,
+    CSS_SLOTS,
+    CSS_SLOTS_MISSING_ON_PHOTO,
+} from './admin/themes/css-slots';
 
 const visual = vi.hoisted(() => ({
     direction: 'default' as
@@ -186,7 +192,17 @@ const sections: Section[] = [
 
 const mountedRoots: Root[] = [];
 
-async function render(list: Section[]): Promise<HTMLElement> {
+function render(list: Section[]): Promise<HTMLElement> {
+    return renderNode(
+        <HomeSections
+            sections={list}
+            contactForm={{ token: 'token', form: null }}
+            fallbackTitle="Starter site"
+        />,
+    );
+}
+
+async function renderNode(node: ReactNode): Promise<HTMLElement> {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -194,13 +210,7 @@ async function render(list: Section[]): Promise<HTMLElement> {
 
     await act(async () => {
         root.render(
-            <I18nProvider initialPage={initialPage}>
-                <HomeSections
-                    sections={list}
-                    contactForm={{ token: 'token', form: null }}
-                    fallbackTitle="Starter site"
-                />
-            </I18nProvider>,
+            <I18nProvider initialPage={initialPage}>{node}</I18nProvider>,
         );
     });
 
@@ -214,6 +224,83 @@ afterEach(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
     document.body.replaceChildren();
+});
+
+describe('names for the custom css of a theme', () => {
+    it('are all on the public pages, and the example styles something', async () => {
+        shared.props = { auth: { user: null }, i18n: { alternateUrls: {} } };
+        const services: Section = {
+            id: 8,
+            type: 'services',
+            anchor: 'services',
+            content: {
+                title: 'Services',
+                description: null,
+                listUrl: '/services',
+                items: [
+                    {
+                        title: 'Audit',
+                        url: '/services/audit',
+                        summary: 'We look.',
+                        cover: null,
+                        coverAlt: '',
+                        updatedAt: null,
+                    },
+                ],
+            },
+        };
+        const page = await renderNode(
+            <PublicChrome>
+                <HomeSections
+                    sections={[...sections, services]}
+                    contactForm={{ token: 'token', form: null }}
+                    fallbackTitle="Starter site"
+                />
+            </PublicChrome>,
+        );
+
+        expect(
+            CSS_SLOTS.filter(
+                (slot) => page.querySelector(`[data-slot='${slot}']`) === null,
+            ),
+        ).toEqual([]);
+        expect(page.querySelector(CSS_EXAMPLE.split('{')[0])).not.toBeNull();
+    });
+
+    it('lose two on a home page that opens with a photo behind the text', async () => {
+        shared.props = { auth: { user: null }, i18n: { alternateUrls: {} } };
+        const hero = sections[0];
+        if (hero.type !== 'hero') {
+            throw new Error('Expected the opening fixture to be a hero');
+        }
+        const image = {
+            src: '/cover.jpg',
+            srcset: '',
+            sources: [],
+            width: 900,
+            height: 600,
+        };
+        const opening: Section = {
+            ...hero,
+            content: { ...hero.content, image, variant: 'overlay' },
+        };
+        const page = await renderNode(
+            <PublicChrome headerOverlay={hasOverlayOpening(opening, 'split')}>
+                <HomeSections
+                    sections={[opening]}
+                    contactForm={{ token: 'token', form: null }}
+                    fallbackTitle="Starter site"
+                />
+            </PublicChrome>,
+        );
+
+        expect(page.querySelector('h1')).not.toBeNull();
+        expect(
+            ['site-header', 'site-logo', 'page-hero', 'site-footer'].filter(
+                (slot) => page.querySelector(`[data-slot='${slot}']`) === null,
+            ),
+        ).toEqual(CSS_SLOTS_MISSING_ON_PHOTO);
+    });
 });
 
 describe('HomeSections', () => {

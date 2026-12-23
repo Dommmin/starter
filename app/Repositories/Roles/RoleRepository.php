@@ -48,7 +48,8 @@ class RoleRepository
     {
         return Role::query()
             ->where('guard_name', 'web')
-            ->with('permissions')
+            // The second one for the policy, which each row of a list asks.
+            ->with(['permissions', 'accountsWithDirectPermissions'])
             ->withCount('users')
             ->get()
             ->sortBy(fn (Role $role): array => $this->order($role->name))

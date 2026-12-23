@@ -227,6 +227,9 @@ test.describe('user management', () => {
         browser,
         request,
     }) => {
+        // Two mails to wait for, axe and about twenty page loads.
+        test.setTimeout(120_000);
+
         const id = uniqueId();
         const role = `E2E role ${id}`;
         const service = `E2E service ${id}`;

@@ -51,6 +51,9 @@ services:
             MODULE_REACTIONS: 'true'
             MODULE_NEWSLETTER: 'true'
             MODULE_LEAD_MAGNETS: 'true'
+            # Links of queued mails (the account invitation) are built here,
+            # and the Playwright container must be able to open them.
+            APP_URL: http://web
             APP_PUBLIC_LOCALES: en,pl,de
             APP_PUBLIC_DEFAULT: en
             APP_PUBLIC_FALLBACK: en

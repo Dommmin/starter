@@ -3252,6 +3252,7 @@ return [
             'basedOn' => 'Based on: :name',
             'baseMissing' => 'The theme it was built on is gone.',
             'outdated' => 'It uses settings that no longer exist. Open it and save it again.',
+            'brokenReserved' => 'Whoever built the site has to repair it. You can choose another theme in the site settings.',
             'sampleHeading' => 'Heading',
             'sampleText' => 'Text on the page',
             'sampleButton' => 'Button',

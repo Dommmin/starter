@@ -3252,6 +3252,7 @@ return [
             'basedOn' => 'Grundlage: :name',
             'baseMissing' => 'Das Design, auf dem es beruht, fehlt.',
             'outdated' => 'Es nutzt Einstellungen, die es nicht mehr gibt. Öffne es und speichere es erneut.',
+            'brokenReserved' => 'Reparieren muss es die Person, die die Website gebaut hat. In den Website-Einstellungen kannst du ein anderes Design wählen.',
             'sampleHeading' => 'Überschrift',
             'sampleText' => 'Text auf der Seite',
             'sampleButton' => 'Schaltfläche',

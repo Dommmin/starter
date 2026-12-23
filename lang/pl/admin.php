@@ -3264,6 +3264,7 @@ return [
             'basedOn' => 'Na bazie: :name',
             'baseMissing' => 'Brakuje motywu bazowego.',
             'outdated' => 'Ma ustawienia, których już nie ma. Otwórz go i zapisz ponownie.',
+            'brokenReserved' => 'Naprawić go musi osoba, która zbudowała stronę. Inny motyw wybierzesz w ustawieniach strony.',
             'sampleHeading' => 'Nagłówek',
             'sampleText' => 'Tekst na stronie',
             'sampleButton' => 'Przycisk',

@@ -283,4 +283,21 @@ describe('list of themes', () => {
         // Another theme on the site would not help.
         expect(document.body.textContent).not.toContain('index.activeHint');
     });
+
+    it('sends a client with a broken theme of the site builder to them', async () => {
+        const container = await render([
+            row({
+                isWorking: false,
+                hasReservedSettings: true,
+                can: { update: true, delete: false, copy: false },
+            }),
+        ]);
+        const broken = card(container, 'Bakery');
+
+        expect(broken.textContent).toContain('index.brokenReserved');
+        // Opening and saving it would not repair it.
+        expect(broken.textContent).not.toContain('index.outdated');
+        // Nothing to do here, so no menu that opens empty.
+        expect(broken.querySelector('[aria-haspopup="menu"]')).toBeNull();
+    });
 });

@@ -14,15 +14,25 @@ function permissionSection(string $id): PermissionSectionData
     return collect((new PermissionCatalog)->sections())->firstOrFail(fn (PermissionSectionData $section): bool => $section->id === $id);
 }
 
-test('every permission belongs to exactly one section', function () {
+test('every permission a role may hold belongs to exactly one section', function () {
     config(['permissions.resources' => ['widgets' => ['owned' => true, 'export' => true]]]);
 
     $grouped = collect((new PermissionCatalog)->sections())->flatMap(fn (PermissionSectionData $section): array => $section->full);
 
     expect([...$grouped->all(), Permission::PanelAccess->value])->toEqualCanonicalizing([
-        ...array_column(Permission::cases(), 'value'),
+        ...array_diff(array_column(Permission::cases(), 'value'), array_column(Permission::reserved(), 'value')),
         ...GeneratedPermissions::names(),
     ]);
+});
+
+test('a reserved permission is no part of the catalog', function () {
+    $catalog = new PermissionCatalog;
+    $reserved = Permission::ThemesAdvanced->value;
+
+    expect(array_column($catalog->sections(), 'id'))->not->toContain('themes')
+        ->and($catalog->names())->not->toContain($reserved)
+        ->and($catalog->normalize([$reserved]))->toBe([])
+        ->and($catalog->normalize([$reserved, 'tags.view_any']))->toBe(['panel.access', 'tags.view', 'tags.view_any']);
 });
 
 test('every level contains the previous one', function () {

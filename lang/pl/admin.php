@@ -1248,6 +1248,7 @@ return [
             ],
             'user' => [
                 'role_changed' => 'Zmieniono rolę użytkownika',
+                'permission_changed' => 'Zmieniono uprawnienie użytkownika',
                 'created' => 'Utworzono użytkownika',
                 'updated' => 'Zaktualizowano użytkownika',
                 'deleted' => 'Usunięto użytkownika',
@@ -1685,6 +1686,9 @@ return [
                 'primary' => 'Kolor główny',
                 'background' => 'Tło',
                 'text' => 'Kolor tekstu',
+                'permission' => 'Uprawnienie',
+                'overrides' => 'Kolory zaawansowane',
+                'custom_css' => 'Własny CSS',
                 'headingFont' => 'Font nagłówków',
                 'bodyFont' => 'Font tekstu',
                 'radius' => 'Zaokrąglenia',

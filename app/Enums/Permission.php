@@ -118,4 +118,18 @@ enum Permission: string
     case UsersDelete = 'users.delete';
 
     case RolesManage = 'roles.manage';
+
+    case ThemesAdvanced = 'themes.advanced';
+
+    /**
+     * Permissions for whoever builds the site. No role holds them, not even
+     * the administrator, and the role editor does not offer them: only
+     * `app:user-permission` gives one, directly to an account.
+     *
+     * @return list<self>
+     */
+    public static function reserved(): array
+    {
+        return [self::ThemesAdvanced];
+    }
 }

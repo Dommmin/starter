@@ -76,6 +76,8 @@ Są trzy stałe role. Rolę nadaje administrator w module [Użytkownicy](#użytk
 
 Operacje spoza uprawnień roli są w panelu niedostępne, a serwer i tak je odrzuca.
 
+> **Tryb zaawansowany motywów** (wszystkie kolory i własny CSS) jest poza rolami, także poza rolą administratora. Nadaje go osoba, która wdraża stronę: `make artisan ARGS='app:user-permission email@example.com themes.advanced'`, a odbiera ta sama komenda z `--revoke`.
+
 > **Lokalnie:** role działają tak samo jak na serwerze. Konto bez roli nie ma dostępu do panelu; rolę nadasz komendą `make artisan ARGS='app:user-role email@example.com admin'` (`admin`, `editor`, `viewer` albo `none`).
 
 ## Pulpit

@@ -80,7 +80,7 @@ function catalogSectionIds(): array
 {
     return array_values(array_unique(array_map(
         fn (Permission $permission): string => $permission === Permission::HorizonView ? 'system' : Str::before($permission->value, '.'),
-        array_filter(Permission::cases(), fn (Permission $permission): bool => $permission !== Permission::PanelAccess),
+        array_filter(Permission::cases(), fn (Permission $permission): bool => $permission !== Permission::PanelAccess && ! in_array($permission, Permission::reserved(), true)),
     )));
 }
 

@@ -164,6 +164,25 @@ test('the view permissions added by normalization are checked too', function () 
     expect(roleMatrix())->toBe($before);
 });
 
+test('a custom role cannot receive it', function (bool $isHolder) {
+    $admin = User::factory()->admin()->create();
+    if ($isHolder) {
+        $admin->givePermissionTo(Permission::ThemesAdvanced->value);
+    }
+    $role = panelRole('Readers', ['tags.view_any']);
+    $before = roleMatrix();
+    $names = ['tags.view_any', Permission::ThemesAdvanced->value];
+
+    asConfirmed($admin)
+        ->post(route('admin.roles.store'), ['name' => 'Themes', 'permissions' => $names])
+        ->assertSessionHasErrors('permissions');
+    asConfirmed($admin)
+        ->put(route('admin.roles.update', $role), roleForm($role, ['permissions' => $names]))
+        ->assertSessionHasErrors('permissions');
+
+    expect(roleMatrix())->toBe($before)->and(AuditLog::query()->count())->toBe(0);
+})->with(['an administrator' => false, 'the holder of the permission' => true]);
+
 test('names outside the closed set are rejected instead of dropped', function () {
     $admin = User::factory()->admin()->create();
     $before = roleMatrix();

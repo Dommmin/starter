@@ -5,6 +5,7 @@ use App\Actions\Users\CreateUser;
 use App\Actions\Users\DeleteUser;
 use App\Actions\Users\UpdateUser;
 use App\Enums\AuditAction;
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Page;
@@ -218,6 +219,48 @@ test('administrators cannot delete their own account from the panel', function (
     confirmedAs($admin)->delete(route('admin.users.destroy', $admin))->assertForbidden();
 
     expect(User::query()->whereKey($admin->id)->exists())->toBeTrue();
+});
+
+test('an administrator without it cannot edit the account that has it', function () {
+    $holder = User::factory()->admin()->create(['name' => 'Integrator', 'email' => 'integrator@example.com']);
+    $holder->givePermissionTo(Permission::ThemesAdvanced->value);
+    $admin = User::factory()->admin()->create();
+    $form = [
+        'updated_at' => $holder->updated_at->toIso8601String(),
+        'name' => 'Integrator', 'email' => 'integrator@example.com', 'role' => 'admin',
+    ];
+    $before = $holder->fresh()->getAttributes();
+
+    confirmedAs($admin)->get(route('admin.users.edit', $holder))->assertForbidden();
+    // Renamed, taken over through the e-mail address, demoted, left without a role.
+    foreach ([['name' => 'Changed'], ['email' => 'client@example.com'], ['role' => 'editor'], ['role' => null]] as $change) {
+        confirmedAs($admin)->put(route('admin.users.update', $holder), [...$form, ...$change])->assertForbidden();
+    }
+    confirmedAs($admin)->delete(route('admin.users.destroy', $holder))->assertForbidden();
+    expect(fn () => app(AssignUserRole::class)->handle($holder, 'editor', $admin))->toThrow(AuthorizationException::class);
+
+    expect($holder->fresh()->getAttributes())->toBe($before)
+        ->and($holder->fresh()->role)->toBe('admin')
+        ->and($holder->fresh()->hasPermission(Permission::ThemesAdvanced))->toBeTrue()
+        ->and(AuditLog::query()->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+test('the account with the reserved permission still manages accounts and roles', function () {
+    $holder = User::factory()->admin()->create();
+    $holder->givePermissionTo(Permission::ThemesAdvanced->value);
+    $admin = User::factory()->admin()->create();
+
+    confirmedAs($holder)->put(route('admin.users.update', $admin), [
+        'updated_at' => $admin->updated_at->toIso8601String(),
+        'name' => 'Client', 'email' => $admin->email, 'role' => 'editor',
+    ])->assertSessionHasNoErrors();
+    confirmedAs($holder)->post(route('admin.roles.store'), ['name' => 'Shop', 'permissions' => ['tags.view_any']])
+        ->assertSessionHasNoErrors();
+    confirmedAs($holder)->delete(route('admin.users.destroy', $admin))->assertSessionHasNoErrors();
+
+    expect(User::query()->whereKey($admin->id)->exists())->toBeFalse()
+        ->and(Role::query()->where('name', 'Shop')->exists())->toBeTrue();
 });
 
 test('the last administrator can be neither demoted nor deleted', function () {

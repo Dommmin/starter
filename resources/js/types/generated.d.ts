@@ -2377,6 +2377,7 @@ declare namespace App {
             | 'user.created'
             | 'user.updated'
             | 'user.role_changed'
+            | 'user.permission_changed'
             | 'user.deleted'
             | 'role.created'
             | 'role.updated'
@@ -2676,7 +2677,8 @@ declare namespace App {
             | 'users.create'
             | 'users.update'
             | 'users.delete'
-            | 'roles.manage';
+            | 'roles.manage'
+            | 'themes.advanced';
         export type PricingLayout = 'cards' | 'list';
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';

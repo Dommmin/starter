@@ -24,11 +24,42 @@ test('every role has exactly the permissions of its matrix', function (UserRole 
     expect($granted)->toBe(permissionNames($role));
 })->with(UserRole::cases());
 
-test('the administrator has every permission of the closed set', function () {
-    $granted = Role::findByName(UserRole::Admin->value)->permissions()->pluck('name')->sort()->values()->all();
+test('the administrator has every permission except the reserved ones', function () {
+    $granted = Role::findByName(UserRole::Admin->value)->permissions()->pluck('name')->all();
 
-    expect($granted)->toBe(collect(Permission::cases())->map(fn (Permission $permission): string => $permission->value)->sort()->values()->all());
+    expect($granted)->toEqualCanonicalizing(array_diff(
+        array_column(Permission::cases(), 'value'),
+        array_column(Permission::reserved(), 'value'),
+    ));
 });
+
+test('no role has the reserved permission', function () {
+    $stored = PermissionModel::findByName(Permission::ThemesAdvanced->value);
+
+    expect(Permission::reserved())->toBe([Permission::ThemesAdvanced])
+        ->and($stored->roles()->count())->toBe(0)
+        ->and(User::factory()->admin()->create()->hasPermission(Permission::ThemesAdvanced))->toBeFalse();
+});
+
+test('the seeder and the sync migration keep a reserved permission given to an account', function () {
+    $holder = User::factory()->admin()->create();
+    $holder->givePermissionTo(Permission::ThemesAdvanced->value);
+
+    $this->seed(RolePermissionSeeder::class);
+    (require database_path('migrations/2026_12_23_100100_sync_advanced_themes_permission.php'))->up();
+
+    expect($holder->fresh()->hasPermission(Permission::ThemesAdvanced))->toBeTrue()
+        ->and(PermissionModel::findByName(Permission::ThemesAdvanced->value)->roles()->count())->toBe(0);
+});
+
+test('a role change leaves a reserved permission of the account alone', function (?string $role) {
+    $holder = User::factory()->admin()->create();
+    $holder->givePermissionTo(Permission::ThemesAdvanced->value);
+
+    app(AssignUserRole::class)->handle($holder, $role, null);
+
+    expect($holder->fresh()->hasDirectPermission(Permission::ThemesAdvanced->value))->toBeTrue();
+})->with(['another role' => 'editor', 'no role' => null]);
 
 test('a permission that does not exist is denied', function () {
     $admin = User::factory()->admin()->create();

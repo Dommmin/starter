@@ -78,6 +78,12 @@ case "$engine" in
         # shellcheck source=scripts/backup/mysql.sh
         source "$(dirname "${BASH_SOURCE[0]}")/mysql.sh"
         ;;
+    sqlite)
+        db_file=db.sqlite.gz
+        db_tools='php gzip'
+        # shellcheck source=scripts/backup/sqlite.sh
+        source "$(dirname "${BASH_SOURCE[0]}")/sqlite.sh"
+        ;;
     *) fail "unsupported engine in manifest: $engine" ;;
 esac
 for tool in $db_tools tar sha256sum; do
@@ -88,7 +94,9 @@ started_ns=$(date +%s%N)
 work_dir=$(mktemp -d)
 drill_db=''
 drop_database() {
-    if [ "$engine" = pgsql ]; then
+    if [ "$engine" = sqlite ]; then
+        rm -f -- "$1"
+    elif [ "$engine" = pgsql ]; then
         dropdb --if-exists "$1"
     else
         mysql_cli -e "DROP DATABASE IF EXISTS \`$1\`"
@@ -122,6 +130,10 @@ mysql_json_query() {
 }
 # "key|value" lines of the manifest object "files" (SHA-256) or "tables".
 manifest_pairs() {
+    if [ "$engine" = sqlite ]; then
+        sqlite_manifest_pairs "$manifest" "$1"
+        return
+    fi
     if [ "$engine" = pgsql ]; then
         case "$1" in
             files) json_query "select key || '|' || (value->>'sha256') from json_each(:'manifest'::json->'files')" ;;
@@ -135,7 +147,9 @@ manifest_pairs() {
 }
 # A top-level scalar of the manifest.
 manifest_value() {
-    if [ "$engine" = pgsql ]; then
+    if [ "$engine" = sqlite ]; then
+        sqlite_manifest_value "$manifest" "$1"
+    elif [ "$engine" = pgsql ]; then
         json_query "select :'manifest'::json->>'$1'"
     else
         mysql_json_query "SELECT JSON_UNQUOTE(JSON_EXTRACT(@m, '\$.$1'))"
@@ -183,13 +197,18 @@ storage_file=$(materialize storage.tar.gz)
 # 3. Database restore into a database that must not exist yet.
 if [ "$mode" = drill ]; then
     target_db="restore_drill_$(date -u +%Y%m%d%H%M%S)_$$"
+    [ "$engine" != sqlite ] || target_db="$work_dir/$target_db.sqlite"
     drill_db=$target_db
 else
     [ -n "$target_db" ] || fail '--target-db is required'
     [ -n "$storage_target" ] || fail '--storage-target is required'
-    [[ "$target_db" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || fail 'target database name must match [a-z_][a-z0-9_]*'
+    # For SQLite the target is the path of a file that must not exist yet.
+    [ "$engine" = sqlite ] || [[ "$target_db" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || fail 'target database name must match [a-z_][a-z0-9_]*'
 fi
-if [ "$engine" = pgsql ]; then
+if [ "$engine" = sqlite ]; then
+    exists=''
+    [ ! -e "$target_db" ] || exists=1
+elif [ "$engine" = pgsql ]; then
     exists=$(printf '%s\n' "select 1 from pg_database where datname = :'name';" \
         | psql --no-psqlrc --tuples-only --no-align --quiet --set ON_ERROR_STOP=1 --dbname=postgres --set name="$target_db")
 else
@@ -198,7 +217,10 @@ else
 fi
 [ -z "$exists" ] || fail "database $target_db already exists; refusing to overwrite"
 
-if [ "$engine" = pgsql ]; then
+if [ "$engine" = sqlite ]; then
+    gzip -dc "$dump_file" > "$target_db"
+    sqlite_check "$target_db" || fail 'restored database fails the integrity check'
+elif [ "$engine" = pgsql ]; then
     createdb "$target_db"
     pg_restore --exit-on-error --no-owner --no-privileges --dbname="$target_db" "$dump_file"
 else
@@ -231,7 +253,12 @@ else
     # Same report as the PostgreSQL query above, computed in Bash.
     declare -A expected_rows=() actual_rows=()
     expected_pairs=$(manifest_pairs tables)
-    actual_pairs=$(mysql_table_counts "$target_db" | tr -d '{} "' | tr ',' '\n' | tr ':' '|')
+    if [ "$engine" = sqlite ]; then
+        restored_json=$(sqlite_table_counts "$target_db")
+    else
+        restored_json=$(mysql_table_counts "$target_db")
+    fi
+    actual_pairs=$(printf '%s' "$restored_json" | tr -d '{} "' | tr ',' '\n' | tr ':' '|')
     while IFS='|' read -r key value; do
         [ -n "$key" ] && expected_rows[$key]=$value
     done <<< "$expected_pairs"

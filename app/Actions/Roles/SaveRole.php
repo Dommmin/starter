@@ -7,11 +7,14 @@ use App\Actions\Users\LockAccounts;
 use App\Data\Admin\Roles\RoleFormData;
 use App\Enums\AuditAction;
 use App\Enums\Permission;
+use App\Enums\SecurityEventType;
 use App\Enums\UserRole;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Security\SecurityEvents;
 use App\Support\Permissions\GrantGuard;
 use App\Support\Permissions\PermissionCatalog;
+use App\Support\Permissions\PrivilegedPermissions;
 use App\Support\Permissions\RoleWriteLock;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -45,6 +48,7 @@ class SaveRole
         private readonly GrantGuard $grantGuard,
         private readonly RecordAuditEvent $audit,
         private readonly PermissionRegistrar $registrar,
+        private readonly SecurityEvents $securityEvents,
     ) {}
 
     /**
@@ -187,8 +191,29 @@ class SaveRole
         $changes += $permissionChanges;
 
         $this->audit->handle($previousName === null ? AuditAction::RoleCreated : AuditAction::RoleUpdated, $role, $actor, $changes);
+        $this->reportPrivilegeChange($actor, $role, $previous, $permissions);
 
         return $role;
+    }
+
+    /**
+     * @param  list<string>  $before
+     * @param  list<string>  $after
+     */
+    private function reportPrivilegeChange(User $actor, Role $role, array $before, array $after): void
+    {
+        $granted = PrivilegedPermissions::among(array_diff($after, $before));
+        $revoked = PrivilegedPermissions::among(array_diff($before, $after));
+
+        if ($granted === [] && $revoked === []) {
+            return;
+        }
+
+        $this->securityEvents->record(SecurityEventType::RolePrivilegesChanged, [
+            'role_id' => (int) $role->getKey(),
+            'granted' => implode(', ', $granted),
+            'revoked' => implode(', ', $revoked),
+        ], $actor);
     }
 
     /**

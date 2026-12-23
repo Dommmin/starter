@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Backup of the database (PostgreSQL or MySQL) and application storage.
+# Backup of the database (PostgreSQL, MySQL or SQLite) and application storage.
 #
 # Produces BACKUP_DIR/starter-<UTC timestamp>/ containing:
 #   db.dump           pg_dump custom format (-Fc)          (BACKUP_DB_ENGINE=pgsql)
 #   db.sql.gz         mysqldump --single-transaction, gzip (BACKUP_DB_ENGINE=mysql)
+#   db.sqlite.gz      SQLite VACUUM INTO through PHP, gzip (BACKUP_DB_ENGINE=sqlite)
 #   storage.tar.gz    archive of BACKUP_STORAGE_DIRS under BACKUP_STORAGE_PATH
 #   manifest.json     SHA-256 and size of each file, table/row counts, versions
 # Files are optionally encrypted (BACKUP_ENCRYPT=age|gpg); checksums then
@@ -12,7 +13,8 @@
 # backup that looks valid. Keeps the newest BACKUP_KEEP complete backups.
 #
 # Configuration (environment only; no secrets in the repository):
-#   BACKUP_DB_ENGINE      pgsql (default) | mysql
+#   BACKUP_DB_ENGINE      pgsql (default) | mysql | sqlite
+#   SQLITE_DATABASE       path of the database file (BACKUP_DB_ENGINE=sqlite)
 #   PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE  standard libpq variables
 #                                               (or PGPASSFILE / .pgpass)
 #   MYSQL_HOST MYSQL_TCP_PORT MYSQL_USER MYSQL_PASSWORD MYSQL_DATABASE
@@ -40,6 +42,13 @@ BACKUP_KEEP=${BACKUP_KEEP:-7}
 BACKUP_ENCRYPT=${BACKUP_ENCRYPT:-none}
 BACKUP_DB_ENGINE=${BACKUP_DB_ENGINE:-pgsql}
 
+# Read by `ops:check-backup`: a failure newer than the last success alerts.
+mark_failure() {
+    if [ -n "${BACKUP_DIR:-}" ] && mkdir -p "$BACKUP_DIR" 2>/dev/null; then
+        date -u +%Y-%m-%dT%H:%M:%SZ > "$(dirname "${BACKUP_STATUS_FILE:-$BACKUP_DIR/last-success}")/last-failure" || true
+    fi
+}
+
 log() {
     local level=$1 event=$2 message=$3
     printf '{"time":"%s","level":"%s","service":"%s","event":"%s","message":"%s"}\n' \
@@ -50,6 +59,7 @@ partial_dir=''
 on_error() {
     local exit_code=$? line=$1
     log critical ops.backup.failed "backup failed at line ${line} (exit ${exit_code})"
+    mark_failure
     if command -v logger >/dev/null 2>&1; then
         logger -p user.crit -t starter-backup "ops.backup.failed exit=${exit_code} line=${line}" || true
     fi
@@ -62,6 +72,7 @@ trap 'on_error $LINENO' ERR
 
 fail() {
     log critical ops.backup.failed "$1"
+    mark_failure
     if command -v logger >/dev/null 2>&1; then
         logger -p user.crit -t starter-backup "ops.backup.failed $1" || true
     fi
@@ -84,6 +95,15 @@ case "$BACKUP_DB_ENGINE" in
         db_tools='mysqldump mysql'
         # shellcheck source=scripts/backup/mysql.sh
         source "$(dirname "${BASH_SOURCE[0]}")/mysql.sh"
+        ;;
+    sqlite)
+        [ -n "${SQLITE_DATABASE:-}" ] || fail 'SQLITE_DATABASE is required'
+        [ -f "$SQLITE_DATABASE" ] || fail 'SQLITE_DATABASE does not exist'
+        database=$(basename "$SQLITE_DATABASE")
+        db_file=db.sqlite.gz
+        db_tools='php gzip'
+        # shellcheck source=scripts/backup/sqlite.sh
+        source "$(dirname "${BASH_SOURCE[0]}")/sqlite.sh"
         ;;
     *) fail "unsupported BACKUP_DB_ENGINE: $BACKUP_DB_ENGINE" ;;
 esac
@@ -134,6 +154,12 @@ WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE';
 SQL
 )
     dump_version="\"pg_dump_version\": \"$(pg_dump --version | sed -E 's/^[^0-9]*([0-9.]+).*/\1/')\""
+elif [ "$BACKUP_DB_ENGINE" = sqlite ]; then
+    # A consistent copy while the site writes; counts come from the copy.
+    sqlite_copy "$SQLITE_DATABASE" "$work_dir/db.sqlite"
+    table_counts=$(sqlite_table_counts "$work_dir/db.sqlite")
+    gzip -c "$work_dir/db.sqlite" > "$partial_dir/db.sqlite.gz"
+    dump_version="\"sqlite_version\": \"$(sqlite_version)\""
 else
     mysql_prepare "$work_dir"
     # Consistent InnoDB snapshot without locks; no USE/CREATE DATABASE, so a

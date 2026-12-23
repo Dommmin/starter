@@ -122,6 +122,16 @@ return [
          * `json_stderr` additionally sends records to the journal of the
          * systemd unit (LOG_STACK=json,json_stderr).
          */
+        // Security events (App\Services\Security\SecurityEvents), one JSON object
+        // per line. Kept apart so it can be shipped off the host on its own.
+        'security' => [
+            'driver' => 'single',
+            'path' => env('LOG_SECURITY_PATH', storage_path('logs/security.json.log')),
+            'level' => 'debug',
+            'formatter' => JsonFormatter::class,
+            'permission' => 0640,
+        ],
+
         'json' => [
             'driver' => 'single',
             'path' => env('LOG_JSON_PATH', storage_path('logs/laravel.json.log')),

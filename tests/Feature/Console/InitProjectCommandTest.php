@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Psr\Log\NullLogger;
 
 const INIT_ENV = "APP_NAME=Laravel\n# keep this comment\nAPP_PUBLIC_LOCALES=en,pl,de\nAPP_ENV=local\n";
 
@@ -156,6 +157,8 @@ test('a dry run shows the plan without any effect', function () {
 
 test('a run creates the administrator with a queued invitation and never prints a secret', function () {
     Log::spy();
+    // The new administrator is a security event; a spy has no channel to write it to.
+    Log::shouldReceive('channel')->with('security')->andReturn(new NullLogger);
 
     [$exitCode, $output] = runInit();
 

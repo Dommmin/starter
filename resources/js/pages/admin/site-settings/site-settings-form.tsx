@@ -1177,6 +1177,7 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
                 effects={editor.themeEffects}
                 value={form.data.theme}
                 activeTheme={editor.activeTheme}
+                savedTheme={editor.settings.theme}
                 previewTheme={editor.previewTheme}
                 readOnly={!editor.canUpdate}
                 disabled={form.processing}

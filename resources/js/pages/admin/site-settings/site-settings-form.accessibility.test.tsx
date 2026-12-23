@@ -550,9 +550,52 @@ describe('SiteSettingsForm', () => {
         });
     });
 
+    it('says that the saved theme is broken and lets choose the one visitors see', async () => {
+        editorProps = makeEditor({ theme: 'custom-a1b2c3d4' });
+        const container = await render(<AdminSiteSettingsEdit />);
+        const button = (label: string) =>
+            Array.from(container.querySelectorAll('button')).find(
+                (node) => node.textContent === label,
+            );
+
+        expect(container.textContent).toContain('admin.themes.picker.broken');
+        expect(button('admin.themes.save')).toBeUndefined();
+
+        await act(async () =>
+            button('admin.themes.picker.chooseFallback')!.click(),
+        );
+
+        // Chosen, but the settings still hold the broken one.
+        expect(container.textContent).toContain('admin.themes.unsaved');
+        expect(button('admin.themes.picker.chooseFallback')).toBeUndefined();
+
+        await act(async () => button('admin.themes.save')!.click());
+
+        expect(submitMock.mock.lastCall![1]).toMatchObject({
+            theme: 'studio',
+        });
+    });
+
+    it('leads to the themes', async () => {
+        editorProps = makeEditor({});
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(container.textContent).not.toContain(
+            'admin.themes.picker.broken',
+        );
+        expect(
+            Array.from(container.querySelectorAll('a')).find(
+                (link) => link.textContent === 'admin.themes.picker.editThemes',
+            )?.pathname,
+        ).toBe('/admin/themes');
+    });
+
     it('shows an account that only views the values, without saving or previewing', async () => {
         editorProps = {
-            ...makeEditor({ contactRecipients: ['owner@example.test'] }),
+            ...makeEditor({
+                contactRecipients: ['owner@example.test'],
+                theme: 'custom-a1b2c3d4',
+            }),
             previewTheme: 'ocean',
             canUpdate: false,
         };
@@ -597,6 +640,7 @@ describe('SiteSettingsForm', () => {
             'admin.themes.preview',
             'admin.themes.save',
             'admin.themes.endPreview',
+            'admin.themes.picker.chooseFallback',
         ]) {
             expect(labels).not.toContain(label);
         }

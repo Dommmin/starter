@@ -11,7 +11,7 @@ import {
     ThemeChoiceGroup,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
-import { styles } from '@/routes/admin/themes';
+import { index as themesIndex, styles } from '@/routes/admin/themes';
 import {
     destroy as previewDestroy,
     store as previewStore,
@@ -29,6 +29,8 @@ type ThemePickerProps = {
     value: string;
     /** The theme visitors see now. */
     activeTheme: string;
+    /** The theme in the saved settings; null means the configured one. */
+    savedTheme: string | null;
     /** The theme this session previews. */
     previewTheme: string | null;
     onSelect: (theme: string) => void;
@@ -50,6 +52,7 @@ export function ThemePicker({
     effects,
     value,
     activeTheme,
+    savedTheme,
     previewTheme,
     onSelect,
     onSave,
@@ -60,7 +63,9 @@ export function ThemePicker({
     // A saved theme that no longer works is not on the list.
     const selected = themes.includes(value) ? value : activeTheme;
     const selectedName = names[selected];
-    const isSaved = selected === activeTheme;
+    // Visitors then see another theme than the one in the settings.
+    const isBroken = savedTheme !== null && !themes.includes(savedTheme);
+    const isSaved = isBroken ? value === savedTheme : selected === activeTheme;
 
     return (
         <DisclosureCard
@@ -78,6 +83,29 @@ export function ThemePicker({
                 <Text variant="caption" tone="muted">
                     {t('admin.themes.help')}
                 </Text>
+
+                {isBroken && (
+                    <Alert
+                        tone="danger"
+                        title={t('admin.themes.picker.broken', {
+                            name: names[activeTheme],
+                        })}
+                        description={
+                            readOnly || !isSaved ? undefined : (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={disabled}
+                                    onClick={() => onSelect(activeTheme)}
+                                >
+                                    {t('admin.themes.picker.chooseFallback', {
+                                        name: names[activeTheme],
+                                    })}
+                                </Button>
+                            )
+                        }
+                    />
+                )}
 
                 {previewTheme !== null && (
                     <Alert
@@ -115,7 +143,7 @@ export function ThemePicker({
                         label: names[theme],
                         effect: effects[theme] ?? null,
                         note:
-                            theme === activeTheme ? (
+                            theme === activeTheme && (isSaved || !isBroken) ? (
                                 <Badge tone="success">
                                     {t('admin.themes.current')}
                                 </Badge>
@@ -136,8 +164,13 @@ export function ThemePicker({
                             </Text>
                         )}
                     </Stack>
-                    {!readOnly && (
-                        <Inline gap="tight">
+                    <Inline gap="tight" wrap>
+                        <Button variant="ghost" size="sm" href={themesIndex()}>
+                            {t(
+                                `admin.themes.picker.${readOnly ? 'viewThemes' : 'editThemes'}`,
+                            )}
+                        </Button>
+                        {!readOnly && (
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -153,17 +186,17 @@ export function ThemePicker({
                             >
                                 {t('admin.themes.preview')}
                             </Button>
-                            {!isSaved && (
-                                <Button
-                                    size="sm"
-                                    disabled={disabled}
-                                    onClick={onSave}
-                                >
-                                    {t('admin.themes.save')}
-                                </Button>
-                            )}
-                        </Inline>
-                    )}
+                        )}
+                        {!readOnly && !isSaved && (
+                            <Button
+                                size="sm"
+                                disabled={disabled}
+                                onClick={onSave}
+                            >
+                                {t('admin.themes.save')}
+                            </Button>
+                        )}
+                    </Inline>
                 </Inline>
             </Stack>
         </DisclosureCard>

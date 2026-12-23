@@ -14,6 +14,15 @@ export const CSS_SLOTS = [
     'site-footer',
 ] as const;
 
+/**
+ * Missing where the opening section lies on a photo: theme decoration would
+ * cover it, so that layout has no hooks. The hint in the editor says so.
+ */
+export const CSS_SLOTS_MISSING_ON_PHOTO = [
+    'site-header',
+    'page-hero',
+] as const satisfies readonly (typeof CSS_SLOTS)[number][];
+
 /** A rule that shows how to use one of them. */
 export const CSS_EXAMPLE =
     "[data-slot='page-hero'] h1 { text-transform: uppercase; }";

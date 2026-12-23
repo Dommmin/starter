@@ -16,7 +16,12 @@ import {
     TextField,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
-import { CSS_EXAMPLE, CSS_SLOTS, slotLabelKey } from './css-slots';
+import {
+    CSS_EXAMPLE,
+    CSS_SLOTS,
+    CSS_SLOTS_MISSING_ON_PHOTO,
+    slotLabelKey,
+} from './css-slots';
 import {
     hexOf,
     MODES,
@@ -203,7 +208,9 @@ export function AdvancedFields({
                     {text('slotsTitle')}
                 </Heading>
                 <Text variant="caption" tone="muted">
-                    {text('slotsHint')}
+                    {text('slotsHint', {
+                        names: CSS_SLOTS_MISSING_ON_PHOTO.join(', '),
+                    })}
                 </Text>
                 <Text variant="code">{CSS_EXAMPLE}</Text>
                 <ItemList

@@ -3378,7 +3378,7 @@ return [
             'css' => 'Custom CSS',
             'cssHint' => 'For the site only: it does not work in the panel or on the sign-in and account pages. Up to 50 000 characters. Not allowed: url(), @import, the < sign and backslashes. Instead of width < 600px write max-width: 600px.',
             'slotsTitle' => 'Names for selectors',
-            'slotsHint' => 'Use these names instead of class names, which can change with an update. This rule, for example, writes the main heading of the home page in capitals:',
+            'slotsHint' => 'Use these names instead of class names, which can change with an update. When a photo lies behind the text of the opening section, these names are missing there: :names. This rule, for example, writes the main heading of the home page in capitals:',
             'restore' => 'Restore defaults',
             'restoreTitle' => 'Remove the single colours and the custom CSS?',
             'restoreDescription' => 'All single colours of the light and dark mode and all custom CSS will be removed. The three main colours, fonts, corners and decoration stay. Nothing changes on the site until you save the theme.',
@@ -3387,7 +3387,7 @@ return [
             'slots' => [
                 'siteHeader' => 'Bar at the top with the logo and menu',
                 'siteLogo' => 'Logo or name of the site',
-                'pageHero' => 'Opening block of a page',
+                'pageHero' => 'Opening section (hero)',
                 'section' => 'Section of a page',
                 'surface' => 'Box with an opinion, a person or a price',
                 'card' => 'Card, for example of a service or an article',

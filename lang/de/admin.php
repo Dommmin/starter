@@ -3378,7 +3378,7 @@ return [
             'css' => 'Eigenes CSS',
             'cssHint' => 'Nur für die Website: Es wirkt nicht im Panel und nicht auf den Anmelde- und Kontoseiten. Bis zu 50 000 Zeichen. Nicht erlaubt: url(), @import, das Zeichen < und umgekehrte Schrägstriche. Schreibe statt width < 600px max-width: 600px.',
             'slotsTitle' => 'Namen für Selektoren',
-            'slotsHint' => 'Verwende diese Namen statt Klassennamen, die sich mit einem Update ändern können. Diese Regel zum Beispiel schreibt die Hauptüberschrift der Startseite in Großbuchstaben:',
+            'slotsHint' => 'Verwende diese Namen statt Klassennamen, die sich mit einem Update ändern können. Liegt hinter dem Text des Eröffnungsbereichs ein Foto, fehlen dort diese Namen: :names. Diese Regel zum Beispiel schreibt die Hauptüberschrift der Startseite in Großbuchstaben:',
             'restore' => 'Standard wiederherstellen',
             'restoreTitle' => 'Einzelne Farben und eigenes CSS entfernen?',
             'restoreDescription' => 'Alle einzelnen Farben des hellen und dunklen Modus und das gesamte eigene CSS werden entfernt. Die drei Hauptfarben, Schriften, Ecken und Dekoration bleiben. Auf der Website ändert sich nichts, bis du das Design speicherst.',
@@ -3387,7 +3387,7 @@ return [
             'slots' => [
                 'siteHeader' => 'Leiste oben mit Logo und Menü',
                 'siteLogo' => 'Logo oder Name der Website',
-                'pageHero' => 'Eröffnungsblock einer Seite',
+                'pageHero' => 'Eröffnungsbereich (Hero)',
                 'section' => 'Abschnitt einer Seite',
                 'surface' => 'Kasten mit einer Bewertung, einer Person oder einem Preis',
                 'card' => 'Karte, zum Beispiel einer Leistung oder eines Artikels',

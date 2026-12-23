@@ -12,7 +12,11 @@ import {
 } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
 import AdminThemesCreate from './create';
-import { CSS_EXAMPLE, CSS_SLOTS } from './css-slots';
+import {
+    CSS_EXAMPLE,
+    CSS_SLOTS,
+    CSS_SLOTS_MISSING_ON_PHOTO,
+} from './css-slots';
 import AdminThemesEdit from './edit';
 // Colours are what a person types here, not styling, so they are data.
 import colors from './theme-form.fixture.json';
@@ -256,6 +260,7 @@ const initialPage = {
                 admin: {
                     themes: {
                         advanced: {
+                            slotsHint: 'Missing on photos: :names',
                             ownCount: 'Own :light and :dark',
                             pair: ':front on :back :ratio (:mode)',
                         },
@@ -1383,6 +1388,9 @@ describe('advanced part', () => {
             expect(container.textContent).toContain(slot);
         }
         expect(container.textContent).toContain(CSS_EXAMPLE);
+        expect(container.textContent).toContain(
+            `Missing on photos: ${CSS_SLOTS_MISSING_ON_PHOTO.join(', ')}`,
+        );
     });
 
     it('takes the advanced values of the newer version after a conflict', async () => {

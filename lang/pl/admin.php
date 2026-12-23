@@ -3390,7 +3390,7 @@ return [
             'css' => 'Własny CSS',
             'cssHint' => 'Tylko dla strony: nie działa w panelu ani na stronach logowania i konta. Do 50 000 znaków. Nie można użyć: url(), @import, znaku < i ukośników wstecznych. Zamiast width < 600px napisz max-width: 600px.',
             'slotsTitle' => 'Nazwy do selektorów',
-            'slotsHint' => 'Używaj tych nazw zamiast nazw klas, które mogą się zmienić po aktualizacji. Ta reguła na przykład zapisuje główny nagłówek strony głównej wielkimi literami:',
+            'slotsHint' => 'Używaj tych nazw zamiast nazw klas, które mogą się zmienić po aktualizacji. Gdy za tekstem sekcji otwierającej leży zdjęcie, nie ma tam nazw: :names. Ta reguła na przykład zapisuje główny nagłówek strony głównej wielkimi literami:',
             'restore' => 'Przywróć domyślne',
             'restoreTitle' => 'Usunąć pojedyncze kolory i własny CSS?',
             'restoreDescription' => 'Znikną wszystkie pojedyncze kolory trybu jasnego i ciemnego oraz cały własny CSS. Trzy główne kolory, fonty, zaokrąglenia i dekoracja zostaną. Na stronie nic się nie zmieni, dopóki nie zapiszesz motywu.',
@@ -3399,7 +3399,7 @@ return [
             'slots' => [
                 'siteHeader' => 'Pasek u góry z logo i menu',
                 'siteLogo' => 'Logo lub nazwa strony',
-                'pageHero' => 'Blok otwierający stronę',
+                'pageHero' => 'Sekcja otwierająca (hero)',
                 'section' => 'Sekcja strony',
                 'surface' => 'Ramka z opinią, osobą lub ceną',
                 'card' => 'Karta, np. usługi lub artykułu',

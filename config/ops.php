@@ -117,6 +117,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Security events
+    |--------------------------------------------------------------------------
+    |
+    | SECURITY_PLANNED_UNTIL (ISO 8601) labels events of an announced
+    | maintenance window as planned. It never silences an event or an alert.
+    |
+    */
+
+    'security' => [
+        'planned_until' => env('SECURITY_PLANNED_UNTIL'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Weekly client report
     |--------------------------------------------------------------------------
     |

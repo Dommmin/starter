@@ -4,7 +4,11 @@ namespace App\Actions\Users;
 
 use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
+use App\Enums\SecurityEventType;
 use App\Models\User;
+use App\Services\Security\SecurityEvents;
+use App\Support\Permissions\GrantGuard;
+use App\Support\Permissions\PrivilegedPermissions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -23,6 +27,8 @@ class AssignUserRole
         private readonly LockAccounts $lockAccounts,
         private readonly ResolveAssignableRole $resolveRole,
         private readonly RecordAuditEvent $audit,
+        private readonly SecurityEvents $securityEvents,
+        private readonly GrantGuard $grantGuard,
     ) {}
 
     /**
@@ -48,6 +54,9 @@ class AssignUserRole
                 return;
             }
 
+            $previousId = $user->roles()->value('id');
+            $wasPrivileged = PrivilegedPermissions::among($this->grantGuard->held($user)) !== [];
+
             $assigned = $role === null ? null : $this->resolveRole->handle($actor, $role);
 
             $user->loadMissing('roles')->syncRoles($assigned === null ? [] : [$assigned]);
@@ -55,6 +64,16 @@ class AssignUserRole
             $this->audit->handle(AuditAction::UserRoleChanged, $user, $actor, [
                 'role' => RecordAuditEvent::change($previousRole, $role),
             ]);
+
+            $isPrivileged = PrivilegedPermissions::among($assigned?->loadMissing('permissions')->permissions->pluck('name') ?? []) !== [];
+
+            if ($wasPrivileged || $isPrivileged) {
+                $this->securityEvents->record(SecurityEventType::AdminRoleChanged, [
+                    'subject_user_id' => $user->id,
+                    'from' => SecurityEvents::roleReference($previousRole, $previousId),
+                    'to' => SecurityEvents::roleReference($role, $assigned?->getKey()),
+                ], $actor);
+            }
         });
     }
 }

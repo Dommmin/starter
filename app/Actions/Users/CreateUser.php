@@ -4,8 +4,12 @@ namespace App\Actions\Users;
 
 use App\Actions\Audit\RecordAuditEvent;
 use App\Enums\AuditAction;
+use App\Enums\SecurityEventType;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
+use App\Services\Security\SecurityEvents;
+use App\Support\Permissions\GrantGuard;
+use App\Support\Permissions\PrivilegedPermissions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +31,8 @@ class CreateUser
         private readonly LockAccounts $lockAccounts,
         private readonly ResolveAssignableRole $resolveRole,
         private readonly RecordAuditEvent $audit,
+        private readonly SecurityEvents $securityEvents,
+        private readonly GrantGuard $grantGuard,
     ) {}
 
     /**
@@ -65,6 +71,10 @@ class CreateUser
                 'email' => RecordAuditEvent::redacted(),
                 'role' => RecordAuditEvent::change(null, $role),
             ]);
+
+            if (PrivilegedPermissions::among($this->grantGuard->held($user)) !== []) {
+                $this->securityEvents->record(SecurityEventType::AdminCreated, ['subject_user_id' => $user->id], $actor);
+            }
 
             return $user;
         });

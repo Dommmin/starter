@@ -20,6 +20,15 @@ const visitMock = vi.fn();
 let pageProps: IndexProps & { errors: Record<string, string> };
 
 vi.mock('@inertiajs/react', () => ({
+    useHttp: (data: Record<string, string>) => ({
+        data,
+        errors: {},
+        processing: false,
+        setData: () => {},
+        reset: () => {},
+        clearErrors: () => {},
+        post: async () => undefined,
+    }),
     usePage: () => ({ props: pageProps }),
     router: {
         delete: (...args: unknown[]) => deleteMock(...args),
@@ -95,10 +104,14 @@ const studio = row({
 
 const mountedRoots: Root[] = [];
 
-async function render(items: Row[], canCreate = true): Promise<HTMLElement> {
+async function render(
+    items: Row[],
+    canCreate = true,
+    canSuggest = false,
+): Promise<HTMLElement> {
     pageProps = {
         items,
-        can: { create: canCreate, suggest: false },
+        can: { create: canCreate, suggest: canSuggest },
         errors: {},
     };
     const container = document.createElement('main');
@@ -303,5 +316,39 @@ describe('list of themes', () => {
         expect(broken.textContent).not.toContain('index.outdated');
         // Nothing to do here, so no menu that opens empty.
         expect(broken.querySelector('[aria-haspopup="menu"]')).toBeNull();
+    });
+
+    it('offers a proposal from a description only when it is available', async () => {
+        const opener = (container: HTMLElement) =>
+            Array.from(container.querySelectorAll('button')).find(
+                (node) => node.textContent === 'admin.themes.proposal.open',
+            );
+
+        expect(opener(await render([studio]))).toBeUndefined();
+
+        const button = opener(await render([studio], true, true))!;
+        await act(async () => {
+            button.focus();
+            button.click();
+        });
+        const dialog = document.querySelector('[role="dialog"]')!;
+        const field = dialog.querySelector('textarea')!;
+        expect(
+            document.getElementById(dialog.getAttribute('aria-labelledby')!)
+                ?.textContent,
+        ).toBe('admin.themes.proposal.title');
+        expect(field.labels?.[0].textContent).toContain(
+            'admin.themes.proposal.text',
+        );
+
+        await act(async () => {
+            dialog
+                .querySelector<HTMLButtonElement>(
+                    '[aria-label="actions.close"]',
+                )!
+                .click();
+        });
+        await vi.waitFor(() => expect(document.activeElement).toBe(button));
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 });

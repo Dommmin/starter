@@ -9,15 +9,15 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdateArticleRequest extends FormRequest
 {
     /**
-     * The route checks `update`; publishing any translation additionally
-     * requires the `publish` ability.
+     * The route checks `update`; publishing any translation and changing a
+     * published article, also back to a draft, additionally require `publish`.
      */
     public function authorize(): bool
     {
         $user = $this->user();
         $article = $this->route('article');
 
-        if ($user === null || ! $article instanceof Article || ! $user->can('update', $article)) {
+        if ($user === null || ! $article instanceof Article || ! $user->can('updateContent', $article)) {
             return false;
         }
 

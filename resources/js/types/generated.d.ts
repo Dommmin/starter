@@ -110,6 +110,7 @@ declare namespace App {
                     suggestTranslation: boolean;
                     rewriteText: boolean;
                     duplicate: boolean;
+                    publishLocked: boolean;
                 };
                 export type ArticleEditorData = {
                     article: App.Data.Admin.Articles.ArticleFormData;
@@ -159,6 +160,7 @@ declare namespace App {
                     locale: string;
                     locales: string[];
                     updatedAt: string | null;
+                    hasPublished: boolean;
                 };
                 export type ArticleTranslationFormData = {
                     title: string;
@@ -825,6 +827,7 @@ declare namespace App {
                     suggestTranslation: boolean;
                     rewriteText: boolean;
                     duplicate: boolean;
+                    publishLocked: boolean;
                 };
                 export type PageEditorData = {
                     page: App.Data.Admin.Pages.PageFormData;
@@ -865,12 +868,15 @@ declare namespace App {
                     locale: string;
                     locales: string[];
                     updatedAt: string | null;
+                    hasPublished: boolean;
                 };
                 export type PageSectionEditorData = {
                     pageId: number;
                     pageTitle: string | null;
                     editor: App.Data.Admin.HomeSections.HomeSectionEditorData;
                     sharedUses: number | null;
+                    publishLocked: boolean;
+                    blockPublishLocked: boolean;
                 };
                 export type PageSectionsIndexData = {
                     pageId: number;
@@ -882,6 +888,8 @@ declare namespace App {
                     canUpdate: boolean;
                     blocks: App.Data.Admin.Pages.ContentBlockData[];
                     sharedSectionIds: number[];
+                    publishLocked: boolean;
+                    lockedSectionIds: number[];
                 };
                 export type PageTranslationFormData = {
                     title: string;
@@ -1071,7 +1079,7 @@ declare namespace App {
                     authorName: string | null;
                     titles: string[];
                     showUrl: string;
-                    restoreUrl: string;
+                    restoreUrl: string | null;
                 };
             }
             namespace Roles {

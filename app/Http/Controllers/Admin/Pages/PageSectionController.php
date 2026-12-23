@@ -20,6 +20,8 @@ use App\Data\Content\ContentLocalesData;
 use App\Enums\HomeSectionType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HomeSections\HomeSectionContentRules;
+use App\Http\Requests\Admin\Pages\ReorderPageSectionsRequest;
+use App\Http\Requests\Admin\Pages\StorePageSectionRequest;
 use App\Models\ContactForm;
 use App\Models\ContentBlock;
 use App\Models\Page;
@@ -35,13 +37,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Admin CRUD for reusable sections attached to a content page.
+ * Admin CRUD for reusable sections attached to a content page. The routes
+ * check `update` on the page; a write to a published language also needs
+ * `publish` (PageSectionPolicy, StorePageSectionRequest,
+ * ReorderPageSectionsRequest).
  */
 class PageSectionController extends Controller
 {
@@ -57,13 +61,17 @@ class PageSectionController extends Controller
     {
         $locale = $this->resolveLocale($request);
         $page->loadMissing('translations');
+        $user = $request->user();
+        $canUpdate = $user?->can('updateContent', [$page, $locale]) ?? false;
+
+        $sections = $page->sections()
+            ->where('locale', $locale)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
 
         $items = array_values(
-            $page->sections()
-                ->where('locale', $locale)
-                ->orderBy('position')
-                ->orderBy('id')
-                ->get()
+            $sections
                 ->map(static fn (PageSection $section): HomeSectionListItemData => HomeSectionListItemData::fromModel($section))
                 ->all(),
         );
@@ -75,7 +83,7 @@ class PageSectionController extends Controller
             locales: ContentLocalesData::fromConfig($this->localization),
             items: $items,
             availableTypes: array_map(static fn (HomeSectionType $type): string => $type->value, HomeSectionType::available()),
-            canUpdate: $request->user()?->can('update', $page) ?? false,
+            canUpdate: $canUpdate,
             blocks: array_values(ContentBlock::query()
                 ->where('locale', $locale)
                 ->withCount('sections')
@@ -84,21 +92,20 @@ class PageSectionController extends Controller
                 ->get()
                 ->map(ContentBlockData::fromModel(...))
                 ->all()),
-            sharedSectionIds: array_values($page->sections()
-                ->where('locale', $locale)
-                ->whereNotNull('content_block_id')
-                ->pluck('id')
-                ->map(static fn (mixed $id): int => (int) $id)
-                ->all()),
+            sharedSectionIds: array_values($sections->whereNotNull('content_block_id')->modelKeys()),
+            publishLocked: ! $canUpdate && ($user?->can('update', $page) ?? false),
+            lockedSectionIds: $canUpdate
+                ? array_values($sections
+                    ->whereNotNull('content_block_id')
+                    ->reject(static fn (PageSection $section): bool => $user->can('update', [$section, $page]))
+                    ->modelKeys())
+                : [],
         ));
     }
 
-    public function store(Request $request, Page $page): RedirectResponse
+    public function store(StorePageSectionRequest $request, Page $page): RedirectResponse
     {
-        $validated = $request->validate([
-            'locale' => ['required', 'string', Rule::in($this->localization->getPublicLocales())],
-            'type' => ['required', 'string', Rule::enum(HomeSectionType::class)->only(HomeSectionType::available())],
-        ]);
+        $validated = $request->validated();
 
         /** @var string $locale */
         $locale = $validated['locale'];
@@ -127,7 +134,9 @@ class PageSectionController extends Controller
 
         $page->loadMissing('translations');
 
-        $canUpdate = $request->user()?->can('update', $page) ?? false;
+        $user = $request->user();
+        $canUpdate = $user?->can('update', [$pageSection, $page]) ?? false;
+        $canArrange = $user?->can('arrange', [$pageSection, $page]) ?? false;
         $selected = HomeSectionTargets::selected($pageSection->content);
 
         $pages = [];
@@ -165,6 +174,8 @@ class PageSectionController extends Controller
             sharedUses: $pageSection->content_block_id === null
                 ? null
                 : PageSection::query()->where('content_block_id', $pageSection->content_block_id)->count(),
+            publishLocked: ! $canArrange && ($user?->can('update', $page) ?? false),
+            blockPublishLocked: $canArrange && ! $canUpdate,
         ));
     }
 
@@ -233,13 +244,9 @@ class PageSectionController extends Controller
         return back();
     }
 
-    public function reorder(Request $request, Page $page): RedirectResponse
+    public function reorder(ReorderPageSectionsRequest $request, Page $page): RedirectResponse
     {
-        $validated = $request->validate([
-            'locale' => ['required', 'string', Rule::in($this->localization->getPublicLocales())],
-            'order' => ['required', 'array', 'min:1'],
-            'order.*' => ['required', 'integer'],
-        ]);
+        $validated = $request->validated();
 
         /** @var list<int> $order */
         $order = array_values(array_map('intval', $validated['order']));

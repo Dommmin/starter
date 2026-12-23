@@ -19,6 +19,7 @@ use App\Models\Page;
 use App\Models\PageTranslation;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\PublishedContent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -168,7 +169,7 @@ final class SavePageDraftTool implements Tool
             return $this->refused($elsewhere);
         }
 
-        return $this->isPublished($page)
+        return PublishedContent::has($page)
             ? $this->changeWorkingCopy($page, $arguments)
             : $this->changeDraft($page, $arguments);
     }
@@ -447,14 +448,6 @@ final class SavePageDraftTool implements Tool
         return $page->translations()
             ->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)
             ->where('slug', $slug)
-            ->exists();
-    }
-
-    private function isPublished(Page $page): bool
-    {
-        return $page->translations()
-            ->withoutGlobalScope(PageTranslation::LIVE_PARENT_SCOPE)
-            ->where('status', PublicationStatus::Published->value)
             ->exists();
     }
 

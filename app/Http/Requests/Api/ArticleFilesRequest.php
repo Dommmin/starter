@@ -11,6 +11,7 @@ use App\Models\ArticleTranslation;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\PublishedContent;
 use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -241,7 +242,7 @@ class ArticleFilesRequest extends FormRequest
     private function touchesPublication(): bool
     {
         return collect((array) $this->input('translations'))->contains('status', PublicationStatus::Published->value)
-            || $this->article?->translations->contains(fn (ArticleTranslation $translation): bool => $translation->isPublished()) === true;
+            || ($this->article !== null && PublishedContent::has($this->article));
     }
 
     /**

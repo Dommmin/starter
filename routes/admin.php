@@ -313,15 +313,18 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::put('/pages/{page}/sections/{pageSection}', [PageSectionController::class, 'update'])
             ->whereNumber('pageSection')
             ->name('pages.sections.update')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('update', ['pageSection', 'page']);
         Route::patch('/pages/{page}/sections/{pageSection}/visibility', [PageSectionController::class, 'visibility'])
             ->whereNumber('pageSection')
             ->name('pages.sections.visibility')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::delete('/pages/{page}/sections/{pageSection}', [PageSectionController::class, 'destroy'])
             ->whereNumber('pageSection')
             ->name('pages.sections.destroy')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::get('/pages/{page}/revisions/{revision}', [ContentRevisionController::class, 'pageChanges'])
             ->whereNumber('revision')
             ->name('pages.revisions.show')
@@ -329,7 +332,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/pages/{page}/revisions/{revision}/restore', [ContentRevisionController::class, 'page'])
             ->whereNumber('revision')
             ->name('pages.revisions.restore')
-            ->can('update', 'page');
+            ->can('updateContent', 'page');
         Route::post('/pages/{page}/preview-links', [ContentPreviewLinkController::class, 'storeForPage'])
             ->name('pages.preview-links.store')
             ->can('update', 'page')
@@ -341,18 +344,21 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/pages/{page}/sections/{pageSection}/share', [ContentBlockController::class, 'share'])
             ->whereNumber('pageSection')
             ->name('pages.sections.share')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::post('/pages/{page}/sections/{pageSection}/detach', [ContentBlockController::class, 'detach'])
             ->whereNumber('pageSection')
             ->name('pages.sections.detach')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('arrange', ['pageSection', 'page']);
         Route::post('/pages/{page}/blocks', [ContentBlockController::class, 'insert'])
             ->name('pages.blocks.insert')
             ->can('update', 'page');
         Route::delete('/pages/{page}/blocks/{contentBlock}', [ContentBlockController::class, 'destroy'])
             ->whereNumber('contentBlock')
             ->name('pages.blocks.destroy')
-            ->can('update', 'page');
+            ->can('update', 'page')
+            ->can('delete', 'contentBlock');
         Route::post('/pages/{page}/duplicate', [PageController::class, 'duplicate'])
             ->name('pages.duplicate')
             ->can('duplicate', 'page');
@@ -386,7 +392,7 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::post('/articles/{article}/revisions/{revision}/restore', [ContentRevisionController::class, 'article'])
             ->whereNumber('revision')
             ->name('articles.revisions.restore')
-            ->can('update', 'article');
+            ->can('updateContent', 'article');
         Route::post('/articles/{article}/preview-links', [ContentPreviewLinkController::class, 'storeForArticle'])
             ->name('articles.preview-links.store')
             ->can('update', 'article')

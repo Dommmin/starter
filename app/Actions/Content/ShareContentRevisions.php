@@ -16,7 +16,8 @@ use Inertia\Inertia;
 /**
  * Share the earlier versions of the edited record as the `revisions` page
  * prop, only for users who may change it. Every version carries the
- * addresses of its comparison and of its restore.
+ * address of its comparison and, for a user who may restore it, of its
+ * restore: a published page or article also needs `publish`.
  */
 class ShareContentRevisions
 {
@@ -28,6 +29,8 @@ class ShareContentRevisions
             return;
         }
 
+        $restores = ! ($record instanceof Page || $record instanceof Article) || $user->can('updateContent', $record);
+
         Inertia::share('revisions', array_values($this->snapshots->query($record)
             ->with('author')
             ->orderByDesc('id')
@@ -36,7 +39,7 @@ class ShareContentRevisions
             ->map(fn (ContentRevision $revision): RevisionListItemData => RevisionListItemData::fromRevision(
                 $revision,
                 $this->address($record, $revision, 'show'),
-                $this->address($record, $revision, 'restore'),
+                $restores ? $this->address($record, $revision, 'restore') : null,
             ))
             ->all()));
     }

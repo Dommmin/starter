@@ -14,7 +14,6 @@ use App\Enums\AuditAction;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeSetSource;
 use App\Enums\ChangeSetStatus;
-use App\Enums\PublicationStatus;
 use App\Exceptions\SiteSettingsConflict;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
@@ -31,6 +30,7 @@ use App\Models\User;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Content\ContentSnapshots;
 use App\Support\Audit\AuditSubjectLinks;
+use App\Support\Content\PublishedContent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -264,7 +264,8 @@ class UndoChangeEntry
      * What the undo does to the record, as the abilities the person needs:
      * `delete` for a page or an article that goes to the trash, `restore`
      * for one that comes back from the trash, `update` for content and for
-     * a visibility flag.
+     * a visibility flag, `updateContent` for the content of a page or an
+     * article, which asks for `publish` once it is published.
      *
      * @param  array<string, mixed>  $current
      * @param  array<string, mixed>  $target
@@ -275,7 +276,7 @@ class UndoChangeEntry
         $abilities = [];
 
         if ($this->changesContent($record, $current, $target)) {
-            $abilities[] = 'update';
+            $abilities[] = $record instanceof Page || $record instanceof Article ? 'updateContent' : 'update';
         }
 
         if ($record instanceof Page || $record instanceof Article) {
@@ -342,29 +343,16 @@ class UndoChangeEntry
             $fields[] = 'children';
         }
 
-        // A page this set published itself is public because of the step,
-        // not because of a later change of a person.
+        // The status is not part of the snapshot, so a created page or article
+        // a person made public is never trashed in silence. One this set
+        // published itself is public because of the step.
         if (($record instanceof Page || $record instanceof Article)
             && ! $publishedBySet
-            && $this->hasPublishedTranslation($record)) {
+            && PublishedContent::has($record)) {
             $fields[] = 'status';
         }
 
         return array_values(array_unique($fields));
-    }
-
-    /**
-     * A translation a person made public is not part of the snapshot, so a
-     * created page or article with one is never trashed in silence.
-     */
-    private function hasPublishedTranslation(Page|Article $record): bool
-    {
-        $scope = $record instanceof Page ? PageTranslation::LIVE_PARENT_SCOPE : ArticleTranslation::LIVE_PARENT_SCOPE;
-
-        return $record->translations()
-            ->withoutGlobalScope($scope)
-            ->where('status', PublicationStatus::Published->value)
-            ->exists();
     }
 
     /**

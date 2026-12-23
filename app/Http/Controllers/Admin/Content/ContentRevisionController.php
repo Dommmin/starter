@@ -16,8 +16,9 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 /**
- * Compare and restore an earlier version of a page or article. The route
- * checks `update`; restoring a published record also requires `publish`.
+ * Compare and restore an earlier version of a page or article. The routes
+ * check `update`, and `updateContent` for a restore: a published record also
+ * requires `publish`.
  */
 class ContentRevisionController extends Controller
 {
@@ -66,12 +67,6 @@ class ContentRevisionController extends Controller
 
         /** @var ContentRevision $revision */
         $revision = $this->snapshots->query($record)->findOrFail($revisionId);
-
-        $isPublished = $record->translations()->get()->contains(
-            static fn ($translation): bool => $translation->isPublished(),
-        );
-
-        abort_if($isPublished && ! $user->can('publish', $record::class), 403);
 
         $this->restore->handle($record, $revision, $user);
 

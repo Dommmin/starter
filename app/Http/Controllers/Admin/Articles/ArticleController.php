@@ -256,7 +256,7 @@ class ArticleController extends Controller
         return new ArticleAbilitiesData(
             create: $user?->can('create', Article::class) ?? false,
             update: $article !== null
-                ? ($user?->can('update', $article) ?? false)
+                ? ($user?->can('updateContent', $article) ?? false)
                 : ($user?->hasPermission($creating ? Permission::ArticlesCreate : Permission::ArticlesUpdate) ?? false),
             publish: $user?->can('publish', Article::class) ?? false,
             delete: $article !== null
@@ -271,7 +271,7 @@ class ArticleController extends Controller
             duplicate: $article !== null
                 ? ($user?->can('duplicate', $article) ?? false)
                 : ($user?->can('create', Article::class) ?? false),
-
+            publishLocked: $article !== null && ($user?->can('update', $article) ?? false) && ! $user->can('updateContent', $article),
         );
     }
 }

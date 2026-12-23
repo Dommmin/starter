@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Pages;
 
 use App\Actions\Content\ContentBlocks;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Pages\InsertContentBlockRequest;
 use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\PageSection;
@@ -14,7 +15,8 @@ use Inertia\Inertia;
 
 /**
  * Shared blocks, managed from the sections screen of a page. Every route
- * checks `update` on that page.
+ * checks `update` on that page; what visitors see also needs `publish`
+ * (PageSectionPolicy, ContentBlockPolicy, InsertContentBlockRequest).
  */
 class ContentBlockController extends Controller
 {
@@ -31,9 +33,9 @@ class ContentBlockController extends Controller
         return $this->done('shared');
     }
 
-    public function insert(Request $request, Page $page): RedirectResponse
+    public function insert(InsertContentBlockRequest $request, Page $page): RedirectResponse
     {
-        $validated = $request->validate(['content_block_id' => ['required', 'integer', 'exists:content_blocks,id']]);
+        $validated = $request->validated();
 
         $this->blocks->insert($page, ContentBlock::query()->findOrFail((int) $validated['content_block_id']), $this->actor($request));
 

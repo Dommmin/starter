@@ -16,6 +16,7 @@ use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Services\ChangeLog\ChangeRecorder;
 use App\Services\Localization\LocalizationConfig;
+use App\Support\Content\PublishedContent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -147,7 +148,7 @@ final class SaveArticleDraftTool implements Tool
             return $this->refused($elsewhere);
         }
 
-        return $this->isPublished($article)
+        return PublishedContent::has($article)
             ? $this->changeWorkingCopy($article, $arguments)
             : $this->changeDraft($article, $arguments);
     }
@@ -343,14 +344,6 @@ final class SaveArticleDraftTool implements Tool
         return $article->translations()
             ->withoutGlobalScope(ArticleTranslation::LIVE_PARENT_SCOPE)
             ->where('slug', $slug)
-            ->exists();
-    }
-
-    private function isPublished(Article $article): bool
-    {
-        return $article->translations()
-            ->withoutGlobalScope(ArticleTranslation::LIVE_PARENT_SCOPE)
-            ->where('status', PublicationStatus::Published->value)
             ->exists();
     }
 

@@ -19,6 +19,10 @@ import {
 
 type ThemePickerProps = {
     themes: string[];
+    /** Name by theme. */
+    names: Record<string, string>;
+    /** Description by theme; themes made in the panel have none. */
+    descriptions: Record<string, string>;
     /** Decorative effect by theme, for themes that have one. */
     effects: Record<string, string>;
     /** Current form value; '' means the configured theme. */
@@ -41,6 +45,8 @@ type ThemePickerProps = {
  */
 export function ThemePicker({
     themes,
+    names,
+    descriptions,
     effects,
     value,
     activeTheme,
@@ -51,8 +57,9 @@ export function ThemePicker({
     readOnly = false,
 }: ThemePickerProps) {
     const { t } = useTranslation();
-    const selected = value === '' ? activeTheme : value;
-    const selectedName = t(`admin.themes.${selected}.name`);
+    // A saved theme that no longer works is not on the list.
+    const selected = themes.includes(value) ? value : activeTheme;
+    const selectedName = names[selected];
     const isSaved = selected === activeTheme;
 
     return (
@@ -60,7 +67,7 @@ export function ThemePicker({
             title={t('admin.themes.title')}
             icon={Palette}
             description={t('admin.themes.active', {
-                name: t(`admin.themes.${activeTheme}.name`),
+                name: names[activeTheme],
             })}
             defaultOpen
             anchor="section-theme"
@@ -76,7 +83,7 @@ export function ThemePicker({
                     <Alert
                         tone="neutral"
                         title={t('admin.themes.previewing', {
-                            name: t(`admin.themes.${previewTheme}.name`),
+                            name: names[previewTheme],
                         })}
                         description={
                             readOnly ? undefined : (
@@ -105,7 +112,7 @@ export function ThemePicker({
                     disabled={disabled || readOnly}
                     options={themes.map((theme) => ({
                         value: theme,
-                        label: t(`admin.themes.${theme}.name`),
+                        label: names[theme],
                         effect: effects[theme] ?? null,
                         note:
                             theme === activeTheme ? (
@@ -123,9 +130,11 @@ export function ThemePicker({
                 <Inline gap="default" justify="between">
                     <Stack gap="tight">
                         <Text variant="body">{selectedName}</Text>
-                        <Text variant="caption" tone="muted">
-                            {t(`admin.themes.${selected}.description`)}
-                        </Text>
+                        {descriptions[selected] && (
+                            <Text variant="caption" tone="muted">
+                                {descriptions[selected]}
+                            </Text>
+                        )}
                     </Stack>
                     {!readOnly && (
                         <Inline gap="tight">

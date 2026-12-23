@@ -1172,6 +1172,8 @@ export function SiteSettingsForm({ editor }: SiteSettingsFormProps) {
 
             <ThemePicker
                 themes={editor.themes}
+                names={editor.themeNames}
+                descriptions={editor.themeDescriptions}
                 effects={editor.themeEffects}
                 value={form.data.theme}
                 activeTheme={editor.activeTheme}

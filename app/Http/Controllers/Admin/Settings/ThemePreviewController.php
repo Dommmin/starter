@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Themes\ThemeRegistry;
+use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeResolver;
 use App\Themes\ThemeStylesheet;
 use Illuminate\Http\Request;
@@ -19,14 +19,14 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 class ThemePreviewController extends Controller
 {
     /** Sample cards of the settings screen, as a stylesheet (CSP: no inline style). */
-    public function styles(ThemeRegistry $registry, ThemeStylesheet $stylesheet): Response
+    public function styles(ThemeCatalogue $catalogue, ThemeStylesheet $stylesheet): Response
     {
-        return response($stylesheet->previewCss($registry->all()), 200, ['Content-Type' => 'text/css; charset=UTF-8']);
+        return response($stylesheet->previewCss($catalogue->all()), 200, ['Content-Type' => 'text/css; charset=UTF-8']);
     }
 
-    public function store(Request $request, ThemeRegistry $registry): HttpResponse
+    public function store(Request $request, ThemeCatalogue $catalogue): HttpResponse
     {
-        $theme = $request->validate(['theme' => ['required', 'string', Rule::in(array_keys($registry->all()))]])['theme'];
+        $theme = $request->validate(['theme' => ['required', 'string', Rule::in(array_keys($catalogue->all()))]])['theme'];
 
         $request->session()->put(ThemeResolver::PREVIEW_KEY, $theme);
 

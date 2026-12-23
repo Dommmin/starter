@@ -8,8 +8,9 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\Hidden;
 
 /**
- * Document-level appearance rendered by the Blade root view: the theme
- * (`data-theme`, its tokens and decoration stylesheet), its composition
+ * Document-level appearance rendered by the Blade root view: the theme (its
+ * tokens and decoration stylesheets; `data-theme` is the base theme, which
+ * differs from `theme` for one made in the panel), its composition
  * (`data-direction`), light or dark before the visitor picks, the favicon
  * from the media library, the app icon used as the touch icon and the Search Console verification token.
  */
@@ -17,13 +18,19 @@ use Spatie\TypeScriptTransformer\Attributes\Hidden;
 class SiteAppearanceData extends Data
 {
     /**
+     * @param  string  $theme  Slug of the chosen theme.
+     * @param  string  $baseTheme  Theme of the code whose decoration and storefront texts apply.
+     * @param  string  $themeVersion  Changes with anything visitors see of the theme.
+     * @param  list<string>  $themeStylesheets
      * @param  array{light: string, dark: string}  $backgrounds
      */
     public function __construct(
         public string $theme,
+        public string $baseTheme,
+        public string $themeVersion,
         public ?string $themeEffect,
         public string $themeCss,
-        public ?string $themeStylesheet,
+        public array $themeStylesheets,
         public array $backgrounds,
         public bool $isThemePreview,
         public VisualDirection $direction,

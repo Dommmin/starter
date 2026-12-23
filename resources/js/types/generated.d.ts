@@ -1263,6 +1263,8 @@ declare namespace App {
                     locales: App.Data.Content.ContentLocalesData;
                     socialNetworks: App.Data.Admin.Settings.SocialNetworkOptionData[];
                     themes: string[];
+                    themeNames: Record<string, string>;
+                    themeDescriptions: Record<string, string>;
                     themeEffects: Record<string, string>;
                     activeTheme: string;
                     previewTheme: string | null;
@@ -2628,6 +2630,13 @@ declare namespace App {
             | 'fix'
             | 'tone_formal'
             | 'tone_casual';
+        export type ThemeFont =
+            | 'inter'
+            | 'space-grotesk'
+            | 'fraunces'
+            | 'barlow-condensed'
+            | 'ibm-plex-sans'
+            | 'manrope';
         export type ThemePreference = 'light' | 'dark' | 'system';
         export type TrashedContentType = 'pages' | 'articles';
         export type UserRole = 'admin' | 'editor' | 'viewer';

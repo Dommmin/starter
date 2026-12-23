@@ -13,8 +13,9 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
 use App\Services\Localization\LocalizationConfig;
+use App\Themes\Stored\StoredTheme;
 use App\Themes\Theme;
-use App\Themes\ThemeRegistry;
+use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,10 +37,11 @@ class SiteSettingsController extends Controller
      * Show the settings form; blank (with the fallback site name) until the
      * settings are saved for the first time.
      */
-    public function edit(Request $request, ThemeRegistry $themes, ThemeResolver $resolver): Response
+    public function edit(Request $request, ThemeCatalogue $catalogue, ThemeResolver $resolver): Response
     {
         $locales = $this->localization->getPublicLocales();
         $settings = $this->settings->forEditor();
+        $themes = $catalogue->all();
 
         return Inertia::render('admin/site-settings/edit', new SiteSettingsEditorData(
             settings: $settings === null
@@ -47,8 +49,13 @@ class SiteSettingsController extends Controller
                 : SiteSettingsFormData::fromSettings($settings, $locales),
             locales: ContentLocalesData::fromConfig($this->localization),
             socialNetworks: SocialNetworkOptionData::options(),
-            themes: array_keys($themes->all()),
-            themeEffects: array_filter(array_map(fn (Theme $theme): ?string => $theme->effect(), $themes->all())),
+            themes: array_keys($themes),
+            themeNames: array_map(fn (Theme $theme): string => $catalogue->name($theme), $themes),
+            themeDescriptions: array_map(
+                fn (Theme $theme): string => __("admin.themes.{$theme->slug()}.description"),
+                array_filter($themes, fn (Theme $theme): bool => ! $theme instanceof StoredTheme),
+            ),
+            themeEffects: array_filter(array_map(fn (Theme $theme): ?string => $theme->effect(), $themes)),
             activeTheme: $resolver->saved($settings?->theme)->slug(),
             previewTheme: $resolver->preview($request)?->slug(),
             canUpdate: $request->user()?->can('update', SiteSetting::class) ?? false,

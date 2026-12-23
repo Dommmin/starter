@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Themes;
+
+use App\Models\CustomTheme;
+use App\Themes\Stored\StoredTheme;
+use Illuminate\Support\Facades\Cache;
+use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Every theme an administrator can choose: those of app/Themes and those made
+ * in the panel. ThemeRegistry stays the source for code alone (`APP_THEME`,
+ * `app:init`, tests without a database).
+ *
+ * A stored theme that no longer passes (its base or a token was removed) is
+ * reported and left out, so the site falls back like after an unknown slug.
+ *
+ * Rows are cached as plain arrays under {@see self::CACHE_KEY}; saving or
+ * deleting a CustomTheme forgets them. The instance is scoped: it reports a
+ * broken theme once per request, and a queue worker starts every job afresh.
+ */
+class ThemeCatalogue
+{
+    public const string CACHE_KEY = 'custom-themes.v1';
+
+    /** @var array<string, array<string, mixed>>|null */
+    private ?array $rows = null;
+
+    /** @var array<string, StoredTheme|null> */
+    private array $stored = [];
+
+    public function __construct(
+        private readonly ThemeRegistry $registry,
+        private readonly ThemeValidator $validator,
+    ) {}
+
+    /**
+     * Keyed by slug: the themes of the code first, then the stored ones by name.
+     *
+     * @return array<string, Theme>
+     */
+    public function all(): array
+    {
+        $stored = array_map(fn (string $slug): ?StoredTheme => $this->stored($slug), array_keys($this->rows()));
+        $themes = $this->registry->all();
+
+        foreach (array_filter($stored) as $theme) {
+            $themes[$theme->slug()] = $theme;
+        }
+
+        return $themes;
+    }
+
+    public function find(?string $slug): ?Theme
+    {
+        return $slug === null ? null : ($this->registry->find($slug) ?? $this->stored($slug));
+    }
+
+    /** Name in the current language; a stored theme has the one its author typed. */
+    public function name(Theme $theme): string
+    {
+        return $theme instanceof StoredTheme ? $theme->name() : __("admin.themes.{$theme->slug()}.name");
+    }
+
+    /**
+     * Decoration of the base theme and, when the effect comes from another
+     * theme, the stylesheet that draws it.
+     *
+     * @return list<string>
+     */
+    public function stylesheets(Theme $theme): array
+    {
+        $slugs = [$theme->baseSlug()];
+        $effect = $theme->effect();
+
+        if ($effect !== null && $this->registry->find($theme->baseSlug())?->effect() !== $effect) {
+            foreach ($this->registry->all() as $slug => $candidate) {
+                if ($candidate->effect() === $effect) {
+                    $slugs[] = $slug;
+
+                    break;
+                }
+            }
+        }
+
+        return array_values(array_filter(
+            array_map(fn (string $slug): string => "resources/css/themes/{$slug}.css", $slugs),
+            fn (string $path): bool => is_file(base_path($path)),
+        ));
+    }
+
+    /** The next read takes the themes from the database. */
+    public function forget(): void
+    {
+        $this->rows = null;
+        $this->stored = [];
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    private function stored(string $slug): ?StoredTheme
+    {
+        // Any other slug names a theme of the code, present or removed.
+        if (preg_match(CustomTheme::SLUG_PATTERN, $slug) !== 1) {
+            return null;
+        }
+
+        if (! array_key_exists($slug, $this->stored)) {
+            $row = $this->rows()[$slug] ?? null;
+            $this->stored[$slug] = $row === null ? null : $this->build($slug, $row);
+        }
+
+        return $this->stored[$slug];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function build(string $slug, array $row): ?StoredTheme
+    {
+        try {
+            $record = (new CustomTheme)->newFromBuilder($row);
+            $base = $this->registry->find($record->base_theme)
+                ?? throw new InvalidArgumentException("Unknown base theme {$record->base_theme}.");
+            $theme = new StoredTheme($record, $base);
+            $this->validator->validate($theme);
+
+            return $theme;
+        } catch (Throwable $exception) {
+            report(new RuntimeException("Custom theme {$slug} is skipped: {$exception->getMessage()}", previous: $exception));
+
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function rows(): array
+    {
+        if ($this->rows !== null) {
+            return $this->rows;
+        }
+
+        try {
+            /** @var array<string, array<string, mixed>> $rows */
+            $rows = Cache::rememberForever(self::CACHE_KEY, fn (): array => CustomTheme::query()
+                ->toBase()
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get()
+                ->mapWithKeys(fn (object $row): array => [$row->slug => (array) $row])
+                ->all());
+        } catch (Throwable $exception) {
+            /*
+             * No table yet (the code is deployed before the migration runs),
+             * or no database or cache: pages keep working with the themes of
+             * the code for this request.
+             */
+            report($exception);
+            $rows = [];
+        }
+
+        return $this->rows = $rows;
+    }
+}

@@ -190,6 +190,8 @@ function makeEditor(
             default: 'en',
         },
         themes: ['studio', 'ocean'],
+        themeNames: { studio: 'Studio', ocean: 'Ocean' },
+        themeDescriptions: { studio: 'Cool paper.', ocean: 'Deep sea.' },
         themeEffects: { ocean: 'bubbles' },
         activeTheme: 'studio',
         previewTheme: null,
@@ -507,6 +509,44 @@ describe('SiteSettingsForm', () => {
 
         expect(submitMock.mock.lastCall![1]).toMatchObject({
             theme: 'ocean',
+        });
+    });
+
+    it('names a theme made in the panel', async () => {
+        const editor = makeEditor({});
+        editorProps = {
+            ...editor,
+            themes: [...editor.themes, 'custom-a1b2c3d4'],
+            themeNames: { ...editor.themeNames, 'custom-a1b2c3d4': 'Bakery' },
+            activeTheme: 'custom-a1b2c3d4',
+            previewTheme: 'custom-a1b2c3d4',
+        };
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(
+            container.querySelector<HTMLInputElement>(
+                'input[type="radio"][value="custom-a1b2c3d4"]',
+            ),
+        ).toMatchObject({ checked: true });
+        expect(container.textContent).toContain('Bakery');
+        expect(container.textContent).not.toContain('admin.themes.custom');
+        expect(container.textContent).not.toContain('undefined');
+    });
+
+    it('shows the working theme when the saved one is broken, without changing it', async () => {
+        editorProps = makeEditor({ theme: 'custom-a1b2c3d4' });
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(
+            container.querySelector<HTMLInputElement>(
+                'input[type="radio"][value="studio"]',
+            ),
+        ).toMatchObject({ checked: true });
+
+        await submit(container);
+
+        expect(submitMock.mock.lastCall![1]).toMatchObject({
+            theme: 'custom-a1b2c3d4',
         });
     });
 

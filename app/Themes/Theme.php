@@ -34,6 +34,15 @@ abstract class Theme
     abstract public function slug(): string;
 
     /**
+     * The theme of the code this one is built on. The document uses it for
+     * `data-theme`, the decoration stylesheet and the storefront texts.
+     */
+    public function baseSlug(): string
+    {
+        return $this->slug();
+    }
+
+    /**
      * @return array{light: array<string, string>, dark: array<string, string>}
      */
     abstract public function tokens(): array;

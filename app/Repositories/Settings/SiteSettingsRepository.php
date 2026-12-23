@@ -21,6 +21,7 @@ use App\Models\MediaAsset;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
 use App\Services\Media\ImageVariantGenerator;
+use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeResolver;
 use App\Themes\ThemeStylesheet;
 use Carbon\CarbonImmutable;
@@ -206,13 +207,16 @@ class SiteSettingsRepository
         $stylesheet = app(ThemeStylesheet::class);
         $preview = $resolver->preview(request());
         $theme = $preview ?? $resolver->saved($snapshot['theme'] ?? null);
-        $decoration = "resources/css/themes/{$theme->slug()}.css";
+        $css = $stylesheet->css($theme);
+        $look = implode('|', [$theme->baseSlug(), $theme->effect(), $theme->layout()->value, $css]);
 
         return new SiteAppearanceData(
             theme: $theme->slug(),
+            baseTheme: $theme->baseSlug(),
+            themeVersion: $theme->slug().'-'.substr(hash('xxh128', $look), 0, 12),
             themeEffect: $theme->effect(),
-            themeCss: $stylesheet->css($theme),
-            themeStylesheet: is_file(base_path($decoration)) ? $decoration : null,
+            themeCss: $css,
+            themeStylesheets: app(ThemeCatalogue::class)->stylesheets($theme),
             backgrounds: $stylesheet->backgrounds($theme),
             isThemePreview: $preview !== null,
             direction: $theme->layout(),

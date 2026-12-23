@@ -84,8 +84,8 @@ class HandleInertiaRequests extends Middleware
 
     public function version(Request $request): ?string
     {
-        // The theme is part of the document, so changing it forces a full load.
-        return parent::version($request).'-'.$this->siteSettings->appearance()->theme;
+        // The theme is part of the document, so changing it, or only its colours, forces a full load.
+        return parent::version($request).'-'.$this->siteSettings->appearance()->themeVersion;
     }
 
     /**
@@ -99,7 +99,7 @@ class HandleInertiaRequests extends Middleware
     {
         $i18n = $this->localization->getPayload($request);
         if ($i18n['area'] === 'public') {
-            $theme = $this->siteSettings->appearance()->theme;
+            $theme = $this->siteSettings->appearance()->baseTheme;
             $copy = trans("storefront/{$theme}", [], $i18n['locale']);
             if (is_array($copy)) {
                 $i18n['messages'] = array_replace_recursive($i18n['messages'], $copy);

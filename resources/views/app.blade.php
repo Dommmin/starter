@@ -4,7 +4,7 @@
 {{-- Theme of the request (App\Themes); neither its tokens nor its composition reach the admin surface. The composition is data-direction, the default needs no attribute; keep in sync with syncSurface() in resources/js/lib/page-resolver.ts --}}
 @php($siteAppearance ??= app(\App\Repositories\Settings\SiteSettingsRepository::class)->appearance())
 @php($direction = $siteAppearance->direction)
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->theme }}" @if($surface === null && $direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app(\App\Services\Localization\LocalizationConfig::class)->getDirection(app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) @if($surface) data-surface="{{ $surface }}" @endif data-theme="{{ $siteAppearance->baseTheme }}" @if($surface === null && $direction !== \App\Enums\VisualDirection::Default) data-direction="{{ $direction->value }}" @endif data-theme-default="{{ $siteAppearance->defaultTheme->value }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -87,8 +87,8 @@
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
-        @if($siteAppearance->themeStylesheet)
-            @vite($siteAppearance->themeStylesheet)
+        @if($siteAppearance->themeStylesheets !== [])
+            @vite($siteAppearance->themeStylesheets)
         @endif
         {{-- Values are checked by ThemeValidator. --}}
         @if($siteAppearance->themeCss !== '')

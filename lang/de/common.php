@@ -115,7 +115,7 @@ return [
 
     'themePreview' => [
         'message' => 'Design-Vorschau: Nur du siehst sie.',
-        'edit' => 'Zurück zur Bearbeitung',
+        'edit' => 'Bearbeiten',
         'end' => 'Vorschau beenden',
     ],
 

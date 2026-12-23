@@ -3344,7 +3344,7 @@ return [
             'sampleBlockText' => 'Er lenkt den Blick auf eine Sache.',
             'sampleNote' => 'Die Ecken siehst du an der Schaltfläche. Dekoration und Aufbau siehst du auf der Website.',
             'seeOnSite' => 'Auf der Website ansehen',
-            'seeOnSiteHint' => 'Nur du siehst es. „Zurück zur Bearbeitung“ bringt dich mit deinen ungespeicherten Änderungen hierher.',
+            'seeOnSiteHint' => 'Nur du siehst es. „Bearbeiten“ bringt dich mit deinen ungespeicherten Änderungen hierher.',
             'seeOnSiteBlocked' => 'Korrigiere die markierte Farbe, um das Design auf der Website zu sehen.',
             'save' => 'Design speichern',
             'saveActive' => 'Speichern und veröffentlichen',

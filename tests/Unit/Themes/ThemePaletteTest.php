@@ -122,3 +122,46 @@ test('text too close to the background is reported', function () {
         ->and($failures[0]['ratio'])->toBeLessThan(4.5)
         ->and($failures[0]['minimum'])->toBe(4.5);
 });
+
+test('the adjusted colours keep their contrast as painted in 8 bits', function () {
+    $failures = [];
+
+    for ($i = 0; $i < 300; $i++) {
+        // A fixed scatter over the whole RGB cube.
+        $primary = sprintf('#%06x', ($i * 2654435761) % 0x1000000);
+        $background = ['#ffffff', '#fffaf3', '#e8eef8'][$i % 3];
+        $palette = (new ThemePalette)->derive(Color::parse($primary), Color::parse($background), Color::parse('#1a1a1a'));
+
+        foreach ($palette as $mode => $tokens) {
+            $painted = fn (string $token): Color => Color::parse(Color::parse($tokens[$token])->hex());
+
+            foreach ([
+                ['--brand-text', '--background', 4.5],
+                ['--muted-foreground', '--background', 4.5],
+                ['--muted-foreground', '--muted', 4.5],
+                ['--ring', '--background', 3.0],
+                ['--input', '--background', 3.0],
+            ] as [$front, $back, $minimum]) {
+                $ratio = $painted($front)->contrast($painted($back));
+
+                if ($ratio < $minimum) {
+                    $failures[] = sprintf('%s %s on %s: %s on %s = %.3f', $mode, $primary, $background, $front, $back, $ratio);
+                }
+            }
+        }
+    }
+
+    expect($failures)->toBe([]);
+});
+
+test('the shares of the palette table', function () {
+    $light = (new ThemePalette)->derive(Color::parse('oklch(0.5 0.08 200)'), Color::parse('#ffffff'), Color::parse('#000000'))['light'];
+
+    expect($light)->toMatchArray([
+        '--secondary' => 'oklch(0.96 0 0)',
+        '--muted' => 'oklch(0.96 0 0)',
+        '--accent' => 'oklch(0.94 0.0096 200)',
+        '--border' => 'oklch(0.88 0 0)',
+        '--muted-foreground' => 'oklch(0.35 0 0)',
+    ]);
+});

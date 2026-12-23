@@ -68,7 +68,8 @@ final class Color
     /** `oklch(L C H)` inside sRGB, rounded. */
     public function css(): string
     {
-        $lightness = round($this->lightness, 4);
+        // Five decimals keep every 8-bit colour on its own step.
+        $lightness = round($this->lightness, 5);
         $chroma = $this->chroma;
 
         if (! (new self($lightness, $chroma, $this->hue))->fitsSrgb()) {
@@ -82,10 +83,10 @@ final class Color
             $chroma = $low;
         }
 
-        $chroma = round($chroma, 4);
-        $hue = $chroma === 0.0 ? 0.0 : round(fmod(fmod($this->hue, 360) + 360, 360), 2);
+        $chroma = round($chroma, 5);
+        $hue = $chroma === 0.0 ? 0.0 : fmod(fmod($this->hue, 360) + 360, 360);
 
-        return sprintf('oklch(%s %s %s)', $lightness, $chroma, $hue);
+        return sprintf('oklch(%s %s %s)', self::number($lightness, 5), self::number($chroma, 5), self::number($hue, 3));
     }
 
     /** Relative luminance (WCAG). */
@@ -123,7 +124,8 @@ final class Color
 
     /**
      * The smallest change of lightness towards that of `$target` that gives
-     * `$minimum` contrast with `$against`, as css() writes it. When no
+     * `$minimum` contrast with `$against`, both as css() writes the result
+     * and as the browser paints it in 8 bits per channel. When no
      * lightness on the way reaches the minimum, the one with the highest
      * contrast is returned: the caller checks the result if it matters.
      */
@@ -131,11 +133,15 @@ final class Color
     {
         $best = $this;
         $bestRatio = 0.0;
+        $paintedAgainst = self::parse($against->hex());
 
         for ($step = 0; $step <= self::STEPS; $step++) {
             $lightness = $this->lightness + ($target->lightness - $this->lightness) * $step / self::STEPS;
             $candidate = self::parse((new self($lightness, $this->chroma, $this->hue))->css());
-            $ratio = $candidate->contrast($against);
+            $ratio = min(
+                $candidate->contrast($against),
+                self::parse($candidate->hex())->contrast($paintedAgainst),
+            );
 
             if ($ratio >= $minimum) {
                 return $candidate;
@@ -147,6 +153,14 @@ final class Color
         }
 
         return $best;
+    }
+
+    /** A plain decimal: PHP would write small floats with an exponent. */
+    private static function number(float $value, int $decimals): string
+    {
+        $number = number_format($value, $decimals, '.', '');
+
+        return str_contains($number, '.') ? rtrim(rtrim($number, '0'), '.') : $number;
     }
 
     private function fitsSrgb(): bool

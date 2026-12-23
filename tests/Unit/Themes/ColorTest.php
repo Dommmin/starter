@@ -56,3 +56,32 @@ test('towards returns the best it can reach when the minimum is out of reach', f
 
     expect($grey->towards(Color::parse('#000000'), $grey, 21.0)->hex())->toBe('#000000');
 });
+
+test('no hex colour moves by a step on its way through css()', function () {
+    // The faces of the RGB cube, where rounding shows first, and one known case.
+    $colours = ['#00effd'];
+
+    foreach ([0, 255] as $fixed) {
+        for ($a = 0; $a <= 255; $a += 5) {
+            for ($b = 0; $b <= 255; $b += 5) {
+                array_push($colours, sprintf('#%02x%02x%02x', $fixed, $a, $b), sprintf('#%02x%02x%02x', $a, $fixed, $b), sprintf('#%02x%02x%02x', $a, $b, $fixed));
+            }
+        }
+    }
+
+    $moved = array_filter($colours, function (string $hex): bool {
+        // Twice: a written value is read and written again on its way to a theme.
+        $written = Color::parse(Color::parse($hex)->css())->css();
+
+        return Color::parse($written)->hex() !== $hex;
+    });
+
+    expect(array_values($moved))->toBe([]);
+});
+
+test('tiny numbers are written as css reads them', function () {
+    $css = (new Color(0.00001, 0.00001, 0.001))->css();
+
+    expect($css)->not->toContain('E')
+        ->and(Color::parse($css)->hex())->toBe('#000000');
+});

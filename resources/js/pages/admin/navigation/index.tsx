@@ -261,11 +261,15 @@ export default function AdminNavigationIndex() {
                                     size="sm"
                                     href={edit(row.item.id)}
                                     ariaLabel={t(
-                                        'admin.navigation.actionEditLabel',
+                                        can.update
+                                            ? 'admin.navigation.actionEditLabel'
+                                            : 'admin.navigation.actionViewLabel',
                                         { label: itemLabel(row.item) },
                                     )}
                                 >
-                                    {t('admin.navigation.actionEdit')}
+                                    {can.update
+                                        ? t('admin.navigation.actionEdit')
+                                        : t('admin.navigation.actionView')}
                                 </Button>
                             ),
                         },

@@ -7,7 +7,12 @@ import { SiteLaunchPanel } from '@/components/admin/site-launch-panel';
 import { SmsSettingsPanel } from '@/components/admin/sms-settings-panel';
 import { TurnstileSettingsPanel } from '@/components/admin/turnstile-settings-panel';
 import { I18nProvider } from '@/i18n';
+import AdminArticlesIndex from './articles/index';
+import AdminFaqsIndex from './faqs/index';
 import AdminHomeSectionsIndex from './home-sections/index';
+import AdminNavigationIndex from './navigation/index';
+import AdminPagesIndex from './pages/index';
+import AdminPageSectionsIndex from './pages/sections/index';
 import AdminContentQualityIndex from './quality/index';
 import AdminNotFoundLogsIndex from './redirects/not-found';
 import AdminSystem from './system';
@@ -242,6 +247,118 @@ describe('home sections', () => {
             'admin.homeSections.viewLabel',
         );
         expect(container.querySelector('[role="switch"]')).toBeNull();
+    });
+});
+
+describe('row action that opens the record', () => {
+    const record = {
+        id: 7,
+        title: 'Record',
+        question: 'Record',
+        slug: 'record',
+        status: 'published',
+        published: true,
+        locale: 'en',
+        locales: ['en'],
+        updatedAt: null,
+    };
+    const list = {
+        items: [record],
+        pagination: { page: 1, totalPages: 1, total: 1, perPage: 15 },
+        filters: { search: '', sort: 'updated_at', direction: 'desc' },
+        locales: { available: [], default: 'en' },
+    };
+    const abilities = (update: boolean) => ({
+        can: { create: false, update, delete: false, duplicate: false },
+    });
+
+    it.each([
+        [
+            'pages',
+            'admin.pages',
+            () => <AdminPagesIndex />,
+            (update: boolean) => ({ ...list, ...abilities(update) }),
+        ],
+        [
+            'articles',
+            'admin.articles',
+            () => <AdminArticlesIndex />,
+            (update: boolean) => ({ ...list, ...abilities(update) }),
+        ],
+        [
+            'questions',
+            'admin.faqs',
+            () => <AdminFaqsIndex />,
+            (update: boolean) => ({ ...list, ...abilities(update) }),
+        ],
+        [
+            'page sections',
+            'admin.pages.sections',
+            () => <AdminPageSectionsIndex />,
+            (canUpdate: boolean) => ({
+                pageId: 1,
+                pageTitle: 'Page',
+                locale: 'en',
+                locales: { available: [], default: 'en' },
+                items: [{ ...record, type: 'hero', enabled: true }],
+                availableTypes: [],
+                canUpdate,
+                blocks: [],
+                sharedSectionIds: [],
+            }),
+        ],
+    ])(
+        'says "view" for %s without the right to change them',
+        async (_name, prefix, screen, props) => {
+            async function firstAction(update: boolean) {
+                pageProps = props(update);
+                const container = await render(screen());
+                const trigger = container.querySelector<HTMLButtonElement>(
+                    `button[aria-label="${prefix}.rowActionsLabel"]`,
+                )!;
+                await act(async () => {
+                    trigger.dispatchEvent(
+                        new KeyboardEvent('keydown', {
+                            key: 'Enter',
+                            bubbles: true,
+                        }),
+                    );
+                });
+                const label =
+                    document.querySelector('[role="menuitem"]')?.textContent;
+                await act(async () =>
+                    roots.splice(0).forEach((root) => root.unmount()),
+                );
+                document.body.replaceChildren();
+
+                return label;
+            }
+
+            expect(await firstAction(false)).toBe(`${prefix}.actionView`);
+            expect(await firstAction(true)).toBe(`${prefix}.actionEdit`);
+        },
+    );
+
+    it('says "view" for menu items without the right to change them', async () => {
+        for (const [update, label] of [
+            [false, 'admin.navigation.actionView'],
+            [true, 'admin.navigation.actionEdit'],
+        ] as const) {
+            pageProps = {
+                location: 'header',
+                locale: 'en',
+                locales: { available: [], default: 'en' },
+                items: [{ id: 7, type: 'page', label: 'About', children: [] }],
+                can: { create: false, update, delete: false, reorder: false },
+            };
+            const container = await render(<AdminNavigationIndex />);
+            const link = Array.from(container.querySelectorAll('a')).find(
+                (node) => node.getAttribute('href')?.includes('/7/edit'),
+            );
+
+            expect(link?.textContent).toBe(label);
+            expect(link?.getAttribute('aria-label')).toBe(`${label}Label`);
+        }
     });
 });
 

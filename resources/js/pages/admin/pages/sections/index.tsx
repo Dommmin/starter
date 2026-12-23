@@ -273,10 +273,14 @@ export default function AdminPageSectionsIndex() {
                                         items={[
                                             {
                                                 id: 'edit',
-                                                label: t(
-                                                    'admin.pages.sections.actionEdit',
-                                                ),
-                                                icon: Pencil,
+                                                label: canUpdate
+                                                    ? t(
+                                                          'admin.pages.sections.actionEdit',
+                                                      )
+                                                    : t(
+                                                          'admin.pages.sections.actionView',
+                                                      ),
+                                                icon: canUpdate ? Pencil : Eye,
                                                 onSelect: () =>
                                                     router.visit(
                                                         edit.url({

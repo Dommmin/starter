@@ -158,9 +158,11 @@ final class StoredTheme extends Theme
     }
 
     /**
-     * Light values also apply to the dark mode unless it names the token, so
-     * both modes list the same ones: a mode without an override repeats the
-     * value it had before.
+     * Light values also apply to the dark mode unless it names the token, and
+     * an override brings the tokens derived from it. So a mode repeats the
+     * value it had before for each of these tokens, unless it overrides the
+     * token or the colour the token follows in that mode. Both modes then
+     * list the same tokens.
      *
      * @param  array{light: array<string, string>, dark: array<string, string>}  $tokens
      * @return array{light: array<string, string>, dark: array<string, string>}
@@ -174,11 +176,26 @@ final class StoredTheme extends Theme
         }
 
         $stylesheet = new ThemeStylesheet;
+        $affected = $names;
+
+        foreach (['light', 'dark'] as $mode) {
+            $affected += array_filter(ThemeStylesheet::sources($mode), fn (string $source): bool => isset($names[$source]));
+        }
+
         $changed = [];
 
         foreach (['light', 'dark'] as $mode) {
             $before = $stylesheet->resolvedTokens($tokens, $mode) + self::DECORATION_DEFAULTS[$mode];
-            $changed[$mode] = [...$tokens[$mode], ...array_intersect_key($before, $names), ...$this->overrides[$mode]];
+            $following = array_filter(
+                ThemeStylesheet::sources($mode),
+                fn (string $source): bool => isset($this->overrides[$mode][$source]),
+            );
+            $changed[$mode] = [
+                ...array_map(fn (string $source): string => "var({$source})", $following),
+                ...$tokens[$mode],
+                ...array_diff_key(array_intersect_key($before, $affected), $following),
+                ...$this->overrides[$mode],
+            ];
         }
 
         return ['light' => $changed['light'], 'dark' => $changed['dark']];

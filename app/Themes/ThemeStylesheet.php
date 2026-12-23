@@ -47,14 +47,31 @@ class ThemeStylesheet
     private function withDerived(array $tokens): array
     {
         foreach (['light', 'dark'] as $mode) {
-            foreach (self::DERIVED + self::EMPHASIS[$mode] as $token => $source) {
+            foreach (self::sources($mode) as $token => $source) {
                 if (isset($tokens[$mode][$source])) {
                     $tokens[$mode][$token] ??= "var({$source})";
                 }
             }
         }
 
+        // The light rule outranks `.dark` of app.css, so a light emphasis
+        // token without a dark one would replace the value kept there.
+        if (array_diff_key(array_intersect_key($tokens['light'], self::EMPHASIS['light']), $tokens['dark']) !== []) {
+            $tokens['dark'] += array_intersect_key($this->baseTokens()['dark'], self::EMPHASIS['dark']);
+        }
+
         return $tokens;
+    }
+
+    /**
+     * The base colour each derived token follows in one mode.
+     *
+     * @param  'light'|'dark'  $mode
+     * @return array<string, string>
+     */
+    public static function sources(string $mode): array
+    {
+        return self::DERIVED + self::EMPHASIS[$mode];
     }
 
     /**

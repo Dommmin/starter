@@ -5,6 +5,7 @@ use App\Models\CustomTheme;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Repositories\Settings\SiteSettingsRepository;
+use App\Themes\Color;
 use App\Themes\Theme;
 use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeContrast;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Vite;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -137,6 +139,117 @@ test('an override of one mode leaves the other as it was', function () {
     expect(array_keys($tokens['dark']))->toEqualCanonicalizing(array_keys($tokens['light']));
 });
 
+/**
+ * Every token of a mode as the browser computes it from the printed rules:
+ * `:root`, `.dark`, `html[data-theme]`, `html.dark[data-theme]`, from the least
+ * specific to the most, and then var().
+ *
+ * @param  'light'|'dark'  $mode
+ * @return array<string, string>
+ */
+function cascadedTheme(Theme $theme, string $mode): array
+{
+    $stylesheet = app(ThemeStylesheet::class);
+    $css = $stylesheet->css($theme);
+    $variables = $stylesheet->baseTokens()['light'];
+    $rules = ['light' => '/^html\[data-theme=.*?\{ (.*) \}$/m', 'dark' => '/^html\.dark\[data-theme=.*?\{ (.*) \}$/m'];
+
+    if ($mode === 'dark') {
+        $variables = [...$variables, ...$stylesheet->baseTokens()['dark']];
+    }
+
+    foreach ($mode === 'dark' ? ['light', 'dark'] : ['light'] as $rule) {
+        preg_match($rules[$rule], $css, $block);
+        preg_match_all('/(--[a-z0-9-]+): ([^;]+);/', $block[1] ?? '', $declarations, PREG_SET_ORDER);
+        $variables = [...$variables, ...array_column($declarations, 2, 1)];
+    }
+
+    return array_map(function (string $value) use ($variables): string {
+        while (preg_match('/var\((--[a-z0-9-]+)\)/', $value, $reference) === 1) {
+            $value = str_replace($reference[0], $variables[$reference[1]], $value);
+        }
+
+        return $value;
+    }, $variables);
+}
+
+test('an override of one mode never shows in the other', function (string $token, string $mode) {
+    $other = $mode === 'light' ? 'dark' : 'light';
+    $theme = storedTheme(customTheme('studio', [], [$mode => [$token => '#123456']]));
+    $studio = cascadedTheme(app(ThemeRegistry::class)->find('studio'), $other);
+
+    expect(array_intersect_key(cascadedTheme($theme, $other), $studio))->toEqual($studio)
+        ->and(cascadedTheme($theme, $mode)[$token])->toBe('#123456');
+})->with(['--foreground', '--background', '--accent', '--primary', '--secondary', '--surface-emphasis'])->with(['light', 'dark']);
+
+test('a token follows its source where the source is overridden', function () {
+    $theme = storedTheme(customTheme('studio', [], [
+        'light' => ['--surface-subtle' => '#eeeeee', '--accent' => '#ddeeff'],
+        'dark' => ['--muted' => '#223344'],
+    ]));
+
+    expect(cascadedTheme($theme, 'light'))->toMatchArray(['--surface-subtle' => '#eeeeee', '--brand-subtle' => '#ddeeff'])
+        ->and(cascadedTheme($theme, 'dark')['--surface-subtle'])->toBe('#223344');
+});
+
+test('a theme that sets only a background keeps the dark emphasis block', function () {
+    $theme = new class extends Theme
+    {
+        public function slug(): string
+        {
+            return 'partial';
+        }
+
+        public function tokens(): array
+        {
+            return ['light' => ['--background' => '#ffffff'], 'dark' => ['--background' => '#101010']];
+        }
+    };
+    $dark = cascadedTheme($theme, 'dark');
+    $studio = cascadedTheme(app(ThemeRegistry::class)->find('studio'), 'dark');
+
+    expect($dark['--surface-emphasis-foreground'])->toBe($studio['--surface-emphasis-foreground'])
+        ->and($dark['--surface-emphasis'])->toBe($studio['--surface-emphasis']);
+});
+
+test('themes read in a transaction that is rolled back are forgotten', function () {
+    $record = customTheme('ocean');
+
+    try {
+        DB::transaction(function () use ($record): void {
+            $record->update(['base_theme' => 'purple']);
+            expect(storedTheme($record)->baseSlug())->toBe('purple')
+                ->and(Cache::has(ThemeCatalogue::CACHE_KEY))->toBeFalse();
+
+            throw new RuntimeException('roll back');
+        });
+    } catch (RuntimeException) {
+        // Expected.
+    }
+
+    expect(storedTheme($record)->baseSlug())->toBe('ocean')
+        ->and(Cache::has(ThemeCatalogue::CACHE_KEY))->toBeTrue();
+});
+
+test('the decoration stylesheet comes before the tokens of the theme', function () {
+    $hotFile = tempnam(sys_get_temp_dir(), 'vite-hot');
+    file_put_contents($hotFile, 'http://vite.test');
+    $this->withVite();
+    Vite::useHotFile($hotFile);
+    activate(customTheme('ocean', ['primary' => '#b4521e']));
+
+    try {
+        $html = (string) $this->get('/')->assertOk()->getContent();
+    } finally {
+        unlink($hotFile);
+    }
+
+    // Both set `--button-shade` with the same specificity, so the later one wins.
+    $stylesheet = strpos($html, 'href="http://vite.test/resources/css/themes/ocean.css"');
+    $tokens = strpos($html, "html[data-theme='ocean']");
+    expect($stylesheet)->toBeInt()->and($tokens)->toBeInt()->toBeGreaterThan($stylesheet);
+});
+
 test('the document keeps the decoration of the base', function () {
     Lang::addLines(['storefront/ocean.common.brand.name' => 'Copy of the ocean theme'], 'en');
     $record = customTheme('ocean', ['primary' => '#b4521e']);
@@ -149,6 +262,7 @@ test('the document keeps the decoration of the base', function () {
 
     expect($css)->toContain("html[data-theme='ocean']")
         ->and($response->getContent())->toContain('data-theme="ocean"')->toContain($css)
+        ->toContain('--primary: '.Color::parse('#b4521e')->css().';')
         ->and(app(SiteSettingsRepository::class)->appearance()->themeStylesheets)->toBe(['resources/css/themes/ocean.css']);
 });
 

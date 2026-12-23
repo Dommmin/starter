@@ -18,12 +18,17 @@ use Throwable;
  * reported and left out, so the site falls back like after an unknown slug.
  *
  * Rows are cached as plain arrays under {@see self::CACHE_KEY}; saving or
- * deleting a CustomTheme forgets them. The instance is scoped: it reports a
- * broken theme once per request, and a queue worker starts every job afresh.
+ * deleting a CustomTheme forgets them. The lifetime only bounds a race: a
+ * request that read the old rows may store them just after a commit.
+ *
+ * The instance is scoped: it reports a broken theme once per request, and a
+ * queue worker starts every job afresh.
  */
 class ThemeCatalogue
 {
     public const string CACHE_KEY = 'custom-themes.v1';
+
+    private const int CACHE_SECONDS = 600;
 
     /** @var array<string, array<string, mixed>>|null */
     private ?array $rows = null;
@@ -122,12 +127,20 @@ class ThemeCatalogue
             return null;
         }
 
-        if (! array_key_exists($slug, $this->stored)) {
-            $row = $this->rows()[$slug] ?? null;
-            $this->stored[$slug] = $row === null ? null : $this->build($slug, $row);
+        $isRemembered = ! $this->inTransaction();
+
+        if ($isRemembered && array_key_exists($slug, $this->stored)) {
+            return $this->stored[$slug];
         }
 
-        return $this->stored[$slug];
+        $row = $this->rows()[$slug] ?? null;
+        $theme = $row === null ? null : $this->build($slug, $row);
+
+        if ($isRemembered) {
+            $this->stored[$slug] = $theme;
+        }
+
+        return $theme;
     }
 
     /**
@@ -149,19 +162,18 @@ class ThemeCatalogue
      */
     private function rows(): array
     {
-        if ($this->rows !== null) {
+        // What an open transaction shows may be rolled back: never kept.
+        $isRemembered = ! $this->inTransaction();
+
+        if ($isRemembered && $this->rows !== null) {
             return $this->rows;
         }
 
         try {
             /** @var array<string, array<string, mixed>> $rows */
-            $rows = Cache::rememberForever(self::CACHE_KEY, fn (): array => CustomTheme::query()
-                ->toBase()
-                ->orderBy('name')
-                ->orderBy('id')
-                ->get()
-                ->mapWithKeys(fn (object $row): array => [$row->slug => (array) $row])
-                ->all());
+            $rows = $isRemembered
+                ? Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => $this->load())
+                : $this->load();
         } catch (Throwable $exception) {
             /*
              * No table yet (the code is deployed before the migration runs),
@@ -172,6 +184,30 @@ class ThemeCatalogue
             $rows = [];
         }
 
-        return $this->rows = $rows;
+        if ($isRemembered) {
+            $this->rows = $rows;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function load(): array
+    {
+        return CustomTheme::query()
+            ->toBase()
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(fn (object $row): array => [$row->slug => (array) $row])
+            ->all();
+    }
+
+    /** As DB::afterCommit() sees it, so the transaction around a test does not count. */
+    private function inTransaction(): bool
+    {
+        return app('db.transactions')->callbackApplicableTransactions()->isNotEmpty();
     }
 }

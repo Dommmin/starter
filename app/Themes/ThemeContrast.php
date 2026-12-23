@@ -23,6 +23,7 @@ class ThemeContrast
         ['--accent-foreground', '--accent'],
         ['--destructive-foreground', '--destructive'],
         ['--brand-text', '--background'],
+        ['--surface-emphasis-foreground', '--surface-emphasis'],
         ['--status-danger', '--background'],
         ['--status-warning', '--background'],
         ['--status-info', '--background'],

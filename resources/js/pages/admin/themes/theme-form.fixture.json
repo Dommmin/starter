@@ -1,0 +1,14 @@
+{
+    "base": {
+        "primary": "#3355ff",
+        "background": "#ffffff",
+        "text": "#222222"
+    },
+    "saved": "#1e52b4",
+    "drafted": "#b4521e",
+    "newer": "#00aa55",
+    "steps": ["#b4521e", "#b4521f", "#b45220"],
+    "typed": "C06030",
+    "written": "#c06030",
+    "invalid": "#b45z"
+}

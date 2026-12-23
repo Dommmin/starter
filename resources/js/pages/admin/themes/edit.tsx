@@ -1,19 +1,20 @@
 import { Head, usePage } from '@inertiajs/react';
 import { RecordHistory } from '@/components/admin/record-history';
-import { PageHeader, Stack } from '@/design-system/primitives';
+import { Stack } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { index } from '@/routes/admin/themes';
+import { ThemeForm } from './theme-form';
 
 export default function AdminThemesEdit() {
-    const { theme } = usePage<App.Data.Admin.Themes.ThemeEditorData>().props;
+    const editor = usePage<App.Data.Admin.Themes.ThemeEditorData>().props;
     const { t } = useTranslation();
 
     return (
         <>
-            <Head title={theme?.name ?? t('admin.themes.title')} />
+            <Head title={editor.theme?.name ?? t('admin.themes.title')} />
             <Stack gap="relaxed">
-                <PageHeader title={theme?.name ?? t('admin.themes.title')} />
+                <ThemeForm key={editor.theme?.id} editor={editor} />
                 <RecordHistory />
             </Stack>
         </>

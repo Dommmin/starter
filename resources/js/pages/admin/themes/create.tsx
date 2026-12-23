@@ -1,20 +1,17 @@
 import { Head, usePage } from '@inertiajs/react';
-import { PageHeader } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { create, index } from '@/routes/admin/themes';
+import { ThemeForm } from './theme-form';
 
 export default function AdminThemesCreate() {
-    const { source } = usePage<App.Data.Admin.Themes.ThemeEditorData>().props;
+    const editor = usePage<App.Data.Admin.Themes.ThemeEditorData>().props;
     const { t } = useTranslation();
 
     return (
         <>
             <Head title={t('admin.themes.createTitle')} />
-            <PageHeader
-                title={t('admin.themes.createTitle')}
-                description={source?.name}
-            />
+            <ThemeForm key={editor.source?.slug} editor={editor} />
         </>
     );
 }

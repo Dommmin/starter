@@ -13,4 +13,7 @@ enum RoleReadOnlyReason: string
     case BuiltIn = 'built_in';
     case Own = 'own';
     case Broader = 'broader';
+
+    /** An account of the role holds, directly, a permission the user lacks. */
+    case StrongerAccount = 'stronger_account';
 }

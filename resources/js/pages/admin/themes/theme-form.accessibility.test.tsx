@@ -251,7 +251,17 @@ const initialPage = {
             area: 'admin',
             locale: 'en',
             defaultLocale: 'en',
-            messages: {},
+            // The texts that carry values; every other key shows as itself.
+            messages: {
+                admin: {
+                    themes: {
+                        advanced: {
+                            ownCount: 'Own :light and :dark',
+                            pair: ':front on :back :ratio (:mode)',
+                        },
+                    },
+                },
+            },
             fallback: 'en',
             dir: 'ltr',
             availableLocales: [],
@@ -1009,6 +1019,15 @@ describe('advanced part', () => {
                 .click(),
         );
 
+    const showLight = () =>
+        act(async () =>
+            document
+                .querySelector<HTMLElement>(
+                    'form [role="radio"][value="light"]',
+                )!
+                .click(),
+        );
+
     async function typeCss(value: string) {
         await act(async () => {
             Object.getOwnPropertyDescriptor(
@@ -1050,16 +1069,61 @@ describe('advanced part', () => {
 
         expect(field(light('--border')).value).toBe(colors.override);
         expect(hint(light('--border'))).toBe(
-            '--border · admin.themes.editor.ownColor',
+            '--border · admin.themes.editor.light · admin.themes.editor.ownColor',
         );
         expect(field(light('--ring')).value).toBe(colors.calculated);
         expect(hint(light('--ring'))).toBe(
-            '--ring · admin.themes.advanced.asCalculated',
+            '--ring · admin.themes.editor.light · admin.themes.advanced.asCalculated',
         );
+        expect(hint(light('--overlay'))).toContain(
+            '--overlay · admin.themes.editor.light · ',
+        );
+        // The switch of the mode may be far above the field.
+        await showDark();
+        expect(hint(dark('--border'))).toBe(
+            '--border · admin.themes.editor.dark · admin.themes.advanced.asCalculated',
+        );
+        await showLight();
 
         await click('advanced.reset');
         expect(field(light('--border')).value).toBe(colors.calculated);
 
+        await save();
+        expect(submitMock.mock.lastCall![1].overrides).toEqual(modes({}, {}));
+    });
+
+    it('counts the own colours of both modes on each card', async () => {
+        const container = await openEditor(
+            holder({
+                ...own,
+                overrides: modes<Colors>(
+                    { '--border': colors.override },
+                    { '--border': colors.newer, '--ring': colors.newer },
+                ),
+            }),
+        );
+
+        const counted = 'Own 1 and 2';
+        expect(container.textContent).toContain(counted);
+        await showDark();
+        expect(container.textContent).toContain(counted);
+        // Nothing to count on the other card.
+        expect(container.textContent!.split('Own ')).toHaveLength(2);
+    });
+
+    it('keeps a stored colour it does not offer until the look is restored', async () => {
+        const stored = modes<Colors>(
+            { '--sidebar': colors.override },
+            { '--chart-1': colors.newer },
+        );
+        await openEditor(holder({ overrides: stored, customCss: '' }));
+        expect(field(light('--sidebar'))).toBeNull();
+
+        await save();
+        expect(submitMock.mock.lastCall![1].overrides).toEqual(stored);
+
+        await click('advanced.restore');
+        await click('advanced.restoreConfirm');
         await save();
         expect(submitMock.mock.lastCall![1].overrides).toEqual(modes({}, {}));
     });
@@ -1176,15 +1240,28 @@ describe('advanced part', () => {
 
     it('asks before it saves unreadable colours, every time', async () => {
         const container = await openEditor(holder(), {
-            failures: [failure('--foreground')],
+            failures: [
+                failure('--foreground'),
+                failure('--foreground', 'dark'),
+            ],
         });
         expect(advice()).toEqual([]);
-        expect(container.textContent).toContain('admin.themes.advanced.pair');
+        expect(container.textContent).toContain('tokens.foreground on');
 
+        button('editor.save').focus();
         await save();
         expect(submitMock).not.toHaveBeenCalled();
+        const question = document.querySelector('[role="dialog"]')!;
+        expect(question.querySelectorAll('li')).toHaveLength(2);
+        expect(question.querySelector('li')!.textContent).toContain(
+            '1.61 (admin.themes.editor.light)',
+        );
+        // The safe answer has the focus; the button that asked gets it back.
+        expect(document.activeElement).toBe(button('advanced.acceptBack'));
         await click('advanced.acceptBack');
+        await wait(0);
         expect(submitMock).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(button('editor.save'));
 
         await save();
         await click('advanced.accept');
@@ -1345,7 +1422,7 @@ describe('advanced part', () => {
         );
 
         expect(container.textContent).not.toContain('editor.unsavedTitle');
-        expect(container.textContent).toContain('advanced.weakKept');
+        expect(container.textContent).toContain('advanced.reservedWeak');
         expect(beforeVisit).toHaveLength(0);
         await save();
         expect(submitMock.mock.lastCall![1]).not.toHaveProperty('custom_css');
@@ -1374,7 +1451,8 @@ describe('theme with settings of whoever built the site', () => {
         const container = await openEditor(reserved);
 
         expect(container.textContent).toContain('advanced.reservedNote');
-        expect(container.textContent).toContain('advanced.deleteReserved');
+        expect(container.textContent).toContain('advanced.reservedHint');
+        expect(container.textContent).not.toContain('advanced.reservedWeak');
         expect(button('editor.delete')).toBeUndefined();
         expect(cssField()).toBeNull();
     });
@@ -1387,6 +1465,39 @@ describe('theme with settings of whoever built the site', () => {
 
         expect(container.textContent).toContain('editor.activeReserved');
         expect(container.textContent).not.toContain('editor.activeNote');
+    });
+
+    it('says who can help while its colours are hard to read', async () => {
+        const container = await openEditor(reserved, {
+            failures: [failure('--foreground')],
+        });
+        // About the saved look, which may stay as it is.
+        expect(container.textContent).toContain('advanced.reservedWeak');
+        expect(container.textContent).not.toContain('advanced.weakKept');
+        expect(advice()).toEqual([]);
+
+        // A change of the look has to be readable, and the client may not
+        // be able to make it so.
+        await type('text', colors.steps[0]);
+        await wait(200);
+        await asked[1].answer({ failures: [failure('--foreground')] });
+        expect(container.textContent).toContain('advanced.reservedWeak');
+        expect(advice()).toEqual(['text']);
+        await save();
+        expect(submitMock).not.toHaveBeenCalled();
+    });
+
+    it('says it after a refusal of the server too', async () => {
+        const container = await openEditor(reserved);
+        nextSave = {
+            errors: { contrast: 'Generic sentence.' },
+            flash: { contrastFailures: [failure('--foreground')] },
+        };
+
+        await save();
+
+        expect(container.textContent).toContain('advanced.reservedWeak');
+        expect(advice()).toEqual(['text']);
     });
 
     it('warns about them before a copy is made', async () => {

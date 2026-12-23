@@ -12,7 +12,9 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * for optimistic locking. Saving an active theme publishes it.
  *
  * `hasReservedSettings` is all that an account without `themes.advanced`
- * learns about overrides and custom CSS; `advanced` is null for it.
+ * is told about overrides and custom CSS; `advanced` is null for it. The
+ * colours of the overrides can still be seen in the stylesheet of the sample,
+ * as on the site; only the custom CSS is hidden completely.
  */
 #[TypeScript]
 class ThemeFormData extends Data

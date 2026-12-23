@@ -26,7 +26,8 @@ class ThemeAdvancedData extends Data
 
     /**
      * Entries of an unknown token or of the wrong type are left out, so the
-     * form of a broken theme still opens; saving it repairs the theme.
+     * form of a broken theme still opens; saving it repairs the theme. So are
+     * invalid values of tokens the form has no field for.
      */
     public static function fromRecord(CustomTheme $theme): self
     {
@@ -36,7 +37,8 @@ class ThemeAdvancedData extends Data
             $stored = data_get($theme->overrides, $mode);
 
             foreach (is_array($stored) ? $stored : [] as $token => $value) {
-                if (is_string($value) && in_array($token, StoredTheme::colorTokens(), true)) {
+                if (is_string($value) && in_array($token, StoredTheme::colorTokens(), true)
+                    && (! in_array($token, StoredTheme::PANEL_TOKENS, true) || StoredTheme::isOverride($token, $value))) {
                     $overrides[$mode][$token] = $value;
                 }
             }

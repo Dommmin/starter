@@ -39,6 +39,7 @@ import {
 } from '@/routes/admin/themes';
 import { store as draftStore } from '@/routes/admin/themes/draft';
 import {
+    AcceptWeakDialog,
     AdvancedFields,
     CSS_FIELD,
     overrideField,
@@ -753,7 +754,7 @@ function EditorForm({
                     : t(
                           theme === null
                               ? 'admin.themes.advanced.copyReserved'
-                              : 'admin.themes.advanced.deleteReserved',
+                              : 'admin.themes.advanced.reservedHint',
                       )
             }
         />
@@ -822,6 +823,25 @@ function EditorForm({
                 },
                 ...choices,
             ]}
+        />
+    );
+
+    const readabilityNote = isWeakKept ? (
+        !isReserved && <Alert title={t('admin.themes.advanced.weakKept')} />
+    ) : advanced !== null && causes.length > 0 ? (
+        <WeakPairs pairs={pairsOf(failures)} />
+    ) : (
+        <ThemeReadability
+            key={refusals}
+            status={
+                preview.isUnavailable
+                    ? 'unavailable'
+                    : preview.failures === null
+                      ? 'checking'
+                      : 'checked'
+            }
+            causes={causes}
+            baseName={base.name}
         />
     );
 
@@ -905,26 +925,18 @@ function EditorForm({
                     ))}
                     {isEditable && (
                         <div ref={readability}>
-                            {isWeakKept ? (
-                                <Alert
-                                    title={t('admin.themes.advanced.weakKept')}
-                                />
-                            ) : advanced !== null && causes.length > 0 ? (
-                                <WeakPairs pairs={pairsOf(failures)} />
-                            ) : (
-                                <ThemeReadability
-                                    key={refusals}
-                                    status={
-                                        preview.isUnavailable
-                                            ? 'unavailable'
-                                            : preview.failures === null
-                                              ? 'checking'
-                                              : 'checked'
-                                    }
-                                    causes={causes}
-                                    baseName={base.name}
-                                />
-                            )}
+                            <Stack gap="tight">
+                                {advanced === null &&
+                                    isReserved &&
+                                    causes.length > 0 && (
+                                        <Alert
+                                            title={t(
+                                                'admin.themes.advanced.reservedWeak',
+                                            )}
+                                        />
+                                    )}
+                                {readabilityNote}
+                            </Stack>
                         </div>
                     )}
                 </FormSection>
@@ -1082,17 +1094,11 @@ function EditorForm({
                 overwriteLabel={text('conflictBack')}
                 onOverwrite={() => setIsConflictOpen(false)}
             />
-            <ConfirmDialog
+            <AcceptWeakDialog
                 open={isAcceptOpen}
                 onOpenChange={setIsAcceptOpen}
-                title={t('admin.themes.advanced.acceptTitle')}
-                description={t('admin.themes.advanced.acceptDescription', {
-                    pairs: pairsOf(failures).join('; '),
-                })}
-                confirmLabel={t('admin.themes.advanced.accept')}
-                cancelLabel={t('admin.themes.advanced.acceptBack')}
-                closeLabel={t('actions.close')}
-                onConfirm={() => {
+                pairs={pairsOf(failures)}
+                onAccept={() => {
                     setIsAcceptOpen(false);
                     submit(true);
                 }}

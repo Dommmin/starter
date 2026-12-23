@@ -15,6 +15,7 @@ use App\Themes\ThemeContrast;
 use App\Themes\ThemeResolver;
 use App\Themes\ThemeStylesheet;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
@@ -307,20 +308,48 @@ test('the holder gets the advanced values and the calculated colours', function 
         ->and($preview['colors']['light']['--brand-text'])->toBe('#1e52b4');
 });
 
-test('the groups of the editor hold every colour token once, with a label', function () {
-    $tokens = array_merge(...array_values(StoredTheme::COLOR_GROUPS));
+test('the groups of the editor hold every colour of the public site once, with a label', function () {
+    $offered = array_merge(...array_values(StoredTheme::COLOR_GROUPS));
 
-    expect($tokens)->toEqualCanonicalizing(array_diff(Theme::TOKENS, ['--font-sans', '--font-heading', '--radius', '--control-radius']))
-        ->and(StoredTheme::colorTokens())->toBe($tokens);
+    expect([...$offered, ...StoredTheme::PANEL_TOKENS])
+        ->toEqualCanonicalizing(array_diff(Theme::TOKENS, ['--font-sans', '--font-heading', '--radius', '--control-radius']))
+        ->and(StoredTheme::colorTokens())->toEqualCanonicalizing([...$offered, ...StoredTheme::PANEL_TOKENS])
+        ->and(implode(' ', $offered))->not->toContain('--chart')->not->toContain('--sidebar');
 
     foreach (['en', 'pl', 'de'] as $locale) {
         foreach (array_keys(StoredTheme::COLOR_GROUPS) as $group) {
             expect(Lang::hasForLocale("admin.themes.advanced.groups.{$group}", $locale))->toBeTrue("{$group} ({$locale})");
         }
-        foreach ($tokens as $token) {
+        foreach ($offered as $token) {
             expect(Lang::hasForLocale('admin.themes.advanced.tokens.'.Str::camel($token), $locale))->toBeTrue("{$token} ({$locale})");
         }
     }
+});
+
+test('colours only the panel uses are not offered, but a stored one is kept until it is cleared', function () {
+    $overrides = ['light' => ['--sidebar' => '#ffe7d6', '--chart-1' => '#3a2a1f'], 'dark' => ['--chart-2' => '#3a2a1f']];
+    $theme = advancedTheme(['overrides' => $overrides]);
+    $this->actingAs(themeHolder());
+
+    $props = $this->get(route('admin.themes.edit', $theme))->assertOk()->viewData('page')['props'];
+    expect(array_column($props['advanced']['groups'], 'id'))->toBe(['page', 'brand', 'surfaces', 'lines', 'messages'])
+        ->and($props['theme']['advanced']['overrides'])->toEqual($overrides);
+
+    $this->put(route('admin.themes.update', $theme), advancedForm($theme, ['name' => 'Cafe', 'overrides' => $props['theme']['advanced']['overrides'], 'custom_css' => '']))
+        ->assertSessionHasNoErrors();
+    expect($theme->refresh())->name->toBe('Cafe')->overrides->toEqual($overrides);
+
+    $this->put(route('admin.themes.update', $theme), advancedForm($theme, ['overrides' => ['light' => [], 'dark' => []], 'custom_css' => '']))
+        ->assertSessionHasNoErrors();
+    expect($theme->refresh()->hasAdvancedSettings())->toBeFalse();
+});
+
+test('an invalid stored colour nobody can see in the form does not reach it', function () {
+    $theme = advancedTheme(['overrides' => ['light' => ['--sidebar' => 'red', '--accent' => 'red']]]);
+
+    $this->actingAs(themeHolder())->get(route('admin.themes.edit', $theme))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('theme.advanced.overrides.light', fn (Collection $light): bool => $light->all() === ['--accent' => 'red']));
 });
 
 test('poor contrast needs an explicit confirmation in the full mode', function () {

@@ -153,3 +153,19 @@ test('a queued job sees a permission revoked since the worker loaded the matrix'
 
     expect(Cache::get('seen-by-job'))->toBeFalse();
 });
+
+test('the migration takes the reserved permission from the roles and leaves it to accounts', function () {
+    $reserved = Permission::ThemesAdvanced->value;
+    Role::findByName('admin')->givePermissionTo($reserved);
+    $administrator = User::factory()->admin()->create();
+    $holder = User::factory()->admin()->create();
+    $holder->givePermissionTo($reserved);
+    expect($administrator->fresh()->hasPermission(Permission::ThemesAdvanced))->toBeTrue();
+
+    (require database_path('migrations/2026_12_23_100100_sync_advanced_themes_permission.php'))->up();
+
+    expect(Role::findByName('admin')->hasPermissionTo($reserved))->toBeFalse()
+        ->and($administrator->fresh()->hasPermission(Permission::ThemesAdvanced))->toBeFalse()
+        ->and($holder->fresh()->hasDirectPermission($reserved))->toBeTrue()
+        ->and($holder->fresh()->hasPermission(Permission::ThemesAdvanced))->toBeTrue();
+});

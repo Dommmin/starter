@@ -40,8 +40,8 @@ final class StoredTheme extends Theme
     public const string HEX = '/\A#(?:[0-9a-f]{3}|[0-9a-f]{6})\z/i';
 
     /**
-     * Every token an override may set, by what it colours. The other tokens
-     * are fonts and corners, which have settings of their own.
+     * The tokens the editor offers, by what they colour. The other tokens are
+     * fonts and corners, which have settings of their own, and PANEL_TOKENS.
      */
     public const array COLOR_GROUPS = [
         'page' => ['--background', '--foreground', '--muted', '--muted-foreground', '--text-subtle'],
@@ -55,11 +55,17 @@ final class StoredTheme extends Theme
         ],
         'lines' => ['--border', '--border-subtle', '--input', '--ring'],
         'messages' => ['--destructive', '--destructive-foreground'],
-        'charts' => ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5'],
-        'sidebar' => [
-            '--sidebar', '--sidebar-foreground', '--sidebar-primary', '--sidebar-primary-foreground',
-            '--sidebar-accent', '--sidebar-accent-foreground', '--sidebar-border', '--sidebar-ring',
-        ],
+    ];
+
+    /**
+     * Colours of the charts and the side menu. Only the panel shows them, and
+     * custom themes do not style it, so the editor leaves them out. An
+     * override of them stays valid: a saved one is kept.
+     */
+    public const array PANEL_TOKENS = [
+        '--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5',
+        '--sidebar', '--sidebar-foreground', '--sidebar-primary', '--sidebar-primary-foreground',
+        '--sidebar-accent', '--sidebar-accent-foreground', '--sidebar-border', '--sidebar-ring',
     ];
 
     private const string TRANSLUCENT_OKLCH = '/\Aoklch\((?:\d+(?:\.\d+)?%? )(?:\d+(?:\.\d+)? ){2}\/ \d+(?:\.\d+)?%?\)\z/';
@@ -99,11 +105,11 @@ final class StoredTheme extends Theme
     }
 
     /**
-     * @return list<string>
+     * @return list<string> Every token an override may set.
      */
     public static function colorTokens(): array
     {
-        return array_merge(...array_values(self::COLOR_GROUPS));
+        return array_merge(...array_values(self::COLOR_GROUPS), ...[self::PANEL_TOKENS]);
     }
 
     /**

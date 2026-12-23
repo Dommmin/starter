@@ -5,6 +5,7 @@ import {
     CodeField,
     ColorField,
     ConfirmDialog,
+    Dialog,
     DisclosureCard,
     Grid,
     Heading,
@@ -20,6 +21,7 @@ import {
     hexOf,
     MODES,
     OVERLAY,
+    perMode,
     tokenLabelKey,
     type Mode,
     type Overrides,
@@ -84,6 +86,8 @@ export function AdvancedFields({
         t(`admin.themes.advanced.${key}`, values);
     const [isRestoreOpen, setIsRestoreOpen] = useState(false);
 
+    const modeName = (value: Mode) => t(`admin.themes.editor.${value}`);
+
     const colorField = (token: string) => {
         const entry = overrides[mode][token] ?? '';
         const calculated = colors[mode][token] ?? '';
@@ -98,6 +102,8 @@ export function AdvancedFields({
             disabled,
         };
         const key = overrideField(mode, token);
+        // The switch may be out of sight, and both modes have the same fields.
+        const origin = `${token} · ${modeName(mode)}`;
 
         // A picker cannot show a translucent colour.
         return token === OVERLAY ? (
@@ -105,7 +111,7 @@ export function AdvancedFields({
                 key={key}
                 {...field}
                 autoComplete="off"
-                description={`${token} · ${text('overlayHint', { value: calculated })}`}
+                description={`${origin} · ${text('overlayHint', { value: calculated })}`}
             />
         ) : (
             <ColorField
@@ -115,7 +121,7 @@ export function AdvancedFields({
                 fallback={
                     entry === '' ? calculated : (hexOf(entry) ?? calculated)
                 }
-                hint={`${token} · ${
+                hint={`${origin} · ${
                     entry === ''
                         ? text('asCalculated')
                         : t('admin.themes.editor.ownColor')
@@ -127,9 +133,13 @@ export function AdvancedFields({
 
     /** The same cards for both modes, so that an open one stays open. */
     const groupCard = ({ id: group, tokens }: Options['groups'][number]) => {
-        const own = tokens.filter(
-            (token) => (overrides[mode][token] ?? '') !== '',
-        ).length;
+        const own = perMode((counted) =>
+            String(
+                tokens.filter(
+                    (token) => (overrides[counted][token] ?? '') !== '',
+                ).length,
+            ),
+        );
 
         return (
             <DisclosureCard
@@ -137,8 +147,8 @@ export function AdvancedFields({
                 level={3}
                 title={text(`groups.${group}`)}
                 description={
-                    own > 0
-                        ? text('ownCount', { count: String(own) })
+                    MODES.some((counted) => own[counted] !== '0')
+                        ? text('ownCount', own)
                         : undefined
                 }
                 forceOpen={tokens.some(
@@ -174,7 +184,7 @@ export function AdvancedFields({
                 onChange={(next) => onModeChange(next as Mode)}
                 options={MODES.map((value) => ({
                     value,
-                    label: t(`admin.themes.editor.${value}`),
+                    label: modeName(value),
                 }))}
             />
             <Stack gap="tight">{groups.map(groupCard)}</Stack>
@@ -268,9 +278,55 @@ export function WeakPairs({ pairs }: { pairs: string[] }) {
                 title={t('admin.themes.advanced.weakTitle')}
                 description={t('admin.themes.advanced.weakDescription')}
             />
-            <ItemList
-                items={pairs.map((pair) => ({ id: pair, content: pair }))}
-            />
+            <PairList pairs={pairs} />
         </Stack>
+    );
+}
+
+export type AcceptWeakDialogProps = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    pairs: string[];
+    onAccept: () => void;
+};
+
+/** Asks before weak contrast is saved, with every pair on a line of its own. */
+export function AcceptWeakDialog({
+    open,
+    onOpenChange,
+    pairs,
+    onAccept,
+}: AcceptWeakDialogProps) {
+    const { t } = useTranslation();
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('admin.themes.advanced.acceptTitle')}
+            description={t('admin.themes.advanced.acceptDescription')}
+            closeLabel={t('actions.close')}
+            actions={
+                <>
+                    <Button
+                        variant="outline"
+                        onClick={() => onOpenChange(false)}
+                    >
+                        {t('admin.themes.advanced.acceptBack')}
+                    </Button>
+                    <Button onClick={onAccept}>
+                        {t('admin.themes.advanced.accept')}
+                    </Button>
+                </>
+            }
+        >
+            <PairList pairs={pairs} />
+        </Dialog>
+    );
+}
+
+function PairList({ pairs }: { pairs: string[] }) {
+    return (
+        <ItemList items={pairs.map((pair) => ({ id: pair, content: pair }))} />
     );
 }

@@ -5,6 +5,7 @@ namespace App\Data\Admin\Themes;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
+use Spatie\TypeScriptTransformer\Attributes\Optional as TypeScriptOptional;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
@@ -23,6 +24,7 @@ class ThemeDraftPreviewData extends Data
     public function __construct(
         public string $css,
         public array $failures,
+        #[TypeScriptOptional]
         #[LiteralTypeScriptType('{ light: Record<string, string>; dark: Record<string, string> }')]
         public array|Optional $colors = new Optional,
     ) {}

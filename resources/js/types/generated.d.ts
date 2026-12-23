@@ -1480,7 +1480,7 @@ declare namespace App {
                 export type ThemeDraftPreviewData = {
                     css: string;
                     failures: App.Data.Admin.Themes.ContrastFailureData[];
-                    colors: {
+                    colors?: {
                         light: Record<string, string>;
                         dark: Record<string, string>;
                     };
@@ -2708,7 +2708,11 @@ declare namespace App {
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
         export type RedirectStatus = 301 | 302;
-        export type RoleReadOnlyReason = 'built_in' | 'own' | 'broader';
+        export type RoleReadOnlyReason =
+            | 'built_in'
+            | 'own'
+            | 'broader'
+            | 'stronger_account';
         export type SearchReportError =
             | 'credentials'
             | 'access'

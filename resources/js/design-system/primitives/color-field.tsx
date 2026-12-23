@@ -42,7 +42,8 @@ export function parseHexColor(entry: string): string | null {
 
 /**
  * A colour as a native picker and a hex input under one label. The entry stays
- * as typed; leaving the field writes a valid one in full (`#aabbcc`). Whether
+ * as typed; leaving the field writes a valid one in full (`#aabbcc`) and a
+ * blank one as `''`. Whether
  * an invalid one is an error is up to the form (`parseHexColor`, `error`).
  */
 export function ColorField({
@@ -72,7 +73,7 @@ export function ColorField({
     const [isEmptied, setIsEmptied] = useState(false);
 
     function handleBlur() {
-        const color = parseHexColor(value);
+        const color = value.trim() === '' ? '' : parseHexColor(value);
         setIsEmptied(false);
 
         if (color !== null && color !== value) {

@@ -169,6 +169,17 @@ describe('ColorField', () => {
         expect(hex(container).value).toBe(colors.fallback);
     });
 
+    it('takes an entry of spaces for an empty one', async () => {
+        const container = await render(<Controlled initial={colors.chosen} />);
+
+        await typeInto(hex(container), '  ');
+        await leave(hex(container));
+
+        expect(onChange).toHaveBeenLastCalledWith('');
+        expect(hex(container).value).toBe(colors.fallback);
+        expect(container.querySelector('button')).toBeNull();
+    });
+
     it('takes a colour from the picker', async () => {
         const container = await render(<Controlled />);
 

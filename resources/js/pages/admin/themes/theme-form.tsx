@@ -167,6 +167,16 @@ function isSame(first: FormValues, second: FormValues): boolean {
     );
 }
 
+/** Whether the advanced part holds anything, also an entry that is no colour. */
+function hasAdvanced({ customCss, overrides }: FormValues): boolean {
+    return (
+        customCss !== '' ||
+        MODES.some((mode) =>
+            Object.values(overrides[mode]).some((entry) => entry !== ''),
+        )
+    );
+}
+
 /** The field of the advanced part an error key belongs to, if any. */
 function advancedFieldOf(key: string | undefined): string | null {
     if (key === 'custom_css') {
@@ -273,12 +283,7 @@ function EditorForm({
     });
     const form = useForm<FormValues>(initial);
     const values = form.data;
-    const [hasAdvancedAtStart] = useState(
-        () =>
-            initial.customCss !== '' ||
-            Object.keys(initial.overrides.light).length > 0 ||
-            Object.keys(initial.overrides.dark).length > 0,
-    );
+    const [hasAdvancedAtStart] = useState(() => hasAdvanced(initial));
     const [hadUnsaved, setHadUnsaved] = useState(() => !isSame(initial, saved));
     const isDirty = !isSame(values, saved);
 
@@ -386,6 +391,18 @@ function EditorForm({
         setFinishedOverrides((fields) =>
             fields.filter((field) => field !== overrideField(shown, token)),
         );
+    }
+
+    /** Like every other change, it only counts once the form is saved. */
+    function restoreAdvanced() {
+        form.setData((data) => ({
+            ...data,
+            overrides: perMode(() => ({})),
+            customCss: '',
+        }));
+        setFinishedOverrides([]);
+        // The button that opened the question is gone.
+        correct(CSS_FIELD);
     }
 
     /** Moves the focus to a field, also one of the folded part or other mode. */
@@ -949,6 +966,9 @@ function EditorForm({
                         }
                         customCss={values.customCss}
                         onCustomCss={(css) => change('customCss', css)}
+                        onRestore={
+                            hasAdvanced(values) ? restoreAdvanced : undefined
+                        }
                         mode={mode}
                         onModeChange={setMode}
                         errorOf={overrideError}

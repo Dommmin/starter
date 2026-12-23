@@ -4,7 +4,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { HomeSections } from '@/components/home/home-sections';
 import { hasOverlayOpening } from '@/design-system/compositions';
+import { PublicChrome } from '@/design-system/primitives';
 import { I18nProvider } from '@/i18n';
+import { CSS_EXAMPLE, CSS_SLOTS } from './admin/themes/css-slots';
 
 const visual = vi.hoisted(() => ({
     direction: 'default' as
@@ -186,7 +188,17 @@ const sections: Section[] = [
 
 const mountedRoots: Root[] = [];
 
-async function render(list: Section[]): Promise<HTMLElement> {
+function render(list: Section[]): Promise<HTMLElement> {
+    return renderNode(
+        <HomeSections
+            sections={list}
+            contactForm={{ token: 'token', form: null }}
+            fallbackTitle="Starter site"
+        />,
+    );
+}
+
+async function renderNode(node: ReactNode): Promise<HTMLElement> {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -194,13 +206,7 @@ async function render(list: Section[]): Promise<HTMLElement> {
 
     await act(async () => {
         root.render(
-            <I18nProvider initialPage={initialPage}>
-                <HomeSections
-                    sections={list}
-                    contactForm={{ token: 'token', form: null }}
-                    fallbackTitle="Starter site"
-                />
-            </I18nProvider>,
+            <I18nProvider initialPage={initialPage}>{node}</I18nProvider>,
         );
     });
 
@@ -214,6 +220,48 @@ afterEach(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
     document.body.replaceChildren();
+});
+
+describe('names for the custom css of a theme', () => {
+    it('are all on the public pages, and the example styles something', async () => {
+        shared.props = { auth: { user: null }, i18n: { alternateUrls: {} } };
+        const services: Section = {
+            id: 8,
+            type: 'services',
+            anchor: 'services',
+            content: {
+                title: 'Services',
+                description: null,
+                listUrl: '/services',
+                items: [
+                    {
+                        title: 'Audit',
+                        url: '/services/audit',
+                        summary: 'We look.',
+                        cover: null,
+                        coverAlt: '',
+                        updatedAt: null,
+                    },
+                ],
+            },
+        };
+        const page = await renderNode(
+            <PublicChrome>
+                <HomeSections
+                    sections={[...sections, services]}
+                    contactForm={{ token: 'token', form: null }}
+                    fallbackTitle="Starter site"
+                />
+            </PublicChrome>,
+        );
+
+        expect(
+            CSS_SLOTS.filter(
+                (slot) => page.querySelector(`[data-slot='${slot}']`) === null,
+            ),
+        ).toEqual([]);
+        expect(page.querySelector(CSS_EXAMPLE.split('{')[0])).not.toBeNull();
+    });
 });
 
 describe('HomeSections', () => {

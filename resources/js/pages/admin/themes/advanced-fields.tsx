@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import {
     Alert,
+    Button,
     CodeField,
     ColorField,
+    ConfirmDialog,
     DisclosureCard,
     Grid,
     Heading,
@@ -12,6 +15,7 @@ import {
     TextField,
 } from '@/design-system/primitives';
 import { useTranslation } from '@/i18n';
+import { CSS_EXAMPLE, CSS_SLOTS, slotLabelKey } from './css-slots';
 import {
     hexOf,
     MODES,
@@ -39,6 +43,8 @@ export type AdvancedFieldsProps = {
     onOverrideBlur: (mode: Mode, token: string) => void;
     customCss: string;
     onCustomCss: (css: string) => void;
+    /** Clears the overrides and the CSS; left out when there are none. */
+    onRestore?: () => void;
     /** Shared with the sample, so both show the same colours. */
     mode: Mode;
     onModeChange: (mode: Mode) => void;
@@ -64,6 +70,7 @@ export function AdvancedFields({
     onOverrideBlur,
     customCss,
     onCustomCss,
+    onRestore,
     mode,
     onModeChange,
     errorOf,
@@ -75,6 +82,7 @@ export function AdvancedFields({
     const { t } = useTranslation();
     const text = (key: string, values?: Record<string, string>) =>
         t(`admin.themes.advanced.${key}`, values);
+    const [isRestoreOpen, setIsRestoreOpen] = useState(false);
 
     const colorField = (token: string) => {
         const entry = overrides[mode][token] ?? '';
@@ -179,6 +187,55 @@ export function AdvancedFields({
                 onChange={onCustomCss}
                 error={cssError}
                 disabled={disabled}
+            />
+            <Stack gap="tight">
+                <Heading level={3} variant="group">
+                    {text('slotsTitle')}
+                </Heading>
+                <Text variant="caption" tone="muted">
+                    {text('slotsHint')}
+                </Text>
+                <Text variant="code">{CSS_EXAMPLE}</Text>
+                <ItemList
+                    items={CSS_SLOTS.map((slot) => ({
+                        id: slot,
+                        content: (
+                            <>
+                                <Text as="span" variant="code">
+                                    {slot}
+                                </Text>
+                                <Text as="span" variant="caption" tone="muted">
+                                    {t(slotLabelKey(slot))}
+                                </Text>
+                            </>
+                        ),
+                    }))}
+                />
+            </Stack>
+            {onRestore && (
+                <Stack gap="tight" align="start">
+                    <Button
+                        variant="outline"
+                        disabled={disabled}
+                        onClick={() => setIsRestoreOpen(true)}
+                    >
+                        {text('restore')}
+                    </Button>
+                </Stack>
+            )}
+            <ConfirmDialog
+                open={isRestoreOpen}
+                onOpenChange={setIsRestoreOpen}
+                title={text('restoreTitle')}
+                description={text('restoreDescription')}
+                confirmLabel={text('restoreConfirm')}
+                cancelLabel={text('restoreBack')}
+                closeLabel={t('actions.close')}
+                tone="destructive"
+                onConfirm={() => {
+                    setIsRestoreOpen(false);
+                    onRestore?.();
+                }}
             />
         </DisclosureCard>
     );

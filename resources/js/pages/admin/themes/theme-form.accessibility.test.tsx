@@ -12,6 +12,7 @@ import {
 } from 'vite-plus/test';
 import { I18nProvider } from '@/i18n';
 import AdminThemesCreate from './create';
+import { CSS_EXAMPLE, CSS_SLOTS } from './css-slots';
 import AdminThemesEdit from './edit';
 // Colours are what a person types here, not styling, so they are data.
 import colors from './theme-form.fixture.json';
@@ -1237,6 +1238,74 @@ describe('advanced part', () => {
         expect(css().value).toBe(own.customCss);
         expect(isShown(css())).toBe(true);
         expect(container.textContent).toContain('editor.unsavedTitle');
+    });
+
+    it('restores the look without advanced values, after a question and on save', async () => {
+        await openEditor(
+            holder({
+                overrides: modes<Colors>(
+                    { '--border': colors.override },
+                    { '--card': colors.otherOverride },
+                ),
+                customCss: own.customCss,
+            }),
+        );
+        // An entry that is no colour goes too, so it cannot block the save.
+        await type(light('--ring'), colors.invalid);
+
+        await click('advanced.restore');
+        expect(document.querySelector('[role="dialog"]')?.textContent).toBe(
+            [
+                'admin.themes.advanced.restoreTitle',
+                'admin.themes.advanced.restoreDescription',
+                'admin.themes.advanced.restoreBack',
+                'admin.themes.advanced.restoreConfirm',
+            ].join(''),
+        );
+        await click('advanced.restoreBack');
+        expect(css().value).toBe(own.customCss);
+
+        await click('advanced.restore');
+        await click('advanced.restoreConfirm');
+        await wait(0);
+        expect(css().value).toBe('');
+        expect(document.activeElement).toBe(css());
+        expect(field(light('--border')).value).toBe(colors.calculated);
+        expect(submitMock).not.toHaveBeenCalled();
+        // Nothing is left to clear.
+        expect(button('advanced.restore')).toBeUndefined();
+
+        await wait(200);
+        await asked.at(-1)!.answer({});
+        await save();
+        expect(submitMock.mock.lastCall![1]).toMatchObject({
+            settings: bakery.settings,
+            overrides: modes({}, {}),
+            custom_css: '',
+        });
+    });
+
+    it('offers to restore only what its holder can clear', async () => {
+        await openEditor(holder(null));
+        expect(button('advanced.restore')).toBeUndefined();
+        await typeCss('main { margin: 0 }');
+        expect(button('advanced.restore')).toBeDefined();
+        await unmountAll();
+        document.body.replaceChildren();
+        asked = [];
+
+        // Somebody else may know of such values, but not remove them.
+        await openEditor({ theme: { ...bakery, hasReservedSettings: true } });
+        expect(button('advanced.restore')).toBeUndefined();
+    });
+
+    it('lists the names for selectors below the css', async () => {
+        const container = await openEditor(holder());
+
+        for (const slot of CSS_SLOTS) {
+            expect(container.textContent).toContain(slot);
+        }
+        expect(container.textContent).toContain(CSS_EXAMPLE);
     });
 
     it('takes the advanced values of the newer version after a conflict', async () => {

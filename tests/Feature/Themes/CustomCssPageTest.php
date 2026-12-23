@@ -282,8 +282,8 @@ test('the css of a draft reaches its author only', function () {
         ->and($response->headers->get('Cache-Control'))->toContain('private')
         ->and($response->headers->has('Cloudflare-CDN-Cache-Control'))->toBeFalse()
         ->and(storedResponses())->toBe([])
-        // The CSS may hide <html> and <body>, but not in a preview, which has to be left.
-        ->and($response->getContent())->toMatch('/<html [^>]*class="block!"/')->toContain('<body class="font-sans antialiased block!">');
+        // Protects the way out; the first layer wins with !important.
+        ->and($response->getContent())->toMatch('/<style id="theme-preview-guard" nonce="[^"]+">\s*@layer \{.*<\/style>.*id="theme-custom-css"/s');
 
     // Another administrator, then guests, also with the draft in the session.
     $this->flushSession();
@@ -291,6 +291,8 @@ test('the css of a draft reaches its author only', function () {
     auth()->logout();
     foreach ([$draft, []] as $session) {
         $this->flushSession();
-        expect(customCssElement($this->withSession($session)->get('/'))['css'])->toBe(SITE_CSS);
+        $response = $this->withSession($session)->get('/');
+        expect(customCssElement($response)['css'])->toBe(SITE_CSS)
+            ->and($response->getContent())->not->toContain('theme-preview-guard');
     }
 });

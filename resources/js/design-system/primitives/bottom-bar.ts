@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
 
+const BOTTOM_BARS = '[data-bottom-bar]';
+
 /**
- * Height of the viewport bottom covered by a bar marked `data-bottom-bar`
- * (the cookie banner), so a floating button can rise above it.
+ * Height of the viewport bottom covered by the bars marked `data-bottom-bar`
+ * (the cookie banner, the notice of a theme preview), so a floating button
+ * can rise above them. `selector` narrows down which bars count.
  */
-export function bottomBarOverlap(): number {
-    const bar = document.querySelector<HTMLElement>('[data-bottom-bar]');
+export function bottomBarOverlap(selector = BOTTOM_BARS): number {
+    const bars = document.querySelectorAll<HTMLElement>(selector);
 
-    if (!bar) {
-        return 0;
-    }
-
-    return Math.max(0, window.innerHeight - bar.getBoundingClientRect().top);
+    return Math.max(
+        0,
+        ...Array.from(
+            bars,
+            (bar) => window.innerHeight - bar.getBoundingClientRect().top,
+        ),
+    );
 }
 
 /** Calls `update` now and whenever scrolling or layout may have moved things. */
@@ -53,10 +58,13 @@ export function aboveBottomBar(overlap: number) {
         : undefined;
 }
 
-export function useBottomBarOverlap(): number {
+export function useBottomBarOverlap(selector = BOTTOM_BARS): number {
     const [overlap, setOverlap] = useState(0);
 
-    useEffect(() => watchViewport(() => setOverlap(bottomBarOverlap())), []);
+    useEffect(
+        () => watchViewport(() => setOverlap(bottomBarOverlap(selector))),
+        [selector],
+    );
 
     return overlap;
 }

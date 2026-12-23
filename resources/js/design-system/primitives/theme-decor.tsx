@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from '@/i18n';
 import { destroy as previewDestroy } from '@/routes/admin/themes/preview';
+import { aboveBottomBar, useBottomBarOverlap } from './bottom-bar';
 import { Button } from './button';
 import type { ThemeEffectsProps } from './theme-effects';
 
@@ -33,21 +34,27 @@ export function ThemeDecor({
 
 /** Above anything of the page, whatever its z-index. */
 function showInTopLayer(notice: HTMLDivElement | null) {
-    notice?.showPopover?.();
+    if (notice) {
+        notice.showPopover?.();
+        // The floating buttons of the page rise above it (`watchViewport`).
+        window.dispatchEvent(new Event('resize'));
+    }
 }
 
 /**
  * Tells the administrator that only they see this theme. `editUrl` leads back
  * to the form of a draft, which keeps the unsaved changes.
  *
- * The custom CSS of the theme may hide or cover the page, but not the way out
- * of its preview: the notice is outside the page, in the top layer, and its
- * important utilities win over important rules without a cascade layer.
- * app.blade.php keeps <html> and <body> visible in the same way.
+ * Custom CSS that hides or covers the page in an ordinary way does not take
+ * the notice with it: it is outside the page, in the top layer, and
+ * theme-preview-guard.blade.php protects it. The same styles keep
+ * dialogs and the phone menu clear of it. Whatever the CSS does, the panel
+ * can end the preview.
  */
 export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
     const { t } = useTranslation();
     const [isMounted, setMounted] = useState(false);
+    const barOverlap = useBottomBarOverlap('[data-bottom-bar]:not([popover])');
 
     useEffect(() => setMounted(true), []);
 
@@ -60,7 +67,10 @@ export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
             ref={showInTopLayer}
             popover="manual"
             role="status"
-            className="visible! fixed! top-20 right-4 bottom-auto left-4 z-40 ml-auto flex! w-fit flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground opacity-100! shadow-lg *:inline-flex! **:pointer-events-auto! **:visible! **:opacity-100!"
+            data-slot="theme-preview-notice"
+            data-bottom-bar
+            style={aboveBottomBar(barOverlap)}
+            className="inset-x-4 top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto flex w-fit flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
         >
             <span>{t('themePreview.message')}</span>
             {editUrl && (

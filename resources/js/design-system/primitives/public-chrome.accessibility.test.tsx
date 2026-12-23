@@ -659,21 +659,27 @@ describe('PublicChrome theme preview', () => {
 
         const status = await notice({ preview: true, editUrl: null });
 
-        // Only <html> and <body> hold it; app.blade.php keeps those visible.
+        // Only <html> and <body> hold it, and the guard in the document keeps
+        // those and this slot visible.
         expect(status?.parentElement).toBe(document.body);
+        expect(status?.dataset.slot).toBe('theme-preview-notice');
         // The top layer is above any z-index.
         expect(status?.getAttribute('popover')).toBe('manual');
-        // Tests load no stylesheet, so the classes that beat custom CSS are named.
-        for (const guard of [
-            'flex!',
-            'visible!',
-            '**:visible!',
-            '**:opacity-100!',
-            '**:pointer-events-auto!',
-        ]) {
-            expect(status?.classList).toContain(guard);
-        }
         expect(showPopover.mock.contexts).toEqual([status]);
+    });
+
+    it('lifts the floating buttons and rises above the cookie banner itself', async () => {
+        const banner = document.createElement('section');
+        banner.setAttribute('data-bottom-bar', '');
+        banner.getBoundingClientRect = () =>
+            new DOMRect(0, window.innerHeight - 120, 300, 120);
+        document.body.append(banner);
+
+        const status = await notice({ preview: true, editUrl: null });
+
+        expect(status?.hasAttribute('data-bottom-bar')).toBe(true);
+        expect(status?.style.bottom).toContain('120px');
+        banner.remove();
     });
 
     it('stays away without a preview', async () => {

@@ -25,6 +25,7 @@ use App\Services\Navigation\PublicNavigation;
 use App\Services\Newsletter\NewsletterSignup;
 use App\Services\Turnstile\TurnstileVerifier;
 use App\Support\AdminMenu\BuildAdminMenu;
+use App\Themes\ThemeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -59,33 +60,53 @@ class HandleInertiaRequests extends Middleware
         protected BuildFeed $feed,
         protected TurnstileVerifier $turnstile,
         protected BuildAdminMenu $adminMenu,
+        protected ThemeResolver $themes,
     ) {}
+
+    /**
+     * Composition and effect of the active theme; colours and decoration
+     * come with the document itself. `editUrl` leads the author of a draft back
+     * to its form.
+     *
+     * @return array{direction: string, theme: array{slug: string, effect: string|null, preview: bool, editUrl: string|null}}
+     */
+    private function themeProps(Request $request): array
+    {
+        $appearance = $this->siteSettings->appearance();
+        $draft = $appearance->isThemePreview ? $this->themes->draft($request) : null;
+
+        return [
+            'direction' => $appearance->direction->value,
+            'theme' => [
+                'slug' => $appearance->theme,
+                'effect' => $appearance->themeEffect,
+                'preview' => $appearance->isThemePreview,
+                'editUrl' => match (true) {
+                    $draft === null => null,
+                    $draft->themeId !== null => route('admin.themes.edit', $draft->themeId),
+                    default => route('admin.themes.create', ['source' => $draft->source]),
+                },
+            ],
+        ];
+    }
 
     /**
      * Determines the current asset version.
      *
+     * The site and the account pages wear the theme of the document, so any
+     * change of it has to load them again. The panel does not: there a reload
+     * would only drop what a form holds after a refused save. The two versions
+     * differ, so the way between the panel and the site is always a full load.
+     *
      * @see https://inertiajs.com/asset-versioning
      */
-    /**
-     * Composition and effect of the active theme; colours and decoration
-     * come with the document itself.
-     *
-     * @return array{direction: string, theme: array{slug: string, effect: string|null, preview: bool}}
-     */
-    private function themeProps(): array
-    {
-        $appearance = $this->siteSettings->appearance();
-
-        return [
-            'direction' => $appearance->direction->value,
-            'theme' => ['slug' => $appearance->theme, 'effect' => $appearance->themeEffect, 'preview' => $appearance->isThemePreview],
-        ];
-    }
-
     public function version(Request $request): ?string
     {
-        // The theme is part of the document, so changing it forces a full load.
-        return parent::version($request).'-'.$this->siteSettings->appearance()->theme;
+        $assets = parent::version($request);
+
+        return $request->is('admin', 'admin/*')
+            ? $assets
+            : $assets.'-'.$this->siteSettings->appearance()->themeVersion;
     }
 
     /**
@@ -99,7 +120,7 @@ class HandleInertiaRequests extends Middleware
     {
         $i18n = $this->localization->getPayload($request);
         if ($i18n['area'] === 'public') {
-            $theme = $this->siteSettings->appearance()->theme;
+            $theme = $this->siteSettings->appearance()->baseTheme;
             $copy = trans("storefront/{$theme}", [], $i18n['locale']);
             if (is_array($copy)) {
                 $i18n['messages'] = array_replace_recursive($i18n['messages'], $copy);
@@ -125,7 +146,7 @@ class HandleInertiaRequests extends Middleware
             'seo' => $this->seoDefaults($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'site' => fn () => $this->siteSettings->current(),
-            ...$this->themeProps(),
+            ...$this->themeProps($request),
             ...$this->publicNavigation($i18n['area'], $i18n['locale']),
             ...$this->contactModal($i18n['area'], $i18n['locale']),
             ...$this->cookieConsent($request, $i18n['area'], $i18n['locale']),

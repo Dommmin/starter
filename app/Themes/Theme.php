@@ -27,11 +27,20 @@ abstract class Theme
         '--sidebar-accent', '--sidebar-accent-foreground', '--sidebar-border', '--sidebar-ring',
         '--surface-subtle', '--surface-raised', '--surface-inverted', '--surface-inverted-foreground',
         '--surface-emphasis', '--surface-emphasis-foreground', '--overlay', '--border-subtle', '--text-subtle',
-        '--brand-glow', '--brand-subtle', '--brand-text',
+        '--brand-glow', '--brand-subtle', '--brand-text', '--button-shade',
         '--font-sans', '--font-heading', '--radius', '--control-radius',
     ];
 
     abstract public function slug(): string;
+
+    /**
+     * The theme of the code this one is built on. The document uses it for
+     * `data-theme`, the decoration stylesheet and the storefront texts.
+     */
+    public function baseSlug(): string
+    {
+        return $this->slug();
+    }
 
     /**
      * @return array{light: array<string, string>, dark: array<string, string>}

@@ -1,0 +1,261 @@
+import AxeBuilder from '@axe-core/playwright';
+import {
+    expect,
+    test,
+    type Browser,
+    type Locator,
+    type Page,
+} from '@playwright/test';
+import { signedInPage, uniqueId, waitForHydration } from './support';
+
+const desktop = { width: 1440, height: 900 };
+const phone = { width: 320, height: 640 };
+const readable = 'Texts are readable in the light and dark mode.';
+const colors = { primary: '#b4521e', unreadableText: '#f4f4f4' };
+
+/** Every page an action follows is opened here: a click before hydration is lost. */
+async function open(page: Page, url: string): Promise<void> {
+    await page.goto(url);
+    await waitForHydration(page);
+}
+
+const hexInput = (page: Page, name: string) =>
+    page.getByRole('textbox', { name, exact: true });
+
+async function expectNoAxeViolations(page: Page): Promise<void> {
+    // axe types its `page` from a newer playwright-core than the runner's.
+    type AxeOptions = ConstructorParameters<typeof AxeBuilder>[0];
+    const { violations } = await new AxeBuilder({
+        page,
+    } as unknown as AxeOptions)
+        .include('main')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    expect(violations).toEqual([]);
+}
+
+/** `phoneOnly` is what the narrow layout adds, i.e. the sign that it is there. */
+async function expectAccessibleOnEveryWidth(
+    page: Page,
+    phoneOnly?: Locator,
+): Promise<void> {
+    for (const [viewport, count] of [
+        [phone, 1],
+        [desktop, 0],
+    ] as const) {
+        await page.setViewportSize(viewport);
+
+        if (phoneOnly) {
+            await expect(phoneOnly).toHaveCount(count);
+        }
+
+        expect(
+            await page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth <=
+                    document.documentElement.clientWidth,
+            ),
+        ).toBe(true);
+        await expectNoAxeViolations(page);
+    }
+}
+
+const themeRadio = (page: Page, theme: string) =>
+    page.locator(`input[name="theme-choice"][value="${theme}"]`);
+
+async function chosenTheme(page: Page): Promise<string> {
+    await open(page, '/admin/site-settings');
+
+    return page.locator('input[name="theme-choice"]:checked').inputValue();
+}
+
+async function activateTheme(page: Page, theme: string): Promise<void> {
+    if ((await chosenTheme(page)) === theme) {
+        return;
+    }
+
+    // The input is visually hidden; its label is what a person clicks.
+    await page
+        .locator('label')
+        .filter({ has: themeRadio(page, theme) })
+        .click();
+    await page.getByRole('button', { name: 'Save theme', exact: true }).click();
+    // The button is there only while the choice differs from the saved theme.
+    await expect(
+        page.getByRole('button', { name: 'Save theme', exact: true }),
+    ).toHaveCount(0);
+    expect(await chosenTheme(page)).toBe(theme);
+}
+
+async function deleteTheme(page: Page, name: string): Promise<void> {
+    await open(page, '/admin/themes');
+    await expect(
+        page.getByRole('heading', { name: 'Themes', level: 1 }),
+    ).toBeVisible();
+
+    const actions = page.getByRole('button', { name: `More actions: ${name}` });
+
+    // A journey that failed early has not saved it.
+    if ((await actions.count()) === 0) {
+        return;
+    }
+
+    await actions.click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Delete theme' }).click();
+    await expect(page.getByText('Theme deleted.')).toBeVisible();
+    await expect(actions).toHaveCount(0);
+}
+
+/** The main colour of the site as the browser computed it. */
+function mainColor(page: Page): Promise<string> {
+    return page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue(
+            '--primary',
+        ),
+    );
+}
+
+async function guestMainColor(browser: Browser): Promise<string> {
+    const guest = await browser.newContext();
+
+    try {
+        const page = await guest.newPage();
+        await page.goto('/');
+
+        return await mainColor(page);
+    } finally {
+        await guest.close();
+    }
+}
+
+test.describe('themes', () => {
+    const name = `E2E theme ${uniqueId()}`;
+    let originalTheme: string | null = null;
+    let originalColor = '';
+
+    // Runs after a failure too: the other specs need the site as it was.
+    test.afterEach(async ({ browser }) => {
+        if (originalTheme === null) {
+            return;
+        }
+
+        const page = await signedInPage(browser, 'admin');
+
+        try {
+            await activateTheme(page, originalTheme);
+        } finally {
+            try {
+                await deleteTheme(page, name);
+            } finally {
+                await page.context().close();
+            }
+        }
+
+        expect(await guestMainColor(browser)).toBe(originalColor);
+    });
+
+    test('an administrator makes a theme, tries it on the site and publishes it', async ({
+        browser,
+    }) => {
+        // Four axe runs and about fifteen page loads.
+        test.setTimeout(180_000);
+
+        const page = await signedInPage(browser, 'admin');
+        originalTheme = await chosenTheme(page);
+        originalColor = await guestMainColor(browser);
+
+        // Copy a ready-made theme.
+        await open(page, '/admin/themes');
+        await expect(
+            page.getByRole('heading', { name: 'Themes', level: 1 }),
+        ).toBeVisible();
+        await expectAccessibleOnEveryWidth(page);
+        await page.getByRole('link', { name: 'Copy theme: Studio' }).click();
+        await expect(
+            page.getByRole('heading', { name: 'New theme', level: 1 }),
+        ).toBeVisible();
+        await expect(page.getByText(readable)).toBeVisible();
+        await page.getByRole('textbox', { name: /^Name/ }).fill(name);
+        await hexInput(page, 'Main colour').fill(colors.primary);
+
+        // Text that blends into the background is refused with advice.
+        await hexInput(page, 'Text').fill(colors.unreadableText);
+        const advice = page.getByText(
+            'The text blends into the background. Make the text darker or the background lighter.',
+        );
+        await expect(advice).toBeVisible();
+        await page
+            .getByRole('button', { name: 'Save theme', exact: true })
+            .click();
+        await expect(hexInput(page, 'Text')).toBeFocused();
+        await expect(advice).toBeInViewport();
+        await expect(page).toHaveURL(/\/admin\/themes\/create/);
+
+        // The colour of the base theme is one click away.
+        await page
+            .getByRole('button', { name: 'Restore the colour of Studio: Text' })
+            .click();
+        await expect(page.getByText(readable)).toBeVisible();
+        await expect(advice).toHaveCount(0);
+        await expectAccessibleOnEveryWidth(
+            page,
+            page.getByRole('button', { name: 'Preview', exact: true }),
+        );
+
+        // Look at it on the site; both ways back keep the unsaved values.
+        const seeOnSite = async () => {
+            await page.getByRole('button', { name: 'See on the site' }).click();
+            await expect(
+                page.getByText('Theme preview: only you see this.'),
+            ).toBeVisible();
+            await expect(page).toHaveURL(/\/$/);
+            await waitForHydration(page);
+        };
+        const expectKeptValues = async () => {
+            await expect(page).toHaveURL(/\/admin\/themes\/create/);
+            await waitForHydration(page);
+            await expect(
+                page.getByRole('textbox', { name: /^Name/ }),
+            ).toHaveValue(name);
+            await expect(hexInput(page, 'Main colour')).toHaveValue(
+                colors.primary,
+            );
+            await expect(
+                page.getByText('You have unsaved changes'),
+            ).toBeVisible();
+        };
+        await seeOnSite();
+        const triedColor = await mainColor(page);
+        expect(triedColor).not.toBe(originalColor);
+        expect(await guestMainColor(browser)).toBe(originalColor);
+        await page.goBack();
+        await expectKeptValues();
+        await seeOnSite();
+        await page.getByRole('link', { name: 'Back to editing' }).click();
+        await expectKeptValues();
+
+        // Saved, but not published.
+        await page
+            .getByRole('button', { name: 'Save theme', exact: true })
+            .click();
+        await expect(page).toHaveURL(/\/admin\/themes\/\d+\/edit$/);
+        await expect(page.getByText('You have unsaved changes')).toHaveCount(0);
+        const editUrl = page.url();
+        expect(await guestMainColor(browser)).toBe(originalColor);
+
+        // Published: visitors get it, and the editor says so.
+        await open(page, '/admin/site-settings');
+        const slug = await page
+            .getByRole('radio', { name, exact: true })
+            .inputValue();
+        await activateTheme(page, slug);
+        expect(await guestMainColor(browser)).toBe(triedColor);
+        await open(page, editUrl);
+        await expect(
+            page.getByRole('button', { name: 'Save and publish' }),
+        ).toBeVisible();
+
+        await page.context().close();
+    });
+});

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+    ColorField,
     DateField,
     NumberField,
     OtpField,
@@ -66,11 +67,20 @@ function TextFieldsSection() {
         dateError: '2025-12-31',
         dateDisabled: '2026-10-15',
         dateLong: '2026-12-24',
+        colorValue: demo('colorValue'),
+        colorError: demo('colorInvalid'),
+        colorDisabled: demo('colorValue'),
+        colorLong: demo('colorValue'),
         otpValue: '123456',
         otpError: '000000',
         otpDisabled: '123456',
         otpPending: '123456',
     });
+    const colorProps = {
+        pickerLabel: demo('colorPicker'),
+        fallback: demo('colorFallback'),
+        resetLabel: demo('colorReset'),
+    };
     const passwordLabels = {
         showPasswordLabel: demo('showPassword'),
         hidePasswordLabel: demo('hidePassword'),
@@ -664,6 +674,68 @@ function TextFieldsSection() {
                         description={demo('longDescription')}
                         value={value('dateLong')}
                         onChange={onChange('dateLong')}
+                    />
+                </ShowcaseState>
+            </ShowcaseComponent>
+
+            <ShowcaseComponent
+                name="ColorField"
+                notApplicable={[
+                    'placeholder',
+                    'pending',
+                    'loading',
+                    'empty',
+                    'readonly',
+                    'required',
+                ]}
+            >
+                <ShowcaseState state="default" fill>
+                    <ColorField
+                        name="demo-color-default"
+                        label={demo('colorLabel')}
+                        {...colorProps}
+                        hint={demo('colorHint')}
+                        value={value('colorDefault')}
+                        onChange={onChange('colorDefault')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="withValue" fill>
+                    <ColorField
+                        name="demo-color-withvalue"
+                        label={demo('colorLabel')}
+                        {...colorProps}
+                        value={value('colorValue')}
+                        onChange={onChange('colorValue')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="error" fill>
+                    <ColorField
+                        name="demo-color-error"
+                        label={demo('colorLabel')}
+                        {...colorProps}
+                        error={demo('colorError')}
+                        value={value('colorError')}
+                        onChange={onChange('colorError')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="disabled" fill>
+                    <ColorField
+                        name="demo-color-disabled"
+                        label={demo('colorLabel')}
+                        {...colorProps}
+                        disabled
+                        value={value('colorDisabled')}
+                        onChange={onChange('colorDisabled')}
+                    />
+                </ShowcaseState>
+                <ShowcaseState state="longContent" fill>
+                    <ColorField
+                        name="demo-color-longcontent"
+                        label={demo('longColorLabel')}
+                        {...colorProps}
+                        hint={demo('longDescription')}
+                        value={value('colorLong')}
+                        onChange={onChange('colorLong')}
                     />
                 </ShowcaseState>
             </ShowcaseComponent>

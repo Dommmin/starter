@@ -9,8 +9,8 @@ namespace App\Themes;
 class ThemeStylesheet
 {
     /**
-     * Tokens of the starter that a palette does not name itself: they follow
-     * the theme's base colours unless the theme sets them.
+     * Tokens of the starter that a palette does not name itself: each follows
+     * a base colour the theme sets, unless the theme sets the token too.
      */
     private const array DERIVED = [
         '--surface-subtle' => '--muted',
@@ -37,19 +37,41 @@ class ThemeStylesheet
      */
     public function tokens(Theme $theme): array
     {
-        $tokens = $theme->tokens();
+        return $this->withDerived($theme->tokens());
+    }
 
+    /**
+     * @param  array{light: array<string, string>, dark: array<string, string>}  $tokens
+     * @return array{light: array<string, string>, dark: array<string, string>}
+     */
+    private function withDerived(array $tokens): array
+    {
         foreach (['light', 'dark'] as $mode) {
-            if ($tokens[$mode] === []) {
-                continue;
-            }
-
-            foreach (self::DERIVED + self::EMPHASIS[$mode] as $token => $source) {
-                $tokens[$mode][$token] ??= "var({$source})";
+            foreach (self::sources($mode) as $token => $source) {
+                if (isset($tokens[$mode][$source])) {
+                    $tokens[$mode][$token] ??= "var({$source})";
+                }
             }
         }
 
+        // The light rule outranks `.dark` of app.css, so a light emphasis
+        // token without a dark one would replace the value kept there.
+        if (array_diff_key(array_intersect_key($tokens['light'], self::EMPHASIS['light']), $tokens['dark']) !== []) {
+            $tokens['dark'] += array_intersect_key($this->baseTokens()['dark'], self::EMPHASIS['dark']);
+        }
+
         return $tokens;
+    }
+
+    /**
+     * The base colour each derived token follows in one mode.
+     *
+     * @param  'light'|'dark'  $mode
+     * @return array<string, string>
+     */
+    public static function sources(string $mode): array
+    {
+        return self::DERIVED + self::EMPHASIS[$mode];
     }
 
     /**
@@ -61,8 +83,20 @@ class ThemeStylesheet
      */
     public function resolved(Theme $theme, string $mode): array
     {
+        return $this->resolvedTokens($theme->tokens(), $mode);
+    }
+
+    /**
+     * The same for tokens that are not a theme yet.
+     *
+     * @param  array{light: array<string, string>, dark: array<string, string>}  $tokens  As in Theme::tokens().
+     * @param  'light'|'dark'  $mode
+     * @return array<string, string>
+     */
+    public function resolvedTokens(array $tokens, string $mode): array
+    {
         $base = $this->baseTokens();
-        $tokens = $this->tokens($theme);
+        $tokens = $this->withDerived($tokens);
 
         return $mode === 'light'
             ? array_replace($base['light'], $tokens['light'])
@@ -73,7 +107,7 @@ class ThemeStylesheet
     public function css(Theme $theme): string
     {
         $tokens = $this->tokens($theme);
-        $scope = sprintf("[data-theme='%s']:where(:not([data-surface='admin']))", $theme->slug());
+        $scope = sprintf("[data-theme='%s']:where(:not([data-surface='admin']))", $theme->baseSlug());
 
         return implode("\n", array_filter([
             $this->block('html'.$scope, $tokens['light']),

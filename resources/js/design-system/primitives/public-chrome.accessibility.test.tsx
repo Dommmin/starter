@@ -611,6 +611,49 @@ describe('BrandLogo', () => {
     });
 });
 
+describe('PublicChrome theme preview', () => {
+    async function notice(
+        theme: Record<string, unknown>,
+    ): Promise<HTMLElement | undefined> {
+        sharedProps.current = {
+            theme: { slug: 'ocean', effect: null, ...theme },
+        };
+        const container = await render(<PublicChrome>Page</PublicChrome>);
+
+        return [
+            ...container.querySelectorAll<HTMLElement>('[role="status"]'),
+        ].find((status) => status.textContent?.includes('themePreview.'));
+    }
+
+    it('leads from a draft back to its form', async () => {
+        const status = await notice({
+            preview: true,
+            editUrl: '/admin/themes/7/edit',
+        });
+
+        expect(status?.querySelector('a')?.getAttribute('href')).toBe(
+            '/admin/themes/7/edit',
+        );
+        expect(status?.querySelector('a')?.textContent).toBe(
+            'themePreview.edit',
+        );
+        expect(status?.querySelector('button')?.textContent).toBe(
+            'themePreview.end',
+        );
+    });
+
+    it('only ends the preview of a finished theme', async () => {
+        const status = await notice({ preview: true, editUrl: null });
+
+        expect(status?.querySelector('button')).not.toBeNull();
+        expect(status?.querySelector('a')).toBeNull();
+    });
+
+    it('stays away without a preview', async () => {
+        expect(await notice({ preview: false, editUrl: null })).toBeUndefined();
+    });
+});
+
 describe('Button download', () => {
     it('renders a plain download anchor instead of an Inertia link', async () => {
         const container = await render(

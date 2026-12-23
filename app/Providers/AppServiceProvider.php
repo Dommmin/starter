@@ -24,6 +24,7 @@ use App\Services\Newsletter\NewsletterMailer;
 use App\Services\ResponseCache\PageCache;
 use App\Support\Assistant\AiCredentials;
 use App\Support\Assistant\GuardAiEndpointRequests;
+use App\Themes\ThemeCatalogue;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AiCredentials::class);
+        $this->app->scoped(ThemeCatalogue::class);
 
         $this->app->singleton(LocalizationConfig::class, function () {
             $config = new LocalizationConfig;

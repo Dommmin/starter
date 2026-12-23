@@ -176,7 +176,7 @@ class PublicServiceController extends Controller
 
     private function serviceContactUrl(string $locale, Service $service): ?string
     {
-        $theme = app(SiteSettingsRepository::class)->appearance()->theme;
+        $theme = app(SiteSettingsRepository::class)->appearance()->baseTheme;
         $key = "storefront/{$theme}.services.contactPage";
         $slug = trans($key, [], $locale);
         if (! is_string($slug) || $slug === $key || $this->pages->findPublishedTranslation($locale, $slug) === null) {

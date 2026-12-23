@@ -1263,6 +1263,8 @@ declare namespace App {
                     locales: App.Data.Content.ContentLocalesData;
                     socialNetworks: App.Data.Admin.Settings.SocialNetworkOptionData[];
                     themes: string[];
+                    themeNames: Record<string, string>;
+                    themeDescriptions: Record<string, string>;
                     themeEffects: Record<string, string>;
                     activeTheme: string;
                     previewTheme: string | null;
@@ -1429,6 +1431,97 @@ declare namespace App {
                     slug: string;
                     name: string;
                     articlesCount: number;
+                };
+            }
+            namespace Themes {
+                export type ContrastFailureData = {
+                    mode: 'light' | 'dark';
+                    front: string;
+                    back: string;
+                    ratio: number;
+                    minimum: number;
+                };
+                export type ThemeAbilitiesData = {
+                    update: boolean;
+                    delete: boolean;
+                    copy: boolean;
+                };
+                export type ThemeBaseData = {
+                    slug: string;
+                    name: string;
+                    colors: App.Data.Admin.Themes.ThemeColorsData;
+                    effect: string | null;
+                };
+                export type ThemeColorsData = {
+                    primary: string;
+                    background: string;
+                    text: string;
+                };
+                export type ThemeDraftData = {
+                    name: string | null;
+                    settings: App.Data.Admin.Themes.ThemeSettingsData;
+                    version: string | null;
+                };
+                export type ThemeDraftPreviewData = {
+                    css: string;
+                    failures: App.Data.Admin.Themes.ContrastFailureData[];
+                };
+                export type ThemeEditorData = {
+                    theme: App.Data.Admin.Themes.ThemeFormData | null;
+                    source: App.Data.Admin.Themes.ThemeSourceData | null;
+                    draft: App.Data.Admin.Themes.ThemeDraftData | null;
+                    base: App.Data.Admin.Themes.ThemeBaseData | null;
+                    options: App.Data.Admin.Themes.ThemeOptionsData;
+                    previewSlug: string;
+                    can: App.Data.Admin.Themes.ThemeAbilitiesData;
+                };
+                export type ThemeFontOptionData = {
+                    value: App.Enums.ThemeFont;
+                    label: string;
+                };
+                export type ThemeFormData = {
+                    id: number;
+                    slug: string;
+                    name: string;
+                    settings: App.Data.Admin.Themes.ThemeSettingsData;
+                    version: string;
+                    isActive: boolean;
+                };
+                export type ThemeIndexAbilitiesData = {
+                    create: boolean;
+                };
+                export type ThemeIndexData = {
+                    items: App.Data.Admin.Themes.ThemeRowData[];
+                    can: App.Data.Admin.Themes.ThemeIndexAbilitiesData;
+                };
+                export type ThemeOptionsData = {
+                    fonts: App.Data.Admin.Themes.ThemeFontOptionData[];
+                    radii: string[];
+                    effects: string[];
+                };
+                export type ThemeRowData = {
+                    id: number | null;
+                    slug: string;
+                    name: string;
+                    baseName: string | null;
+                    effect: string | null;
+                    isActive: boolean;
+                    isWorking: boolean;
+                    can: App.Data.Admin.Themes.ThemeAbilitiesData;
+                };
+                export type ThemeSettingsData = {
+                    primary: string | null;
+                    background: string | null;
+                    text: string | null;
+                    headingFont: App.Enums.ThemeFont | null;
+                    bodyFont: App.Enums.ThemeFont | null;
+                    radius: string | null;
+                    effect: string | null;
+                };
+                export type ThemeSourceData = {
+                    slug: string;
+                    name: string;
+                    settings: App.Data.Admin.Themes.ThemeSettingsData;
                 };
             }
             namespace Trash {
@@ -2288,6 +2381,9 @@ declare namespace App {
             | 'role.created'
             | 'role.updated'
             | 'role.deleted'
+            | 'theme.created'
+            | 'theme.updated'
+            | 'theme.deleted'
             | 'media.uploaded'
             | 'media.cleaned'
             | 'media.rejected'
@@ -2628,6 +2724,13 @@ declare namespace App {
             | 'fix'
             | 'tone_formal'
             | 'tone_casual';
+        export type ThemeFont =
+            | 'inter'
+            | 'space-grotesk'
+            | 'fraunces'
+            | 'barlow-condensed'
+            | 'ibm-plex-sans'
+            | 'manrope';
         export type ThemePreference = 'light' | 'dark' | 'system';
         export type TrashedContentType = 'pages' | 'articles';
         export type UserRole = 'admin' | 'editor' | 'viewer';

@@ -15,7 +15,7 @@ test('without a choice APP_THEME applies, and studio when it names nothing', fun
     config(['app.theme' => 'ocean']);
     $this->get('/')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('theme', ['slug' => 'ocean', 'effect' => 'bubbles', 'preview' => false]));
+            ->where('theme', ['slug' => 'ocean', 'effect' => 'bubbles', 'preview' => false, 'editUrl' => null]));
     expect($this->get('/')->getContent())
         ->toContain('data-theme="ocean"')
         ->toContain("html[data-theme='ocean']:where(:not([data-surface='admin']))");

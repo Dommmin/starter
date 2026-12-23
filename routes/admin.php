@@ -56,10 +56,13 @@ use App\Http\Controllers\Admin\Settings\ThemePreviewController;
 use App\Http\Controllers\Admin\Settings\TurnstileSettingsController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Admin\Tags\TagController;
+use App\Http\Controllers\Admin\Themes\CustomThemeController;
+use App\Http\Controllers\Admin\Themes\ThemeDraftController;
 use App\Http\Controllers\Admin\Trash\TrashController;
 use App\Http\Controllers\Admin\UserIndexController;
 use App\Http\Controllers\Admin\Users\UserController;
 use App\Http\Middleware\EnsureCanAccessAdminPanel;
+use App\Http\Middleware\FlushPageCacheAfterChanges;
 use App\Models\Article;
 use App\Models\ArticleCta;
 use App\Models\ArticleSeries;
@@ -67,6 +70,7 @@ use App\Models\AuditLog;
 use App\Models\Comment;
 use App\Models\ContactForm;
 use App\Models\ContactMessage;
+use App\Models\CustomTheme;
 use App\Models\Faq;
 use App\Models\HomeSection;
 use App\Models\LeadMagnet;
@@ -679,6 +683,37 @@ Route::middleware(['auth', 'verified', EnsureCanAccessAdminPanel::class])
         Route::delete('/themes/preview', [ThemePreviewController::class, 'destroy'])
             ->name('themes.preview.destroy')
             ->can('update', SiteSetting::class);
+        // A draft changes nothing visitors see, so the page cache stays.
+        Route::post('/themes/draft/preview', [ThemeDraftController::class, 'preview'])
+            ->name('themes.draft.preview')
+            ->can('create', CustomTheme::class)
+            ->middleware('throttle:120,1,theme-draft')
+            ->withoutMiddleware(FlushPageCacheAfterChanges::class);
+        Route::post('/themes/draft', [ThemeDraftController::class, 'store'])
+            ->name('themes.draft.store')
+            ->can('create', CustomTheme::class)
+            ->withoutMiddleware(FlushPageCacheAfterChanges::class);
+        Route::get('/themes', [CustomThemeController::class, 'index'])
+            ->name('themes.index')
+            ->can('viewAny', CustomTheme::class);
+        Route::get('/themes/create', [CustomThemeController::class, 'create'])
+            ->name('themes.create')
+            ->can('create', CustomTheme::class);
+        Route::post('/themes', [CustomThemeController::class, 'store'])
+            ->name('themes.store')
+            ->can('create', CustomTheme::class);
+        Route::get('/themes/{customTheme}/edit', [CustomThemeController::class, 'edit'])
+            ->whereNumber('customTheme')
+            ->name('themes.edit')
+            ->can('view', 'customTheme');
+        Route::put('/themes/{customTheme}', [CustomThemeController::class, 'update'])
+            ->whereNumber('customTheme')
+            ->name('themes.update')
+            ->can('update', 'customTheme');
+        Route::delete('/themes/{customTheme}', [CustomThemeController::class, 'destroy'])
+            ->whereNumber('customTheme')
+            ->name('themes.destroy')
+            ->can('delete', 'customTheme');
         Route::get('/navigation', [MenuItemController::class, 'index'])
             ->name('navigation.index')
             ->can('viewAny', MenuItem::class);

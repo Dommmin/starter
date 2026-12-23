@@ -52,6 +52,7 @@ final class AdminMenu
                     MenuNode::make('pages', 'admin.pages.navLabel', 'admin.pages.index', 'file-text'),
                     MenuNode::make('home-sections', 'admin.homeSections.navLabel', 'admin.home-sections.index', 'layout-template'),
                     MenuNode::make('navigation', 'admin.navigation.navLabel', 'admin.navigation.index', 'list-tree'),
+                    MenuNode::make('themes', 'admin.themes.navLabel', 'admin.themes.index', 'palette'),
                     MenuNode::make('media', 'admin.media.navLabel', 'admin.media.index', 'images')->keywords('admin.media.keywords'),
                     MenuNode::make('services', 'admin.services.navLabel', 'admin.services.index', 'boxes'),
                     MenuNode::make('projects', 'admin.projects.navLabel', 'admin.projects.index', 'briefcase'),

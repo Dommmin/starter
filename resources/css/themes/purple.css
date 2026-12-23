@@ -15,7 +15,9 @@ html.dark[data-theme='purple']:where(:not([data-surface='admin'])) {
     --button-shade: white;
 }
 
-html[data-theme='purple']:where(:not([data-surface='admin'])) {
+/* Also for the effect alone, when a custom theme with another base uses it. */
+html[data-theme='purple']:where(:not([data-surface='admin'])),
+[data-slot='theme-effects'] {
     --purple-violet: oklch(0.72 0.15 300);
     --purple-rose: oklch(0.72 0.16 340);
     --purple-indigo: oklch(0.66 0.14 275);
@@ -344,6 +346,11 @@ html[data-theme='purple']:where(:not([data-surface='admin']))
 }
 
 /* --- Aurora ------------------------------------------------------------ */
+
+/* Keeps the bands, at z-index -1, above the page background of any base. */
+body:has(.fx-aurora) {
+    isolation: isolate;
+}
 
 .fx-aurora {
     position: fixed;

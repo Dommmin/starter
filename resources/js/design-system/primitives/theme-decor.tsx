@@ -30,8 +30,11 @@ export function ThemeDecor({
     );
 }
 
-/** Tells the administrator that only they see this theme. */
-export function ThemePreviewNotice() {
+/**
+ * Tells the administrator that only they see this theme. `editUrl` leads back
+ * to the form of a draft, which keeps the unsaved changes.
+ */
+export function ThemePreviewNotice({ editUrl }: { editUrl?: string | null }) {
     const { t } = useTranslation();
 
     return (
@@ -40,6 +43,11 @@ export function ThemePreviewNotice() {
             className="fixed top-20 right-4 left-4 z-40 ml-auto flex w-fit flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
         >
             <span>{t('themePreview.message')}</span>
+            {editUrl && (
+                <Button variant="primary" size="sm" href={editUrl}>
+                    {t('themePreview.edit')}
+                </Button>
+            )}
             <Button
                 variant="outline"
                 size="sm"

@@ -190,6 +190,8 @@ function makeEditor(
             default: 'en',
         },
         themes: ['studio', 'ocean'],
+        themeNames: { studio: 'Studio', ocean: 'Ocean' },
+        themeDescriptions: { studio: 'Cool paper.', ocean: 'Deep sea.' },
         themeEffects: { ocean: 'bubbles' },
         activeTheme: 'studio',
         previewTheme: null,
@@ -489,7 +491,7 @@ describe('SiteSettingsForm', () => {
         expect(
             container.querySelectorAll('[data-appearance-preview][inert]'),
         ).toHaveLength(2);
-        expect(container.textContent).toContain('admin.themes.current');
+        expect(container.textContent).toContain('admin.themes.index.onSite');
 
         await act(async () => {
             container
@@ -501,7 +503,7 @@ describe('SiteSettingsForm', () => {
 
         // Chosen but not saved: visitors still see the current one.
         expect(container.textContent).toContain('admin.themes.unsaved');
-        expect(container.textContent).toContain('admin.themes.current');
+        expect(container.textContent).toContain('admin.themes.index.onSite');
 
         await submit(container);
 
@@ -510,9 +512,90 @@ describe('SiteSettingsForm', () => {
         });
     });
 
+    it('names a theme made in the panel', async () => {
+        const editor = makeEditor({});
+        editorProps = {
+            ...editor,
+            themes: [...editor.themes, 'custom-a1b2c3d4'],
+            themeNames: { ...editor.themeNames, 'custom-a1b2c3d4': 'Bakery' },
+            activeTheme: 'custom-a1b2c3d4',
+            previewTheme: 'custom-a1b2c3d4',
+        };
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(
+            container.querySelector<HTMLInputElement>(
+                'input[type="radio"][value="custom-a1b2c3d4"]',
+            ),
+        ).toMatchObject({ checked: true });
+        expect(container.textContent).toContain('Bakery');
+        expect(container.textContent).not.toContain('admin.themes.custom');
+        expect(container.textContent).not.toContain('undefined');
+    });
+
+    it('shows the working theme when the saved one is broken, without changing it', async () => {
+        editorProps = makeEditor({ theme: 'custom-a1b2c3d4' });
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(
+            container.querySelector<HTMLInputElement>(
+                'input[type="radio"][value="studio"]',
+            ),
+        ).toMatchObject({ checked: true });
+
+        await submit(container);
+
+        expect(submitMock.mock.lastCall![1]).toMatchObject({
+            theme: 'custom-a1b2c3d4',
+        });
+    });
+
+    it('says that the saved theme is broken and lets choose the one visitors see', async () => {
+        editorProps = makeEditor({ theme: 'custom-a1b2c3d4' });
+        const container = await render(<AdminSiteSettingsEdit />);
+        const button = (label: string) =>
+            Array.from(container.querySelectorAll('button')).find(
+                (node) => node.textContent === label,
+            );
+
+        expect(container.textContent).toContain('admin.themes.picker.broken');
+        expect(button('admin.themes.save')).toBeUndefined();
+
+        await act(async () =>
+            button('admin.themes.picker.chooseFallback')!.click(),
+        );
+
+        // Chosen, but the settings still hold the broken one.
+        expect(container.textContent).toContain('admin.themes.unsaved');
+        expect(button('admin.themes.picker.chooseFallback')).toBeUndefined();
+
+        await act(async () => button('admin.themes.save')!.click());
+
+        expect(submitMock.mock.lastCall![1]).toMatchObject({
+            theme: 'studio',
+        });
+    });
+
+    it('leads to the themes', async () => {
+        editorProps = makeEditor({});
+        const container = await render(<AdminSiteSettingsEdit />);
+
+        expect(container.textContent).not.toContain(
+            'admin.themes.picker.broken',
+        );
+        expect(
+            Array.from(container.querySelectorAll('a')).find(
+                (link) => link.textContent === 'admin.themes.picker.editThemes',
+            )?.pathname,
+        ).toBe('/admin/themes');
+    });
+
     it('shows an account that only views the values, without saving or previewing', async () => {
         editorProps = {
-            ...makeEditor({ contactRecipients: ['owner@example.test'] }),
+            ...makeEditor({
+                contactRecipients: ['owner@example.test'],
+                theme: 'custom-a1b2c3d4',
+            }),
             previewTheme: 'ocean',
             canUpdate: false,
         };
@@ -557,6 +640,7 @@ describe('SiteSettingsForm', () => {
             'admin.themes.preview',
             'admin.themes.save',
             'admin.themes.endPreview',
+            'admin.themes.picker.chooseFallback',
         ]) {
             expect(labels).not.toContain(label);
         }

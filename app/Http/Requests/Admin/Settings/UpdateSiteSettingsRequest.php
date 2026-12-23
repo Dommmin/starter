@@ -16,7 +16,7 @@ use App\Enums\Weekday;
 use App\Models\MediaAsset;
 use App\Models\SiteSetting;
 use App\Services\Localization\LocalizationConfig;
-use App\Themes\ThemeRegistry;
+use App\Themes\ThemeCatalogue;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder;
@@ -131,7 +131,7 @@ class UpdateSiteSettingsRequest extends FormRequest
             'contact_recipient_email' => ['nullable', 'string', 'max:254', $singleLine, 'email:rfc,strict'],
             'social_links' => ['nullable', 'array:'.implode(',', SocialNetwork::values())],
             'translations' => ['required', 'array:'.implode(',', $this->locales())],
-            'theme' => ['nullable', 'string', Rule::in(array_keys(app(ThemeRegistry::class)->all()))],
+            'theme' => ['nullable', 'string', Rule::in($this->themes())],
             'default_theme' => ['required', Rule::enum(ThemePreference::class)],
             'favicon_media_id' => ['nullable', 'integer', $this->cleanImage()],
             'app_icon_media_id' => ['nullable', 'integer', $this->appIcon()],
@@ -349,6 +349,19 @@ class UpdateSiteSettingsRequest extends FormRequest
         return $week !== null && array_filter($week, fn (OpeningHoursDayData $day): bool => $day->isOpen()) !== []
             ? $week
             : null;
+    }
+
+    /**
+     * Every theme that works, plus the saved one: a theme that broke after an
+     * update must not block the other settings.
+     *
+     * @return list<string>
+     */
+    private function themes(): array
+    {
+        $saved = SiteSetting::query()->whereKey(SiteSetting::SINGLETON_ID)->value('theme');
+
+        return [...array_keys(app(ThemeCatalogue::class)->all()), ...(is_string($saved) ? [$saved] : [])];
     }
 
     /**

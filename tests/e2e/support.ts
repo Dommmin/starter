@@ -116,6 +116,22 @@ export async function publishPage(page: Page): Promise<PublishedPage> {
 }
 
 /**
+ * Waits until React owns the Inertia root. Before that a server-rendered page
+ * looks ready, but it ignores clicks and typing.
+ */
+export async function waitForHydration(page: Page): Promise<void> {
+    await page.waitForFunction(() => {
+        const root = document.getElementById('app');
+
+        return (
+            root !== null &&
+            Object.keys(root).some((key) => key.startsWith('__reactContainer'))
+        );
+    });
+    await page.waitForLoadState('networkidle');
+}
+
+/**
  * React reports a server/client mismatch as a (minified in production)
  * recoverable error: #418 hydration failed, #419/#422 fallback to client
  * rendering, #423 recoverable error, #425 text did not match.
@@ -158,18 +174,7 @@ export async function hydrationProblems(
         // Server-rendered markup: the page content is in the first HTML.
         expect(await response?.text()).toContain('id="main-content"');
 
-        // Hydration has finished once React owns the Inertia root.
-        await page.waitForFunction(() => {
-            const root = document.getElementById('app');
-
-            return (
-                root !== null &&
-                Object.keys(root).some((key) =>
-                    key.startsWith('__reactContainer'),
-                )
-            );
-        });
-        await page.waitForLoadState('networkidle');
+        await waitForHydration(page);
     } finally {
         page.off('console', onConsole);
         page.off('pageerror', onPageError);

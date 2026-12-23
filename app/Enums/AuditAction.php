@@ -36,6 +36,9 @@ enum AuditAction: string
     case RoleCreated = 'role.created';
     case RoleUpdated = 'role.updated';
     case RoleDeleted = 'role.deleted';
+    case ThemeCreated = 'theme.created';
+    case ThemeUpdated = 'theme.updated';
+    case ThemeDeleted = 'theme.deleted';
     case MediaUploaded = 'media.uploaded';
     case MediaCleaned = 'media.cleaned';
     case MediaRejected = 'media.rejected';

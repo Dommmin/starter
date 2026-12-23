@@ -85,12 +85,13 @@ test.describe('user management', () => {
     let page: Page;
 
     test.beforeAll(async ({ browser }) => {
-        page = await browser.newPage();
+        // axe accepts only a page of an explicit context.
+        page = await (await browser.newContext()).newPage();
         await logIn(page, 'admin');
     });
 
     test.afterAll(async () => {
-        await page.close();
+        await page.context().close();
     });
 
     test('admin invites an editor, changes the role and deletes the account after confirmation', async ({

@@ -3241,7 +3241,7 @@ return [
             'title' => 'Design aus Beschreibung',
             'description' => 'Der Assistent wählt Farben, Schriften und Formen. Der Vorschlag öffnet sich im Editor und ersetzt einen nicht gespeicherten Design-Entwurf. Auf der Website sehen nur Sie eine Vorschau davon. Besucher sehen ihn erst, wenn Sie ihn speichern und in den Website-Einstellungen auswählen.',
             'text' => 'Wie soll die Website wirken?',
-            'textDescription' => 'Zum Beispiel „warm, für eine Bäckerei“. Bis zu 500 Zeichen, keine personenbezogenen Daten. Der dunkle Modus entsteht automatisch.',
+            'textDescription' => 'Zum Beispiel „warm, für eine Bäckerei“. Bis zu 500 Zeichen, keine personenbezogenen Daten. Der Hintergrund bleibt im hellen Modus hell, auch wenn Sie eine dunkle Website wünschen. Die dunkle Version entsteht automatisch.',
             'submit' => 'Vorschlagen',
             'missingText' => 'Beschreiben Sie, wie die Website aussehen soll.',
             'unusable' => 'Der Assistent konnte aus dieser Beschreibung kein Design erstellen. Versuchen Sie es erneut oder beschreiben Sie die Website anders.',

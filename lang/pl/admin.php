@@ -3253,7 +3253,7 @@ return [
             'title' => 'Motyw z opisu',
             'description' => 'Asystent dobierze kolory, fonty i kształty. Propozycja otworzy się w edytorze i zastąpi niezapisany szkic motywu. Na stronie zobaczysz jej podgląd tylko Ty. Odwiedzający zobaczą ją dopiero, gdy ją zapiszesz i wybierzesz w ustawieniach strony.',
             'text' => 'Jaka ma być strona?',
-            'textDescription' => 'Np. „ciepła, dla piekarni”. Do 500 znaków, bez danych osobowych. Tryb ciemny powstanie automatycznie.',
+            'textDescription' => 'Np. „ciepła, dla piekarni”. Do 500 znaków, bez danych osobowych. Tło w trybie jasnym będzie jasne, nawet gdy poprosisz o ciemną stronę. Ciemna wersja powstanie automatycznie.',
             'submit' => 'Zaproponuj',
             'missingText' => 'Opisz, jak ma wyglądać strona.',
             'unusable' => 'Asystent nie ułożył motywu z tego opisu. Spróbuj ponownie lub opisz stronę inaczej.',

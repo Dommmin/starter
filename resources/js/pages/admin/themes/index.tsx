@@ -21,6 +21,7 @@ import {
 import { useTranslation } from '@/i18n';
 import { index as adminIndex } from '@/routes/admin';
 import { create, destroy, edit, index, styles } from '@/routes/admin/themes';
+import { ThemeProposalDialog } from './theme-proposal-dialog';
 
 type IndexProps = App.Data.Admin.Themes.ThemeIndexData;
 type Row = App.Data.Admin.Themes.ThemeRowData;
@@ -184,6 +185,7 @@ export default function AdminThemesIndex() {
     const text = (key: string, values?: Record<string, string>) =>
         t(`admin.themes.index.${key}`, values);
     const [themeToDelete, setThemeToDelete] = useState<Row | null>(null);
+    const [isProposing, setIsProposing] = useState(false);
     const own = items.filter((row) => row.id !== null);
     const builtIn = items.filter((row) => row.id === null);
 
@@ -211,9 +213,19 @@ export default function AdminThemesIndex() {
                     description={t('admin.themes.listDescription')}
                     actions={
                         can.create ? (
-                            <Button href={create()}>
-                                {t('admin.themes.createTitle')}
-                            </Button>
+                            <Inline wrap>
+                                {can.suggest && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setIsProposing(true)}
+                                    >
+                                        {t('admin.themes.proposal.open')}
+                                    </Button>
+                                )}
+                                <Button href={create()}>
+                                    {t('admin.themes.createTitle')}
+                                </Button>
+                            </Inline>
                         ) : undefined
                     }
                 />
@@ -247,6 +259,13 @@ export default function AdminThemesIndex() {
                     {cards(builtIn)}
                 </ThemeSection>
             </Stack>
+
+            {can.suggest && (
+                <ThemeProposalDialog
+                    open={isProposing}
+                    onOpenChange={setIsProposing}
+                />
+            )}
 
             <ConfirmDialog
                 open={themeToDelete !== null}

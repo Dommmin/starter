@@ -79,7 +79,7 @@ const list: App.Data.Admin.Themes.ThemeIndexData = {
             can: { update: true, delete: true, copy: true },
         },
     ],
-    can: { create: true },
+    can: { create: true, suggest: true },
 };
 
 /** The page as the SSR server renders it, without the frame of the panel. */

@@ -17,6 +17,7 @@ enum AssistantFeature: string
     case MessageClassification = 'message_classification';
     case FaqGenerator = 'faq_generator';
     case ReplyDraft = 'reply_draft';
+    case Theme = 'theme';
     case Chat = 'chat';
 
     /**

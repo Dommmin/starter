@@ -13,5 +13,6 @@ class ThemeIndexAbilitiesData extends Data
 {
     public function __construct(
         public bool $create,
+        public bool $suggest,
     ) {}
 }

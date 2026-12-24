@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests\Admin\Themes;
 
-use App\Enums\ThemeFont;
 use App\Models\CustomTheme;
 use App\Themes\CustomCssValidator;
 use App\Themes\Stored\StoredTheme;
-use App\Themes\Theme;
+use App\Themes\Stored\ThemeSettingRules;
 use App\Themes\ThemeCatalogue;
 use Closure;
 use Illuminate\Validation\Rule;
@@ -23,18 +22,11 @@ trait ValidatesThemeSettings
      */
     private function themeRules(): array
     {
-        $font = ['nullable', 'string', Rule::enum(ThemeFont::class)];
+        $rules = ThemeSettingRules::rules();
 
         return [
             'settings' => ['present', 'array:'.implode(',', StoredTheme::SETTINGS)],
-            ...array_fill_keys(
-                array_map(fn (string $color): string => "settings.{$color}", StoredTheme::COLORS),
-                ['nullable', 'bail', 'string', 'regex:'.StoredTheme::HEX],
-            ),
-            'settings.headingFont' => $font,
-            'settings.bodyFont' => $font,
-            'settings.radius' => ['nullable', 'string', Rule::in(array_keys(StoredTheme::RADII))],
-            'settings.effect' => ['nullable', 'string', Rule::in([StoredTheme::NO_EFFECT, ...Theme::EFFECTS])],
+            ...array_combine(array_map(fn (string $setting): string => "settings.{$setting}", array_keys($rules)), $rules),
             ...$this->advancedRules(),
             'accept_contrast' => ['missing'],
         ];

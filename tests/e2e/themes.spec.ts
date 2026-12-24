@@ -22,13 +22,16 @@ async function open(page: Page, url: string): Promise<void> {
 const hexInput = (page: Page, name: string) =>
     page.getByRole('textbox', { name, exact: true });
 
-async function expectNoAxeViolations(page: Page): Promise<void> {
+async function expectNoAxeViolations(
+    page: Page,
+    scope = 'main',
+): Promise<void> {
     // axe types its `page` from a newer playwright-core than the runner's.
     type AxeOptions = ConstructorParameters<typeof AxeBuilder>[0];
     const { violations } = await new AxeBuilder({
         page,
     } as unknown as AxeOptions)
-        .include('main')
+        .include(scope)
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
     expect(violations).toEqual([]);
@@ -302,4 +305,61 @@ test.describe('themes', () => {
 
         await page.context().close();
     });
+});
+
+test('an administrator saves a theme proposed from a description', async ({
+    browser,
+}) => {
+    test.setTimeout(90_000);
+
+    // The answer of AssistantChatE2eFakeProvider.
+    const name = 'E2E proposed theme';
+    const page = await signedInPage(browser, 'admin');
+    const originalColor = await guestMainColor(browser);
+
+    try {
+        await open(page, '/admin/themes');
+        await expectAccessibleOnEveryWidth(page);
+        const opener = page.getByRole('button', {
+            name: 'Propose from a description',
+        });
+        await expect(opener).toBeVisible();
+        await opener.click();
+        const dialog = page.getByRole('dialog', {
+            name: 'Theme from a description',
+        });
+        await dialog
+            .getByRole('textbox', { name: /^What should the site feel like/ })
+            .fill('warm, for a bakery');
+        // Colours are measured once the dialog has faded in.
+        await dialog.evaluate((node) =>
+            Promise.all(node.getAnimations().map(({ finished }) => finished)),
+        );
+        await expectNoAxeViolations(page, '[role="dialog"]');
+        await dialog
+            .getByRole('button', { name: 'Propose', exact: true })
+            .click();
+
+        // An unsaved draft in the usual editor.
+        await expect(page).toHaveURL(/\/admin\/themes\/create/);
+        await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(
+            name,
+        );
+        await expect(hexInput(page, 'Main colour')).toHaveValue(colors.primary);
+        await expect(page.getByText(readable)).toBeVisible();
+        await page
+            .getByRole('button', { name: 'Save theme', exact: true })
+            .click();
+        await expect(page).toHaveURL(/\/admin\/themes\/\d+\/edit$/);
+
+        // Saved, but not on the site.
+        await open(page, '/admin/themes');
+        await expect(
+            page.getByRole('heading', { name, level: 3 }),
+        ).toBeVisible();
+        expect(await guestMainColor(browser)).toBe(originalColor);
+    } finally {
+        await deleteTheme(page, name);
+        await page.context().close();
+    }
 });

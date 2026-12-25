@@ -127,6 +127,16 @@ test('every theme of the code can be copied unchanged', function () {
     expect(CustomTheme::query()->orderBy('id')->pluck('base_theme')->all())->toBe(array_keys(app(ThemeRegistry::class)->all()));
 });
 
+test('a layout is offered back by the form of the theme and of its copy', function () {
+    $theme = CustomTheme::factory()->create(['settings' => ['layout' => 'editorial']]);
+    $broken = CustomTheme::factory()->create(['settings' => ['layout' => 'magazine']]);
+    $this->actingAs(User::factory()->admin()->create());
+
+    $this->get(route('admin.themes.edit', $theme))->assertInertia(fn (Assert $page) => $page->where('theme.settings.layout', 'editorial'));
+    $this->get(route('admin.themes.create', ['source' => $theme->slug]))->assertInertia(fn (Assert $page) => $page->where('source.settings.layout', 'editorial'));
+    $this->get(route('admin.themes.edit', $broken))->assertInertia(fn (Assert $page) => $page->where('theme.settings.layout', null));
+});
+
 test('a copy of a custom theme keeps what the form does not show', function () {
     $hidden = [
         'overrides' => ['light' => ['--accent' => '#ffe7d6'], 'dark' => []],
@@ -753,17 +763,24 @@ test('the editor gets the settings, the look of the base and the choices', funct
         ->component('admin/themes/edit', true)
         ->where('theme.settings', [
             'primary' => '#b4521e', 'background' => null, 'text' => null,
-            'headingFont' => null, 'bodyFont' => 'manrope', 'radius' => null, 'effect' => null,
+            'layout' => null, 'headingFont' => null, 'bodyFont' => 'manrope', 'radius' => null, 'effect' => null,
         ])
         ->where('theme.version', ThemeFormData::versionOf($theme->refresh()))
         ->where('base.slug', 'ocean')
         ->where('base.effect', 'bubbles')
+        ->where('base.layout', 'default')
         ->where('base.colors.primary', fn (string $color): bool => preg_match('/^#[0-9a-f]{6}$/', $color) === 1)
         ->where('source', null)
         ->where('previewSlug', $theme->slug)
         ->has('options.fonts', 6)
         ->where('options.radii', ['none', 'small', 'medium', 'large'])
-        ->where('options.effects.0', 'none'));
+        ->where('options.effects.0', 'none')
+        ->where('options.layouts', [
+            ['value' => 'clinic', 'setsHeadingFont' => false, 'setsBodyFont' => false, 'setsRadius' => true],
+            ['value' => 'editorial', 'setsHeadingFont' => true, 'setsBodyFont' => false, 'setsRadius' => true],
+            ['value' => 'industrial', 'setsHeadingFont' => true, 'setsBodyFont' => true, 'setsRadius' => true],
+            ['value' => 'professional', 'setsHeadingFont' => true, 'setsBodyFont' => false, 'setsRadius' => true],
+        ]));
 
     $this->get(route('admin.themes.create', ['source' => $theme->slug]))->assertInertia(fn (Assert $page) => $page
         ->component('admin/themes/create', true)

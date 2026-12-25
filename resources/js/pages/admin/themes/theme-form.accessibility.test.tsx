@@ -197,6 +197,7 @@ const asInBase: Settings = {
     primary: null,
     background: null,
     text: null,
+    layout: null,
     headingFont: null,
     bodyFont: null,
     radius: null,
@@ -224,11 +225,26 @@ function makeEditor(overrides: Partial<Editor> = {}): Editor {
             name: 'Studio',
             colors: colors.base,
             effect: null,
+            layout: 'default',
         },
         options: {
             fonts: [{ value: 'inter', label: 'Inter' }],
             radii: ['none', 'small'],
             effects: ['none', 'snow'],
+            layouts: [
+                {
+                    value: 'clinic',
+                    setsHeadingFont: false,
+                    setsBodyFont: false,
+                    setsRadius: true,
+                },
+                {
+                    value: 'editorial',
+                    setsHeadingFont: true,
+                    setsBodyFont: false,
+                    setsRadius: true,
+                },
+            ],
         },
         previewSlug: 'custom-a1b2c3d4',
         can: { update: true, delete: true, copy: true },
@@ -359,6 +375,23 @@ async function type(name: string, value: string) {
             'value',
         )!.set!.call(input, value);
         input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+}
+
+/** The select behind a choice; the browser fills it in and submits it. */
+const choice = (name: string) =>
+    document.querySelector<HTMLSelectElement>(`form select[name="${name}"]`)!;
+
+const optionsOf = (name: string) =>
+    Array.from(choice(name).options)
+        .map((option) => option.textContent ?? '')
+        .filter((label) => label !== '')
+        .map((label) => label.replace('admin.themes.editor.', ''));
+
+async function choose(name: string, value: string) {
+    await act(async () => {
+        choice(name).value = value;
+        choice(name).dispatchEvent(new Event('change', { bubbles: true }));
     });
 }
 
@@ -1575,6 +1608,92 @@ describe('server rendering', () => {
     });
 });
 
+describe('page layout', () => {
+    const description = () =>
+        document
+            .getElementById(
+                document
+                    .querySelector('form [role="combobox"][id$="-layout"]')!
+                    .getAttribute('aria-describedby')!,
+            )!
+            .textContent!.replaceAll('admin.themes.editor.', '');
+
+    it('offers the layouts and says where they can be seen', async () => {
+        await openEditor();
+
+        expect(choice('layout').value).toBe('base');
+        expect(optionsOf('layout')).toEqual([
+            'asInBase',
+            'layouts.clinic',
+            'layouts.editorial',
+        ]);
+        expect(description()).toBe('layoutHint');
+    });
+
+    it('previews, tries and saves the chosen layout', async () => {
+        await openEditor();
+        await choose('layout', 'editorial');
+        await wait(1000);
+
+        expect(asked.at(-1)!.body).toMatchObject({
+            settings: { layout: 'editorial' },
+        });
+        expect(description()).toBe('layoutHint editorialHint');
+
+        await click('editor.seeOnSite');
+        expect(postMock.mock.lastCall![1]).toMatchObject({
+            settings: { layout: 'editorial' },
+        });
+        await save();
+        expect(submitMock.mock.lastCall![1]).toMatchObject({
+            settings: { layout: 'editorial' },
+        });
+    });
+
+    it('tells which fonts and corners come from the layout', async () => {
+        await openEditor();
+        const inherited = () =>
+            ['headingFont', 'bodyFont', 'radius', 'effect'].map((name) =>
+                document
+                    .querySelector(`form [role="combobox"][id$="-${name}"]`)!
+                    .textContent!.replace('admin.themes.editor.', ''),
+            );
+        expect(inherited()).toEqual(Array(4).fill('asInBase'));
+
+        await choose('layout', 'clinic');
+        expect(inherited()).toEqual([
+            'asInBase',
+            'asInBase',
+            'asInLayout',
+            'asInBase',
+        ]);
+
+        await choose('layout', 'editorial');
+        expect(inherited()).toEqual([
+            'asInLayout',
+            'asInBase',
+            'asInLayout',
+            'asInBase',
+        ]);
+    });
+
+    it('offers the standard layout only in place of another one', async () => {
+        const { base } = makeEditor();
+        await openEditor({ base: { ...base!, layout: 'editorial' } });
+        expect(optionsOf('layout')[1]).toBe('layouts.default');
+
+        await unmountAll();
+        document.body.replaceChildren();
+        await openEditor({
+            theme: {
+                ...bakery,
+                settings: { ...bakery.settings, layout: 'default' },
+            },
+        });
+        expect(choice('layout').value).toBe('default');
+    });
+});
+
 describe('other states', () => {
     it('only shows a theme the account may not change', async () => {
         const container = await openEditor({
@@ -1652,6 +1771,7 @@ describe('other states', () => {
             'text',
             'headingFont',
             'bodyFont',
+            'layout',
             'radius',
             'effect',
         ]);

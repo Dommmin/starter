@@ -1468,6 +1468,7 @@ declare namespace App {
                     name: string;
                     colors: App.Data.Admin.Themes.ThemeColorsData;
                     effect: string | null;
+                    layout: App.Enums.VisualDirection;
                 };
                 export type ThemeColorsData = {
                     primary: string;
@@ -1520,10 +1521,17 @@ declare namespace App {
                     items: App.Data.Admin.Themes.ThemeRowData[];
                     can: App.Data.Admin.Themes.ThemeIndexAbilitiesData;
                 };
+                export type ThemeLayoutOptionData = {
+                    value: App.Enums.VisualDirection;
+                    setsHeadingFont: boolean;
+                    setsBodyFont: boolean;
+                    setsRadius: boolean;
+                };
                 export type ThemeOptionsData = {
                     fonts: App.Data.Admin.Themes.ThemeFontOptionData[];
                     radii: string[];
                     effects: string[];
+                    layouts: App.Data.Admin.Themes.ThemeLayoutOptionData[];
                 };
                 export type ThemeRowData = {
                     id: number | null;
@@ -1540,6 +1548,7 @@ declare namespace App {
                     primary: string | null;
                     background: string | null;
                     text: string | null;
+                    layout: App.Enums.VisualDirection | null;
                     headingFont: App.Enums.ThemeFont | null;
                     bodyFont: App.Enums.ThemeFont | null;
                     radius: string | null;

@@ -16,6 +16,7 @@ const settings: App.Data.Admin.Themes.ThemeSettingsData = {
     primary: colors.saved,
     background: null,
     text: null,
+    layout: null,
     headingFont: null,
     bodyFont: null,
     radius: null,
@@ -43,8 +44,9 @@ const editor: Editor = {
         name: 'Studio',
         colors: colors.base,
         effect: null,
+        layout: 'default',
     },
-    options: { fonts: [], radii: [], effects: [] },
+    options: { fonts: [], radii: [], effects: [], layouts: [] },
     previewSlug: 'custom-a1b2c3d4',
     can: { update: true, delete: true, copy: true },
     advanced: {

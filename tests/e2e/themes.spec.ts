@@ -159,6 +159,24 @@ async function hideAndCoverPage(page: Page): Promise<void> {
     await expect(page.locator('main')).toBeHidden();
 }
 
+const magazine = 'Magazine: serif headings, large photos';
+
+const layoutField = (page: Page) =>
+    page.getByRole('combobox', { name: 'Page layout' });
+
+async function guestLayout(browser: Browser): Promise<string | null> {
+    const guest = await browser.newContext();
+
+    try {
+        const page = await guest.newPage();
+        await page.goto('/');
+
+        return await page.locator('html').getAttribute('data-direction');
+    } finally {
+        await guest.close();
+    }
+}
+
 test.describe('themes', () => {
     const name = `E2E theme ${uniqueId()}`;
     let originalTheme: string | null = null;
@@ -208,6 +226,10 @@ test.describe('themes', () => {
         await expect(page.getByText(readable)).toBeVisible();
         await page.getByRole('textbox', { name: /^Name/ }).fill(name);
         await hexInput(page, 'Main colour').fill(colors.primary);
+        await expect(layoutField(page)).toHaveText('As in Studio');
+        await layoutField(page).click();
+        await page.getByRole('option', { name: magazine }).click();
+        await expect(layoutField(page)).toHaveText(magazine);
 
         // Text that blends into the background is refused with advice.
         await hexInput(page, 'Text').fill(colors.unreadableText);
@@ -251,16 +273,20 @@ test.describe('themes', () => {
             await expect(hexInput(page, 'Main colour')).toHaveValue(
                 colors.primary,
             );
+            await expect(layoutField(page)).toHaveText(magazine);
             await expect(
                 page.getByText('You have unsaved changes'),
             ).toBeVisible();
         };
         await seeOnSite();
+        const root = page.locator('html');
+        await expect(root).toHaveAttribute('data-direction', 'editorial');
         const triedColor = await mainColor(page);
         expect(triedColor).not.toBe(originalColor);
         expect(await guestMainColor(browser)).toBe(originalColor);
         await page.goBack();
         await expectKeptValues();
+        await expect(root).not.toHaveAttribute('data-direction');
         await seeOnSite();
         await hideAndCoverPage(page);
         const back = page.getByRole('link', { name: 'Back to editing' });
@@ -298,6 +324,7 @@ test.describe('themes', () => {
             .inputValue();
         await activateTheme(page, slug);
         expect(await guestMainColor(browser)).toBe(triedColor);
+        expect(await guestLayout(browser)).toBe('editorial');
         await open(page, editUrl);
         await expect(
             page.getByRole('button', { name: 'Save and publish' }),

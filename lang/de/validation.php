@@ -162,6 +162,7 @@ return [
         'settings.primary' => 'Hauptfarbe',
         'settings.background' => 'Hintergrund',
         'settings.text' => 'Textfarbe',
+        'settings.layout' => 'Seitenlayout',
         'settings.headingFont' => 'Schrift der Überschriften',
         'settings.bodyFont' => 'Schrift des Textes',
         'settings.radius' => 'Ecken',

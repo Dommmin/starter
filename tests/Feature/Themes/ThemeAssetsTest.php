@@ -47,6 +47,25 @@ test('every theme ships a stylesheet that brings its composition and fonts', fun
     expect($failures)->toBe([]);
 });
 
+test('every composition can be loaded without a theme that uses it', function () {
+    expect((string) file_get_contents(base_path('vite.config.ts')))
+        ->toContain("globSync('resources/css/compositions/*.css')");
+
+    foreach (VisualDirection::cases() as $direction) {
+        if ($direction !== VisualDirection::Default) {
+            expect(resource_path("css/compositions/{$direction->value}.css"))->toBeFile();
+        }
+    }
+});
+
+test('corners chosen for a theme reach the cards of every composition', function () {
+    foreach (File::glob(resource_path('css/compositions/*.css')) as $path) {
+        preg_match_all("/\[data-slot='(?:card|surface)'\][^{]*\{([^}]*)\}/", (string) file_get_contents($path), $rules);
+
+        expect(implode("\n", $rules[1]))->not->toMatch('/border-radius:(?!\s*var\()/', basename($path));
+    }
+});
+
 test('every theme has a name and a description in every language', function () {
     $localization = app(LocalizationConfig::class);
     $locales = array_unique([...$localization->getPublicLocales(), ...$localization->getAdminLocales()]);

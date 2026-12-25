@@ -1,8 +1,11 @@
 <?php
 
 use App\Enums\VisualDirection;
+use App\Models\CustomTheme;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Themes\Theme;
+use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeRegistry;
 use App\Themes\ThemeValidator;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -95,3 +98,13 @@ test('the admin panel never carries the composition of the public theme', functi
     'industrial' => [VisualDirection::Industrial],
     'professional' => [VisualDirection::Professional],
 ]);
+
+test('the standard layout replaces the one of the base theme', function () {
+    useThemeWithDirection(VisualDirection::Editorial);
+    $copy = fn (array $settings): string => CustomTheme::factory()->basedOn('test-direction')->create(['settings' => $settings])->slug;
+    SiteSetting::factory()->create(['theme' => $copy(['layout' => 'default'])]);
+
+    expect($this->get('/')->assertOk()->getContent())
+        ->not->toContain('data-direction=')
+        ->and(app(ThemeCatalogue::class)->find($copy([]))?->layout())->toBe(VisualDirection::Editorial);
+});

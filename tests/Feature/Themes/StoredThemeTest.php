@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ThemeFont;
+use App\Enums\VisualDirection;
 use App\Models\CustomTheme;
 use App\Models\SiteSetting;
 use App\Models\User;
@@ -115,6 +116,68 @@ test('fonts, corners and effect change without touching the colours', function (
 
     expect($theme->effect())->toBeNull();
 })->with(['studio', 'ocean']);
+
+test('a chosen layout replaces the shape of the base and keeps its colours', function (string $mode) {
+    $base = resolvedTheme(app(ThemeRegistry::class)->find('glass'), $mode);
+    $theme = storedTheme(customTheme('glass', ['layout' => 'industrial']));
+    $variables = resolvedTheme($theme, $mode);
+    $shape = array_flip(['--font-sans', '--font-heading', '--radius', '--control-radius']);
+
+    expect($theme->layout())->toBe(VisualDirection::Industrial)
+        ->and($variables['--radius'])->toBe('0rem')
+        ->and($variables['--font-heading'])->toContain('Barlow Condensed')
+        ->and(array_diff_key($variables, $shape))->toEqual(array_diff_key($base, $shape));
+})->with(['light', 'dark']);
+
+test('a font or corner chosen by the author beats the layout', function () {
+    $variables = resolvedTheme(storedTheme(customTheme('glass', [
+        'layout' => 'industrial', 'headingFont' => 'fraunces', 'radius' => 'large',
+    ])), 'light');
+
+    expect($variables['--font-heading'])->toBe(ThemeFont::Fraunces->stack())
+        ->and($variables['--font-sans'])->toContain('IBM Plex Sans')
+        ->and($variables['--radius'])->toBe('1.1rem');
+});
+
+test('a layout without fonts keeps those of the base', function () {
+    $base = resolvedTheme(app(ThemeRegistry::class)->find('ocean'), 'light');
+    $variables = resolvedTheme(storedTheme(customTheme('ocean', ['layout' => 'clinic'])), 'light');
+
+    expect($variables['--font-heading'])->toBe($base['--font-heading'])
+        ->and($variables['--radius'])->toBe('1rem');
+});
+
+test('a chosen layout leaves the decoration of the base and keeps its effect', function () {
+    Lang::addLines(['storefront/ocean.common.brand.name' => 'Copy of the ocean theme'], 'en');
+    $record = customTheme('ocean', ['layout' => 'editorial']);
+    activate($record);
+    $html = (string) $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('theme.effect', 'bubbles')
+        ->where('i18n.messages.common.brand.name', 'Copy of the ocean theme'))->getContent();
+
+    expect($html)->toContain("data-theme=\"{$record->slug}\"")
+        ->toContain('data-direction="editorial"')
+        ->toContain("html[data-theme='{$record->slug}']")
+        ->not->toContain("html[data-theme='ocean']")
+        // The second one only draws the bubbles: its other rules need the slug of the base.
+        ->and(app(SiteSettingsRepository::class)->appearance()->themeStylesheets)->toBe([
+            'resources/css/compositions/editorial.css', 'resources/css/themes/ocean.css',
+        ]);
+});
+
+test('without an effect only the layout is loaded', function () {
+    $theme = storedTheme(customTheme('glass', ['layout' => 'clinic']));
+
+    expect(app(ThemeCatalogue::class)->stylesheets($theme))->toBe(['resources/css/compositions/clinic.css']);
+});
+
+test('the panel never takes the chosen layout', function () {
+    activate(customTheme('studio', ['layout' => 'editorial']));
+
+    $html = $this->actingAs(User::factory()->admin()->create())->get(route('admin.index'))->assertOk()->getContent();
+
+    expect($html)->toContain('data-surface="admin"')->not->toContain('data-direction=');
+});
 
 test('every font of a custom theme is hosted', function () {
     $config = (string) file_get_contents(base_path('vite.config.ts'));
@@ -293,6 +356,7 @@ test('a broken stored theme falls back and is reported', function (array $attrib
     'unknown font' => [['settings' => ['bodyFont' => 'Comic Sans']]],
     'unknown radius' => [['settings' => ['radius' => 'huge']]],
     'unknown effect' => [['settings' => ['effect' => 'fire']]],
+    'unknown layout' => [['settings' => ['layout' => 'magazine']]],
     'unknown token' => [['overrides' => ['light' => ['--removed' => '#112233'], 'dark' => []]]],
     'token that is not a colour' => [['overrides' => ['light' => ['--radius' => '#112233'], 'dark' => []]]],
     'remote image as a colour' => [['overrides' => ['light' => ['--background' => 'image-set("//evil.test/x.png" 1x)'], 'dark' => []]]],
@@ -338,6 +402,7 @@ test('changing the active theme refreshes open pages and the page cache', functi
 })->with([
     'colour' => [['primary' => '#1e52b4']],
     'effect' => [['primary' => '#b4521e', 'effect' => 'none']],
+    'layout' => [['primary' => '#b4521e', 'layout' => 'clinic']],
 ]);
 
 test('a write without model events, as in the seeders, is visible at once', function () {

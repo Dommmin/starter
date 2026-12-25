@@ -105,7 +105,7 @@ test('an administrator copies a theme and changes its colours', function () {
     expect($theme)->name->toBe('Bakery')->base_theme->toBe('ocean')->settings->toBe([])->updated_by->toBe($admin->id)
         ->and($theme->slug)->toMatch(CustomTheme::SLUG_PATTERN);
 
-    $settings = ['primary' => '#b4521e', 'headingFont' => 'fraunces', 'radius' => 'small', 'effect' => 'none'];
+    $settings = ['primary' => '#b4521e', 'headingFont' => 'fraunces', 'radius' => 'small', 'effect' => 'none', 'layout' => 'editorial'];
     $this->actingAs($admin)
         ->put(route('admin.themes.update', $theme), themeForm($theme, ['settings' => [...$settings, 'text' => null, 'bodyFont' => '']]))
         ->assertSessionHasNoErrors()
@@ -246,6 +246,7 @@ test('invalid colours, fonts and effects are rejected', function (array $setting
     'font as a list' => [['bodyFont' => ['inter']], 'settings.bodyFont'],
     'unknown radius' => [['radius' => 'huge'], 'settings.radius'],
     'unknown effect' => [['effect' => 'fire'], 'settings.effect'],
+    'unknown layout' => [['layout' => 'magazine'], 'settings.layout'],
     'unknown setting' => [['shadow' => 'large'], 'settings'],
 ]);
 

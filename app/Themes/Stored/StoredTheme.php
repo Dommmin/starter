@@ -16,8 +16,10 @@ use InvalidArgumentException;
 
 /**
  * A theme made in the panel. Its tokens are those of the base theme, then a
- * palette (when a colour was chosen), then fonts and corners, then the
- * overrides. Composition, decoration and storefront texts stay with the base.
+ * palette (when a colour was chosen), then fonts and corners of a chosen
+ * layout, then the chosen ones, then the overrides. Storefront texts stay with
+ * the base; so do composition and decoration, unless a layout was chosen: the
+ * decoration would cover its lines and corners.
  *
  * The record is not trusted: token values are printed unescaped, so anything
  * but the known settings, hex colours, colour tokens and CSS that passes
@@ -35,7 +37,7 @@ final class StoredTheme extends Theme
     public const string NO_EFFECT = 'none';
 
     /** Every setting a record may hold; a missing one keeps the value of the base. */
-    public const array SETTINGS = [...self::COLORS, 'headingFont', 'bodyFont', 'radius', 'effect'];
+    public const array SETTINGS = [...self::COLORS, 'layout', 'headingFont', 'bodyFont', 'radius', 'effect'];
 
     public const string HEX = '/\A#(?:[0-9a-f]{3}|[0-9a-f]{6})\z/i';
 
@@ -148,6 +150,11 @@ final class StoredTheme extends Theme
         return $this->base->slug();
     }
 
+    public function documentSlug(): string
+    {
+        return isset($this->settings['layout']) ? $this->slug() : $this->baseSlug();
+    }
+
     public function name(): string
     {
         return $this->record->name;
@@ -168,7 +175,9 @@ final class StoredTheme extends Theme
 
     public function layout(): VisualDirection
     {
-        return $this->base->layout();
+        return isset($this->settings['layout'])
+            ? VisualDirection::from($this->settings['layout'])
+            : $this->base->layout();
     }
 
     public function tokens(): array
@@ -217,7 +226,8 @@ final class StoredTheme extends Theme
      */
     private function withShape(array $tokens): array
     {
-        $shape = [];
+        // Of the base they are among the tokens already.
+        $shape = isset($this->settings['layout']) ? (new ThemeStylesheet)->compositionTokens($this->layout()) : [];
 
         foreach (['bodyFont' => '--font-sans', 'headingFont' => '--font-heading'] as $setting => $token) {
             if (isset($this->settings[$setting])) {
@@ -285,6 +295,7 @@ final class StoredTheme extends Theme
         foreach ($settings as $name => $value) {
             $isValid = is_string($value) && match ($name) {
                 'primary', 'background', 'text' => preg_match(self::HEX, $value) === 1,
+                'layout' => VisualDirection::tryFrom($value) !== null,
                 'headingFont', 'bodyFont' => ThemeFont::tryFrom($value) !== null,
                 'radius' => isset(self::RADII[$value]),
                 'effect' => in_array($value, [self::NO_EFFECT, ...self::EFFECTS], true),

@@ -34,12 +34,21 @@ abstract class Theme
     abstract public function slug(): string;
 
     /**
-     * The theme of the code this one is built on. The document uses it for
-     * `data-theme`, the decoration stylesheet and the storefront texts.
+     * The theme of the code this one is built on. The document takes its
+     * decoration and storefront texts from it.
      */
     public function baseSlug(): string
     {
         return $this->slug();
+    }
+
+    /**
+     * `data-theme` of the document. The decoration of a theme applies only
+     * under its own slug, so any other value leaves it out.
+     */
+    public function documentSlug(): string
+    {
+        return $this->baseSlug();
     }
 
     /**

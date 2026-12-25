@@ -9,8 +9,7 @@ use Spatie\TypeScriptTransformer\Attributes\Hidden;
 
 /**
  * Document-level appearance rendered by the Blade root view: the theme (its
- * tokens and decoration stylesheets; `data-theme` is the base theme, which
- * differs from `theme` for one made in the panel), its composition
+ * tokens and stylesheets), its composition
  * (`data-direction`), light or dark before the visitor picks, the favicon
  * from the media library, the app icon used as the touch icon and the Search Console verification token.
  */
@@ -20,6 +19,7 @@ class SiteAppearanceData extends Data
     /**
      * @param  string  $theme  Slug of the chosen theme.
      * @param  string  $baseTheme  Theme of the code whose decoration and storefront texts apply.
+     * @param  string  $documentTheme  `data-theme`: the base theme, or `theme` when a chosen layout replaces its decoration.
      * @param  string  $themeVersion  Changes with anything visitors see of the theme.
      * @param  string|null  $themeCustomCss  Checked by StoredTheme; the root view prints it unescaped.
      * @param  list<string>  $themeStylesheets
@@ -28,6 +28,7 @@ class SiteAppearanceData extends Data
     public function __construct(
         public string $theme,
         public string $baseTheme,
+        public string $documentTheme,
         public string $themeVersion,
         public ?string $themeEffect,
         public string $themeCss,

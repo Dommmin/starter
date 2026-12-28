@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -343,6 +344,11 @@ afterEach(async () => {
         mountedRoots.splice(0).forEach((root) => root.unmount());
     });
     document.body.replaceChildren();
+});
+
+// The first load of the lazy editor can outlast `waitFor` on a busy runner.
+beforeAll(async () => {
+    await import('@/design-system/primitives/rich-text-editor');
 });
 
 describe('PageForm', () => {

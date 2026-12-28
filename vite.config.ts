@@ -80,6 +80,8 @@ export default defineConfig({
                 'resources/js/app.tsx',
                 // One decoration stylesheet per theme; only the active one loads.
                 ...globSync('resources/css/themes/*.css'),
+                // Compositions chosen for a theme made in the panel.
+                ...globSync('resources/css/compositions/*.css'),
             ],
             refresh: true,
             // laravel:fonts deletes public/fonts-manifest.dev.json on process

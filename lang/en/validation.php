@@ -162,6 +162,7 @@ return [
         'settings.primary' => 'primary colour',
         'settings.background' => 'background',
         'settings.text' => 'text colour',
+        'settings.layout' => 'page layout',
         'settings.headingFont' => 'heading font',
         'settings.bodyFont' => 'text font',
         'settings.radius' => 'corners',

@@ -74,7 +74,13 @@ type Failure = App.Data.Admin.Themes.ContrastFailureData;
 type Advanced = App.Data.Admin.Themes.ThemeAdvancedData;
 
 const COLORS = ['primary', 'background', 'text'] as const;
-const CHOICES = ['headingFont', 'bodyFont', 'radius', 'effect'] as const;
+const CHOICES = [
+    'headingFont',
+    'bodyFont',
+    'layout',
+    'radius',
+    'effect',
+] as const;
 
 type ColorName = (typeof COLORS)[number];
 type ChoiceName = (typeof CHOICES)[number];
@@ -115,6 +121,7 @@ function valuesOf(form: {
         primary: settings.primary ?? '',
         background: settings.background ?? '',
         text: settings.text ?? '',
+        layout: settings.layout ?? AS_IN_BASE,
         headingFont: settings.headingFont ?? AS_IN_BASE,
         bodyFont: settings.bodyFont ?? AS_IN_BASE,
         radius: settings.radius ?? AS_IN_BASE,
@@ -133,6 +140,7 @@ function settingsOf(values: FormValues): Settings {
         primary: parseHexColor(values.primary),
         background: parseHexColor(values.background),
         text: parseHexColor(values.text),
+        layout: choice('layout') as Settings['layout'],
         headingFont: choice('headingFont') as Settings['headingFont'],
         bodyFont: choice('bodyFont') as Settings['bodyFont'],
         radius: choice('radius'),
@@ -804,14 +812,31 @@ function EditorForm({
         </Text>
     );
 
+    const layout = options.layouts.find(({ value }) => value === values.layout);
+    /** The chosen layout fills these in; the base theme does not. */
+    const fromLayout: ChoiceName[] = [
+        ...(layout?.setsHeadingFont ? (['headingFont'] as const) : []),
+        ...(layout?.setsBodyFont ? (['bodyFont'] as const) : []),
+        ...(layout?.setsRadius ? (['radius'] as const) : []),
+    ];
+    const layouts = [
+        // Without a layout in the base it would change nothing worth a name.
+        ...(base.layout !== 'default' || values.layout === 'default'
+            ? ['default']
+            : []),
+        ...options.layouts.map(({ value }) => value),
+    ];
+
     const choiceField = (
         name: ChoiceName,
         choices: { value: string; label: string }[],
+        description?: string,
     ) => (
         <SelectField
             id={`${id}-${name}`}
             name={name}
             label={text(name)}
+            description={description}
             value={values[name]}
             onChange={(value) => change(name, value)}
             error={errors[`settings.${name}`]}
@@ -819,7 +844,9 @@ function EditorForm({
             options={[
                 {
                     value: AS_IN_BASE,
-                    label: text('asInBase', { name: base.name }),
+                    label: fromLayout.includes(name)
+                        ? text('asInLayout')
+                        : text('asInBase', { name: base.name }),
                 },
                 ...choices,
             ]}
@@ -947,6 +974,21 @@ function EditorForm({
                 </FormSection>
 
                 <FormSection title={text('shape')}>
+                    {choiceField(
+                        'layout',
+                        layouts.map((value) => ({
+                            value,
+                            label: text(`layouts.${value}`),
+                        })),
+                        isEditable
+                            ? [
+                                  text('layoutHint'),
+                                  ...(values.layout === 'editorial'
+                                      ? [text('editorialHint')]
+                                      : []),
+                              ].join(' ')
+                            : undefined,
+                    )}
                     {choiceField(
                         'radius',
                         options.radii.map((value) => ({

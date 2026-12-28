@@ -22,11 +22,11 @@ html[data-direction='industrial'] [data-slot='card'] {
 
     border-width: 2px;
     border-color: var(--foreground);
-    border-radius: 0;
+    border-radius: var(--radius);
 }
 
 html[data-direction='industrial'] [data-slot='surface'][data-radius='lg'] {
-    border-radius: 0;
+    border-radius: var(--radius);
 }
 
 html[data-direction='industrial'] [data-slot='site-header'] {

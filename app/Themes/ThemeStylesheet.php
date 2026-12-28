@@ -2,6 +2,8 @@
 
 namespace App\Themes;
 
+use App\Enums\VisualDirection;
+
 /**
  * Turns themes into CSS. Selectors are built so that the admin panel keeps its
  * own tokens and the visitor's high-contrast preference still wins.
@@ -107,7 +109,7 @@ class ThemeStylesheet
     public function css(Theme $theme): string
     {
         $tokens = $this->tokens($theme);
-        $scope = sprintf("[data-theme='%s']:where(:not([data-surface='admin']))", $theme->baseSlug());
+        $scope = sprintf("[data-theme='%s']:where(:not([data-surface='admin']))", $theme->documentSlug());
 
         return implode("\n", array_filter([
             $this->block('html'.$scope, $tokens['light']),
@@ -151,6 +153,26 @@ class ThemeStylesheet
             'light' => $tokens['light']['--background'] ?? $base['light']['--background'],
             'dark' => $tokens['dark']['--background'] ?? $base['dark']['--background'],
         ];
+    }
+
+    /**
+     * Fonts and corners a composition sets, read from its stylesheet. The
+     * block of a theme comes after that stylesheet, so it has to repeat them.
+     *
+     * @return array<string, string>
+     */
+    public function compositionTokens(VisualDirection $layout): array
+    {
+        if ($layout === VisualDirection::Default) {
+            return [];
+        }
+
+        $css = (string) file_get_contents(resource_path("css/compositions/{$layout->value}.css"));
+
+        return array_intersect_key(
+            $this->declarations($css, "html\\[data-direction='{$layout->value}'\\]"),
+            ['--font-sans' => true, '--font-heading' => true, '--radius' => true, '--control-radius' => true],
+        );
     }
 
     /**

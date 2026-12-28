@@ -210,11 +210,12 @@ class SiteSettingsRepository
         $theme = $preview ?? $resolver->saved($snapshot['theme'] ?? null);
         $css = $stylesheet->css($theme);
         $customCss = $theme instanceof StoredTheme ? $theme->customCss() : null;
-        $look = implode('|', [$theme->baseSlug(), $theme->effect(), $theme->layout()->value, $css, $customCss]);
+        $look = implode('|', [$theme->baseSlug(), $theme->documentSlug(), $theme->effect(), $theme->layout()->value, $css, $customCss]);
 
         return new SiteAppearanceData(
             theme: $theme->slug(),
             baseTheme: $theme->baseSlug(),
+            documentTheme: $theme->documentSlug(),
             themeVersion: $theme->slug().'-'.substr(hash('xxh128', $look), 0, 12),
             themeEffect: $theme->effect(),
             themeCss: $css,

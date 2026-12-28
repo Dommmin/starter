@@ -5,6 +5,7 @@ use App\Actions\Themes\SaveCustomTheme;
 use App\Ai\Agents\ThemeProposalAgent;
 use App\Enums\AuditAction;
 use App\Enums\Permission;
+use App\Enums\VisualDirection;
 use App\Exceptions\UnreadableTheme;
 use App\Models\AuditLog;
 use App\Models\CustomTheme;
@@ -14,6 +15,7 @@ use App\Themes\Stored\ThemeDraft;
 use App\Themes\Stored\ThemeDrafts;
 use App\Themes\ThemeCatalogue;
 use App\Themes\ThemeReadability;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
@@ -123,6 +125,27 @@ test('a bad optional value falls back to the base', function () {
     $draft = proposedDraft(['radius' => 'huge', 'headingFont' => 'comic-sans', 'effect' => ['snow']]);
 
     expect(array_keys($draft->settings))->toBe(['primary', 'background', 'text']);
+});
+
+test('a proposed layout is taken only from the known ones', function (mixed $layout, ?string $expected) {
+    expect(proposedDraft(['layout' => $layout])->settings['layout'] ?? null)->toBe($expected);
+})->with([
+    'known' => ['editorial', 'editorial'],
+    'as in the base' => ['base', null],
+    'unknown' => ['magazine', null],
+    'no text' => [['editorial'], null],
+]);
+
+test('the assistant is offered every layout and told what it looks like', function () {
+    $agent = new ThemeProposalAgent('pl', ['studio' => ['name' => 'Studio', 'description' => 'Neutral.']]);
+    $layouts = array_values(array_diff(array_column(VisualDirection::cases(), 'value'), ['default']));
+    $schema = $agent->schema(new JsonSchemaTypeFactory);
+
+    expect($schema['layout']->toArray()['enum'])->toBe(['base', ...$layouts]);
+
+    foreach ($layouts as $layout) {
+        expect((string) $agent->instructions())->toContain("{$layout} ");
+    }
 });
 
 test('text too weak on its background is corrected', function () {

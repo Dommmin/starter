@@ -3,6 +3,7 @@
 namespace App\Themes\Stored;
 
 use App\Enums\ThemeFont;
+use App\Enums\VisualDirection;
 use App\Themes\Theme;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,7 @@ class ThemeSettingRules
 
         return [
             ...array_fill_keys(StoredTheme::COLORS, ['nullable', 'bail', 'string', 'regex:'.StoredTheme::HEX]),
+            'layout' => ['nullable', 'string', Rule::enum(VisualDirection::class)],
             'headingFont' => $font,
             'bodyFont' => $font,
             'radius' => ['nullable', 'string', Rule::in(array_keys(StoredTheme::RADII))],

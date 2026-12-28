@@ -2,6 +2,7 @@
 
 namespace App\Themes;
 
+use App\Enums\VisualDirection;
 use App\Models\CustomTheme;
 use App\Themes\Stored\StoredTheme;
 use Illuminate\Support\Facades\Cache;
@@ -70,30 +71,32 @@ class ThemeCatalogue
     }
 
     /**
-     * Decoration of the base theme and, when the effect comes from another
-     * theme, the stylesheet that draws it.
+     * Decoration of the base theme, or the composition chosen in its place,
+     * and the stylesheet that draws the effect when the first one does not.
      *
      * @return list<string>
      */
     public function stylesheets(Theme $theme): array
     {
-        $slugs = [$theme->baseSlug()];
+        $isDecorated = $theme->documentSlug() === $theme->baseSlug();
+        $paths = match (true) {
+            $isDecorated => ["resources/css/themes/{$theme->baseSlug()}.css"],
+            $theme->layout() === VisualDirection::Default => [],
+            default => ["resources/css/compositions/{$theme->layout()->value}.css"],
+        };
         $effect = $theme->effect();
 
-        if ($effect !== null && $this->registry->find($theme->baseSlug())?->effect() !== $effect) {
+        if ($effect !== null && ! ($isDecorated && $this->registry->find($theme->baseSlug())?->effect() === $effect)) {
             foreach ($this->registry->all() as $slug => $candidate) {
                 if ($candidate->effect() === $effect) {
-                    $slugs[] = $slug;
+                    $paths[] = "resources/css/themes/{$slug}.css";
 
                     break;
                 }
             }
         }
 
-        return array_values(array_filter(
-            array_map(fn (string $slug): string => "resources/css/themes/{$slug}.css", $slugs),
-            fn (string $path): bool => is_file(base_path($path)),
-        ));
+        return array_values(array_filter($paths, fn (string $path): bool => is_file(base_path($path))));
     }
 
     /**

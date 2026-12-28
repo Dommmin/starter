@@ -162,6 +162,7 @@ return [
         'settings.primary' => 'kolor główny',
         'settings.background' => 'tło',
         'settings.text' => 'kolor tekstu',
+        'settings.layout' => 'układ strony',
         'settings.headingFont' => 'font nagłówków',
         'settings.bodyFont' => 'font tekstu',
         'settings.radius' => 'zaokrąglenia',

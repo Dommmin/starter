@@ -3,6 +3,7 @@
 namespace App\Data\Admin\Themes;
 
 use App\Enums\ThemeFont;
+use App\Enums\VisualDirection;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -21,6 +22,7 @@ class ThemeSettingsData extends Data
         public ?string $primary,
         public ?string $background,
         public ?string $text,
+        public ?VisualDirection $layout,
         public ?ThemeFont $headingFont,
         public ?ThemeFont $bodyFont,
         public ?string $radius,
@@ -28,7 +30,7 @@ class ThemeSettingsData extends Data
     ) {}
 
     /**
-     * A stored value of the wrong type or an unknown font becomes null, so the
+     * A stored value of the wrong type, an unknown layout or font becomes null, so the
      * form of a broken theme still opens.
      *
      * @param  array<string, mixed>  $settings
@@ -41,6 +43,7 @@ class ThemeSettingsData extends Data
             primary: $text('primary'),
             background: $text('background'),
             text: $text('text'),
+            layout: VisualDirection::tryFrom($text('layout') ?? ''),
             headingFont: ThemeFont::tryFrom($text('headingFont') ?? ''),
             bodyFont: ThemeFont::tryFrom($text('bodyFont') ?? ''),
             radius: $text('radius'),

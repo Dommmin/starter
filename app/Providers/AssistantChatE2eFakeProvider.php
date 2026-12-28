@@ -95,6 +95,7 @@ class AssistantChatE2eFakeProvider extends ServiceProvider
                 'primary' => '#b4521e',
                 'background' => '#fffaf3',
                 'text' => '#2a1c12',
+                'layout' => ThemeProposalAgent::AS_IN_BASE,
                 'headingFont' => 'fraunces',
                 'bodyFont' => ThemeProposalAgent::AS_IN_BASE,
                 'radius' => 'medium',

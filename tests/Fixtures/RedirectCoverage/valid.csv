@@ -1,0 +1,5 @@
+source,target,status_code,is_active
+https://old.example/Oferta/?a=1,/nowa,301,
+/uslugi/,/services,302,
+/archiwum,/blog,,no
+/zażółć,https://new.example/path?x=1#f,,

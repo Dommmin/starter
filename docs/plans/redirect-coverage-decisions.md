@@ -21,3 +21,13 @@ Plan: [redirect-coverage](redirect-coverage.md). Specyfikacja: [redirect-coverag
 - `make composer ARGS='exec pint -- --dirty ...'` kończy się błędem „The [--dirty] option is only available when using Git” (kontener nie widzi `.git` worktree). Zgodnie ze zleceniem Pint działa na jawnej liście zmienionych plików, a `lint:check` obejmuje całe repo.
 - `rtk grep` i `rtk sed -i` wymagały zatwierdzenia w tej sesji; nie obchodziłem tego, pliki czytałem i edytowałem narzędziami do plików.
 - Ręczne sprawdzenie na MySQL wykonuje koordynator.
+- **Odbiór na izolowanej bazie (do wykonania przez koordynatora).** `make artisan ARGS='tinker --execute=...'` do zasiania danych wymagało zatwierdzenia, więc nie obchodziłem blokady. Bez danych `valid.csv` daje `missing` dla 4 wierszy (komenda działa; make zamienia kod 1 na 2). Zasiej w izolowanej bazie syntetyczne dane z `RedirectCoverageFixturesTest` (`seedCoverageFixtureRedirects`) przez `make artisan ARGS='tinker'`:
+
+  ```php
+  foreach ([['/oferta','/nowa',301,true],['/uslugi','/services',302,true],['/archiwum','/blog',301,false],['/zażółć','https://new.example/path?x=1#f',301,true]] as [$s,$t,$c,$a]) {
+      App\Models\Redirect::query()->create(['source_path'=>$s,'target'=>$t,'status_code'=>$c,'is_active'=>$a]);
+  }
+  ```
+
+  Potem trzy polecenia z planu. Oczekiwane wyniki (kody 0/1/2; przez make 0/2/2): valid → 4×`ok`; mismatch → `ok`, `target_mismatch`, `activity_mismatch`, `status_mismatch`, `missing`; invalid → błędy wierszy 3 (duplikat źródła) i 3 (status) bez raportu. Dokładne kody potwierdza `RedirectCoverageFixturesTest`.
+- Po odbiorze usuń dane testowe z izolowanej bazy (nie robił tego agent).

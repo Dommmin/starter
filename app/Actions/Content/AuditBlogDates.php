@@ -32,18 +32,19 @@ final class AuditBlogDates
         return array_map(
             fn (array $row): array => [
                 'line' => $row['line'],
-                'result' => $this->result($row['timestamp'], $translations->get($row['locale']."\0".$row['slug'])),
+                'result' => $this->classify($row['timestamp'], $translations->get($row['locale']."\0".$row['slug'])),
             ],
             $rows,
         );
     }
 
     /**
-     * First matching condition wins.
+     * Result for one row given the translations stored under its exact
+     * locale and slug. First matching condition wins. Pure: no queries.
      *
      * @param  Collection<int, ArticleTranslation>|null  $matches
      */
-    private function result(int $timestamp, ?Collection $matches): string
+    public function classify(int $timestamp, ?Collection $matches): string
     {
         if ($matches === null || $matches->isEmpty()) {
             return 'missing';

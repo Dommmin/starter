@@ -1,10 +1,14 @@
 <?php
 
+use App\Actions\Content\AuditBlogDates;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use PDOException;
 
 /**
  * @param  list<string>  $lines
@@ -111,11 +115,12 @@ test('a published translation without a stored date is no_date, not a mismatch',
 });
 
 test('an ambiguous key wins over the other conditions', function () {
-    Schema::table('article_translations', fn ($table) => $table->dropUnique(['locale', 'slug']));
-    blogDatesTranslation('pl', 'dubel', null, 'draft');
-    blogDatesTranslation('pl', 'dubel', '2026-07-01T08:00:00Z');
+    $matches = new Collection([
+        new ArticleTranslation(['locale' => 'pl', 'slug' => 'dubel', 'status' => 'draft']),
+        new ArticleTranslation(['locale' => 'pl', 'slug' => 'dubel', 'status' => 'published', 'published_at' => '2026-07-01 08:00:00']),
+    ]);
 
-    expect(blogDatesAudit(['pl,dubel,2026-07-01T09:00:00Z'])['report']['rows'])->toBe([['line' => 2, 'result' => 'ambiguous']]);
+    expect((new AuditBlogDates)->classify(gmmktime(9, 0, 0, 7, 1, 2026), $matches))->toBe('ambiguous');
 });
 
 test('a row without a date makes the whole audit an input error', function () {
@@ -126,12 +131,15 @@ test('a row without a date makes the whole audit an input error', function () {
     expect($code)->toBe(2)->and(Artisan::output())->not->toContain('checked');
 });
 
-test('several matches for one key are ambiguous', function () {
-    Schema::table('article_translations', fn ($table) => $table->dropUnique(['locale', 'slug']));
-    blogDatesTranslation('pl', 'dubel', '2026-07-01T08:00:00Z');
-    blogDatesTranslation('pl', 'dubel', '2026-07-01T08:00:00Z');
+test('several matches for one key are ambiguous and a single one is not', function () {
+    $published = fn (): ArticleTranslation => new ArticleTranslation(['locale' => 'pl', 'slug' => 'dubel', 'status' => 'published', 'published_at' => '2026-07-01 08:00:00']);
+    $instant = gmmktime(8, 0, 0, 7, 1, 2026);
+    $audit = new AuditBlogDates;
 
-    expect(blogDatesAudit(['pl,dubel,2026-07-01T08:00:00Z'])['report']['rows'])->toBe([['line' => 2, 'result' => 'ambiguous']]);
+    expect($audit->classify($instant, new Collection([$published(), $published()])))->toBe('ambiguous')
+        ->and($audit->classify($instant, new Collection([$published()])))->toBe('ok')
+        ->and($audit->classify($instant, new Collection))->toBe('missing')
+        ->and($audit->classify($instant, null))->toBe('missing');
 });
 
 test('the text report lists the counts and every row in file order', function () {
@@ -152,8 +160,11 @@ test('invalid input exits with 2 and prints no partial report', function () {
 });
 
 test('a database failure exits with 3 and hides connection and record details', function () {
-    Schema::disableForeignKeyConstraints();
-    Schema::drop('article_translations');
+    DB::connection()->beforeExecuting(function (string $query, array $bindings) {
+        if (str_contains($query, 'article_translations')) {
+            throw new QueryException('mysql', $query, $bindings, new PDOException('SQLSTATE[HY000] host=db.internal password=hunter2'));
+        }
+    });
 
     $code = Artisan::call('audit:blog-dates', ['file' => blogDatesAuditFile(['pl,sekretny-slug,2026-07-01T08:00:00Z'])]);
 

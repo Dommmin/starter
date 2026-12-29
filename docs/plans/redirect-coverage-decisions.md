@@ -15,6 +15,7 @@ Plan: [redirect-coverage](redirect-coverage.md). Specyfikacja: [redirect-coverag
 - **Niepoprawny UTF-8 po percent decoding** (`%FF`) odrzucany przed `RedirectPath::source`, bo `mb_strtolower` zamieniłby go cicho na `?`. Sprawdzana jest tylko część ścieżki, nie query.
 - **Porównanie** przez `DB::table('redirects')` (bez modeli, zdarzeń, cache i middleware), `whereIn` po 500 źródeł, wynik kluczowany dokładnym ciągiem, aby kolacja MySQL nie zrównała bliskich źródeł. Całe zapytanie to 1 zapytanie na ≤500 wierszy. Cel porównywany jako tekst z zapisanym `target`.
 - **Wspólne klasy** (`CsvReader`, `RedirectPath`, `RedirectImport`) bez zmian.
+- **Typ enuma (review PR #319, runda 2).** CI `quality` na `570498ec` wykryło brak wygenerowanego typu `RedirectCoverageResult`. `make composer ARGS='types:generate'` uruchomione dwa razy dało ten sam wynik: w `resources/js/types/generated.d.ts` dochodzi wyłącznie nowy typ enuma (+6 linii); plik niedotykany ręcznie.
 
 ## Blokady i uwagi
 

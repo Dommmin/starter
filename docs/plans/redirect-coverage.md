@@ -40,7 +40,7 @@ Ukończ cały zaakceptowany plan bez pytań między etapami. Nie osłabiaj test�
 
 - [x] Na izolowanej bazie syntetycznej przygotuj dane zgodne z testem. Wykonaj poniższe polecenia osobno. Oczekuj odpowiednio kodów 0, 1 i 2 z Artisan. GNU Make może zamienić kody błędów na 2, więc potwierdź dokładne kody w Pest. (Koordynator na `570498ec` w `starter_redirect_coverage`: valid = 0, 4/4 `ok`; mismatch = 1, 4 różnice na 5; invalid = 2, komunikat o `status_code`, bez raportu. Powtórzone w review, runda 1, na tych samych danych: ten sam wynik; przez make kody 0/2/2. Dokładne kody potwierdza `RedirectCoverageFixturesTest`. Dane zostają w bazie.)
 - [x] Porównaj wynik z każdym kryterium specyfikacji. Uruchom `make check`. Odnotuj niewykonane kontrole. (Kryteria pokrywają testy `RedirectCoverage*`; `make check` zielony po rundzie 1.)
-- [x] Po ostatnim pushu przygotuj draft PR do develop. Codex sprawdzi poprawność, testy, OWASP i wydajność. Poprawki wracają do tej samej sesji, maksymalnie dwie rundy. Pozostałe uwagi trafią do raportu. Bez merge i deployu. (Draft PR #319; runda 1: węższy wyjątek bazy kodu 3.)
+- [x] Po ostatnim pushu przygotuj draft PR do develop. Codex sprawdzi poprawność, testy, OWASP i wydajność. Poprawki wracają do tej samej sesji, maksymalnie dwie rundy. Pozostałe uwagi trafią do raportu. Bez merge i deployu. (Draft PR #319; runda 1: węższy wyjątek bazy kodu 3; runda 2: wygenerowany typ `RedirectCoverageResult` w `generated.d.ts`.)
 
 ```sh
 make artisan ARGS='audit:redirect-coverage tests/Fixtures/RedirectCoverage/valid.csv --json'

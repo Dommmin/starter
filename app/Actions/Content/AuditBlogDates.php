@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Actions\Content;
+
+use App\Enums\PublicationStatus;
+use App\Models\ArticleTranslation;
+use Illuminate\Support\Collection;
+
+/**
+ * Compares exported publication instants with the live article translations
+ * (articles in the trash are invisible to the model scope). Read only, and
+ * one query to the domain tables no matter how many rows are checked.
+ */
+final class AuditBlogDates
+{
+    /**
+     * @param  list<array{line: int, locale: string, slug: string, timestamp: int|null}>  $rows
+     * @return list<array{line: int, result: string}>
+     */
+    public function handle(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+
+        $translations = ArticleTranslation::query()
+            ->whereIn('locale', array_values(array_unique(array_column($rows, 'locale'))))
+            ->whereIn('slug', array_values(array_unique(array_column($rows, 'slug'))))
+            ->get(['locale', 'slug', 'status', 'published_at'])
+            ->groupBy(fn (ArticleTranslation $translation): string => $translation->locale."\0".$translation->slug);
+
+        return array_map(
+            fn (array $row): array => [
+                'line' => $row['line'],
+                'result' => $this->result($row['timestamp'], $translations->get($row['locale']."\0".$row['slug'])),
+            ],
+            $rows,
+        );
+    }
+
+    /**
+     * First matching condition wins.
+     *
+     * @param  Collection<int, ArticleTranslation>|null  $matches
+     */
+    private function result(?int $timestamp, ?Collection $matches): string
+    {
+        if ($matches === null || $matches->isEmpty()) {
+            return 'missing';
+        }
+
+        if ($matches->count() > 1) {
+            return 'ambiguous';
+        }
+
+        $translation = $matches->first();
+
+        if ($translation->status !== PublicationStatus::Published) {
+            return 'unpublished';
+        }
+
+        if ($timestamp === null) {
+            return 'no_date';
+        }
+
+        return $translation->published_at?->getTimestamp() === $timestamp ? 'ok' : 'date_mismatch';
+    }
+}

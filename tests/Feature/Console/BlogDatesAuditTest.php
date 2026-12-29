@@ -1,0 +1,142 @@
+<?php
+
+use App\Models\Article;
+use App\Models\ArticleTranslation;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * @param  list<string>  $lines
+ */
+function blogDatesAuditFile(array $lines): string
+{
+    $path = tempnam(sys_get_temp_dir(), 'blog-dates-audit-');
+    file_put_contents($path, implode("\n", ['locale,slug,published_at', ...$lines])."\n");
+
+    return $path;
+}
+
+/**
+ * @param  list<string>  $lines
+ * @return array{code: int, report: array{checked: int, different: int, rows: list<array{line: int, result: string}>}}
+ */
+function blogDatesAudit(array $lines): array
+{
+    $code = Artisan::call('audit:blog-dates', ['file' => blogDatesAuditFile($lines), '--json' => true]);
+
+    return ['code' => $code, 'report' => json_decode(Artisan::output(), true)];
+}
+
+function blogDatesTranslation(string $locale, string $slug, ?string $publishedAt, string $state = 'published', ?Article $article = null): ArticleTranslation
+{
+    return ArticleTranslation::factory()
+        ->for($article ?? Article::factory()->create())
+        ->state(['locale' => $locale, 'slug' => $slug])
+        ->{$state}($publishedAt === null ? null : Carbon::parse($publishedAt))
+        ->create();
+}
+
+beforeEach(fn () => Carbon::setTestNow('2026-06-01T00:00:00Z'));
+
+test('an export in another offset matches the same instant and one hour off does not', function () {
+    blogDatesTranslation('pl', 'wiosna', '2026-07-01T08:00:00Z');
+
+    $same = blogDatesAudit(['pl,wiosna,2026-07-01T10:00:00+02:00']);
+    $shifted = blogDatesAudit(['pl,wiosna,2026-07-01T09:00:00Z']);
+
+    expect($same['code'])->toBe(0)
+        ->and($same['report'])->toBe(['checked' => 1, 'different' => 0, 'rows' => [['line' => 2, 'result' => 'ok']]])
+        ->and($shifted['code'])->toBe(1)
+        ->and($shifted['report']['rows'])->toBe([['line' => 2, 'result' => 'date_mismatch']]);
+});
+
+test('a scheduled publication with the same instant is correct', function () {
+    blogDatesTranslation('pl', 'przyszlosc', '2026-09-01T08:00:00Z');
+
+    expect(blogDatesAudit(['pl,przyszlosc,2026-09-01T10:00:00+02:00'])['report']['rows'])->toBe([['line' => 2, 'result' => 'ok']]);
+});
+
+test('the key is the exact locale and slug pair without a fallback language', function () {
+    blogDatesTranslation('pl', 'wiosna', '2026-07-01T08:00:00Z');
+    blogDatesTranslation('en', 'wiosna', '2026-07-02T08:00:00Z');
+
+    $result = blogDatesAudit([
+        'pl,wiosna,2026-07-01T08:00:00Z',
+        'en,wiosna,2026-07-01T08:00:00Z',
+        'de,wiosna,2026-07-01T08:00:00Z',
+        'pl,Wiosna,2026-07-01T08:00:00Z',
+    ]);
+
+    expect(array_column($result['report']['rows'], 'result'))->toBe(['ok', 'date_mismatch', 'missing', 'missing']);
+});
+
+test('translations of an article in the trash are skipped', function () {
+    $article = Article::factory()->create();
+    blogDatesTranslation('pl', 'w-koszu', '2026-07-01T08:00:00Z', article: $article);
+    $article->delete();
+
+    expect(blogDatesAudit(['pl,w-koszu,2026-07-01T08:00:00Z'])['report']['rows'])->toBe([['line' => 2, 'result' => 'missing']]);
+});
+
+test('every result follows the order of the conditions', function () {
+    blogDatesTranslation('pl', 'ok', '2026-07-01T08:00:00Z');
+    blogDatesTranslation('pl', 'szkic', null, 'draft');
+    blogDatesTranslation('pl', 'szkic-bez-daty', null, 'draft');
+    blogDatesTranslation('pl', 'bez-daty', '2026-07-01T08:00:00Z');
+    blogDatesTranslation('pl', 'inna', '2026-07-01T08:00:00Z');
+    $nullDate = blogDatesTranslation('pl', 'opublikowany-bez-daty', '2026-07-01T08:00:00Z');
+    $nullDate->forceFill(['published_at' => null])->save();
+
+    $result = blogDatesAudit([
+        'pl,brak,2026-07-01T08:00:00Z',
+        'pl,ok,2026-07-01T08:00:00Z',
+        'pl,szkic,2026-07-01T09:00:00Z',
+        'pl,szkic-bez-daty,',
+        'pl,bez-daty,',
+        'pl,inna,2026-07-01T08:00:01Z',
+        'pl,opublikowany-bez-daty,2026-07-01T08:00:00Z',
+    ]);
+
+    expect($result['code'])->toBe(1)
+        ->and($result['report']['checked'])->toBe(7)
+        ->and($result['report']['different'])->toBe(6)
+        ->and(array_column($result['report']['rows'], 'result'))
+        ->toBe(['missing', 'ok', 'unpublished', 'unpublished', 'no_date', 'date_mismatch', 'date_mismatch'])
+        ->and(array_column($result['report']['rows'], 'line'))->toBe([2, 3, 4, 5, 6, 7, 8]);
+});
+
+test('several matches for one key are ambiguous', function () {
+    Schema::table('article_translations', fn ($table) => $table->dropUnique(['locale', 'slug']));
+    blogDatesTranslation('pl', 'dubel', '2026-07-01T08:00:00Z');
+    blogDatesTranslation('pl', 'dubel', '2026-07-01T08:00:00Z');
+
+    expect(blogDatesAudit(['pl,dubel,2026-07-01T08:00:00Z'])['report']['rows'])->toBe([['line' => 2, 'result' => 'ambiguous']]);
+});
+
+test('the text report lists the counts and every row in file order', function () {
+    blogDatesTranslation('pl', 'ok', '2026-07-01T08:00:00Z');
+
+    $code = Artisan::call('audit:blog-dates', ['file' => blogDatesAuditFile(['pl,ok,2026-07-01T08:00:00Z', 'pl,brak,2026-07-01T08:00:00Z'])]);
+
+    expect($code)->toBe(1)
+        ->and(Artisan::output())->toBe("Checked 2 row(s), 1 different.\nLine 2: ok\nLine 3: missing\n");
+});
+
+test('invalid input exits with 2 and prints no partial report', function () {
+    blogDatesTranslation('pl', 'ok', '2026-07-01T08:00:00Z');
+
+    $code = Artisan::call('audit:blog-dates', ['file' => blogDatesAuditFile(['pl,ok,2026-07-01T08:00:00Z', 'pl,zly,not-a-date']), '--json' => true]);
+
+    expect($code)->toBe(2)->and(Artisan::output())->not->toContain('"rows"')->not->toContain('checked');
+});
+
+test('a database failure exits with 3 and hides connection and record details', function () {
+    Schema::disableForeignKeyConstraints();
+    Schema::drop('article_translations');
+
+    $code = Artisan::call('audit:blog-dates', ['file' => blogDatesAuditFile(['pl,sekretny-slug,2026-07-01T08:00:00Z'])]);
+
+    expect($code)->toBe(3)
+        ->and(Artisan::output())->toBe("The database check failed.\n");
+});

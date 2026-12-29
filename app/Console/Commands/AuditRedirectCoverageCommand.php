@@ -8,7 +8,7 @@ use App\Support\Redirects\RedirectCoverageInput;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Throwable;
+use PDOException;
 
 #[Signature('audit:redirect-coverage
     {file : Local CSV file (columns source, target, optional status_code and is_active; 1 to 1000 records, up to 1 MiB)}
@@ -34,9 +34,11 @@ class AuditRedirectCoverageCommand extends Command
 
         try {
             $rows = $compare->handle($input['rows']);
-        } catch (Throwable) {
-            // No message, host or SQL of the exception: it may carry
-            // connection details or cell values.
+        } catch (PDOException) {
+            // Only database failures (Laravel's QueryException extends
+            // PDOException); a program error is not reported as one and
+            // surfaces normally. No message, host or SQL of the exception:
+            // it may carry connection details or cell values.
             $this->writeErrors(['The redirects could not be read from the database; the check was not completed.']);
 
             return self::DATABASE_ERROR;

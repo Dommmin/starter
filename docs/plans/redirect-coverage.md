@@ -19,10 +19,10 @@ Sprawdź `docker compose --profile mysql config --quiet` oraz dostępność port
 
 ## Etapy
 
-- [x] Przygotuj testy nagłówków, normalizacji źródeł, zduplikowanych adresów i niedozwolonych kodów. Dodaj walidację wejścia i pomoc CLI. (Etap 1: `RedirectCoverageInput`, komenda z kodem 2 dla błędnego wejścia; poprawne wejście zwraca na razie 0 bez porównania — dopełnia je etap 2.)
+- [x] Przygotuj testy nagłówków, normalizacji źródeł, zduplikowanych adresów i niedozwolonych kodów. Dodaj walidację wejścia i pomoc CLI. (Etap 1: `RedirectCoverageInput`, komenda z kodem 2 dla błędnego wejścia; porównanie dodał etap 2.)
 - [x] Dodaj porównanie z Redirect bez wywoływania middleware. Pokryj wszystkie wyniki, domyślne pola, query, fragment i zewnętrzny cel. (Etap 2: `CompareRedirectCoverage`, `RedirectCoverageResult`, kody 0/1/2/3; dodatkowo mb_strlen, odrzucenie dowiązań i niepoprawnego UTF-8 po percent decoding.)
 - [x] Sprawdź w Pest brak HTTP, brak zmian liczników, powtarzalność JSON i liczbę zapytań dla 100 reguł. (Etap 3: `RedirectCoverageCommandTest`, 100 reguł = 1 zapytanie do `redirects`.)
-- [x] Dodaj syntetyczne CSV valid.csv, mismatch.csv i invalid.csv w tests/Fixtures/RedirectCoverage/ oraz opisz pasujące dane w teście. Uruchom odbiór i podaj wyniki, SHA i ryzyka. (Fixtures i `RedirectCoverageFixturesTest` gotowe; ręczny odbiór na bazie czeka na koordynatora, zob. decyzje.)
+- [x] Dodaj syntetyczne CSV valid.csv, mismatch.csv i invalid.csv w tests/Fixtures/RedirectCoverage/ oraz opisz pasujące dane w teście. Uruchom odbiór i podaj wyniki, SHA i ryzyka. (Fixtures i `RedirectCoverageFixturesTest` gotowe; odbiór na MySQL w sekcji Odbiór i w decyzjach.)
 
 ## Po każdym etapie
 
@@ -38,9 +38,9 @@ Ukończ cały zaakceptowany plan bez pytań między etapami. Nie osłabiaj test�
 
 ## Odbiór
 
-- [ ] Na izolowanej bazie syntetycznej przygotuj dane zgodne z testem. Wykonaj poniższe polecenia osobno. Oczekuj odpowiednio kodów 0, 1 i 2 z Artisan. GNU Make może zamienić kody błędów na 2, więc potwierdź dokładne kody w Pest.
-- [ ] Porównaj wynik z każdym kryterium specyfikacji. Uruchom `make check`. Odnotuj niewykonane kontrole.
-- [ ] Po ostatnim pushu przygotuj draft PR do develop. Codex sprawdzi poprawność, testy, OWASP i wydajność. Poprawki wracają do tej samej sesji, maksymalnie dwie rundy. Pozostałe uwagi trafią do raportu. Bez merge i deployu.
+- [x] Na izolowanej bazie syntetycznej przygotuj dane zgodne z testem. Wykonaj poniższe polecenia osobno. Oczekuj odpowiednio kodów 0, 1 i 2 z Artisan. GNU Make może zamienić kody błędów na 2, więc potwierdź dokładne kody w Pest. (Koordynator na `570498ec` w `starter_redirect_coverage`: valid = 0, 4/4 `ok`; mismatch = 1, 4 różnice na 5; invalid = 2, komunikat o `status_code`, bez raportu. Powtórzone w review, runda 1, na tych samych danych: ten sam wynik; przez make kody 0/2/2. Dokładne kody potwierdza `RedirectCoverageFixturesTest`. Dane zostają w bazie.)
+- [x] Porównaj wynik z każdym kryterium specyfikacji. Uruchom `make check`. Odnotuj niewykonane kontrole. (Kryteria pokrywają testy `RedirectCoverage*`; `make check` zielony po rundzie 1.)
+- [x] Po ostatnim pushu przygotuj draft PR do develop. Codex sprawdzi poprawność, testy, OWASP i wydajność. Poprawki wracają do tej samej sesji, maksymalnie dwie rundy. Pozostałe uwagi trafią do raportu. Bez merge i deployu. (Draft PR #319; runda 1: węższy wyjątek bazy kodu 3.)
 
 ```sh
 make artisan ARGS='audit:redirect-coverage tests/Fixtures/RedirectCoverage/valid.csv --json'

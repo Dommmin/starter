@@ -2,6 +2,7 @@
 
 use App\Actions\Redirects\CompareRedirectCoverage;
 use App\Models\Redirect;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -147,19 +148,39 @@ test('the same input gives byte-identical output and 100 rows need one redirects
         ->and($domainQueries)->toHaveCount(1);
 });
 
-test('a database failure exits with 3 and reveals neither the exception nor the records', function () {
-    $this->app->instance(CompareRedirectCoverage::class, new class extends CompareRedirectCoverage
+/**
+ * Replaces the comparison with one that throws the given exception.
+ */
+function failingCoverageComparison(Throwable $exception): void
+{
+    app()->instance(CompareRedirectCoverage::class, new class($exception) extends CompareRedirectCoverage
     {
+        public function __construct(private readonly Throwable $exception) {}
+
         public function handle(array $rows): array
         {
-            throw new RuntimeException('SQLSTATE host=SECRET_HOST for /SECRET_SOURCE');
+            throw $this->exception;
         }
     });
+}
+
+test('a database failure exits with 3 and reveals neither the exception nor the records', function (Closure $exception) {
+    failingCoverageComparison($exception());
 
     $this->artisan('audit:redirect-coverage', ['file' => auditCsv("source,target\n/SECRET_SOURCE,/b\n")])
         ->expectsOutputToContain('could not be read from the database')
         ->doesntExpectOutputToContain('SECRET')
         ->assertExitCode(3);
+})->with([
+    'query exception' => [fn () => new QueryException('mysql', 'select * from redirects where source_path = ?', ['/SECRET_SOURCE'], new PDOException('SQLSTATE[HY000] [2002] host=SECRET_HOST'))],
+    'connection failure' => [fn () => new PDOException('SQLSTATE[HY000] [2002] host=SECRET_HOST')],
+]);
+
+test('a program error is not reported as a database error', function () {
+    failingCoverageComparison(new RuntimeException('programming mistake'));
+
+    expect(fn () => Artisan::call('audit:redirect-coverage', ['file' => auditCsv("source,target\n/a,/b\n")]))
+        ->toThrow(RuntimeException::class, 'programming mistake');
 });
 
 test('invalid input exits with 2 and prints no partial report', function () {

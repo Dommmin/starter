@@ -21,7 +21,7 @@ Sprawdź `docker compose --profile mysql config --quiet` oraz dostępność port
 
 - [x] Przygotuj testy CSV, błędnej daty, duplikatu i różnych przesunięć. Dodaj walidację wejścia i komendę z pomocą CLI.
 - [x] Porównaj ArticleTranslation z aktywnym Article. Przetestuj wszystkie wyniki, dwa języki tego samego sluga, kosz i zaplanowaną publikację.
-- [ ] Sprawdź w Pest powtórzenie raportu przy zamrożonym czasie, brak zmian w bazie oraz liczbę zapytań dla 100 tłumaczeń.
+- [x] Sprawdź w Pest powtórzenie raportu przy zamrożonym czasie, brak zmian w bazie oraz liczbę zapytań dla 100 tłumaczeń.
 - [ ] Dodaj syntetyczne CSV valid.csv, mismatch.csv i invalid.csv w tests/Fixtures/BlogDates/ oraz opisz pasujące dane w teście. Uruchom odbiór i podaj wyniki, SHA i ryzyka.
 
 ## Po każdym etapie

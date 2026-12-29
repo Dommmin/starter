@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Redirects\CompareRedirectCoverage;
+use App\Enums\RedirectCoverageResult;
 use App\Support\Redirects\RedirectCoverageInput;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Throwable;
 
 #[Signature('audit:redirect-coverage
     {file : Local CSV file (columns source, target, optional status_code and is_active; 1 to 1000 records, up to 1 MiB)}
@@ -15,9 +18,11 @@ class AuditRedirectCoverageCommand extends Command
 {
     private const int INPUT_ERROR = 2;
 
+    private const int DATABASE_ERROR = 3;
+
     private const int MAX_LISTED_ERRORS = 50;
 
-    public function handle(): int
+    public function handle(CompareRedirectCoverage $compare): int
     {
         $input = RedirectCoverageInput::read((string) $this->argument('file'));
 
@@ -27,7 +32,33 @@ class AuditRedirectCoverageCommand extends Command
             return self::INPUT_ERROR;
         }
 
-        return self::SUCCESS;
+        try {
+            $rows = $compare->handle($input['rows']);
+        } catch (Throwable) {
+            // No message, host or SQL of the exception: it may carry
+            // connection details or cell values.
+            $this->writeErrors(['The redirects could not be read from the database; the check was not completed.']);
+
+            return self::DATABASE_ERROR;
+        }
+
+        $different = count(array_filter($rows, fn (array $row): bool => $row['result'] !== RedirectCoverageResult::Ok));
+
+        if ($this->option('json')) {
+            $this->line((string) json_encode([
+                'checked' => count($rows),
+                'different' => $different,
+                'rows' => array_map(fn (array $row): array => ['line' => $row['line'], 'result' => $row['result']->value], $rows),
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        } else {
+            $this->line(sprintf('Checked %d row(s), %d different.', count($rows), $different));
+
+            foreach ($rows as $row) {
+                $this->line(sprintf('Line %d: %s', $row['line'], $row['result']->value));
+            }
+        }
+
+        return $different === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     /**

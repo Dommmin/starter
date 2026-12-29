@@ -107,6 +107,42 @@ test('missing, root, reserved and NUL-bearing sources and invalid targets are re
     'relative target without slash' => ['/a,page', 'target'],
 ]);
 
+test('length limits count characters like the max rules, not bytes, at the boundary', function () {
+    $ok = RedirectCoverageInput::read(coverageCsv("source,target\n/".str_repeat('ą', 511).',/'.str_repeat('ł', 2047)."\n"));
+    $longSource = RedirectCoverageInput::read(coverageCsv("source,target\n/".str_repeat('ą', 512).",/b\n"));
+    $longTarget = RedirectCoverageInput::read(coverageCsv("source,target\n/a,/".str_repeat('ł', 2048)."\n"));
+
+    expect($ok['errors'])->toBe([])
+        ->and(mb_strlen($ok['rows'][0]['source_path']))->toBe(512)
+        ->and(strlen($ok['rows'][0]['source_path']))->toBeGreaterThan(512)
+        ->and(mb_strlen($ok['rows'][0]['target']))->toBe(2048)
+        ->and($longSource['errors'])->toBe(['Line 2: source is missing or invalid.'])
+        ->and($longTarget['errors'])->toBe(['Line 2: target is missing or invalid.']);
+});
+
+test('a source that decodes to invalid UTF-8 is rejected instead of being silently altered', function (string $source) {
+    $input = RedirectCoverageInput::read(coverageCsv("source,target\n{$source},/b\n"));
+
+    expect($input['rows'])->toBe([])
+        ->and($input['errors'])->toBe(['Line 2: source is missing or invalid.']);
+})->with(['/a%FFb', '/%C3', 'https://old.example/%E0%A4%A']);
+
+test('percent-encoded valid UTF-8 and an invalid query are not a problem of the path', function () {
+    $input = RedirectCoverageInput::read(coverageCsv("source,target\n/Za%C5%BC%C3%B3%C5%82%C4%87?x=%FF,/b\n"));
+
+    expect($input['errors'])->toBe([])
+        ->and($input['rows'][0]['source_path'])->toBe('/zażółć');
+});
+
+test('a symbolic link is not a regular file input', function () {
+    $path = coverageCsv("source,target\n/a,/b\n");
+    $link = dirname($path).'/link.csv';
+    symlink($path, $link);
+
+    expect(RedirectCoverageInput::read($link)['errors'])->toBe(['The input file does not exist, is not a regular file or is not readable.'])
+        ->and(RedirectCoverageInput::read($path)['errors'])->toBe([]);
+});
+
 test('errors name lines and fields but never cell values', function () {
     $input = RedirectCoverageInput::read(coverageCsv("source,target,status_code\n/SECRET_SOURCE,SECRET_TARGET,SECRET_CODE\n"));
 

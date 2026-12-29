@@ -92,7 +92,7 @@ final class RedirectCoverageInput
             return 'The input must be a path to a local CSV file.';
         }
 
-        if (! is_file($path) || ! is_readable($path)) {
+        if (is_link($path) || ! is_file($path) || ! is_readable($path)) {
             return 'The input file does not exist, is not a regular file or is not readable.';
         }
 
@@ -113,10 +113,17 @@ final class RedirectCoverageInput
             return null;
         }
 
+        // `%FF` decodes to invalid UTF-8, which the normalization would
+        // silently turn into `?`; such a source can never match a stored one.
+        if (! mb_check_encoding(rawurldecode((string) preg_replace('/[?#].*$/s', '', $value)), 'UTF-8')) {
+            return null;
+        }
+
         $source = RedirectPath::source($value);
 
-        // Checked after normalization: `%00` decodes to a NUL byte there.
-        if ($source === '/' || strlen($source) > self::MAX_SOURCE_LENGTH
+        // Lengths in characters like the `max` rule of the editor; NUL is
+        // checked after normalization, where `%00` has been decoded.
+        if ($source === '/' || mb_strlen($source) > self::MAX_SOURCE_LENGTH
             || preg_match('/[\x00-\x1F\x7F]/', $source) === 1 || RedirectPath::isReserved($source)) {
             return null;
         }
@@ -134,7 +141,7 @@ final class RedirectCoverageInput
 
         $target = RedirectPath::target($value);
 
-        return strlen($target) <= self::MAX_TARGET_LENGTH && RedirectPath::isValidTarget($target) ? $target : null;
+        return mb_strlen($target) <= self::MAX_TARGET_LENGTH && RedirectPath::isValidTarget($target) ? $target : null;
     }
 
     /**

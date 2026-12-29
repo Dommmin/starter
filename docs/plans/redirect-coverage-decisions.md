@@ -9,8 +9,12 @@ Plan: [redirect-coverage](redirect-coverage.md). Specyfikacja: [redirect-coverag
 - **Status.** Pusta komórka daje 301, każda inna wartość musi być 301 lub 302; literówka nie zamienia się w domyślną. `is_active` analogicznie (puste = aktywna, nieznane słowo = błąd).
 - **NUL i znaki sterujące w źródle** sprawdzane po normalizacji (obejmuje `%00` zdekodowane przez `RedirectPath::source`) oraz źródło `/`, zastrzeżone i dłuższe niż 512 znaków. Cel: `RedirectPath::isValidTarget` i do 2048 znaków. Reguły łańcuchów i pętli z importera nie należą do kontroli.
 - **Plik lokalny.** Odrzucane są ścieżki ze schematem (`https:`, `php:`, `file:`), katalogi, pliki nieregularne, puste i większe niż 1 MiB. Limit rekordów 1000 egzekwuje `CsvReader`.
-- **Kod 2 na stderr** przez `getErrorStyle()`; kod 3 (baza) i porównanie dochodzą w etapie 2.
-- **Tymczasowo:** komenda po poprawnym wejściu zwraca 0 bez porównania; zastępuje to etap 2.
+- **Kody 2 i 3 na stderr** przez `getErrorStyle()`. Błąd bazy (dowolny `Throwable` z porównania) daje stały komunikat bez treści wyjątku i kod 3.
+- **Etap 2, długości w znakach.** Reguły `max:512` i `max:2048` edytora liczą znaki (`mb_strlen`), więc kontrola robi to samo; testy granic z `ą`/`ł` (512 i 2048 znaków przyjęte, +1 odrzucone).
+- **Dowiązania** (`is_link`) są odrzucane jak niezwykłe pliki.
+- **Niepoprawny UTF-8 po percent decoding** (`%FF`) odrzucany przed `RedirectPath::source`, bo `mb_strtolower` zamieniłby go cicho na `?`. Sprawdzana jest tylko część ścieżki, nie query.
+- **Porównanie** przez `DB::table('redirects')` (bez modeli, zdarzeń, cache i middleware), `whereIn` po 500 źródeł, wynik kluczowany dokładnym ciągiem, aby kolacja MySQL nie zrównała bliskich źródeł. Całe zapytanie to 1 zapytanie na ≤500 wierszy. Cel porównywany jako tekst z zapisanym `target`.
+- **Wspólne klasy** (`CsvReader`, `RedirectPath`, `RedirectImport`) bez zmian.
 
 ## Blokady i uwagi
 

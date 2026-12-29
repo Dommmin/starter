@@ -19,7 +19,7 @@ Sprawdź `docker compose --profile mysql config --quiet` oraz dostępność port
 
 ## Etapy
 
-- [ ] Przygotuj testy nagłówków, normalizacji źródeł, zduplikowanych adresów i niedozwolonych kodów. Dodaj walidację wejścia i pomoc CLI.
+- [x] Przygotuj testy nagłówków, normalizacji źródeł, zduplikowanych adresów i niedozwolonych kodów. Dodaj walidację wejścia i pomoc CLI. (Etap 1: `RedirectCoverageInput`, komenda z kodem 2 dla błędnego wejścia; poprawne wejście zwraca na razie 0 bez porównania — dopełnia je etap 2.)
 - [ ] Dodaj porównanie z Redirect bez wywoływania middleware. Pokryj wszystkie wyniki, domyślne pola, query, fragment i zewnętrzny cel.
 - [ ] Sprawdź w Pest brak HTTP, brak zmian liczników, powtarzalność JSON i liczbę zapytań dla 100 reguł.
 - [ ] Dodaj syntetyczne CSV valid.csv, mismatch.csv i invalid.csv w tests/Fixtures/RedirectCoverage/ oraz opisz pasujące dane w teście. Uruchom odbiór i podaj wyniki, SHA i ryzyka.

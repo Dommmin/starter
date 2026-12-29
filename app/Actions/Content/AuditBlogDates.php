@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 final class AuditBlogDates
 {
     /**
-     * @param  list<array{line: int, locale: string, slug: string, timestamp: int|null}>  $rows
+     * @param  list<array{line: int, locale: string, slug: string, timestamp: int}>  $rows
      * @return list<array{line: int, result: string}>
      */
     public function handle(array $rows): array
@@ -43,7 +43,7 @@ final class AuditBlogDates
      *
      * @param  Collection<int, ArticleTranslation>|null  $matches
      */
-    private function result(?int $timestamp, ?Collection $matches): string
+    private function result(int $timestamp, ?Collection $matches): string
     {
         if ($matches === null || $matches->isEmpty()) {
             return 'missing';
@@ -59,10 +59,10 @@ final class AuditBlogDates
             return 'unpublished';
         }
 
-        if ($timestamp === null) {
+        if ($translation->published_at === null) {
             return 'no_date';
         }
 
-        return $translation->published_at?->getTimestamp() === $timestamp ? 'ok' : 'date_mismatch';
+        return $translation->published_at->getTimestamp() === $timestamp ? 'ok' : 'date_mismatch';
     }
 }

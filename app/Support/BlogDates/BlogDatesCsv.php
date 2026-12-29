@@ -19,7 +19,7 @@ final class BlogDatesCsv
     private const array COLUMNS = ['locale', 'slug', 'published_at'];
 
     /**
-     * @return array{rows: list<array{line: int, locale: string, slug: string, timestamp: int|null}>, errors: list<string>}
+     * @return array{rows: list<array{line: int, locale: string, slug: string, timestamp: int}>, errors: list<string>}
      */
     public static function load(string $path): array
     {
@@ -35,8 +35,10 @@ final class BlogDatesCsv
 
         $csv = CsvReader::read($path, self::COLUMNS, self::COLUMNS, self::MAX_ROWS);
 
+        // CsvReader messages can echo untrusted header names, so they are
+        // replaced by one fixed message.
         if ($csv['errors'] !== []) {
-            return ['rows' => [], 'errors' => $csv['errors']];
+            return self::failed('The CSV file must have the header locale,slug,published_at and 1–1000 well-formed records.');
         }
 
         $rows = [];
@@ -44,22 +46,24 @@ final class BlogDatesCsv
         $firstLineOf = [];
 
         foreach ($csv['rows'] as ['line' => $line, 'cells' => $cells]) {
-            if (trim($cells['locale']) === '' || trim($cells['slug']) === '') {
-                $errors[] = "Line {$line}: locale and slug are required.";
+            if (trim($cells['locale']) === '' || trim($cells['slug']) === '' || trim($cells['published_at']) === '') {
+                $errors[] = "Line {$line}: locale, slug and published_at are required.";
 
                 continue;
             }
 
-            $timestamp = null;
+            if (str_contains($cells['locale'], "\0") || str_contains($cells['slug'], "\0")) {
+                $errors[] = "Line {$line}: locale and slug must not contain NUL characters.";
 
-            if (trim($cells['published_at']) !== '') {
-                $timestamp = PublishedAtParser::toTimestamp($cells['published_at']);
+                continue;
+            }
 
-                if ($timestamp === null) {
-                    $errors[] = "Line {$line}: published_at must be an RFC 3339 date with seconds and a Z or ±HH:MM offset.";
+            $timestamp = PublishedAtParser::toTimestamp($cells['published_at']);
 
-                    continue;
-                }
+            if ($timestamp === null) {
+                $errors[] = "Line {$line}: published_at must be an RFC 3339 date with seconds and a Z or ±HH:MM offset.";
+
+                continue;
             }
 
             $key = $cells['locale']."\0".$cells['slug'];

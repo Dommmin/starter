@@ -5,7 +5,10 @@
 ## Decyzje
 
 - Podział: `App\Support\BlogDates\PublishedAtParser` (ścisły RFC 3339 do znacznika UTC), `BlogDatesCsv` (plik, limity, CsvReader, walidacja wierszy), komenda `audit:blog-dates`.
-- Pusta data w CSV jest dozwolona na wejściu i daje wynik `no_date`. Niepusta, ale błędna data jest błędem wejścia (kod 2).
+- Review #318, runda 1 (doprecyzowanie koordynatora): `published_at` jest wymagane w każdej linii CSV. Pusta, biała lub brakująca komórka oraz błędna data to błąd wejścia (kod 2, bez częściowego raportu). `no_date` oznacza opublikowane tłumaczenie z `published_at = NULL` w bazie; kolejność: `missing`, `ambiguous`, `unpublished`, `no_date`, `date_mismatch`, `ok`. Wcześniejsza decyzja „pusta data w CSV = `no_date`” była błędna i została zastąpiona.
+- `PublishedAtParser` liczy dni od epoki własnym algorytmem kalendarza gregoriańskiego zamiast `gmmktime`, który mapuje lata 0001–0100 na inne stulecia; test porównuje z `DateTimeImmutable`.
+- Błędy `CsvReader` nie są przekazywane dalej (mogą zawierać nieufne nazwy kolumn); w to miejsce jest jeden stały komunikat. `CsvReader` bez zmian.
+- NUL w `locale` lub `slug` to błąd wejścia (NUL jest separatorem klucza i psuje zapytania PostgreSQL).
 - Ścisły format: tylko `T` i `Z` wielkimi literami, sekundy 00–59 (bez sekundy przestępnej), przesunięcie `±HH:MM` do 23:59.
 - Klucz pary `locale` + `slug` jest porównywany dokładnie, bez trymowania i bez zmiany wielkości liter.
 - Błędy wejścia podają numer wiersza i rodzaj problemu, bez treści rekordów.

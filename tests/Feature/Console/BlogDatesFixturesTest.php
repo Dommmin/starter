@@ -49,7 +49,7 @@ test('mismatch.csv reports each kind of difference and exits with 1', function (
 
     expect(blogDatesFixtureRun('mismatch'))->toBe([
         1,
-        '{"checked":5,"different":4,"rows":[{"line":2,"result":"date_mismatch"},{"line":3,"result":"ok"},{"line":4,"result":"missing"},{"line":5,"result":"unpublished"},{"line":6,"result":"no_date"}]}',
+        '{"checked":5,"different":4,"rows":[{"line":2,"result":"date_mismatch"},{"line":3,"result":"ok"},{"line":4,"result":"missing"},{"line":5,"result":"unpublished"},{"line":6,"result":"date_mismatch"}]}',
     ]);
 });
 

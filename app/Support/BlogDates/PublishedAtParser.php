@@ -37,6 +37,22 @@ final class PublishedAtParser
             $offset = ($offsetHour * 3600 + $offsetMinute * 60) * ($sign === '-' ? -1 : 1);
         }
 
-        return gmmktime($hour, $minute, $second, $month, $day, $year) - $offset;
+        return self::daysFromCivil($year, $month, $day) * 86400 + $hour * 3600 + $minute * 60 + $second - $offset;
+    }
+
+    /**
+     * Days since 1970-01-01 in the proleptic Gregorian calendar. Unlike
+     * `gmmktime`, the year is never remapped (0001–0100 stay in the first
+     * century).
+     */
+    private static function daysFromCivil(int $year, int $month, int $day): int
+    {
+        $y = $month <= 2 ? $year - 1 : $year;
+        $era = intdiv($y, 400);
+        $yearOfEra = $y - $era * 400;
+        $dayOfYear = intdiv(153 * ($month + ($month > 2 ? -3 : 9)) + 2, 5) + $day - 1;
+        $dayOfEra = $yearOfEra * 365 + intdiv($yearOfEra, 4) - intdiv($yearOfEra, 100) + $dayOfYear;
+
+        return $era * 146097 + $dayOfEra - 719468;
     }
 }

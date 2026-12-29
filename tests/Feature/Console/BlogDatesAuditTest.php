@@ -82,28 +82,48 @@ test('translations of an article in the trash are skipped', function () {
 test('every result follows the order of the conditions', function () {
     blogDatesTranslation('pl', 'ok', '2026-07-01T08:00:00Z');
     blogDatesTranslation('pl', 'szkic', null, 'draft');
-    blogDatesTranslation('pl', 'szkic-bez-daty', null, 'draft');
-    blogDatesTranslation('pl', 'bez-daty', '2026-07-01T08:00:00Z');
     blogDatesTranslation('pl', 'inna', '2026-07-01T08:00:00Z');
-    $nullDate = blogDatesTranslation('pl', 'opublikowany-bez-daty', '2026-07-01T08:00:00Z');
-    $nullDate->forceFill(['published_at' => null])->save();
+    blogDatesTranslation('pl', 'opublikowany-bez-daty', '2026-07-01T08:00:00Z')->forceFill(['published_at' => null])->save();
 
     $result = blogDatesAudit([
         'pl,brak,2026-07-01T08:00:00Z',
         'pl,ok,2026-07-01T08:00:00Z',
         'pl,szkic,2026-07-01T09:00:00Z',
-        'pl,szkic-bez-daty,',
-        'pl,bez-daty,',
-        'pl,inna,2026-07-01T08:00:01Z',
         'pl,opublikowany-bez-daty,2026-07-01T08:00:00Z',
+        'pl,inna,2026-07-01T08:00:01Z',
     ]);
 
     expect($result['code'])->toBe(1)
-        ->and($result['report']['checked'])->toBe(7)
-        ->and($result['report']['different'])->toBe(6)
+        ->and($result['report']['checked'])->toBe(5)
+        ->and($result['report']['different'])->toBe(4)
         ->and(array_column($result['report']['rows'], 'result'))
-        ->toBe(['missing', 'ok', 'unpublished', 'unpublished', 'no_date', 'date_mismatch', 'date_mismatch'])
-        ->and(array_column($result['report']['rows'], 'line'))->toBe([2, 3, 4, 5, 6, 7, 8]);
+        ->toBe(['missing', 'ok', 'unpublished', 'no_date', 'date_mismatch'])
+        ->and(array_column($result['report']['rows'], 'line'))->toBe([2, 3, 4, 5, 6]);
+});
+
+test('a published translation without a stored date is no_date, not a mismatch', function () {
+    blogDatesTranslation('pl', 'bez-daty', '2026-07-01T08:00:00Z')->forceFill(['published_at' => null])->save();
+
+    $result = blogDatesAudit(['pl,bez-daty,1970-01-01T00:00:00Z']);
+
+    expect($result['code'])->toBe(1)
+        ->and($result['report']['rows'])->toBe([['line' => 2, 'result' => 'no_date']]);
+});
+
+test('an ambiguous key wins over the other conditions', function () {
+    Schema::table('article_translations', fn ($table) => $table->dropUnique(['locale', 'slug']));
+    blogDatesTranslation('pl', 'dubel', null, 'draft');
+    blogDatesTranslation('pl', 'dubel', '2026-07-01T08:00:00Z');
+
+    expect(blogDatesAudit(['pl,dubel,2026-07-01T09:00:00Z'])['report']['rows'])->toBe([['line' => 2, 'result' => 'ambiguous']]);
+});
+
+test('a row without a date makes the whole audit an input error', function () {
+    blogDatesTranslation('pl', 'ok', '2026-07-01T08:00:00Z');
+
+    $code = Artisan::call('audit:blog-dates', ['file' => blogDatesAuditFile(['pl,ok,2026-07-01T08:00:00Z', 'pl,ok2,']), '--json' => true]);
+
+    expect($code)->toBe(2)->and(Artisan::output())->not->toContain('checked');
 });
 
 test('several matches for one key are ambiguous', function () {

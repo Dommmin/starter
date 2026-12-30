@@ -27,6 +27,6 @@
 ## Sesja zdalna (Claude Code): blokada środowiska
 
 - Ta sesja nie zaimplementowała żadnego etapu i nie uruchomiła ani nie zweryfikowała kodu z gałęzi.
-- `make setup` kończy się na `docker compose build app`: `apt-get update` w buildzie nie rozwiązuje `deb.debian.org` (host spoza allowlisty sieci sesji). Bez obrazu nie działają `make test`, Pint, PHPStan ani `make check`. PHP na hoście nie uruchamiano.
+- `make setup` kończy się na `docker compose build app`: `apt-get update` w buildzie nie rozwiązuje `deb.debian.org`. Po dopuszczeniu hosta w sieci środowiska proxy go przepuszcza (HTTP 200 z hosta), ale build nadal zawodzi. Przyczyna: `dockerd` w sandboxie nie ma NAT (błędy nftables przy starcie), więc kontenery nie mają żadnego wyjścia w sieć, a proxy sesji nasłuchuje tylko na loopbacku hosta. Dotyczy to też `composer install` i `npm ci` w kontenerach (`make deps`). Bez obrazu nie działają `make test`, Pint, PHPStan ani `make check`. PHP na hoście nie uruchamiano.
 - Hook `guard-bash` blokuje edycję lokalnego pliku środowiskowego; izolację (`COMPOSE_PROJECT_NAME=starter-blog-dates`, porty 18311/15311/18031) przekazano zmiennymi powłoki. Hooka nie obchodzono.
-- Odblokowanie: dopuścić `deb.debian.org`, `security.debian.org` i `pecl.php.net` albo dostarczyć gotowy obraz `starter-blog-dates-runtime`.
+- Odblokowanie: środowisko z Dockerem z działającym wyjściem sieciowym kontenerów (lokalnie lub CI); samo allowlistowanie hostów nie wystarcza. Zmiana `compose.yaml` lub Dockerfile (host networking, proxy) wymaga decyzji właściciela i nie była robiona.

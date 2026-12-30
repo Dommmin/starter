@@ -19,10 +19,10 @@ Sprawdź `docker compose --profile mysql config --quiet` oraz dostępność port
 
 ## Etapy
 
-- [ ] Przygotuj testy CSV, błędnej daty, duplikatu i różnych przesunięć. Dodaj walidację wejścia i komendę z pomocą CLI.
-- [ ] Porównaj ArticleTranslation z aktywnym Article. Przetestuj wszystkie wyniki, dwa języki tego samego sluga, kosz i zaplanowaną publikację.
-- [ ] Sprawdź w Pest powtórzenie raportu przy zamrożonym czasie, brak zmian w bazie oraz liczbę zapytań dla 100 tłumaczeń.
-- [ ] Dodaj syntetyczne CSV valid.csv, mismatch.csv i invalid.csv w tests/Fixtures/BlogDates/ oraz opisz pasujące dane w teście. Uruchom odbiór i podaj wyniki, SHA i ryzyka.
+- [x] Przygotuj testy CSV, błędnej daty, duplikatu i różnych przesunięć. Dodaj walidację wejścia i komendę z pomocą CLI.
+- [x] Porównaj ArticleTranslation z aktywnym Article. Przetestuj wszystkie wyniki, dwa języki tego samego sluga, kosz i zaplanowaną publikację.
+- [x] Sprawdź w Pest powtórzenie raportu przy zamrożonym czasie, brak zmian w bazie oraz liczbę zapytań dla 100 tłumaczeń.
+- [x] Dodaj syntetyczne CSV valid.csv, mismatch.csv i invalid.csv w tests/Fixtures/BlogDates/ oraz opisz pasujące dane w teście. Uruchom odbiór i podaj wyniki, SHA i ryzyka.
 
 ## Po każdym etapie
 
@@ -38,9 +38,9 @@ Ukończ cały zaakceptowany plan bez pytań między etapami. Nie osłabiaj test�
 
 ## Odbiór
 
-- [ ] Na izolowanej bazie syntetycznej przygotuj dane zgodne z testem. Wykonaj poniższe polecenia osobno. Oczekuj odpowiednio kodów 0, 1 i 2 z Artisan. GNU Make może zamienić kody błędów na 2, więc potwierdź dokładne kody w Pest.
-- [ ] Porównaj wynik z każdym kryterium specyfikacji. Uruchom `make check`. Odnotuj niewykonane kontrole.
-- [ ] Po ostatnim pushu przygotuj draft PR do develop. Codex sprawdzi poprawność, testy, OWASP i wydajność. Poprawki wracają do tej samej sesji, maksymalnie dwie rundy. Pozostałe uwagi trafią do raportu. Bez merge i deployu.
+- [x] Na izolowanej bazie syntetycznej przygotuj dane zgodne z testem. Wykonaj poniższe polecenia osobno. Oczekuj odpowiednio kodów 0, 1 i 2 z Artisan. GNU Make może zamienić kody błędów na 2, więc potwierdź dokładne kody w Pest. Wynik: dane przygotował koordynator na MySQL `starter_blog_dates`; `valid.csv` 0 (3/3 ok), `mismatch.csv` 1 (4 różnice z 5), `invalid.csv` 2. Powtórzone bez nowego seedowania po poprawce parsera: te same wyniki JSON; Make pokazał dla `mismatch.csv` kod 2 (zamiana 1 na 2), a wewnętrzny kod 1 widać w „Error 1”.
+- [x] Porównaj wynik z każdym kryterium specyfikacji. Uruchom `make check`. Odnotuj niewykonane kontrole. Wynik: `make check` zielony, 4023 testy Pest (49651 asercji); `BlogDates` 68 testów; PHPStan, `lint:check`, Pint, `git diff --check` czyste. Niewykonane: Pint z `--dirty` (brak gita w kontenerze), uruchomiony na jawnych plikach.
+- [x] Po ostatnim pushu przygotuj draft PR do develop. Codex sprawdzi poprawność, testy, OWASP i wydajność. Poprawki wracają do tej samej sesji, maksymalnie dwie rundy. Pozostałe uwagi trafią do raportu. Bez merge i deployu.
 
 ```sh
 make artisan ARGS='audit:blog-dates tests/Fixtures/BlogDates/valid.csv --json'

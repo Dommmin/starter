@@ -39,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.5'
           tools: composer:v2
@@ -136,7 +136,7 @@ jobs:
           test "$(jq -r .revision .release/manifest.json)" = "$GITHUB_SHA"
           test "$(jq -r .artifact_sha256 .release/manifest.json)" = "$(cut -d ' ' -f 1 .release/starter.tar.gz.sha256)"
       - name: Setup PHP and Deployer
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.5'
           tools: composer:v2

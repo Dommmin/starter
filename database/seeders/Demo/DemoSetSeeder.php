@@ -60,6 +60,21 @@ abstract class DemoSetSeeder extends Seeder
         return in_array($default, $this->locales(), true) ? $default : $this->locales()[0];
     }
 
+    /** Link to the offer (config('demo.offer_url')) that names the set, or null without an address. */
+    protected function offerUrl(string $set): ?string
+    {
+        $address = config('demo.offer_url');
+
+        if (! is_string($address) || $address === '') {
+            return null;
+        }
+
+        return $address.(str_contains($address, '?') ? '&' : '?').http_build_query([
+            'utm_source' => 'demo',
+            'utm_campaign' => $set,
+        ]);
+    }
+
     /** Create the images of the set with their variants at once. */
     protected function seedImages(string $set): void
     {

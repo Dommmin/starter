@@ -40,6 +40,11 @@ function demoSetSeeder(): DemoSetSeeder
         {
             return $this->service($position, $versions);
         }
+
+        public function offer(string $set): ?string
+        {
+            return $this->offerUrl($set);
+        }
     };
 }
 
@@ -134,4 +139,15 @@ test('a service keeps its rich text body in the record and in the translation', 
 })->with([
     'default English' => ['en', 'check-up', 'przeglad'],
     'default Polish' => ['pl', 'przeglad', 'check-up'],
+]);
+
+test('the offer link names the set it was opened from and is absent without an address', function (?string $address, ?string $expected) {
+    config(['demo.offer_url' => $address]);
+
+    expect(demoSetSeeder()->offer('lexora'))->toBe($expected);
+})->with([
+    'plain address' => ['https://example.com/contact', 'https://example.com/contact?utm_source=demo&utm_campaign=lexora'],
+    'address with a query' => ['https://example.com/contact?lang=pl', 'https://example.com/contact?lang=pl&utm_source=demo&utm_campaign=lexora'],
+    'not set' => [null, null],
+    'left empty in .env' => ['', null],
 ]);

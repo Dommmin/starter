@@ -75,6 +75,8 @@ class AiConfigurationTest(unittest.TestCase):
         self.assertNotIn("--max-parents=0", pushed)
         self.assertIn("First push of this branch", pushed)
         self.assertIn('printf \'%s\\n\' "$COMMIT_MESSAGE" | npx commitlint --verbose', ci)
+        # A pull request validates every commit before it reaches the branch.
+        self.assertIn('npx commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose', ci)
         self.assertIn('composer audit --locked --no-dev --format=plain', ci)
         self.assertIn('npm audit --omit=dev --audit-level=high', ci)
         self.assertIn('gitleaks/gitleaks-action@', ci)

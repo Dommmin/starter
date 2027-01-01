@@ -39,6 +39,14 @@ jobs:
         env:
           COMMIT_MESSAGE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$COMMIT_MESSAGE" | npx commitlint --verbose
+      # A merge commit keeps every commit of the branch, and the push check
+      # on the target branch validates them only after the merge.
+      - name: Validate pull request commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
       - name: Validate pushed commits
         if: github.event_name == 'push'
         env:

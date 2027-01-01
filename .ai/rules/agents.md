@@ -18,7 +18,7 @@ Glob: `.agents/**`, `.claude/**`, `.codex/**`, `AGENTS.md`, `CLAUDE.md`, `tests/
 
 - Nie commituj, nie pushuj, nie merge'uj ani nie zatwierdzaj pracy bez jawnego polecenia człowieka.
 - Nie wykonuj tych operacji na `main` ani `develop`.
-- Domyślnie push wykonuje człowiek. Wyjątek dla pierwszego MVP określa wyłącznie AGENTS.md w sekcji „Push podczas pierwszego MVP”.
+- Push pozostaje ręczną operacją człowieka.
 - Nie merge'uj do chronionego brancha, nie zatwierdzaj własnej pracy, nie deployuj i nie rollbackuj produkcji.
 - Nie przekazuj sekretów, PII ani prywatnych logów do delegatów lub narzędzi zewnętrznych.
 - Nie obchodź testów, review, approval ani zabezpieczeń platformy.

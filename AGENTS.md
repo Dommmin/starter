@@ -107,17 +107,8 @@ stash/reset ani przepisywania historii. Commity i tytuły PR: Conventional Commi
 Nie omijaj kontroli przez `--no-verify`, `LEFTHOOK=0`, zmienne skip/exclude, zmianę
 `core.hooksPath`, usunięcie hooków lub osłabienie CI/skanerów/progów. Po błędzie napraw przyczynę i
 uruchom kontrolę ponownie. Agent nie commituje, nie pushuje, nie scala ani nie zatwierdza pracy bez
-jawnego polecenia i nigdy na `main` ani `develop`. Przed zgłoszeniem sukcesu sprawdź SHA, staged diff i status.
-
-### Push podczas pierwszego MVP
-
-Push pozostaje ręczną operacją człowieka z jednym wyjątkiem. Podczas tworzenia pierwszego MVP
-właściciel może jawnie zlecić Codexowi lub Claude Code zwykły push własnej gałęzi `feature/*`
-do gałęzi o tej samej nazwie na `origin`. Zgoda na zaakceptowany plan obejmuje pierwszy push
-specyfikacji i planu oraz kolejne pushe po udanych kontrolach etapów i poprawkach z review.
-Przed pushem sprawdź gałąź, docelowe repo i zakres commitów. Bez force push, usuwania gałęzi,
-tagów, merge ani deployu. Wyjątek wygasa po zakończeniu pierwszego MVP lub cofnięciu zgody.
-Jeśli status MVP jest niejasny, push wykonuje człowiek.
+jawnego polecenia i nigdy na `main` ani `develop`. Push pozostaje ręczną operacją człowieka. Przed
+zgłoszeniem sukcesu sprawdź SHA, staged diff i status.
 
 ## Laravel, Inertia i narzędzia
 

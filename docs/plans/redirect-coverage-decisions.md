@@ -32,3 +32,7 @@ Wykonał koordynator w bazie `starter_redirect_coverage` na commicie `570498ec` 
 - `invalid.csv`: kod 2, komunikat o `status_code`, bez raportu.
 
 Dane odbioru pozostają w bazie; nic nie jest usuwane.
+
+## 2027-01-01: wyjątek dla pushu usunięty
+
+Decyzją właściciela wyjątek „Push podczas pierwszego MVP” nie trafia do `develop`. Push pozostaje ręczną operacją człowieka. Zapisy o wyjątku w planie tej funkcji są historyczne.

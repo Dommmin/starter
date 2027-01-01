@@ -2721,6 +2721,12 @@ declare namespace App {
         export type PricingLayout = 'cards' | 'list';
         export type PublicationStatus = 'draft' | 'published';
         export type ReactionTarget = 'article' | 'comment';
+        export type RedirectCoverageResult =
+            | 'missing'
+            | 'activity_mismatch'
+            | 'status_mismatch'
+            | 'target_mismatch'
+            | 'ok';
         export type RedirectStatus = 301 | 302;
         export type RoleReadOnlyReason =
             | 'built_in'

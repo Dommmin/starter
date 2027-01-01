@@ -463,6 +463,8 @@ return [
         'content.items.*.description' => 'description',
         'content.items.*.author' => 'author',
         'content.items.*.role' => 'role',
+        'content.items.*.label' => 'label',
+        'content.items.*.text' => 'text',
         'content.items.*.quote' => 'quote',
         'content.items.*.category' => 'category',
         'content.items.*.imageId' => 'image',

@@ -141,3 +141,4 @@ export * from './theme-choice-group';
 export * from './theme-switcher';
 export * from './tooltip';
 export * from './turnstile-field';
+export * from './view-switcher';

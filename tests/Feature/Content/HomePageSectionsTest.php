@@ -493,5 +493,5 @@ test('a services section without published services is left off the page', funct
 test('a new site lists the offer before the questions and ends with the way to get in touch', function () {
     $order = array_map(fn (HomeSectionType $type): string => $type->value, HomeSectionType::cases());
 
-    expect($order)->toBe(['hero', 'services', 'features', 'portfolio', 'team', 'pricing', 'testimonials', 'latest_articles', 'faq', 'contact', 'cta']);
+    expect($order)->toBe(['hero', 'services', 'features', 'portfolio', 'team', 'pricing', 'testimonials', 'latest_articles', 'faq', 'contact', 'cta', 'switcher']);
 });

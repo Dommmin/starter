@@ -11,6 +11,7 @@ use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\PricingPlanData;
 use App\Data\Home\ServicesContentData;
+use App\Data\Home\SwitcherContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TeamMemberData;
 use App\Data\Home\TestimonialsContentData;
@@ -167,6 +168,18 @@ final class HomeSectionContentRules
                 'content.title' => $this->text(120),
                 'content.description' => $this->text(500),
                 'content.limit' => ['nullable', 'integer', 'min:1', 'max:'.ServicesContentData::MAX_LIMIT],
+            ],
+            HomeSectionType::Switcher => [
+                'content' => ['required', 'array:title,description,items'],
+                'content.title' => $this->text(120),
+                'content.description' => $this->text(500),
+                'content.items' => ['present', 'array', 'list', 'max:'.SwitcherContentData::MAX_ITEMS],
+                'content.items.*' => ['required', 'array:label,title,text,imageId,action'],
+                'content.items.*.label' => $this->text(40, required: true),
+                'content.items.*.title' => $this->text(120, required: true),
+                'content.items.*.text' => $this->text(600, required: true),
+                'content.items.*.imageId' => $this->image(),
+                ...$this->action('content.items.*.action', $locale),
             ],
             HomeSectionType::Contact => [
                 'content' => ['required', 'array:title,description,formKey,showSteps,steps,showDetails'],

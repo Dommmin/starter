@@ -55,6 +55,7 @@ final class SaveHomeSectionDraftTool implements Tool
         'team' => ['title', 'description', 'items.*.name', 'items.*.role', 'items.*.bio'],
         'pricing' => ['title', 'description', 'note', 'items.*.name', 'items.*.period', 'items.*.description'],
         'services' => ['title', 'description'],
+        'switcher' => ['title', 'description', 'items.*.label', 'items.*.title', 'items.*.text'],
         'contact' => ['title', 'description'],
     ];
 
@@ -68,6 +69,7 @@ final class SaveHomeSectionDraftTool implements Tool
         'features' => ['title' => null, 'description' => null, 'icon' => null],
         'portfolio' => ['title' => null, 'category' => null, 'description' => null, 'imageId' => null, 'url' => null],
         'team' => ['name' => null, 'role' => null, 'bio' => null, 'photoId' => null, 'skills' => []],
+        'switcher' => ['label' => null, 'title' => null, 'text' => null, 'imageId' => null, 'action' => null],
         'pricing' => [
             'name' => null, 'priceMinor' => null, 'currency' => 'PLN', 'priceFrom' => false, 'period' => null,
             'description' => null, 'features' => [], 'highlighted' => false, 'action' => null, 'serviceId' => null,
@@ -136,8 +138,8 @@ final class SaveHomeSectionDraftTool implements Tool
     {
         return 'Saves the text fields of one home page section, given its id and the new texts as a JSON object. '
             .'A section that is switched on is refused: hide it first or edit it by hand. '
-            .'To add items to the list of a features, team, portfolio or pricing section, give the whole list: {"items":[{...},{...}]}. '
-            .'Item fields: features title, description; team name, role, bio; portfolio title, category, description; pricing name, period, description. '
+            .'To add items to the list of a features, team, portfolio, pricing or switcher section, give the whole list: {"items":[{...},{...}]}. '
+            .'Item fields: features title, description; team name, role, bio; portfolio title, category, description; pricing name, period, description; switcher label, title, text. '
             .'Hero and cta buttons: {"primaryAction":{"label":"...","target":"contact|services|articles|projects"}}.';
     }
 

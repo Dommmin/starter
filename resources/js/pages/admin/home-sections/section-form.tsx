@@ -34,6 +34,7 @@ import {
     MAX_PRICE_ROWS,
     MAX_PROJECTS,
     MAX_TESTIMONIALS,
+    MAX_VIEWS,
     NONE,
     PRICE_EXACT,
     PRICE_FROM,
@@ -45,6 +46,7 @@ import {
 
 type EditorProps = App.Data.Admin.HomeSections.HomeSectionEditorData;
 type Field = ResourceFormField<SectionFormValues>;
+type RepeaterItemFields = Extract<Field, { type: 'repeater' }>['itemFields'];
 
 const ICONS: App.Enums.HomeIcon[] = [
     'palette',
@@ -188,6 +190,41 @@ export function SectionForm({
                 : []),
         ];
     };
+
+    /** The optional button of a repeated item (pricing plan, switcher view). */
+    const itemActionFields: RepeaterItemFields = [
+        {
+            type: 'select',
+            name: 'actionTarget',
+            label: t('admin.homeSections.fields.planActionTarget'),
+            options: [
+                {
+                    value: NONE,
+                    label: t('admin.homeSections.fields.targetNone'),
+                },
+                ...linkTargets.map((value) => ({
+                    value,
+                    label: t(`admin.homeSections.targets.${value}`),
+                })),
+            ],
+        },
+        {
+            type: 'text',
+            name: 'actionLabel',
+            label: t('admin.homeSections.fields.planActionLabel'),
+        },
+        {
+            type: 'select',
+            name: 'actionPageId',
+            label: t('admin.homeSections.fields.planActionPage'),
+            hint: t('admin.homeSections.fields.planActionPageHint'),
+            placeholder: t('admin.homeSections.fields.pagePlaceholder'),
+            options: pages.map((page) => ({
+                value: String(page.id),
+                label: page.title,
+            })),
+        },
+    ];
 
     const imageLabels: ImagePickerFieldLabels = {
         choose: t('admin.homeSections.image.choose'),
@@ -538,6 +575,62 @@ export function SectionForm({
                         ],
                     },
                 ];
+            case 'switcher':
+                return [
+                    text('title'),
+                    description,
+                    {
+                        type: 'repeater',
+                        name: 'items',
+                        label: t('admin.homeSections.fields.views'),
+                        maxItems: MAX_VIEWS,
+                        newItem: () => ({
+                            imageId: '',
+                            label: '',
+                            title: '',
+                            text: '',
+                            actionTarget: NONE,
+                            actionLabel: '',
+                            actionPageId: '',
+                        }),
+                        labels: {
+                            add: t('admin.homeSections.fields.viewAdd'),
+                            item: (position) =>
+                                t('admin.homeSections.fields.viewItem', {
+                                    position,
+                                }),
+                        },
+                        itemFields: [
+                            {
+                                type: 'text',
+                                name: 'label',
+                                label: t('admin.homeSections.fields.viewLabel'),
+                                required: true,
+                            },
+                            {
+                                type: 'text',
+                                name: 'title',
+                                label: t('admin.homeSections.fields.title'),
+                                required: true,
+                            },
+                            {
+                                type: 'textarea',
+                                name: 'text',
+                                label: t('admin.homeSections.fields.viewText'),
+                                rows: 3,
+                                required: true,
+                            },
+                            {
+                                type: 'image',
+                                name: 'imageId',
+                                label: t('admin.homeSections.fields.photo'),
+                                picker,
+                                labels: imageLabels,
+                            },
+                            ...itemActionFields,
+                        ],
+                    },
+                ];
             case 'team':
                 return [
                     text('title'),
@@ -735,51 +828,7 @@ export function SectionForm({
                                     },
                                 ],
                             },
-                            {
-                                type: 'select',
-                                name: 'actionTarget',
-                                label: t(
-                                    'admin.homeSections.fields.planActionTarget',
-                                ),
-                                options: [
-                                    {
-                                        value: NONE,
-                                        label: t(
-                                            'admin.homeSections.fields.targetNone',
-                                        ),
-                                    },
-                                    ...linkTargets.map((value) => ({
-                                        value,
-                                        label: t(
-                                            `admin.homeSections.targets.${value}`,
-                                        ),
-                                    })),
-                                ],
-                            },
-                            {
-                                type: 'text',
-                                name: 'actionLabel',
-                                label: t(
-                                    'admin.homeSections.fields.planActionLabel',
-                                ),
-                            },
-                            {
-                                type: 'select',
-                                name: 'actionPageId',
-                                label: t(
-                                    'admin.homeSections.fields.planActionPage',
-                                ),
-                                hint: t(
-                                    'admin.homeSections.fields.planActionPageHint',
-                                ),
-                                placeholder: t(
-                                    'admin.homeSections.fields.pagePlaceholder',
-                                ),
-                                options: pages.map((page) => ({
-                                    value: String(page.id),
-                                    label: page.title,
-                                })),
-                            },
+                            ...itemActionFields,
                             {
                                 type: 'select',
                                 name: 'serviceId',

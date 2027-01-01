@@ -17,6 +17,7 @@ export const MAX_HERO_STATS = 4;
 export const MAX_TESTIMONIAL_STATS = 4;
 export const MAX_PROJECTS = 12;
 export const MAX_MEMBERS = 8;
+export const MAX_VIEWS = 6;
 export const MAX_PLANS = 4;
 export const MAX_PRICE_ROWS = 12;
 
@@ -104,6 +105,18 @@ function actionValues(
               secondaryTarget: target,
               secondaryPageId: pageId,
           };
+}
+
+/** The button of a repeated item as its flat `action*` fields. */
+function itemActionValues(action: Action | null) {
+    return {
+        actionTarget: action?.target ?? NONE,
+        actionLabel: action?.label ?? '',
+        actionPageId:
+            action?.pageId === null || action?.pageId === undefined
+                ? ''
+                : String(action.pageId),
+    };
 }
 
 export function toFormValues(section: Section): SectionFormValues {
@@ -214,6 +227,19 @@ export function toFormValues(section: Section): SectionFormValues {
                     skills: member.skills.join(', '),
                 })),
             };
+        case 'switcher':
+            return {
+                ...blank,
+                title: section.content.title ?? '',
+                description: section.content.description ?? '',
+                items: section.content.items.map((view) => ({
+                    imageId: view.imageId === null ? '' : String(view.imageId),
+                    label: view.label,
+                    title: view.title,
+                    text: view.text,
+                    ...itemActionValues(view.action),
+                })),
+            };
         case 'pricing':
             return {
                 ...blank,
@@ -232,13 +258,7 @@ export function toFormValues(section: Section): SectionFormValues {
                     highlighted: plan.highlighted
                         ? HIGHLIGHT_YES
                         : HIGHLIGHT_NO,
-                    actionTarget: plan.action?.target ?? NONE,
-                    actionLabel: plan.action?.label ?? '',
-                    actionPageId:
-                        plan.action?.pageId === null ||
-                        plan.action?.pageId === undefined
-                            ? ''
-                            : String(plan.action.pageId),
+                    ...itemActionValues(plan.action),
                     serviceId:
                         plan.serviceId === null ? NONE : String(plan.serviceId),
                 })),
@@ -313,6 +333,22 @@ function toAction(
         target,
         pageId: target === 'page' ? intOrNull(values[`${prefix}PageId`]) : null,
     };
+}
+
+/** The button of a repeated item from its flat `action*` fields. */
+function toItemAction(
+    item: ResourceFormRepeaterItem,
+): Record<string, string | number | null> | null {
+    const target = item.actionTarget ?? NONE;
+
+    return target === NONE
+        ? null
+        : {
+              label: item.actionLabel ?? '',
+              target,
+              pageId:
+                  target === 'page' ? intOrNull(item.actionPageId ?? '') : null,
+          };
 }
 
 /**
@@ -414,43 +450,39 @@ export function toContent(
                     skills: toList(member.skills ?? ''),
                 })),
             };
+        case 'switcher':
+            return {
+                title: orNull(values.title),
+                description: orNull(values.description),
+                items: values.items.map((view) => ({
+                    label: view.label ?? '',
+                    title: view.title ?? '',
+                    text: view.text ?? '',
+                    imageId: intOrNull(view.imageId ?? ''),
+                    action: toItemAction(view),
+                })),
+            };
         case 'pricing':
             return {
                 title: orNull(values.title),
                 description: orNull(values.description),
                 note: orNull(values.note),
                 layout: values.layout,
-                items: values.items.map((plan) => {
-                    const target = plan.actionTarget ?? NONE;
-
-                    return {
-                        name: plan.name ?? '',
-                        priceMinor: toPriceMinor(plan.price ?? ''),
-                        currency: plan.currency ?? '',
-                        priceFrom: plan.priceMode === PRICE_FROM,
-                        period: orNull(plan.period ?? ''),
-                        description: orNull(plan.description ?? ''),
-                        features: toList(plan.features ?? '', /\n/),
-                        highlighted: plan.highlighted === HIGHLIGHT_YES,
-                        serviceId:
-                            (plan.serviceId ?? NONE) === NONE
-                                ? null
-                                : intOrNull(plan.serviceId),
-                        action:
-                            target === NONE
-                                ? null
-                                : {
-                                      label: plan.actionLabel ?? '',
-                                      target,
-                                      pageId:
-                                          target === 'page'
-                                              ? intOrNull(
-                                                    plan.actionPageId ?? '',
-                                                )
-                                              : null,
-                                  },
-                    };
-                }),
+                items: values.items.map((plan) => ({
+                    name: plan.name ?? '',
+                    priceMinor: toPriceMinor(plan.price ?? ''),
+                    currency: plan.currency ?? '',
+                    priceFrom: plan.priceMode === PRICE_FROM,
+                    period: orNull(plan.period ?? ''),
+                    description: orNull(plan.description ?? ''),
+                    features: toList(plan.features ?? '', /\n/),
+                    highlighted: plan.highlighted === HIGHLIGHT_YES,
+                    serviceId:
+                        (plan.serviceId ?? NONE) === NONE
+                            ? null
+                            : intOrNull(plan.serviceId),
+                    action: toItemAction(plan),
+                })),
             };
     }
 }

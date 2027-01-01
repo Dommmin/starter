@@ -14,6 +14,7 @@ use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\ServicesContentData;
+use App\Data\Home\SwitcherContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialItemData;
 use App\Data\Home\TestimonialsContentData;
@@ -58,12 +59,12 @@ class HomeSectionSeeder extends Seeder
      */
     public const array LOCAL_LAYOUT = [
         'en' => [
-            'order' => [HomeSectionType::Hero, HomeSectionType::LatestArticles, HomeSectionType::Features, HomeSectionType::Testimonials, HomeSectionType::Faq, HomeSectionType::Contact, HomeSectionType::Cta, HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services],
-            'disabled' => [HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services],
+            'order' => [HomeSectionType::Hero, HomeSectionType::LatestArticles, HomeSectionType::Features, HomeSectionType::Testimonials, HomeSectionType::Faq, HomeSectionType::Contact, HomeSectionType::Cta, HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services, HomeSectionType::Switcher],
+            'disabled' => [HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services, HomeSectionType::Switcher],
         ],
         'de' => [
-            'order' => [HomeSectionType::Hero, HomeSectionType::Features, HomeSectionType::Contact, HomeSectionType::Cta, HomeSectionType::Faq, HomeSectionType::Testimonials, HomeSectionType::LatestArticles, HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services],
-            'disabled' => [HomeSectionType::Faq, HomeSectionType::Testimonials, HomeSectionType::LatestArticles, HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services],
+            'order' => [HomeSectionType::Hero, HomeSectionType::Features, HomeSectionType::Contact, HomeSectionType::Cta, HomeSectionType::Faq, HomeSectionType::Testimonials, HomeSectionType::LatestArticles, HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services, HomeSectionType::Switcher],
+            'disabled' => [HomeSectionType::Faq, HomeSectionType::Testimonials, HomeSectionType::LatestArticles, HomeSectionType::Portfolio, HomeSectionType::Team, HomeSectionType::Pricing, HomeSectionType::Services, HomeSectionType::Switcher],
         ],
     ];
 
@@ -264,6 +265,7 @@ class HomeSectionSeeder extends Seeder
             HomeSectionType::Team => new TeamContentData,
             HomeSectionType::Pricing => new PricingContentData,
             HomeSectionType::Services => new ServicesContentData,
+            HomeSectionType::Switcher => new SwitcherContentData,
         };
     }
 

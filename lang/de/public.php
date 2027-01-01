@@ -259,6 +259,7 @@ return [
             'contact' => 'Sprechen wir',
             'faq' => 'Fragen',
         ],
+        'switcherLabel' => 'Ansicht wählen',
         'seePricing' => 'Preise ansehen',
         'contactDetailsTitle' => 'Kontakt',
         'contactEmail' => 'E-Mail',

@@ -259,6 +259,7 @@ return [
             'contact' => 'Let’s talk',
             'faq' => 'Questions',
         ],
+        'switcherLabel' => 'Choose a view',
         'seePricing' => 'See pricing',
         'contactDetailsTitle' => 'Contact',
         'contactEmail' => 'Email',

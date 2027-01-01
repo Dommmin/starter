@@ -801,6 +801,55 @@ describe('HomeSections', () => {
         expect(section?.textContent).toContain('E-commerce');
     });
 
+    it('renders switcher views with the first one chosen', async () => {
+        const view = { image: null, imageAlt: '', action: null };
+        const container = await render([
+            {
+                id: 20,
+                type: 'switcher',
+                anchor: 'switcher',
+                content: {
+                    title: 'Rooms',
+                    description: null,
+                    items: [
+                        {
+                            ...view,
+                            label: 'Living',
+                            title: 'Living room',
+                            text: 'South facing.',
+                            action: { label: 'Ask us', url: '#contact' },
+                        },
+                        {
+                            ...view,
+                            label: 'Bath',
+                            title: 'Bathroom',
+                            text: 'Stone and oak.',
+                        },
+                    ],
+                },
+            },
+        ]);
+
+        const section = container.querySelector('#switcher');
+        expect(section?.querySelector('legend')?.textContent).toBe('Rooms');
+        expect(
+            [...(section?.querySelectorAll('h3') ?? [])].map(
+                (heading) => heading.textContent,
+            ),
+        ).toEqual(['Living room', 'Bathroom']);
+        expect(section?.querySelector('a')?.getAttribute('href')).toBe(
+            '#contact',
+        );
+
+        const radios = [
+            ...(section?.querySelectorAll<HTMLInputElement>(
+                'input[type="radio"]',
+            ) ?? []),
+        ];
+        await act(async () => radios[1].click());
+        expect(radios.map((radio) => radio.checked)).toEqual([false, true]);
+    });
+
     it('renders team members with a square photo, role and skills', async () => {
         const container = await render([
             {

@@ -16,6 +16,8 @@ export type DemoJourney = {
      */
     readonly project?: string;
     readonly projectPath?: string;
+    /** Name of the contact link on the service page, when the theme changes it. */
+    readonly contactLabel?: string;
     readonly submitLabel?: string;
     readonly pricing?: {
         path: string;

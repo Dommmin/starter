@@ -24,7 +24,6 @@ Bez merge chronionego brancha, produkcji i samodzielnego zatwierdzania pracy.
 Przed stagingiem sprawdź `git status --short`, `git diff` i `git diff --cached`.
 Nie dotykaj cudzych lub nieznanych zmian staged. Stosuj Conventional Commits i
 nie używaj `--no-verify`, `LEFTHOOK=0`, skip/exclude ani obejść hooków/CI.
-Commit i push wykonuj wyłącznie po jawnym poleceniu użytkownika.
-Wyjątek dla pierwszego MVP określa wyłącznie AGENTS.md w sekcji „Push podczas pierwszego MVP”.
-Po commicie sprawdź SHA, zawartość commita i status, a w raporcie
+Commit i push wykonuj wyłącznie po jawnym poleceniu użytkownika; push pozostaje
+ręczny. Po commicie sprawdź SHA, zawartość commita i status, a w raporcie
 rozróżnij kontrole wykonane od niewykonanych.

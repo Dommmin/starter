@@ -352,9 +352,6 @@ class AiConfigurationTest(unittest.TestCase):
         for rule in ("make artisan ARGS=", "--no-verify", ".ai/rules/index.md", "maks. 2 minuty",
                      "pint -- --dirty", "nigdy na `main` ani `develop`", "Push pozostaje ręczną operacją"):
             self.assertIn(rule, agents)
-        for rule in ("własnej gałęzi `feature/*`", "o tej samej nazwie na `origin`",
-                     "Bez force push", "Wyjątek wygasa po zakończeniu pierwszego MVP"):
-            self.assertIn(rule, agents)
         for name in ("architecture", "security", "testing", "frontend", "release"):
             self.assertIn(f".claude/rules/{name}.md", agents)
 

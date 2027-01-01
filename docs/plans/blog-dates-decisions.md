@@ -33,3 +33,7 @@ Implementacji nie zmieniałem. Uruchomiłem kontrole na `d9a6359` w piaskownicy 
 - Pierwszy `make check` miał 3 błędy środowiskowe (brak rozszerzenia `redis` w obrazie sandboxa oraz uprawnienia katalogu głównego przy teście usuwającym `STARTER_VERSION`); po naprawie środowiska zniknęły, bez zmian w kodzie i testach.
 - Niewykonane: ręczne trzy polecenia `audit:blog-dates` na izolowanej bazie MySQL (brak sieci między kontenerami w sandboxie). Kody 0/1/2 i fixtury pokrywa `BlogDatesFixturesTest` (zielony).
 - Hook `guard-bash` blokuje edycję lokalnego pliku środowiskowego; izolację (`COMPOSE_PROJECT_NAME=starter-blog-dates`, porty 18311/15311/18031) przekazano zmiennymi powłoki. Hooka nie obchodzono.
+
+## 2027-01-01: wyjątek dla pushu usunięty
+
+Decyzją właściciela wyjątek „Push podczas pierwszego MVP” nie trafia do `develop`. Push pozostaje ręczną operacją człowieka. Zapisy o wyjątku w planie tej funkcji są historyczne.

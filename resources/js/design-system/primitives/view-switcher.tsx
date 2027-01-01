@@ -41,7 +41,7 @@ export function ViewSwitcher({ label, items }: ViewSwitcherProps) {
                         />
                         <label
                             htmlFor={id}
-                            className="flex min-h-11 cursor-pointer items-center rounded-t-sm border-b-2 border-border-subtle px-3 py-2 text-sm font-medium text-muted-foreground peer-checked:border-primary peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:text-foreground"
+                            className="flex min-h-11 max-w-full cursor-pointer items-center rounded-t-sm border-b-2 border-border-subtle px-3 py-2 text-sm font-medium wrap-anywhere text-muted-foreground peer-checked:border-primary peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:text-foreground"
                         >
                             {item.label}
                         </label>

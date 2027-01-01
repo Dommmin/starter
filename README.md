@@ -76,7 +76,7 @@ Co aplikacja umie i gdzie to ustawić: klucz `.env` (zmiana po `make restart` lo
 | Ping martwego serwera | Heartbeat schedulera pinguje zewnętrzny monitor co minutę | `OPS_HEARTBEAT_PING_URL`, `OPS_HEARTBEAT_MAX_AGE` | wyłączony bez adresu | [dokument 06](docs/foundation/06-devops-observability-and-release.md) |
 | Kopie zapasowe | Kopia bazy i plików z kontrolą świeżości i pingiem po sukcesie | `BACKUP_STATUS_FILE`, `BACKUP_MAX_AGE_HOURS`, `BACKUP_PING_URL` | alarm po 26 godzinach | [dokument 10](docs/foundation/10-local-environment-deployment-and-logs.md) |
 | Raport tygodniowy | Poniedziałkowe podsumowanie dla właściciela strony; odbiorców ustawia się w panelu (Ustawienia strony, „Odbiorcy raportu tygodniowego”) albo w `.env` | `REPORT_EMAIL` (zapasowy) | nic nie wysyła bez adresu | [dokument 06](docs/foundation/06-devops-observability-and-release.md) |
-| Tryb demo | Publiczne demo z danymi przykładowymi i cyklicznym resetem | `APP_DEMO`, `DEMO_SEEDER`, `DEMO_RESET_MINUTE`, `DEMO_IMAGES_PATH` | wyłączony | [dokument 22](docs/foundation/22-industry-demos.md) |
+| Tryb demo | Publiczne demo z danymi przykładowymi i cyklicznym resetem | `APP_DEMO`, `DEMO_SEEDER`, `DEMO_RESET_MINUTE`, `DEMO_IMAGES_PATH`, `DEMO_OFFER_URL` | wyłączony | [dokument 22](docs/foundation/22-industry-demos.md) |
 
 ## Codzienna praca
 

@@ -129,7 +129,9 @@ test.describe(`catalog journey of the ${demoSet} demo set`, () => {
 
             // On a page without the contact section the link opens the form
             // in a dialog (contact-modal-layout) and keeps the visitor here.
-            await page.getByRole('link', { name: contact }).click();
+            await page
+                .getByRole('link', { name: journey.contactLabel ?? contact })
+                .click();
             await expect(
                 page
                     .getByRole('dialog')

@@ -153,7 +153,7 @@ Osobna instalacja na osobnym hoście i bazie, wyłącznie z danymi syntetycznymi
 
 Publiczne demo zawsze prosi wyszukiwarki o nieindeksowanie, niezależnie od przełącznika w panelu: nagłówek `X-Robots-Tag: noindex, nofollow`, meta, `robots.txt` oraz pusty kanał RSS i `llms.txt`. To nie ukrywa adresu — link z zewnątrz może pokazać sam adres w wynikach; pełne ukrycie wymagałoby hasła.
 
-Instalacja z zestawem branżowym ma dodatkowo `DEMO_SEEDER=<zestaw>` i języki zestawu (np. `APP_PUBLIC_LOCALES=pl,en`, `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_FALLBACK=pl`). Jedna instalacja pokazuje jeden zestaw. Nowe zdjęcia są widoczne po `demo:reset`.
+Instalacja z zestawem branżowym ma dodatkowo `DEMO_SEEDER=<zestaw>` i języki zestawu (np. `APP_PUBLIC_LOCALES=pl,en`, `APP_PUBLIC_DEFAULT=pl`, `APP_PUBLIC_FALLBACK=pl`). Jedna instalacja pokazuje jeden zestaw. Nowe zdjęcia są widoczne po `demo:reset`. `DEMO_OFFER_URL` to adres, do którego zestaw może kierować osoby zainteresowane podobną stroną; zestaw dopisuje `utm_source=demo` i `utm_campaign=<zestaw>`. Zmiana działa po `demo:reset`.
 
 Zestawy branżowe nie są częścią startera: przed budowaniem dokłada je `scripts/assemble.sh` z prywatnego repozytorium [`starter-demos`](22-industry-demos.md#osobne-repozytorium-dem), razem ze zdjęciami w `database/demo-images/<zestaw>/`. `DEMO_IMAGES_PATH` ustaw tylko wtedy, gdy zdjęcia mają leżeć poza wydaniem. Recepta wdrożenia z tego dokumentu buduje sam starter, więc zestawów branżowych nie zawiera; serwer z wieloma demami i jego wdrożenie należą do `starter-demos` i jeszcze nie istnieją.
 

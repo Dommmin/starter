@@ -66,4 +66,17 @@ return [
 
     'images_path' => env('DEMO_IMAGES_PATH') ?: dirname(__DIR__).'/database/demo-images',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Offer link
+    |--------------------------------------------------------------------------
+    |
+    | Address a demo set may link to for visitors who want a site like it. The
+    | set adds its own name to the link, so an enquiry shows which demo it came
+    | from. Empty means no link. Read only while seeding.
+    |
+    */
+
+    'offer_url' => env('DEMO_OFFER_URL'),
+
 ];

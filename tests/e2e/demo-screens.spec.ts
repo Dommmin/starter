@@ -46,9 +46,13 @@ for (const journey of chosenDemoSet ? journeysOf(chosenDemoSet) : []) {
                         page.getByRole('heading', { level: 1 }),
                     ).toBeVisible();
 
-                    // Lazy images load only when they come near the viewport.
+                    // Lazy images load only near the viewport, and an image in
+                    // a closed view of the switcher cannot be scrolled to, so
+                    // each one is asked to load now.
                     for (const image of await page.locator('main img').all()) {
-                        await image.scrollIntoViewIfNeeded();
+                        await image.evaluate((element) => {
+                            element.setAttribute('loading', 'eager');
+                        });
                         await expect
                             .poll(
                                 () =>

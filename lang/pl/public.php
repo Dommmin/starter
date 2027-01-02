@@ -263,6 +263,7 @@ return [
             'contact' => 'Porozmawiajmy',
             'faq' => 'Pytania',
         ],
+        'switcherLabel' => 'Wybierz widok',
         'seePricing' => 'Zobacz cennik',
         'contactDetailsTitle' => 'Kontakt',
         'contactEmail' => 'E-mail',

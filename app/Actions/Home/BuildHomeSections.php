@@ -22,12 +22,15 @@ use App\Data\Home\HomePricingData;
 use App\Data\Home\HomePricingPlanData;
 use App\Data\Home\HomeSectionData;
 use App\Data\Home\HomeServicesData;
+use App\Data\Home\HomeSwitcherData;
+use App\Data\Home\HomeSwitcherItemData;
 use App\Data\Home\HomeTeamData;
 use App\Data\Home\HomeTeamMemberData;
 use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\ServicesContentData;
+use App\Data\Home\SwitcherContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use App\Data\Media\MediaImageData;
@@ -55,7 +58,8 @@ use LogicException;
  * Build the enabled sections of the public home page in a locale: display
  * order, action URLs resolved for the locale, FAQ questions, the newest
  * articles and DAM images loaded. No enabled section means an empty list; a
- * services section without a published service is left out.
+ * services section without a published service and a switcher without views are
+ * left out.
  */
 class BuildHomeSections
 {
@@ -96,7 +100,7 @@ class BuildHomeSections
         $result = [];
         foreach ($items as $section) {
             $content = $this->content($section, $locale, $publishedPages, $images, $viewer);
-            if ($content instanceof HomeServicesData && $content->items === []) {
+            if (($content instanceof HomeServicesData || $content instanceof HomeSwitcherData) && $content->items === []) {
                 continue;
             }
 
@@ -115,7 +119,7 @@ class BuildHomeSections
      * @param  array<int, PageTranslation>  $publishedPages
      * @param  Collection<int, MediaAsset>  $images
      */
-    private function content(HomeSection|PageSection $section, string $locale, array $publishedPages, Collection $images, ?User $viewer): HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData|HomeServicesData
+    private function content(HomeSection|PageSection $section, string $locale, array $publishedPages, Collection $images, ?User $viewer): HomeHeroData|FeaturesContentData|HomeFaqData|TestimonialsContentData|HomeLatestArticlesData|ContactContentData|HomeCtaData|HomePortfolioData|HomeTeamData|HomePricingData|HomeServicesData|HomeSwitcherData
     {
         $content = $section->content;
         $serviceUrls = $content instanceof PricingContentData ? $this->serviceUrls($content, $locale) : [];
@@ -203,6 +207,18 @@ class BuildHomeSections
                 title: $content->title,
                 description: $content->description,
                 listUrl: $this->urls->url('services.index', [], $locale),
+            ),
+            $content instanceof SwitcherContentData => new HomeSwitcherData(
+                title: $content->title,
+                description: $content->description,
+                items: array_map(fn ($view): HomeSwitcherItemData => new HomeSwitcherItemData(
+                    label: $view->label,
+                    title: $view->title,
+                    text: $view->text,
+                    image: $this->image($view->imageId, $images),
+                    imageAlt: $this->imageAlt($view->imageId, $images),
+                    action: $this->links->resolve($view->action, $locale, $publishedPages, $viewer),
+                ), $content->items),
             ),
             $content instanceof FeaturesContentData,
             $content instanceof TestimonialsContentData,
@@ -383,6 +399,14 @@ class BuildHomeSections
                 }
             }
 
+            if ($content instanceof SwitcherContentData) {
+                foreach ($content->items as $view) {
+                    if ($view->imageId !== null) {
+                        $ids[] = $view->imageId;
+                    }
+                }
+            }
+
             if ($content instanceof TeamContentData) {
                 foreach ($content->items as $member) {
                     if ($member->photoId !== null) {
@@ -396,7 +420,7 @@ class BuildHomeSections
     }
 
     /**
-     * Ids of the CMS pages referenced by hero, CTA and pricing actions.
+     * Ids of the CMS pages referenced by hero, CTA, pricing and switcher actions.
      *
      * @param  array<int, HomeSection|PageSection>  $sections
      * @return list<int>
@@ -410,6 +434,7 @@ class BuildHomeSections
             $actions = match (true) {
                 $content instanceof HeroContentData, $content instanceof CtaContentData => [$content->primaryAction, $content->secondaryAction],
                 $content instanceof PricingContentData => array_map(fn ($plan): ?HomeActionData => $plan->action, $content->items),
+                $content instanceof SwitcherContentData => array_map(fn ($view): ?HomeActionData => $view->action, $content->items),
                 default => [],
             };
 

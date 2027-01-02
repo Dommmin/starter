@@ -593,6 +593,10 @@ declare namespace App {
                           type: 'services';
                           content: App.Data.Home.ServicesContentData;
                       }
+                    | {
+                          type: 'switcher';
+                          content: App.Data.Home.SwitcherContentData;
+                      }
                 );
                 export type HomeSectionIndexData = {
                     items: App.Data.Admin.HomeSections.HomeSectionListItemData[];
@@ -2117,12 +2121,26 @@ declare namespace App {
                 | { type: 'team'; content: App.Data.Home.HomeTeamData }
                 | { type: 'pricing'; content: App.Data.Home.HomePricingData }
                 | { type: 'services'; content: App.Data.Home.HomeServicesData }
+                | { type: 'switcher'; content: App.Data.Home.HomeSwitcherData }
             );
             export type HomeServicesData = {
                 items: App.Data.Content.PublicServiceSummaryData[];
                 title: string | null;
                 description: string | null;
                 listUrl: string;
+            };
+            export type HomeSwitcherData = {
+                items: App.Data.Home.HomeSwitcherItemData[];
+                title: string | null;
+                description: string | null;
+            };
+            export type HomeSwitcherItemData = {
+                label: string;
+                title: string;
+                text: string;
+                image: App.Data.Media.MediaImageData | null;
+                imageAlt: string;
+                action: App.Data.Home.HomeLinkData | null;
             };
             export type HomeTeamData = {
                 title: string | null;
@@ -2177,6 +2195,18 @@ declare namespace App {
                 title: string | null;
                 description: string | null;
                 limit: number | null;
+            };
+            export type SwitcherContentData = {
+                items: App.Data.Home.SwitcherItemData[];
+                title: string | null;
+                description: string | null;
+            };
+            export type SwitcherItemData = {
+                label: string;
+                title: string;
+                text: string;
+                imageId: number | null;
+                action: App.Data.Home.HomeActionData | null;
             };
             export type TeamContentData = {
                 items: App.Data.Home.TeamMemberData[];
@@ -2560,7 +2590,8 @@ declare namespace App {
             | 'portfolio'
             | 'team'
             | 'pricing'
-            | 'services';
+            | 'services'
+            | 'switcher';
         export type HomeSectionType =
             | 'hero'
             | 'services'
@@ -2572,7 +2603,8 @@ declare namespace App {
             | 'latest_articles'
             | 'faq'
             | 'contact'
-            | 'cta';
+            | 'cta'
+            | 'switcher';
         export type LaunchCheck =
             | 'admin_two_factor'
             | 'test_mail'

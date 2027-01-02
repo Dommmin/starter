@@ -11,6 +11,7 @@ use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\ServicesContentData;
+use App\Data\Home\SwitcherContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use App\Enums\HomeSectionType;
@@ -81,6 +82,7 @@ class EnsureHomeSections
             HomeSectionType::Team => new TeamContentData,
             HomeSectionType::Pricing => new PricingContentData,
             HomeSectionType::Services => new ServicesContentData,
+            HomeSectionType::Switcher => new SwitcherContentData,
         };
     }
 }

@@ -187,6 +187,58 @@ describe('home section form values', () => {
         });
     });
 
+    it('round-trips switcher views with and without a button', () => {
+        const values = toFormValues({
+            ...hero,
+            type: 'switcher',
+            content: {
+                title: 'Rooms',
+                description: null,
+                items: [
+                    {
+                        label: 'Living',
+                        title: 'Living room',
+                        text: 'South facing.',
+                        imageId: 4,
+                        action: {
+                            label: 'Ask',
+                            target: 'page',
+                            pageId: 9,
+                        },
+                    },
+                    {
+                        label: 'Bath',
+                        title: 'Bathroom',
+                        text: 'Stone.',
+                        imageId: null,
+                        action: null,
+                    },
+                ],
+            },
+        });
+
+        expect(toContent('switcher', values)).toEqual({
+            title: 'Rooms',
+            description: null,
+            items: [
+                {
+                    label: 'Living',
+                    title: 'Living room',
+                    text: 'South facing.',
+                    imageId: 4,
+                    action: { label: 'Ask', target: 'page', pageId: 9 },
+                },
+                {
+                    label: 'Bath',
+                    title: 'Bathroom',
+                    text: 'Stone.',
+                    imageId: null,
+                    action: null,
+                },
+            ],
+        });
+    });
+
     it('edits team skills as one comma separated field', () => {
         const values = toFormValues({
             ...hero,

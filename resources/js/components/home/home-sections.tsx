@@ -26,6 +26,7 @@ import {
     StatList,
     Surface,
     Text,
+    ViewSwitcher,
 } from '@/design-system/primitives';
 import { useComposition } from '@/hooks/use-composition';
 import { useTranslation } from '@/i18n';
@@ -185,6 +186,8 @@ function HomeSectionContent({
             return <PricingSection tone={tone} content={section.content} />;
         case 'services':
             return <ServicesSection tone={tone} content={section.content} />;
+        case 'switcher':
+            return <SwitcherSection tone={tone} content={section.content} />;
         default:
             return assertNever(section);
     }
@@ -672,6 +675,74 @@ function PortfolioSection({
                         })}
                     </Grid>
                 )}
+            </Stack>
+        </Section>
+    );
+}
+
+/**
+ * Views of one subject, switched in place: a photo beside its heading, text
+ * and optional action. A view without a photo uses the full width.
+ */
+function SwitcherSection({
+    content,
+    tone,
+}: {
+    content: App.Data.Home.HomeSwitcherData;
+    tone: BandTone;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <Section tone={tone} spacing="relaxed" container="wide">
+            <Stack gap="relaxed">
+                <SectionHeading
+                    title={content.title}
+                    description={content.description}
+                />
+                <ViewSwitcher
+                    label={content.title ?? t('home.switcherLabel')}
+                    items={content.items.map((view, index) => ({
+                        value: String(index),
+                        label: view.label,
+                        content: (
+                            <Grid
+                                layout={view.image ? 'split' : 'single'}
+                                gap="relaxed"
+                            >
+                                {view.image && (
+                                    <Image
+                                        src={view.image.src}
+                                        srcset={view.image.srcset}
+                                        sources={view.image.sources}
+                                        width={view.image.width}
+                                        height={view.image.height}
+                                        alt={view.imageAlt}
+                                        sizes="(min-width: 64rem) 36rem, 100vw"
+                                        frame="wide"
+                                    />
+                                )}
+                                <Stack gap="default" align="start">
+                                    <Heading
+                                        level={content.title ? 3 : 2}
+                                        variant="subsection"
+                                    >
+                                        {view.title}
+                                    </Heading>
+                                    <Text tone="muted">{view.text}</Text>
+                                    {view.action && (
+                                        <Button
+                                            variant="outline"
+                                            href={view.action.url}
+                                        >
+                                            {view.action.label}
+                                        </Button>
+                                    )}
+                                </Stack>
+                            </Grid>
+                        ),
+                    }))}
+                />
             </Stack>
         </Section>
     );

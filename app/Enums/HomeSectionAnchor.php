@@ -19,4 +19,5 @@ enum HomeSectionAnchor: string
     case Team = 'team';
     case Pricing = 'pricing';
     case Services = 'services';
+    case Switcher = 'switcher';
 }

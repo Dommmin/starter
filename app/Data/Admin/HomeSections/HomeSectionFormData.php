@@ -11,6 +11,7 @@ use App\Data\Home\LatestArticlesContentData;
 use App\Data\Home\PortfolioContentData;
 use App\Data\Home\PricingContentData;
 use App\Data\Home\ServicesContentData;
+use App\Data\Home\SwitcherContentData;
 use App\Data\Home\TeamContentData;
 use App\Data\Home\TestimonialsContentData;
 use App\Enums\HomeSectionType;
@@ -39,6 +40,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
     ." | { type: 'team'; content: %team% }"
     ." | { type: 'pricing'; content: %pricing% }"
     ." | { type: 'services'; content: %services% }"
+    ." | { type: 'switcher'; content: %switcher% }"
     .')',
     references: [
         'hero' => HeroContentData::class,
@@ -52,6 +54,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
         'team' => TeamContentData::class,
         'pricing' => PricingContentData::class,
         'services' => ServicesContentData::class,
+        'switcher' => SwitcherContentData::class,
     ],
 )]
 class HomeSectionFormData extends Data
